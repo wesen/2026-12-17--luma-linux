@@ -138,8 +138,7 @@ const servedByBridge = location.protocol.startsWith('http') &&
 const WS_URL = params.get('ws') || `ws://${servedByBridge ? location.hostname : '127.0.0.1'}:8765`;
 const TEST_MODE = params.has('test');           // no render loop; drive frames from code
 
-const GLASSES_DIAG_FOV = 52;                    // Luma Ultra, degrees, per eye
-const ZERO_PARALLAX_M = 4.0;                    // ~where the 152" virtual screen sits
+import {createView, BridgeGlasses, GLASSES_DIAG_FOV, ultraStereo} from './xr.js'
 const TAU = Math.PI * 2;
 const RAD = THREE.MathUtils.degToRad;
 const DEG = THREE.MathUtils.radToDeg;
@@ -151,59 +150,8 @@ const state = {
   fps: 0,
 };
 
-// Vertical FOV that keeps a 52° diagonal for any aspect ratio (29° at 16:10).
-function vfovForAspect(aspect) {
-  return DEG(2 * Math.atan(Math.tan(RAD(GLASSES_DIAG_FOV / 2)) / Math.hypot(aspect, 1)));
-}
+const {renderer, camera, scene, render} = createView(state, TEST_MODE)
 
-// ---------------------------------------------------------------------------
-// Renderer, camera, stereo
-// ---------------------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: TEST_MODE });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.body.prepend(renderer.domElement);
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x000000);   // black = see-through on the glasses
-
-const camera = new THREE.PerspectiveCamera(29, 1.6, 0.05, 100);  // = the user's head
-camera.focus = ZERO_PARALLAX_M;
-scene.add(camera);
-
-const stereo = new THREE.StereoCamera();
-stereo.aspect = 1;   // camera.aspect is already set per eye
-
-const size = new THREE.Vector2();
-function render() {
-  renderer.getSize(size);
-  const w = size.x, h = size.y;
-  if (state.stereo) {
-    camera.aspect = (w / 2) / h;
-    camera.fov = vfovForAspect(camera.aspect);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
-    stereo.eyeSep = state.ipdMm / 1000;
-    stereo.update(camera);
-    renderer.setScissorTest(true);
-    renderer.setScissor(0, 0, w / 2, h);
-    renderer.setViewport(0, 0, w / 2, h);
-    renderer.render(scene, stereo.cameraL);       // left half -> left eye
-    renderer.setScissor(w / 2, 0, w / 2, h);
-    renderer.setViewport(w / 2, 0, w / 2, h);
-    renderer.render(scene, stereo.cameraR);       // right half -> right eye
-    renderer.setScissorTest(false);
-  } else {
-    camera.aspect = w / h;
-    camera.fov = vfovForAspect(camera.aspect);
-    camera.updateProjectionMatrix();
-    renderer.setViewport(0, 0, w, h);
-    renderer.render(scene, camera);
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Scene: things pinned in the room around you
 // ---------------------------------------------------------------------------
 scene.add(new THREE.HemisphereLight(0xc8d8ff, 0x1a1a2a, 1.4));
@@ -391,65 +339,7 @@ class SimulatedGlasses {
   start() {} stop() {}
 }
 
-class BridgeGlasses {
-  constructor(url) {
-    this.name = 'bridge';
-    this.url = url;
-    this.ws = null; this.open = false; this.stopped = true;
-    this.last = null; this.lastAt = 0;
-    this.remote = null; this.displayMode = null;
-    this.count = 0; this.rate = 0; this._rateAt = performance.now();
-  }
-  start() { this.stopped = false; this.connect(); }
-  stop() { this.stopped = true; clearTimeout(this._retry); if (this.ws) this.ws.close(); }
-  connect() {
-    if (this.stopped) return;
-    let ws;
-    try { ws = new WebSocket(this.url); } catch { this._retry = setTimeout(() => this.connect(), 1500); return; }
-    this.ws = ws;
-    ws.onopen = () => { this.open = true; };
-    ws.onmessage = (ev) => {
-      let m; try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.type === 'pose') {
-        this.last = m; this.lastAt = performance.now(); this.count++;
-      } else if (m.type === 'hello') {
-        this.remote = m.source; this.displayMode = m.display_mode;
-        syncViewToDisplay(m.display_mode);
-      } else if (m.type === 'ack') {
-        this.displayMode = m.display_mode;
-        toast(`${m.cmd.replace('_', ' ')}: ${m.ok ? 'done' : 'failed'}`);
-        if (m.cmd === 'display_mode' && m.ok) syncViewToDisplay(m.display_mode);
-      }
-    };
-    ws.onclose = () => {
-      this.open = false; this.ws = null;
-      if (!this.stopped) this._retry = setTimeout(() => this.connect(), 1500);
-    };
-    ws.onerror = () => {};
-  }
-  send(obj) {
-    if (this.open) { this.ws.send(JSON.stringify(obj)); return true; }
-    toast('Bridge not connected'); return false;
-  }
-  recenter() { this.send({ cmd: 'recenter' }); }
-  resetTracking() { this.send({ cmd: 'reset_tracking' }); }
-  setDisplayMode(mode) { this.send({ cmd: 'display_mode', mode }); }
-  update(dt, now) {
-    if (now - this._rateAt >= 1000) { this.rate = this.count; this.count = 0; this._rateAt = now; }
-  }
-  pose() { return this.last; }
-  status() {
-    const now = performance.now();
-    if (!this.open) return ['bad', `Bridge offline · run viture_bridge.py (${this.url})`];
-    if (!this.last) return ['warn', 'Bridge connected · waiting for pose'];
-    if (now - this.lastAt > 500) return ['warn', `No pose for ${((now - this.lastAt) / 1000).toFixed(1)} s`];
-    const who = this.remote === 'sim' ? 'simulated' : 'Luma Ultra';
-    if (this.last.s === 1) return ['warn', `Bridge · ${who} · tracking unstable`];
-    return ['ok', `Bridge · ${who} · ${this.rate}/s · ${this.displayMode || '?'}`];
-  }
-}
-
-const sources = { sim: new SimulatedGlasses(), bridge: new BridgeGlasses(WS_URL) };
+const sources = { sim: new SimulatedGlasses(), bridge: new BridgeGlasses(WS_URL, syncViewToDisplay, toast) };
 let source = sources[state.sourceName] || sources.sim;
 
 function setSource(name) {
@@ -463,6 +353,10 @@ function setSource(name) {
 
 // When the glasses switch between 2D and side-by-side, match the render.
 function syncViewToDisplay(mode) {
+  if (sources.bridge.remote === 'viture' && ultraStereo() !== undefined) {
+    setStereo(ultraStereo())
+    return
+  }
   if (!mode) return;
   if (mode.startsWith('sbs')) setStereo(true);
   else if (mode.startsWith('2d')) setStereo(false);
@@ -650,7 +544,9 @@ cv.addEventListener('wheel', (e) => {
   sim.pos.addScaledVector(fwd, -e.deltaY * 0.002);
 }, { passive: false });
 
-addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
+addEventListener('resize', () => {
+  if (source === sources.bridge && source.remote === 'viture') syncViewToDisplay(source.displayMode)
+});
 
 // ---------------------------------------------------------------------------
 // Start

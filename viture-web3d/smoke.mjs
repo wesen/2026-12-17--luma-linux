@@ -11,7 +11,7 @@ try {
     const msg = JSON.parse(payload)
     if (msg.type !== 'pose') replies.push(msg)
   }))
-  await page.goto('http://127.0.0.1:8000/?test')
+  await page.goto(process.argv[2] || 'http://127.0.0.1:8000/?test')
   await page.waitForFunction(() => window.app?.source.last)
   assert.equal(replies[0].source, 'sim')
   assert.equal(await page.evaluate(() => app.state.stereo), false)

@@ -72,3 +72,12 @@ From the page:
 ```
 
 `recenter` is the light reset: position and yaw only. `reset_tracking` restarts VIO completely; use it only if tracking is lost.
+
+## Starfall
+
+Run `pnpm run build` after changing game sources. With the bridge serving, close the demo window and run `tmux new-session -d -s luma-display './show.sh game'` from this directory. For a regular desktop use [Starfall with mouse](http://127.0.0.1:8000/starfall.html?mouse). Add `&ipd=63` with your pupil distance in millimetres for stereo. Run `node game-smoke.mjs` against port 8000 for gameplay and simulated tracking checks.
+
+- Face forward and press Space or click to launch. The center reticle automatically fires. Clear five approaching formations before they breach your position.
+- Move sideways by 10 cm or use A/D before incoming fire arrives. A dodge earns 50 points. A hit breaks your multiplier. Three hits end the run.
+- R sets a local reference pose. M switches between tracking and mouse. If tracking becomes unstable, the game holds the simulation until recovery or manual input selection. A simulator bridge uses mouse controls.
+- P pauses and resumes. V toggles stereo rendering. F toggles browser fullscreen. The hardware mode and desktop timing must already match the desired layout.

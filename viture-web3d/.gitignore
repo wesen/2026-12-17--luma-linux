@@ -4,3 +4,4 @@ __pycache__/
 sdk/
 .venv/
 .chrome/
+web/starfall.js
