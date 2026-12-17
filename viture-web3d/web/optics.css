@@ -12,9 +12,13 @@
 #optics > div {
   flex: 1;
   position: relative;
-  translate: var(--left-shift, 0px) 0;
 }
-#optics > div:nth-child(2) { translate: calc(-1 * var(--left-shift, 0px)) 0; }
+#optics > div:first-child, #hud section:first-child > * {
+  translate: var(--left-shift, 0px) var(--left-y, 0px);
+}
+#optics > div:nth-child(2), #hud section:nth-child(2) > * {
+  translate: calc(-1 * var(--left-shift, 0px)) calc(-1 * var(--left-y, 0px));
+}
 #optics output, #optics p {
   position: absolute;
   top: 18%;
@@ -37,4 +41,10 @@
   border-radius: 50%;
   background: linear-gradient(white,white) center / 2px 60% no-repeat,
               linear-gradient(white,white) center / 60% 2px no-repeat;
+}
+
+#optics small { display:block; font:inherit; color:#fff; }
+#optics .depth-marker {
+  position:absolute; left:50%; transform:translate(-50%, -50%);
+  color:#fdc375; border:2px solid; padding:.4em .8em;
 }

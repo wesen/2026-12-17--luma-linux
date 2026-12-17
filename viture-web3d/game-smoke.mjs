@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true})
 try {
-  const page=await browser.newPage({viewport:{width:1280,height:800}})
+  const page=await browser.newPage({viewport:{width:640,height:400}})
   const errors=[]
   page.on('pageerror', e=>{errors.push(e.message);console.error(e.message)})
   page.on('console', m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text())}})
@@ -41,27 +41,35 @@ try {
     await page.keyboard.press(key)
     assert((await page.locator('#optics output').allTextContents()).every(t=>t.includes('IPD '+mm+' mm')))
   }
-  for(const [key,label,sign] of [[',','3.81',-1],['0','4.00',0],['.','4.21',1],['0','4.00',0]]){
-    await page.keyboard.press(key)
-    assert((await page.locator('#optics output').first().textContent()).includes('Convergence '+label))
-    await page.waitForFunction(s=>Math.sign(parseFloat(getComputedStyle(document.querySelector('header')).translate))===s,sign)
-    const shifts=await page.locator('section header').evaluateAll(headers =>
-      headers.map(h=>Math.sign(parseFloat(getComputedStyle(h).translate))))
-    assert.deepEqual(shifts, [sign,sign ? -sign : 0])
-  }
-  // 0.25 inverse metres at launch, decreasing by 0.0125 per period.
-  for (const [taps, label] of [[10,'8.00 m'],[1,'8.89 m'],[8,'80.00 m'],[1,'∞'],[1,'∞']]) {
-    for(let i=0;i<taps;i++) await page.keyboard.press('.')
-    const labels=await page.locator('#optics output').allTextContents()
-    assert.equal(labels.length,2)
-    assert(labels.every(t=>t.includes('Convergence '+label)))
-  }
-  await page.keyboard.press(',')
-  assert.match(await page.locator('#optics output').first().textContent(), /80\.00 m/)
+  // Shift both HUDs past the former infinity setting, then vary depth alone.
+  for(let i=0;i<21;i++) await page.keyboard.press('.')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('t')
+  const positions = selector => page.locator(selector).evaluateAll(nodes =>
+    nodes.map(node => node.getBoundingClientRect().x + node.getBoundingClientRect().width/2))
+  const targets = await positions('#optics .target')
+  assert.deepEqual(targets,[981,2859])
+  const shifts = await page.locator('section header').evaluateAll(nodes =>
+    nodes.map(node=>getComputedStyle(node).translate))
+  assert.deepEqual(shifts,['21px -1px','-21px 1px'])
+  const markers = await positions('#optics .depth-marker')
+  assert(markers[0]>targets[0] && markers[1]<targets[0])
+  for(let i=0;i<20;i++) await page.keyboard.press('-')
+  assert.deepEqual(await positions('#optics .target'),targets)
+  assert.deepEqual(await positions('#optics .depth-marker'),[981,981,2859,2859])
+  await page.keyboard.press('=')
+  await page.keyboard.press(']')
+  await page.keyboard.press('Enter')
+  await page.reload()
+  await page.waitForFunction(()=>document.querySelector('footer')?.innerText.includes('6DOF'))
+  await page.keyboard.press('c')
+  assert.match(await page.locator('#optics output').first().textContent(),/X 21 px.*Y 1 px.*Depth 5%.*IPD 64 mm/)
   await page.keyboard.press('0')
+  assert.deepEqual(await positions('#optics .target'),[960,2880])
+  await page.keyboard.press('Enter')
   await page.keyboard.press('c')
   assert.equal(await page.locator('#optics .target').count(),0)
-  console.log('live convergence and HUD shifts passed')
+  console.log('independent X/Y, HUD, depth, preview, save and reset passed')
   const sample=(s,x=0)=>socket.send(JSON.stringify({type:'pose',p:[x,0,0],q:[1,0,0,0],s}))
   sample(1)
   await page.keyboard.press('Space')

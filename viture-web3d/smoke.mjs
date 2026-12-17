@@ -38,10 +38,49 @@ try {
     console.log(mode, pixels)
     assert(pixels.every(n => n > 0))
   }
-  for (const [key, expected] of [[',', 1/.2625], ['0', 4], ['.', 1/.2375], ['0', 4]]) {
-    await page.keyboard.press(key)
-    assert.equal(await page.evaluate(() => app.camera.focus), expected)
-  }
+  // Measure a real WebGL object in each eye without device motion.
+  await page.evaluate(() => {
+    const {camera, THREE} = app
+    for (const child of camera.parent.children) child.visible = child === camera
+    camera.clear()
+    const dot = new THREE.Mesh(new THREE.PlaneGeometry(.08,.08),new THREE.MeshBasicMaterial())
+    dot.position.z = -4
+    camera.add(dot)
+  })
+  const centers = () => page.evaluate(() => {
+    app.renderAt(performance.now())
+    const c = document.querySelector('canvas')
+    const copy = document.createElement('canvas')
+    copy.width=c.width
+    copy.height=c.height
+    const ctx=copy.getContext('2d')
+    ctx.drawImage(c,0,0)
+    const width=c.width/2
+    return [0,width].map(x=>{
+      const {data}=ctx.getImageData(x,0,width,c.height)
+      let sx=0, sy=0, n=0
+      for(let i=0;i<data.length;i+=4) if(data[i]){
+        sx+=(i/4)%width
+        sy+=Math.floor(i/4/width)
+        n++
+      }
+      return [sx/n,sy/n]
+    })
+  })
+  const before=await centers()
+  for(const k of ['c','.','.','ArrowUp'])await page.keyboard.press(k)
+  const after=await centers()
+  const delta=after.map((p,i)=>p.map((v,j)=>Math.round(v-before[i][j])))
+  assert.deepEqual(delta,[[2,-1],[-2,1]])
+  await page.evaluate(()=>{app.camera.children[0].position.z=-2})
+  const close=await centers()
+  assert(close[0][0]>after[0][0] && close[1][0]<after[1][0])
+  for(let i=0;i<20;i++)await page.keyboard.press('-')
+  const flat=await centers()
+  assert.deepEqual(flat.map(p=>p.map(Math.round)),after.map(p=>p.map(Math.round)))
+  console.log('WebGL eye offsets',delta,'and flat depth passed')
+  await page.keyboard.press('0')
+  await page.keyboard.press('c')
   assert.deepEqual(replies.slice(1).map(m => [m.cmd,m.ok]), [['recenter',true],['display_mode',true]])
   await page.evaluate(() => app.source.setDisplayMode('2d60'))
   await page.waitForFunction(() => !app.state.stereo)
