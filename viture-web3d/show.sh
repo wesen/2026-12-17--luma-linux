@@ -13,5 +13,5 @@ google-chrome --user-data-dir="$(pwd)/.chrome" --no-first-run --no-default-brows
     --app="$url" &
 browser=$!
 window=$(xdotool search --sync --onlyvisible --all --pid "$browser" --name "^$title$")
-i3-msg "[id=$window] move container to output DP-2, fullscreen enable"
+i3-msg "[id=$window] move container to output DP-2, fullscreen enable, focus"
 wait "$browser"

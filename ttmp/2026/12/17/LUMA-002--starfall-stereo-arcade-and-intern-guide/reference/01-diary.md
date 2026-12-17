@@ -113,3 +113,49 @@ The upload command used remarquee upload bundle with --toc-depth 2 --non-interac
 ```text
 OK: uploaded LUMA-002 Starfall Intern Guide.pdf -> /ai/2026/12/17/LUMA-002
 ```
+
+## Step 3: Give the game keyboard focus
+
+The game occupied the correct display but the active window ID differed from the game ID. I focused the existing container without restarting the game and added focus to the launch sequence.
+
+### Prompt Context
+**User prompt (verbatim):** "› can i adjust vergence on the glasses while this is running ?"
+
+**User prompt (verbatim):** "luma ultra. i think it's triple click L1 but it doesn't seem to work (one click to switch brightness volume
+  works, and two clicks cllor mode too). For some reason I can't bring my eyes to properly overlap"
+
+**User prompt (verbatim):** "how can I run this so it actually gets keyboard focus"
+
+**Assistant interpretation:** Distinguish optical adjustment from browser controls and restore input.
+
+**Inferred user intent:** Use the keyboard on DP-2 while troubleshooting overlap.
+
+### What I did
+Checked the [VITURE button instructions](https://www.viture.com/en-US/academy/xr-glasses/luma-series), compared X11 IDs, focused the game with i3 and updated show.sh and README.
+
+### Why
+Moving a container fullscreen leaves keyboard focus independent. L1 is a physical glasses control.
+
+### What worked
+i3-msg '[title="^Starfall$"] focus' succeeded. Both xdotool getwindowfocus and getactivewindow returned 73400323. sh -n viture-web3d/show.sh passed.
+
+### What didn't work
+Before explicit focus, xdotool getactivewindow returned 37748739 while Starfall was 73400323. The cause of the reported L1 behavior remains unconfirmed.
+
+### What I learned
+The manual specifies triple L1 followed by L+ or L- for visual axis. The software projection has its own focus distance.
+
+### What was tricky to build
+Focus has to follow placement. The game pauses on blur, so restoring focus may still require P.
+
+### What warrants a second pair of eyes
+No physical alignment or firmware behavior was verified.
+
+### What should be done in the future
+Check the glasses' own menu in 2D if comfortable. Avoid forcing image fusion.
+
+### Code review instructions
+Read the last i3-msg command in show.sh. Verify with xdotool getwindowfocus.
+
+### Technical details
+The existing window remained open. The focus command was tested live without relaunching.

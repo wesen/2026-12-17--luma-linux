@@ -81,3 +81,5 @@ Run `pnpm run build` after changing game sources. With the bridge serving, close
 - Move sideways by 10 cm or use A/D before incoming fire arrives. A dodge earns 50 points. A hit breaks your multiplier. Three hits end the run.
 - R sets a local reference pose. M switches between tracking and mouse. If tracking becomes unstable, the game holds the simulation until recovery or manual input selection. A simulator bridge uses mouse controls.
 - P pauses and resumes. V toggles stereo rendering. F toggles browser fullscreen. The hardware mode and desktop timing must already match the desired layout.
+
+The i3 launcher focuses the app after moving it fullscreen. To return to an existing game from any terminal, run `i3-msg '[title="^Starfall$"] focus'`. Press P to resume if changing focus paused the game.
