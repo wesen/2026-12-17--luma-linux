@@ -152,3 +152,46 @@ Read viture-web3d/README.md and bridge/test_bridge.py. Inspect tmux capture-pane
 
 ### Technical details
 Left luma-web and luma-display running with the simulated source. The page reconnects when the bridge is replaced.
+
+## Step 4: Run the 2.4.3 SDK and measure the two eye projections
+
+I unpacked the Linux x86_64 archive in the ignored sdk directory. Native rotation and positional tracking both reached stable samples. The display request exposed a separate mismatch between the SDK reply and the desktop.
+
+### Prompt Context
+See Step 1. **User prompt (verbatim):** "ok they are all in ~/DOwnloads"
+
+**User prompt (verbatim):** "also ran facl"
+
+**Assistant interpretation:** Use the new downloads and verify access.
+
+**Inferred user intent:** Replace the simulator with the real Ultra.
+
+### What I did
+Verified the ACL with getfacl /dev/bus/usb/003/017, inspected viture_device_carina.h and loaded both libraries with the bundled OpenCV. Tested 3DoF on port 8766, then replaced the simulator with a 6DoF bridge on 8765. Measured display timing and projection. Pushed the requested project report to go-go-parc main as 0c6e695.
+
+### Why
+A sensor sample, a mode reply, an active desktop and a projected coordinate require separate tests.
+
+### What worked
+Of 120 native samples, 120 were stable in the rotation run, zero during early positional acquisition and 120 in a later 6DoF run with 119 distinct positions. Recenter succeeded. xrandr --output DP-2 --mode 3840x1200 --rate 90 --right-of eDP-1 produced a matching full-screen Chrome window. Python unit tests passed on the host.
+
+### What didn't work
+The first 3DoF start logged "CarinaDeviceProvider get GL pose failed: -1" twice. The call succeeded subsequently. The SDK returned {"type":"ack","cmd":"display_mode","ok":true,"display_mode":"2d60"} for sbs90. XRandR still drove 1920×1200 while advertising 3840×1200. After restart, status=1 recurred.
+
+### What I learned
+There were 87 distinct positions in the rotation-only sample. Suppress translation explicitly. For SBS trust the confirmed Ultra timing over the stale mode field. Broadcast display replies so an external controller can notify the rendering page.
+
+### What was tricky to build
+The first Node projection returned the same 941.72 and 978.28 coordinates at all depths. StereoCamera writes local matrices. Calling eye.updateMatrixWorld() before projecting reproduces the renderer's missing step in the test.
+
+### What warrants a second pair of eyes
+Physical fusion, tracking drift and long-run acquisition quality need a wearer. No SDK binary is staged.
+
+### What should be done in the future
+Check alignment through the optics and assess real movement against a known trajectory. Continue the game and guide under LUMA-002.
+
+### Code review instructions
+Read design-doc/02, track.sh and layout.sh. From viture-web3d run node --input-type=module with scripts/01-project.mjs on standard input.
+
+### Technical details
+With a 63 mm IPD and 4 m focus the two-metre target landed at eye-local x=978.28 and 941.72. The 4 m target projected to x=960 in each eye.

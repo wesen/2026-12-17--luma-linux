@@ -29,7 +29,7 @@ class CarinaTest(unittest.IsolatedAsyncioTestCase):
         loop = bridge.asyncio.get_running_loop()
         with bridge.ThreadPoolExecutor(1) as worker:
             pose = await loop.run_in_executor(worker, source.poll)
-            self.assertEqual(pose, ((1, 2, 3), (1, 0, 0, 0), 0))
+            self.assertEqual(pose, ((0, 0, 0), (1, 0, 0, 0), 0))
             self.assertTrue(await loop.run_in_executor(worker, source.recenter))
         thread = reads[0][0]
         self.assertNotEqual(thread, threading.get_ident())

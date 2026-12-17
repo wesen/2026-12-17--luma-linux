@@ -18,10 +18,10 @@ Close the app window and run `tmux send-keys -t luma-web C-c` to stop. To restor
 
 ## Switch to real tracking
 
-1. Obtain the Linux x86_64 XR Glasses SDK from [VITURE](https://www.viture.com/developer). Put the architecture folder at `sdk/x86_64/` with libglasses.so inside, or pass `--sdk /absolute/path/to/libglasses.so`. Compare the bundled headers with bind_sdk. This native path still needs verification with the actual library.
+1. Obtain the Linux x86_64 XR Glasses SDK from [VITURE](https://www.viture.com/developer). Put the architecture folder at `sdk/x86_64/` with libglasses.so inside, or pass `--sdk /absolute/path/to/libglasses.so`. The tested Linux x86_64 SDK 2.4.3 ships its own OpenCV, libusb and VIO. Extract the whole x86_64 directory to sdk with the libraries together.
 2. Check `lsusb -d 35ca:1104`. For temporary access, substitute its current bus and device numbers into `sudo setfacl -m u:manuel:rw /dev/bus/usb/003/017`. Replugging changes the device number. For persistent access use a local udev rule for this product only, e.g. `SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="35ca", ATTR{idProduct}=="1104", TAG+="uaccess"` in /etc/udev/rules.d/70-viture.rules, reload the rules and reconnect.
-3. Stop the simulator with the tmux command above. Keep the page open. Start `tmux new-session -d -s luma-web 'python3 -u bridge/viture_bridge.py --dof3 -v'`. The bridge page reconnects. Check for **Luma Ultra**, turn your head and press R. For 6DoF install the matching libcarina_vio.so and its dependencies (check with ldd) and restart without --dof3.
-4. Start in 2D. For stereo use the display switch in the page and check `xrandr --listmonitors` for 3840×1200. If DP-2 deactivates after switching, enable its new advertised mode and rerun the display launcher after closing the old window. Return to 2D after testing. The simulated display controls only change rendering.
+3. Stop the simulator with the tmux command above. Keep the page open. Start `tmux new-session -d -s luma-web './track.sh --dof3'`. The bridge page reconnects. Check for **Luma Ultra**, turn your head and press R. For 6DoF use `./track.sh` without --dof3. It sets the loader path for this process. Status 1 means unstable tracking even when the pose count is high.
+4. Start in 2D. For stereo use the display switch in the page. After the timing changes run `./layout.sh` and check `xrandr --listmonitors` for 3840×1200. The SDK can still report 2d60 in SBS. Check the actual geometry and press V if necessary. Rerun `./layout.sh` after switching back. Return to 2D after testing. The simulated display controls only change rendering.
 
 ## Checks
 

@@ -260,6 +260,7 @@ class VitureGlasses:
 
         self.handle = None
         self._started = False
+        self.dof6 = dof6
         self.predict_s = predict_ms / 1000.0
         self._pose = (ctypes.c_float * 7)()
         self._status = ctypes.c_int(0)
@@ -302,7 +303,8 @@ class VitureGlasses:
             if rc != VITURE_GLASSES_SUCCESS:
                 return None
             p = self._pose
-            return (p[0], p[1], p[2]), (p[3], p[4], p[5], p[6]), int(self._status.value)
+            position = tuple(p[:3]) if self.dof6 else (0.0, 0.0, 0.0)
+            return position, (p[3], p[4], p[5], p[6]), int(self._status.value)
 
     def recenter(self):
         """Lightweight: resets position and yaw to the current pose."""
@@ -410,8 +412,13 @@ async def serve_source(args, source, worker):
                     ok = source.set_display_mode(str(msg.get("mode", "")))
                 else:
                     ok = False
-                await ws.send(json.dumps({"type": "ack", "cmd": cmd, "ok": bool(ok),
-                                          "display_mode": source.get_display_mode()}))
+                reply = json.dumps({"type": "ack", "cmd": cmd, "ok": bool(ok),
+                                    "display_mode": source.get_display_mode()})
+                if ok and cmd == "display_mode":
+                    # Every renderer shares one physical display mode.
+                    broadcast(clients, reply)
+                else:
+                    await ws.send(reply)
                 print(f"[bridge] {cmd}: {'ok' if ok else 'failed'}")
         except ConnectionClosed:
             pass
