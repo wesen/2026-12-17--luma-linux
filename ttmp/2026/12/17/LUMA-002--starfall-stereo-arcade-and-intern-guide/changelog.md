@@ -15,3 +15,7 @@ Delivered the nine-section intern guide to reMarkable cloud under /ai/2026/12/17
 ## 2026-12-17
 
 Added shared live convergence, IPD, calibration targets and reset. Both Chrome suites passed, including the 3840×1200 HUD shift test.
+
+## 2026-12-17
+
+Extended convergence to infinity. The Chrome game test passed at 8, 8.89 and 80 m, at infinity, on an extra tap and on return to 80 m.

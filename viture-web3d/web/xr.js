@@ -72,8 +72,9 @@ export function createView(state, testMode = false) {
 function stereoControls(state, camera) {
   const step = 0.0125
   const defaultPower = 1 / ZERO_PARALLAX_M
-  // Limit offsets to half the baseline disparity of a distant point.
-  const limit = defaultPower / (2 * step)
+  // Parallel projection axes at zero inverse distance. Keep the existing near limit.
+  const farLimit = -defaultPower / step
+  const nearLimit = defaultPower / (2 * step)
   const initialIpd = THREE.MathUtils.clamp(Math.round(state.ipdMm), 54, 74)
   state.ipdMm = initialIpd
   let adjustment = 0
@@ -88,11 +89,12 @@ function stereoControls(state, camera) {
     clearTimeout(hideTimer)
     panel.classList.toggle('calibrating', calibrating)
     panel.replaceChildren()
+    const distance = camera.focus === Infinity ? '∞' : camera.focus.toFixed(2) + ' m'
     for (let i = 0; i < (state.stereo ? 2 : 1); i++) {
       const eye = document.createElement('div')
       const label = document.createElement('output')
       label.textContent = state.stereo
-        ? 'Convergence ' + camera.focus.toFixed(2) + ' m   ·   IPD ' + state.ipdMm + ' mm'
+        ? 'Convergence ' + distance + '   ·   IPD ' + state.ipdMm + ' mm'
         : 'Mono   ·   IPD ' + state.ipdMm + ' mm   ·   V for stereo'
       eye.append(label)
       if (calibrating) {
@@ -121,9 +123,9 @@ function stereoControls(state, camera) {
       state.ipdMm = THREE.MathUtils.clamp(state.ipdMm + (key === '[' ? -1 : 1), 54, 74)
     }
     if (state.stereo && (key === ',' || key === '.')) {
-      adjustment = THREE.MathUtils.clamp(adjustment + (key === ',' ? 1 : -1), -limit, limit)
+      adjustment = THREE.MathUtils.clamp(adjustment + (key === ',' ? 1 : -1), farLimit, nearLimit)
     }
-    camera.focus = 1 / (defaultPower + adjustment * step)
+    camera.focus = adjustment === farLimit ? Infinity : 1 / (defaultPower + adjustment * step)
     show()
   })
 

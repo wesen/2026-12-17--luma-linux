@@ -90,7 +90,7 @@ Focus the Chrome app and press C to open the binocular target. Starfall holds ga
 
 | Key | Effect |
 | --- | --- |
-| Comma / period | Move the zero-parallax plane nearer / farther. The default is 4 m, and the adjustment range is 2.67–8 m. |
+| Comma / period | Move the zero-parallax plane nearer / farther. The default is 4 m, and the adjustment range is 2.67 m to infinity (∞). From 4 m, ten period taps reach 8 m and ten more reach ∞. |
 | Left / right bracket | Decrease / increase simulated eye separation by 1 mm within the demo's 54–74 mm range. |
 | 0 | Restore 4 m and the page's starting IPD (normally 63 mm). |
 

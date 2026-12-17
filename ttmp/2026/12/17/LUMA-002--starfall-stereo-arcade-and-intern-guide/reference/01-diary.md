@@ -206,3 +206,46 @@ Review stereoControls in web/xr.js and the calibration hold in game/main.tsx. Us
 
 ### Technical details
 The default inverse distance is 0.25 per metre. Each discrete keypress changes it by 0.0125, bounded to half the baseline on either side. 0 restores the launch IPD and four metres. Reloading resets the page.
+
+## Step 5: Extend the far endpoint to infinity
+
+The wearer found the previous 8 m limit insufficient. I extended only the far side of the shared convergence control. It reaches zero inverse distance after twenty period taps from the default.
+
+### Prompt Context
+**User prompt (verbatim):** "can you go even further than 8m? the further the value the easier it is for me to overlap them but i'm still not fully there"
+
+**Assistant interpretation:** Allow finer adjustment beyond the old stop on both pages.
+
+**Inferred user intent:** Try more horizontal alignment without changing IPD.
+
+**Commit (code):** f27debb — "Adjust stereo convergence and eye separation live on both Ultra pages"
+
+### What I did
+Probed Three.js in Node, separated the near and far limits in stereoControls, displayed infinity explicitly, rebuilt Starfall and added browser assertions.
+
+### Why
+Zero inverse distance gives zero projection offset at infinity. The change retains the existing pixel increment all the way to the endpoint.
+
+### What worked
+At 63 mm and 1920×1200 per eye the Node probe showed finite projection matrices at 8 m, 8.89 m, 80 m and infinity. The four-metre target moved from ±9.139 to ±18.279 pixels across that range. Reset restored centered projections. pnpm run build succeeded.
+
+### What didn't work
+The prior symmetric clamp stopped at 8 m. The wearer reported incomplete overlap there.
+
+### What I learned
+The extra ten taps give about nine more pixels of travel per eye. A large change in displayed metres near infinity still moves the target by a single increment.
+
+### What was tricky to build
+The far endpoint has zero inverse distance. Pass Infinity explicitly to the Three.js camera and continue to compute the overlay from the finite step count.
+
+### What warrants a second pair of eyes
+Only the wearer can judge fusion. This adjustment changes horizontal disparity only.
+
+### What should be done in the future
+Check the wearer's result before changing other calibration parameters.
+
+### Code review instructions
+Check web/xr.js and run node game-smoke.mjs with the local page server running.
+
+### Technical details
+The upper limit in distance corresponds to adjustment −20. One comma tap from infinity returns to 80 m.

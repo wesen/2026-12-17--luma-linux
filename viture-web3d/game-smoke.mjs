@@ -49,6 +49,16 @@ try {
       headers.map(h=>Math.sign(parseFloat(getComputedStyle(h).translate))))
     assert.deepEqual(shifts, [sign,sign ? -sign : 0])
   }
+  // 0.25 inverse metres at launch, decreasing by 0.0125 per period.
+  for (const [taps, label] of [[10,'8.00 m'],[1,'8.89 m'],[8,'80.00 m'],[1,'∞'],[1,'∞']]) {
+    for(let i=0;i<taps;i++) await page.keyboard.press('.')
+    const labels=await page.locator('#optics output').allTextContents()
+    assert.equal(labels.length,2)
+    assert(labels.every(t=>t.includes('Convergence '+label)))
+  }
+  await page.keyboard.press(',')
+  assert.match(await page.locator('#optics output').first().textContent(), /80\.00 m/)
+  await page.keyboard.press('0')
   await page.keyboard.press('c')
   assert.equal(await page.locator('#optics .target').count(),0)
   console.log('live convergence and HUD shifts passed')
