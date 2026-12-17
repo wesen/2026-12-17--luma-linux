@@ -29,7 +29,7 @@
   background: #021022;
   color: inherit;
 }
-#optics p { top: 72%; line-height: 1.8; white-space: pre-line; }
+#optics p { top: 70%; line-height: 1.8; white-space: pre-line; }
 #optics .target {
   position: absolute;
   left: 50%;
@@ -47,4 +47,23 @@
 #optics .depth-marker {
   position:absolute; left:50%; transform:translate(-50%, -50%);
   color:#fdc375; border:2px solid; padding:.4em .8em;
+}
+
+/* G provides a dimmer, unshadowed comparison without changing the scene. */
+.plain-text #hud,
+.plain-text #hud *,
+.plain-text #optics,
+.plain-text #optics * {
+  color: #a8a8a8;
+  text-shadow: none;
+  filter: none;
+  backdrop-filter: none;
+}
+.plain-text #hud article h1,
+.plain-text #hud article b,
+.plain-text #optics output,
+.plain-text #optics p { background: black; }
+.plain-text #optics .target {
+  border-color: currentColor;
+  background-image: linear-gradient(currentColor,currentColor), linear-gradient(currentColor,currentColor);
 }

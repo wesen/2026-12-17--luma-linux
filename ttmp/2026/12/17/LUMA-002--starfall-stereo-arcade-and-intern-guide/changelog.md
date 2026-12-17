@@ -23,3 +23,7 @@ Extended convergence to infinity. The Chrome game test passed at 8, 8.89 and 80 
 ## 2026-12-17
 
 Separated alignment and scene depth in 1f24014. Published the 4631-word article Why the cross looks closer at infinity to go-go-parc main at 9a11ed7.
+
+## 2026-12-17
+
+Extended X to 96 px, added accelerated steps, separated flat depth from reset and added a plain text comparison. Both browser checks passed.

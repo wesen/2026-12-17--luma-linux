@@ -79,7 +79,7 @@ try {
   const flat=await centers()
   assert.deepEqual(flat.map(p=>p.map(Math.round)),after.map(p=>p.map(Math.round)))
   console.log('WebGL eye offsets',delta,'and flat depth passed')
-  await page.keyboard.press('0')
+  await page.keyboard.press('Shift+Digit0')
   await page.keyboard.press('c')
   assert.deepEqual(replies.slice(1).map(m => [m.cmd,m.ok]), [['recenter',true],['display_mode',true]])
   await page.evaluate(() => app.source.setDisplayMode('2d60'))

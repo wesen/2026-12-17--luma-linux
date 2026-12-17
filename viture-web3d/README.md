@@ -90,13 +90,17 @@ Focus the Chrome app and press **C**. The stationary cross is independent of hea
 
 | Key | Effect |
 | --- | --- |
-| `,` / `.` | Decrease / increase X by one CSS pixel per eye, up to ±40. Positive X moves the left image right and the right image left. |
+| `,` / `.` | Decrease / increase X by one CSS pixel per eye, up to ±96. Hold to repeat or tap with Shift for 10 pixels at a time. Positive X moves the left image right and the right image left. |
 | Up / Down in C | Increase / decrease Y by one pixel per eye, up to ±10. Positive Y moves the left image up and the right image down. |
 | `-` / `+` or `=` | Decrease / increase depth by five percentage points, from 0% (identical perspectives) to 100% (full camera baseline). |
 | `[` / `]` | Decrease / increase IPD by 1 mm within 54–74 mm. |
 | T in C | Toggle 2 m and 8 m reference markers around the fixed 4 m cross. |
-| Enter in C | Save alignment, depth and IPD for both pages on this browser profile and origin. A URL ipd parameter takes precedence on load. |
-| 0 | Reset X and Y to zero, depth to 100% and IPD to the launch parameter or 63 mm. Press Enter in C to save the reset. |
+| Enter in C | Save alignment, depth, IPD and text mode for both pages on this browser profile and origin. A URL ipd parameter takes precedence on load. |
+| 0 | Set depth to 0% and keep X, Y and IPD. |
+| G | Toggle dim gray calibration text and HUD without the Starfall title and score shadows. |
+| Shift+0 | Reset X and Y to zero, depth to 100% and IPD to the launch parameter or 63 mm. Press Enter in C to save the reset. |
 | C | Close the target and continue with the current settings. |
+
+Depth controls the relative separation of near and far objects. Press T in calibration and change depth with minus or plus. The central cross stays put and the two reference markers move horizontally. At zero depth the markers line up with the cross in each eye. X and Y move all three together.
 
 The old infinity setting corresponded to X about +18 pixels per eye at 63 mm on the 3840×1200 display. This is a numerical comparison, not a recommended adjustment. The two halves stay separate in flat mode, so the headset should remain in SBS. The settings do not change the optics or firmware. Stop if you see double or feel discomfort.

@@ -296,3 +296,50 @@ Read reference/02, inspect web/xr.js and compare smoke.mjs with game-smoke.mjs. 
 
 ### Technical details
 X and Y refer to the left image, with opposite movement in the right. Enter writes luma.optics. The saved profile contains integer x, y, depth and ipd. The application clamps each field on read.
+
+## Step 7: Make alignment faster and isolate text styling
+
+I increased horizontal travel, added coarse steps and held-key repeat, and separated zero depth from resetting alignment. The G comparison mode dims calibration and HUD text and removes game text shadows.
+
+### Prompt Context
+**User prompt (verbatim):** "can we go further than 40px? but this is  progress. also what is depth for? nd depth seems to reset the px values, and it takes 40 presses then . also, is there some text glow effect around or is that just another effect of my vision"
+
+**Assistant interpretation:** Extend X, preserve offsets during depth adjustments, explain the depth control and check for actual text effects.
+
+**Inferred user intent:** Compare settings quickly and distinguish styling from other causes of apparent glow.
+
+**Commit (code):** 1f24014 — "Separate per-eye alignment from stereo depth and save calibration locally"
+
+### What I did
+Checked web/xr.js and both stylesheets. The old 0 key reset every optical setting. Minus and plus changed only the depth fraction. Moved the calibration reset to Shift+0 and changed 0 to flat depth. Added G and saved the text preference with Enter.
+
+### Why
+The Ultra has 1920 columns per eye. A 96 pixel offset uses the existing HUD's 5% side margin. Ten-pixel jumps restore 40 in four taps. One-pixel steps remain available by holding or tapping.
+
+### What worked
+An isolated Chrome probe returned > for Shift+Period, < for Shift+Comma and ) for Shift+Digit0, with the corresponding physical key codes. A second keydown reported repeat=true. The build passed. The WebGL centroid test preserved the [+2,-1] and [-2,+1] shifts at zero depth.
+
+### What didn't work
+The old 0 shortcut discarded unsaved offsets and the handler ignored all repeat events. The old calibration target already had no text shadow. Starfall applied a blue title drop shadow and dark HUD text shadows.
+
+### What I learned
+Depth changes the difference in disparity between objects. It leaves the central reference independent of scene depth. Changing the intensity of text gives an additional comparison without altering geometry.
+
+### What was tricky to build
+Shift changes the printable character. Normalize only the affected physical keys, and allow repeat only for fine horizontal changes. Keep the demo slider synchronized with a Shift+0 reset.
+
+### What warrants a second pair of eyes
+CSS inspection cannot determine the cause of perceived halos. The new offset limit is a cropping budget, not a recommended setting.
+
+### What should be done in the future
+Ask for the exact key sequence if the pixel readout still changes during depth adjustments.
+
+### Code review instructions
+Inspect stereoControls, web/optics.css and game-smoke.mjs. Use the isolated demo simulator and game test described above.
+
+### Technical details
+The save key remains Enter in C. Shift+0 resets the optical parameters and G independently toggles the text style.
+
+**Follow-up user prompt (verbatim):** "at what distance is the cross supposed to be at? 72 px is a comfortable distance for me and seems to be about 1m away which allows me to shift pretty quickly from lqptop to glasses"
+
+The game suite passed the 42 pixel retention check, 96 pixel clamp, text style comparison, save, reload, reset, recovery and gameplay. XRandR confirmed 3840×1200. With the 52° diagonal model, 63 mm baseline and hypothetical parallel rays at the viewport centers, X = +72 gives 3.55346° total angular change and a 1.01548 m equivalent distance. This is a calculation from assumed geometry. The wearer reported about one metre independently.

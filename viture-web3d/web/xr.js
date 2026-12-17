@@ -76,15 +76,16 @@ const clamp = THREE.MathUtils.clamp
 
 function stereoControls(state) {
   const defaults = {x: 0, y: 0, depth: 100, ipd: clamp(Math.round(state.ipdMm), 54, 74)}
-  // The 40 px horizontal range extends past the old 18.28 px endpoint.
+  // Limit horizontal cropping to 5% of each 1920 px eye on this Ultra.
   // Bound vertical cropping to under 1% of a 1200-line image per edge.
-  const bounds = {x: [-40,40], y: [-10,10], depth: [0,100], ipd: [54,74]}
-  const settings = {...defaults}
+  const bounds = {x: [-96,96], y: [-10,10], depth: [0,100], ipd: [54,74]}
+  const settings = {...defaults, plain: false}
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE))
     for (const [key, [min,max]] of Object.entries(bounds)) {
       if (Number.isInteger(saved?.[key])) settings[key] = clamp(saved[key], min, max)
     }
+    settings.plain = saved?.plain === true
   } catch { /* A blocked or malformed store must not prevent rendering. */ }
   if (new URLSearchParams(location.search).has('ipd')) settings.ipd = defaults.ipd
   state.ipdMm = settings.ipd
@@ -131,7 +132,7 @@ function stereoControls(state) {
           }
         }
         const help = document.createElement('p')
-        help.textContent = ', . horizontal     ↑ ↓ vertical     [ ] IPD\n− + depth     T preview     Enter save     0 reset     C close'
+        help.textContent = ', . X (Shift ×10)    ↑ ↓ Y    [ ] IPD    G text\n− + depth    0 flat    T preview    Shift+0 reset\nEnter save    C close'
         const status = document.createElement('small')
         status.textContent = savedMessage || 'Per eye   ·   +X inward   ·   +Y left image up'
         help.append(status)
@@ -146,6 +147,7 @@ function stereoControls(state) {
     const x = state.stereo ? settings.x : 0
     const y = state.stereo ? settings.y : 0
     const root = document.documentElement.style
+    document.documentElement.classList.toggle('plain-text', settings.plain)
     root.setProperty('--left-shift', x + 'px')
     root.setProperty('--left-y', -y + 'px')
   }
@@ -154,11 +156,14 @@ function stereoControls(state) {
   addEventListener('resize', () => { if (calibrating) show() })
   addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return
-    const key = event.key.toLowerCase()
-    if (![',', '.', '[', ']', '0', 'c', '-', '=', '+'].includes(key) &&
+    // Shift changes the printed character on these physical keys.
+    const shifted = {Comma: ',', Period: '.', Digit0: '0'}
+    const key = (event.shiftKey && shifted[event.code]) || event.key.toLowerCase()
+    const horizontal = key === ',' || key === '.'
+    if (![',', '.', '[', ']', '0', 'c', 'g', '-', '=', '+'].includes(key) &&
         !(calibrating && ['arrowup', 'arrowdown', 'enter', 't'].includes(key))) return
     event.preventDefault()
-    if (event.repeat) return
+    if (event.repeat && (!horizontal || event.shiftKey)) return
     savedMessage = ''
     if (key === 'c') {
       calibrating = !calibrating
@@ -166,7 +171,9 @@ function stereoControls(state) {
     }
     if (key === 't') preview = !preview
     settings.ipd = state.ipdMm
-    if (key === '0') Object.assign(settings, defaults)
+    if (key === 'g') settings.plain = !settings.plain
+    if (key === '0' && event.shiftKey) Object.assign(settings, defaults)
+    else if (key === '0') settings.depth = 0
     if (key === 'enter') {
       try {
         localStorage.setItem(STORAGE, JSON.stringify(settings))
@@ -179,7 +186,7 @@ function stereoControls(state) {
     }
     if (key === '[' || key === ']') change('ipd', key === '[' ? -1 : 1)
     if (state.stereo) {
-      if (key === ',' || key === '.') change('x', key === '.' ? 1 : -1)
+      if (horizontal) change('x', (key === '.' ? 1 : -1) * (event.shiftKey ? 10 : 1))
       if (key === 'arrowup' || key === 'arrowdown') change('y', key === 'arrowup' ? 1 : -1)
       // At a 2 m target and 63 mm IPD, 5% changes disparity by 0.914 px per eye.
       if (key === '-' || key === '=' || key === '+') change('depth', key === '-' ? -5 : 5)
