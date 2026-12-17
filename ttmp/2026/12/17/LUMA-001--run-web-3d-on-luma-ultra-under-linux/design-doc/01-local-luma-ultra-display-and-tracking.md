@@ -8,7 +8,13 @@ Topics:
 DocType: design-doc
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://viture-web3d/bridge/viture_bridge.py
+      Note: USB polling and WebSocket service
+    - Path: repo://viture-web3d/show.sh
+      Note: i3 and DP-2 placement
+    - Path: repo://viture-web3d/web/index.html
+      Note: Renderer and controls
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-12-17T09:51:34.895463275-05:00
@@ -39,3 +45,7 @@ Serve locally and exercise hello, poses, recenter and mode acknowledgements. Ren
 
 - Automatic hotplug recovery would require handling display re-enumeration beyond this single-session launcher.
 - Other models need separate SDK paths and optical calibration.
+
+## Placement experiment
+
+Chrome's position flag and wmctrl kept the scene at 0,0. On this i3 session the reliable operation is to wait for the new Chrome PID and page title, then move that container to DP-2 before enabling fullscreen. A fresh launch measured 1920×1200 at 2880,0. The simulator reported 120 poses/s and one page. The monitor test establishes X11 placement only.

@@ -1,0 +1,6 @@
+node_modules/
+web/three/
+__pycache__/
+sdk/
+.venv/
+.chrome/

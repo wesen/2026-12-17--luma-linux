@@ -28,6 +28,7 @@ import signal
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -93,10 +94,10 @@ class SimulatedGlasses:
 
     name = "sim"
 
-    def __init__(self, predict_ms=16.0, dof6=True, display_mode="sbs90"):
+    def __init__(self, predict_ms=16.0, dof6=True, display_mode=""):
         self.predict_s = predict_ms / 1000.0
         self.dof6 = dof6
-        self.display_mode = display_mode
+        self.display_mode = display_mode or "2d60"
         self.t0 = time.monotonic()
         self.origin_yaw = 0.0
         self.origin_pos = (0.0, 0.0, 0.0)
@@ -157,7 +158,7 @@ def _find_library(sdk):
         return sdk
     folders = [sdk] if sdk else []
     folders += [os.path.join(sdk, "lib")] if sdk else []
-    folders += os.environ.get("LD_LIBRARY_PATH", "").split(":")
+    folders.append(os.path.join(os.path.dirname(__file__), "..", "sdk", "x86_64"))
     for folder in folders:
         if not folder:
             continue
@@ -186,7 +187,7 @@ def bind_sdk(lib):
     H = ctypes.c_void_p
     I = ctypes.c_int
     sigs = {
-        "xr_device_provider_is_product_id_valid": ([I], ctypes.c_bool),
+        "xr_device_provider_is_product_id_valid": ([I], I),
         "xr_device_provider_create": ([I], H),
         "xr_device_provider_get_device_type": ([H], I),
         "xr_device_provider_set_dof_type_carina": ([H, I], I),
@@ -228,10 +229,8 @@ def find_glasses_pids(lib):
                 pid = int(f.read().strip(), 16)
         except (OSError, ValueError):
             continue
-        if pid not in pids and lib.xr_device_provider_is_product_id_valid(pid):
+        if pid in LUMA_ULTRA_PIDS and pid not in pids and lib.xr_device_provider_is_product_id_valid(pid):
             pids.append(pid)
-    # Prefer Luma Ultra if several VITURE devices are plugged in
-    pids.sort(key=lambda p: (p not in LUMA_ULTRA_PIDS, p))
     return pids
 
 
@@ -240,9 +239,9 @@ class VitureGlasses:
 
     name = "viture"
 
-    def __init__(self, sdk=None, pid=None, predict_ms=16.0, dof6=True, display_mode="sbs90"):
+    def __init__(self, sdk=None, pid=None, predict_ms=16.0, dof6=True, display_mode=""):
         lib_path = _find_library(sdk)
-        vio = _preload_vio(lib_path)
+        vio = _preload_vio(lib_path) if dof6 else None
         try:
             self.lib = ctypes.CDLL(lib_path)
         except OSError as exc:
@@ -261,7 +260,7 @@ class VitureGlasses:
 
         self.handle = None
         self._started = False
-        self.predict_ns = predict_ms * 1e6  # the SDK takes nanoseconds
+        self.predict_s = predict_ms / 1000.0
         self._pose = (ctypes.c_float * 7)()
         self._status = ctypes.c_int(0)
         self._lock = threading.Lock()
@@ -299,7 +298,7 @@ class VitureGlasses:
     def poll(self):
         with self._lock:
             rc = self.lib.xr_device_provider_get_gl_pose_carina(
-                self.handle, self._pose, self.predict_ns, ctypes.byref(self._status))
+                self.handle, self._pose, self.predict_s, ctypes.byref(self._status))
             if rc != VITURE_GLASSES_SUCCESS:
                 return None
             p = self._pose
@@ -371,6 +370,16 @@ async def run(args):
     else:
         source = VitureGlasses(args.sdk, args.pid, args.predict_ms, not args.dof3, args.display_mode)
 
+    try:
+        # Carina requires a dedicated polling thread. Drain it before closing USB.
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            await serve_source(args, source, worker)
+    finally:
+        source.close()
+
+
+async def serve_source(args, source, worker):
+    loop = asyncio.get_running_loop()
     clients = set()
     stats = {"frames": 0, "fails": 0, "status": 0}
 
@@ -390,9 +399,11 @@ async def run(args):
                     msg = json.loads(raw)
                 except (TypeError, ValueError):
                     continue
+                if not isinstance(msg, dict):
+                    continue
                 cmd = msg.get("cmd")
                 if cmd == "recenter":
-                    ok = source.recenter()
+                    ok = await loop.run_in_executor(worker, source.recenter)
                 elif cmd == "reset_tracking":
                     ok = source.reset_tracking()
                 elif cmd == "display_mode":
@@ -413,7 +424,7 @@ async def run(args):
         next_t = time.monotonic()
         last_report = next_t
         while True:
-            pose = source.poll()
+            pose = await loop.run_in_executor(worker, source.poll)
             if pose is None:
                 stats["fails"] += 1
             else:
@@ -449,7 +460,6 @@ async def run(args):
         print(f"[bridge] page:      http://127.0.0.1:{args.http_port}/   (serving {web_dir})")
 
     stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         try:
             loop.add_signal_handler(sig, stop.set)
@@ -460,10 +470,18 @@ async def run(args):
         async with serve(handler, "127.0.0.1", args.ws_port, origins=origins):
             print(f"[bridge] websocket: ws://127.0.0.1:{args.ws_port}   (Ctrl+C to quit)")
             task = asyncio.create_task(stream())
-            await stop.wait()
-            task.cancel()
+            stopping = asyncio.create_task(stop.wait())
+            try:
+                await asyncio.wait((task, stopping), return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                stopping.cancel()
+                task.cancel()
+                await asyncio.gather(stopping, return_exceptions=True)
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
     finally:
-        source.close()
         if httpd:
             httpd.shutdown()
 
@@ -475,7 +493,7 @@ def main():
     ap.add_argument("--sdk", help="path to libglasses.so or the SDK's lib folder")
     ap.add_argument("--pid", type=lambda s: int(s, 0), help="glasses product ID, e.g. 0x1101")
     ap.add_argument("--dof3", action="store_true", help="rotation only (default is 6DoF)")
-    ap.add_argument("--display-mode", default="sbs90",
+    ap.add_argument("--display-mode", default="",
                     help="mode to set at startup: " + ", ".join(DISPLAY_MODES) + ", or '' to leave as is")
     ap.add_argument("--rate", type=float, default=120.0, help="poses sent per second (default 120)")
     ap.add_argument("--predict-ms", type=float, default=16.0, help="pose prediction lookahead (default 16)")

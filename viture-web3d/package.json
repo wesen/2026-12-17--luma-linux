@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "scripts": {
+    "postinstall": "mkdir -p web/three && cp node_modules/three/build/three.core.js node_modules/three/build/three.module.js web/three/",
+    "test": "node smoke.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.51.1"
+  }
+}

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VITURE Web 3D</title>
+<link rel="icon" href="data:,">
 <style>
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
@@ -60,7 +61,7 @@
   body.src-bridge .sim-only { display: none; }
 </style>
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+{ "imports": { "three": "./three/three.module.js" } }
 </script>
 </head>
 <body>
@@ -558,10 +559,9 @@ function refreshButtons() {
   $('disp3d').classList.toggle('on', dm.startsWith('sbs'));
 }
 
-function recenter() { source.recenter(); toast('Recentered'); }
+function recenter() { source.recenter(); if (source === sources.sim) toast('Recentered'); }
 
 function enterGlassesMode() {
-  setStereo(true);
   document.body.classList.add('glasses');
   const el = document.documentElement;
   (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => {
