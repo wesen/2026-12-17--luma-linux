@@ -5,6 +5,8 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: stereoscopy
+      description: Binocular display geometry and optical alignment
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
