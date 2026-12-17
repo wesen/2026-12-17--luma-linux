@@ -66,3 +66,50 @@ Start at game/main.tsx, game/art.ts, game/hud.tsx and web/xr.js. Run pnpm run bu
 
 ### Technical details
 Window 73400323 measured 3840×1200 at 2880,0. The game uses the local origin for R so other clients keep their own reference poses.
+
+## Step 2: Teach the full path and deliver the guide
+
+I followed one centered shot from the provider to the score and one incoming projectile from its stored endpoint to impact. The finished guide includes the code map, native and WebSocket interfaces, timing calculations, diagrams, tests and a starter exercise. I uploaded the guide with a two-level table of contents.
+
+### Prompt Context
+See Step 1 for the original game and writing requests.
+
+**Assistant interpretation:** Teach an intern how to reproduce, modify and verify the running application.
+
+**Inferred user intent:** Read the technical guide on reMarkable and keep the project report in the vault.
+
+**Commit (code):** ef10e82 — "Add Starfall with shared stereo rendering, head aiming and lateral dodges"
+
+### What I did
+Checked function locations with grep, read the SDK declarations and compared the examples with the game equations. Added definitions for the HUD, pose, tracking modes and full-screen layout. Verified the local file references, balanced fenced blocks and docmgr metadata.
+
+### Why
+The shot depends on direction and target bounds. The dodge depends on a stored position and flight time. Treating them separately explains why an eye offset cannot affect the score.
+
+### What worked
+The host rerun of python3 -m unittest discover -s bridge passed one test. pnpm run build passed. tmux capture-pane -pt luma-web showed 120–122 poses/s, zero failed and status=0 with one page. XRandR showed 3840×1200 at 90 Hz. The vault's origin/main reported 0c6e695.
+
+### What didn't work
+An earlier sandbox python3 -m unittest discover -s bridge remained in ep_poll without a result. I stopped that test process with SIGTERM after rerunning the same command successfully on the host. The underlying sandbox hang was not isolated.
+
+### What I learned
+The physical device eventually returned sbs90 and stable samples. The delayed mode change and delayed tracking acquisition have independent timing.
+
+### What was tricky to build
+The reader needs to distinguish SDK recenter from a game-local reference change and device mode from X11 timing. The second pass names the owner of each operation and explains the initial coordinate system before using the aiming formula.
+
+### What warrants a second pair of eyes
+Cloud delivery does not establish tablet synchronization. Human optical fusion and a full five-wave playthrough remain unverified.
+
+### What should be done in the future
+Use the wearer acceptance sequence at the end of the guide.
+
+### Code review instructions
+Open design-doc/01 and compare sections 5 and 6 with game/main.tsx at ef10e82. Run docmgr doctor --ticket LUMA-002.
+
+### Technical details
+The upload command used remarquee upload bundle with --toc-depth 2 --non-interactive. The tool reported the following result.
+
+```text
+OK: uploaded LUMA-002 Starfall Intern Guide.pdf -> /ai/2026/12/17/LUMA-002
+```
