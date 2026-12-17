@@ -8,7 +8,13 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://viture-web3d/README.md
+      Note: Host setup and hardware handoff
+    - Path: repo://viture-web3d/bridge/test_bridge.py
+      Note: Mock SDK coverage
+    - Path: repo://viture-web3d/smoke.mjs
+      Note: Browser acceptance checks
 ExternalSources: []
 Summary: ""
 LastUpdated: 2026-12-17T09:51:34.981261571-05:00
@@ -103,3 +109,46 @@ Review serve_source, show.sh and smoke.mjs. Run the test only on a separate simu
 
 ### Technical details
 The browser test checks the hello source before sending commands. Checkout 5040b6a for the unmodified starter.
+
+## Step 3: Verify restart and record the native blocker
+
+I closed only the demo window and launched show.sh from a fresh tmux session. Both i3 operations succeeded. The new window landed on the glasses without manual movement. I also checked what it takes to replace simulated poses with real ones.
+
+### Prompt Context
+See Step 1 for both prompts.
+
+**Assistant interpretation:** Verify the implementation on this host and document remaining dependencies.
+
+**Inferred user intent:** Resume with real tracking as soon as the SDK is available.
+
+**Commit (code):** 0104942 — "Serve Three.js locally, poll Carina on a worker and launch fullscreen on i3"
+
+### What I did
+Added bridge/test_bridge.py and rewrote startup instructions. Rechecked the product validator signature against the vendor's int return type. Opened the XR Glasses SDK download form at https://www.viture.com/developer without submitting it.
+
+### Why
+The mocked calls isolate units, pose order and startup mode. Only the vendor library with USB access can qualify the hardware.
+
+### What worked
+python3 -m unittest discover -s bridge passed one test. pnpm test measured 94856 and 93458 nonzero green samples in the SBS halves. The bridge logged recenter and both mode changes as ok. Window 85983235 measured 1920×1200 at 2880,0. docmgr doctor --ticket LUMA-001 passed.
+
+### What didn't work
+The first Download click reported "intercepts pointer events" from the cookie dialog. Rejecting optional cookies exposed the form. It requires applicant details and assent to SDK terms. The host command python3 bridge/viture_bridge.py --dof3 exited 1 with "Could not load libglasses.so: libglasses.so: cannot open shared object file: No such file or directory". USB 003/017 remained root:root 0664.
+
+### What I learned
+Real-mode startup fails before opening USB. Access alone will not supply the library.
+
+### What was tricky to build
+Chrome app placement depends on waiting for the page title before matching the new PID. A clean relaunch validated the ordering. The simulated mode replies affect only the requesting page.
+
+### What warrants a second pair of eyes
+The test supplies the worker itself and mocks the vendor functions. Native ABI, device mode transitions and optical fusion are unverified.
+
+### What should be done in the future
+Complete the hardware task after obtaining the SDK and USB access. Verify 3DoF first, then VIO and stereo.
+
+### Code review instructions
+Read viture-web3d/README.md and bridge/test_bridge.py. Inspect tmux capture-pane -pt luma-web and xrandr --listmonitors before changing sessions.
+
+### Technical details
+Left luma-web and luma-display running with the simulated source. The page reconnects when the bridge is replaced.

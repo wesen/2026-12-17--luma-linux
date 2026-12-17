@@ -1,72 +1,31 @@
-# VITURE Web 3D starter
+# VITURE Web 3D on this Linux desktop
 
-A web page that renders 3D to VITURE Luma Ultra glasses, using head tracking from VITURE's Linux SDK. Simulated glasses are included, so you can build and test without the hardware.
+The supplied Three.js scene runs in Chrome on the Luma Ultra. The Python bridge serves the page on [localhost](http://127.0.0.1:8000/) and sends poses over a loopback WebSocket. DisplayPort carries the image. USB carries head tracking.
 
-```
-viture-web3d/
-├── bridge/
-│   ├── viture_bridge.py   reads the pose (real or simulated), streams it over WebSocket, serves the page
-│   └── requirements.txt
-└── web/
-    └── index.html         Three.js scene, side-by-side stereo, built-in simulator
-```
+## Launch with simulated motion
 
-How the pieces connect:
+From this directory, use Python with websockets installed, pnpm, Chrome and the host's X11/i3 tools. On this computer the dependencies are already installed. For a fresh checkout run `python3 -m pip install -r bridge/requirements.txt` in a virtual environment and `pnpm install --frozen-lockfile`. The install copies the two pinned modules into web/three for offline use.
 
-```
-Luma Ultra ──USB──> libglasses.so ──> viture_bridge.py ──ws://127.0.0.1:8765──> index.html ──DisplayPort──> glasses
-                    (VITURE SDK)       (or --sim)           ~120 poses/s          (3840×1200 SBS)
+```sh
+tmux new-session -d -s luma-web 'python3 -u bridge/viture_bridge.py --sim -v'
+tmux capture-pane -pt luma-web
+tmux new-session -d -s luma-display './show.sh'
 ```
 
-Browsers can't read the Luma Ultra's tracking directly, because VITURE's WebHID SDK doesn't support this model. The bridge does that part. To the browser, the glasses are just a 3840×1200 monitor.
+Wait for the page URL in the bridge pane before launching Chrome. Run one display session at a time. The launcher checks the VITURE EDID, enables DP-2 to the right of eDP-1 if needed, then moves its own Chrome window there. The simulated source moves automatically. Choose **Simulated** in the page for mouse drag and WASD controls. F hides the HUD and preserves the current view. V toggles the renderer only. R recenters.
 
----
+Close the app window and run `tmux send-keys -t luma-web C-c` to stop. To restore the original laptop-only layout run `xrandr --output DP-2 --off`.
 
-## 1. Try it without glasses
+## Switch to real tracking
 
-```bash
-pip install -r bridge/requirements.txt        # just "websockets"
-python3 bridge/viture_bridge.py --sim
-```
+1. Obtain the Linux x86_64 XR Glasses SDK from [VITURE](https://www.viture.com/developer). Put the architecture folder at `sdk/x86_64/` with libglasses.so inside, or pass `--sdk /absolute/path/to/libglasses.so`. Compare the bundled headers with bind_sdk. This native path still needs verification with the actual library.
+2. Check `lsusb -d 35ca:1104`. For temporary access, substitute its current bus and device numbers into `sudo setfacl -m u:manuel:rw /dev/bus/usb/003/017`. Replugging changes the device number. For persistent access use a local udev rule for this product only, e.g. `SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="35ca", ATTR{idProduct}=="1104", TAG+="uaccess"` in /etc/udev/rules.d/70-viture.rules, reload the rules and reconnect.
+3. Stop the simulator with the tmux command above. Keep the page open. Start `tmux new-session -d -s luma-web 'python3 -u bridge/viture_bridge.py --dof3 -v'`. The bridge page reconnects. Check for **Luma Ultra**, turn your head and press R. For 6DoF install the matching libcarina_vio.so and its dependencies (check with ldd) and restart without --dof3.
+4. Start in 2D. For stereo use the display switch in the page and check `xrandr --listmonitors` for 3840×1200. If DP-2 deactivates after switching, enable its new advertised mode and rerun the display launcher after closing the old window. Return to 2D after testing. The simulated display controls only change rendering.
 
-Open **http://127.0.0.1:8000**. The status should say *Bridge · simulated · 120/s*. The bridge generates smooth head motion and handles recenter and display-mode commands as the real glasses would.
+## Checks
 
-The page also has its own **Simulated** source, which needs no bridge at all. Click *Simulated* in the panel, or add `?source=sim` to the URL. Controls:
-
-- **Look around:** drag, or use the arrow keys.
-- **Move:** <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, <kbd>Q</kbd>/<kbd>E</kbd> to go down/up, or the mouse wheel to go forward and back.
-- **Wander:** after a few seconds without input, the view drifts on its own like a moving head. <kbd>Space</kbd> turns this on or off.
-
-## 2. Run it on the Luma Ultra
-
-1. **Get the SDK.** Download *VITURE XR Glasses SDK* for Linux from viture.com/developer and unpack it. You need `libglasses.so`. For 6DoF you also need `libcarina_vio.so` and OpenCV 4.2. Without them the SDK still loads, but 6DoF is unavailable.
-2. **Allow USB access without root.** Create `/etc/udev/rules.d/70-viture.rules` containing:
-   ```
-   SUBSYSTEM=="usb", ACTION=="add", ATTRS{idVendor}=="35ca", MODE="0660", TAG+="uaccess"
-   SUBSYSTEM=="hidraw", KERNEL=="hidraw[0-9]*", ATTRS{idVendor}=="35ca", MODE="0660", TAG+="uaccess"
-   ```
-   Then run `sudo udevadm control --reload-rules && sudo udevadm trigger` and replug the glasses.
-3. **Plug the glasses into a USB-C port with video (DisplayPort Alt Mode).** `lsusb | grep 35ca` should list them.
-4. **Start the bridge:**
-   ```bash
-   python3 bridge/viture_bridge.py --sdk /path/to/sdk/lib
-   ```
-   If the loader complains, prefix the command with `LD_LIBRARY_PATH=/path/to/sdk/lib`. On startup the bridge switches the glasses to 3840×1200 side-by-side at 90 Hz.
-5. **Put the page on the glasses.** Open http://127.0.0.1:8000, drag the window onto the glasses' display, and press **Glasses mode** (or <kbd>F</kbd>). You can also launch it straight there:
-   ```bash
-   google-chrome --app=http://127.0.0.1:8000 --window-position=1920,0 --start-fullscreen
-   ```
-   Replace `1920` with the width of your main monitor (check with `xrandr`).
-6. **Recenter.** Look straight ahead and press <kbd>R</kbd>.
-
-## Things worth knowing
-
-- **Black is see-through.** The glasses add light; they can't darken. The background is black on purpose, and dark panels look faint.
-- **True scale.** Each eye renders with the Luma Ultra's 52° diagonal FOV, so 1 m on screen is 1 m in the room. Zero parallax sits at 4 m, about where the glasses' virtual screen is, so nearer objects come forward. The 1 m / 2 m / 4 m cubes in the demo scene let you check this.
-- **IPD.** Set the slider (or press <kbd>[</kbd> <kbd>]</kbd>) to your eye distance. If 3D looks doubled or strained, this is the first thing to adjust.
-- **Refresh rate.** Side-by-side 3D tops out at 90 Hz. For head-tracked 2D, switch the display to *2D 120Hz*; the page then renders in mono.
-- **Lag when turning.** If content lags as you turn, raise `--predict-ms` (default 16) a few ms at a time.
-- **Security.** The bridge listens only on 127.0.0.1 and only accepts the page it serves, so other websites open in your browser can't read your head movements. To use your own dev server, add `--allow-origin http://localhost:5173`.
+Run `python3 -m unittest discover -s bridge` for mocked SDK calls. With the simulator running, use `pnpm test` to exercise headless Chrome, recenter, fullscreen and both render modes. The test changes the simulator's display mode and restores mono. Check placement with `xdotool search --onlyvisible --name '^VITURE Web 3D$' getwindowgeometry`.
 
 ## Building your own scene
 
@@ -82,10 +41,10 @@ The reticle turns amber when the SDK reports tracking as unstable.
 | Option | Default | What it does |
 |---|---|---|
 | `--sim` | off | Simulated glasses, no hardware needed |
-| `--sdk PATH` | `LD_LIBRARY_PATH` | `libglasses.so`, or the folder that contains it |
-| `--pid 0x1101` | auto | Glasses product ID. Found automatically through sysfs |
+| `--sdk PATH` | sdk/x86_64 or system loader | `libglasses.so`, or the folder that contains it |
+| `--pid 0x1104` | auto | Glasses product ID. Found automatically through sysfs |
 | `--dof3` | 6DoF | Rotation only |
-| `--display-mode` | `sbs90` | `2d60` `2d90` `2d120` `sbs60` `sbs90` (plus 1080p variants), or `''` to leave the mode alone |
+| `--display-mode` | unchanged | `2d60` `2d90` `2d120` `sbs60` `sbs90` (plus 1080p variants), or `''` to leave the mode alone |
 | `--rate` | 120 | Poses sent per second |
 | `--predict-ms` | 16 | How far ahead to predict the pose |
 | `--ws-port` / `--http-port` | 8765 / 8000 | Ports, both on 127.0.0.1 only |
@@ -113,9 +72,3 @@ From the page:
 ```
 
 `recenter` is the light reset: position and yaw only. `reset_tracking` restarts VIO completely; use it only if tracking is lost.
-
-## Limitations
-
-- The SDK function signatures come from VITURE's public docs. The bridge was tested against a stand-in library built from those signatures, not against real glasses. If a call fails on your SDK version, compare `bind_sdk()` in `viture_bridge.py` with the SDK's headers.
-- This targets the Luma Ultra (VITURE's "Carina" device type) only. Other VITURE models use a callback API that the bridge doesn't implement.
-- There's no hand tracking. VITURE doesn't expose it in the desktop SDK.
