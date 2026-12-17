@@ -35,6 +35,23 @@ try {
   await page.goto('http://127.0.0.1:8000/starfall.html')
   await page.waitForFunction(()=>document.querySelector('footer')?.innerText.includes('6DOF'))
   assert.equal(await page.locator('section').count(),2)
+  await page.keyboard.press('c')
+  assert.equal(await page.locator('#optics .target').count(),2)
+  for (const [key,mm] of [['[',62],[']',63],[']',64],['0',63]]) {
+    await page.keyboard.press(key)
+    assert((await page.locator('#optics output').allTextContents()).every(t=>t.includes('IPD '+mm+' mm')))
+  }
+  for(const [key,label,sign] of [[',','3.81',-1],['0','4.00',0],['.','4.21',1],['0','4.00',0]]){
+    await page.keyboard.press(key)
+    assert((await page.locator('#optics output').first().textContent()).includes('Convergence '+label))
+    await page.waitForFunction(s=>Math.sign(parseFloat(getComputedStyle(document.querySelector('header')).translate))===s,sign)
+    const shifts=await page.locator('section header').evaluateAll(headers =>
+      headers.map(h=>Math.sign(parseFloat(getComputedStyle(h).translate))))
+    assert.deepEqual(shifts, [sign,sign ? -sign : 0])
+  }
+  await page.keyboard.press('c')
+  assert.equal(await page.locator('#optics .target').count(),0)
+  console.log('live convergence and HUD shifts passed')
   const sample=(s,x=0)=>socket.send(JSON.stringify({type:'pose',p:[x,0,0],q:[1,0,0,0],s}))
   sample(1)
   await page.keyboard.press('Space')

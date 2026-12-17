@@ -5,7 +5,7 @@ import {bullet, fleet, laser, lock, radius, scenery, spark} from './art'
 
 const params = new URLSearchParams(location.search)
 const view = {stereo: ultraStereo() ?? false, ipdMm: Number(params.get('ipd')) || 63}
-const {renderer,camera,scene,render} = createView(view)
+const {renderer,camera,scene,render,optics} = createView(view)
 scenery(scene,camera)
 function layout(stereo:boolean) {
   view.stereo = stereo
@@ -81,6 +81,7 @@ function end(phase:'lost'|'clear'){
   sound(440,phase==='clear'?1320:65,.65)
 }
 function activate(){
+  if(optics.calibrating)return
   audio ??= new AudioContext()
   void audio.resume()
   if(['ready','lost','clear'].includes(read().phase)) reset()
@@ -235,7 +236,7 @@ renderer.setAnimationLoop((now:number)=>{
   const dt=T.MathUtils.clamp((now-previous)/1000,0,.05)
   previous=now
   const ready=pose(now,dt)
-  if(ready && read().phase==='active')advance(dt)
+  if(ready && !optics.calibrating && read().phase==='active')advance(dt)
   if(read().phase!=='active')lock.visible=false
   render()
 })

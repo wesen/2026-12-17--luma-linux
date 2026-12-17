@@ -33,10 +33,12 @@ export function createView(state, testMode = false) {
   const stereo = new THREE.StereoCamera();
   stereo.aspect = 1;   // camera.aspect is already set per eye
 
+  const optics = stereoControls(state, camera)
   const size = new THREE.Vector2();
   function render() {
     renderer.getSize(size);
     const w = size.x, h = size.y;
+    optics.sync(w, h)
     if (state.stereo) {
       camera.aspect = (w / 2) / h;
       camera.fov = vfovForAspect(camera.aspect);
@@ -62,7 +64,80 @@ export function createView(state, testMode = false) {
   }
 
   addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight))
-  return {renderer, camera, scene, render}
+  return {renderer, camera, scene, render, optics}
+}
+
+// A fixed increment in reciprocal metres moves each image by a fixed distance.
+// At 1920x1200 per eye and 63 mm IPD this is 0.914 CSS pixels per tap.
+function stereoControls(state, camera) {
+  const step = 0.0125
+  const defaultPower = 1 / ZERO_PARALLAX_M
+  // Limit offsets to half the baseline disparity of a distant point.
+  const limit = defaultPower / (2 * step)
+  const initialIpd = THREE.MathUtils.clamp(Math.round(state.ipdMm), 54, 74)
+  state.ipdMm = initialIpd
+  let adjustment = 0
+  let calibrating = false
+  let hideTimer
+  let lastShift = 0
+  const panel = document.createElement('div')
+  panel.id = 'optics'
+  document.body.append(panel)
+
+  function show() {
+    clearTimeout(hideTimer)
+    panel.classList.toggle('calibrating', calibrating)
+    panel.replaceChildren()
+    for (let i = 0; i < (state.stereo ? 2 : 1); i++) {
+      const eye = document.createElement('div')
+      const label = document.createElement('output')
+      label.textContent = state.stereo
+        ? 'Convergence ' + camera.focus.toFixed(2) + ' m   ·   IPD ' + state.ipdMm + ' mm'
+        : 'Mono   ·   IPD ' + state.ipdMm + ' mm   ·   V for stereo'
+      eye.append(label)
+      if (calibrating) {
+        const target = document.createElement('div')
+        target.className = 'target'
+        const help = document.createElement('p')
+        help.textContent = ', nearer   . farther     [ ] IPD\n0 reset     C close'
+        eye.append(target, help)
+      }
+      panel.append(eye)
+    }
+    if (!calibrating) hideTimer = setTimeout(() => panel.replaceChildren(), 2000)
+  }
+
+  addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target instanceof HTMLInputElement) return
+    const key = event.key.toLowerCase()
+    if (![',', '.', '[', ']', '0', 'c'].includes(key) || event.repeat) return
+    event.preventDefault()
+    if (key === 'c') calibrating = !calibrating
+    if (key === '0') {
+      adjustment = 0
+      state.ipdMm = initialIpd
+    }
+    if (key === '[' || key === ']') {
+      state.ipdMm = THREE.MathUtils.clamp(state.ipdMm + (key === '[' ? -1 : 1), 54, 74)
+    }
+    if (state.stereo && (key === ',' || key === '.')) {
+      adjustment = THREE.MathUtils.clamp(adjustment + (key === ',' ? 1 : -1), -limit, limit)
+    }
+    camera.focus = 1 / (defaultPower + adjustment * step)
+    show()
+  })
+
+  function sync(w, h) {
+    if (panel.childElementCount && panel.childElementCount !== (state.stereo ? 2 : 1)) show()
+    // Keep the HTML overlay and target at the projection of the original 4 m reticle.
+    const focalPx = Math.hypot(w / 2, h) / (2 * Math.tan(RAD(GLASSES_DIAG_FOV / 2)))
+    const shift = state.stereo ? -focalPx * state.ipdMm / 2000 * adjustment * step : 0
+    if (shift !== lastShift) {
+      document.documentElement.style.setProperty('--left-shift', shift + 'px')
+      lastShift = shift
+    }
+  }
+  return {sync, get calibrating() { return calibrating }}
 }
 
 export class BridgeGlasses {

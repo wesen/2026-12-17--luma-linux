@@ -1,0 +1,40 @@
+#optics {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  pointer-events: none;
+  font: 600 min(2vh, 1.55vw) monospace;
+  text-align: center;
+  color: #bafcff;
+}
+#optics.calibrating { background: black; }
+#optics > div {
+  flex: 1;
+  position: relative;
+  translate: var(--left-shift, 0px) 0;
+}
+#optics > div:nth-child(2) { translate: calc(-1 * var(--left-shift, 0px)) 0; }
+#optics output, #optics p {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  padding: .5em 1em;
+  background: #021022;
+  color: inherit;
+}
+#optics p { top: 72%; line-height: 1.8; white-space: pre-line; }
+#optics .target {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 9vh;
+  height: 9vh;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: linear-gradient(white,white) center / 2px 60% no-repeat,
+              linear-gradient(white,white) center / 60% 2px no-repeat;
+}

@@ -83,3 +83,15 @@ Run `pnpm run build` after changing game sources. With the bridge serving, close
 - P pauses and resumes. V toggles stereo rendering. F toggles browser fullscreen. The hardware mode and desktop timing must already match the desired layout.
 
 The i3 launcher focuses the app after moving it fullscreen. To return to an existing game from any terminal, run `i3-msg '[title="^Starfall$"] focus'`. Press P to resume if changing focus paused the game.
+
+## Live stereo controls on either page
+
+Focus the Chrome app and press C to open the binocular target. Starfall holds gameplay until you close the target with C. The two circles represent the original four-metre reticle plane. In the 3D side-by-side view, tap the following keys to change both projections together.
+
+| Key | Effect |
+| --- | --- |
+| Comma / period | Move the zero-parallax plane nearer / farther. The default is 4 m, and the adjustment range is 2.67–8 m. |
+| Left / right bracket | Decrease / increase simulated eye separation by 1 mm within the demo's 54–74 mm range. |
+| 0 | Restore 4 m and the page's starting IPD (normally 63 mm). |
+
+The values apply to this page until reload. IPD changes the depth-dependent difference between the two views. It leaves a target exactly on the zero-parallax plane centered at any IPD. Changing convergence shifts the images horizontally in opposite directions. Neither setting changes the headset's optics, vertical alignment or firmware. Avoid forcing the images together if they remain uncomfortable.

@@ -11,3 +11,7 @@ Published LUMA-001 report, built Starfall and confirmed a 3840×1200 game window
 ## 2026-12-17
 
 Delivered the nine-section intern guide to reMarkable cloud under /ai/2026/12/17/LUMA-002. Confirmed active 90 Hz output and stable tracking.
+
+## 2026-12-17
+
+Added shared live convergence, IPD, calibration targets and reset. Both Chrome suites passed, including the 3840×1200 HUD shift test.

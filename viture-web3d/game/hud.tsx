@@ -37,7 +37,7 @@ function Display() {
       </article>}
       {h.warning && <aside>{h.warning}</aside>}
       <footer><div>{h.control}　 /　 {h.stereo ? 'STEREO' : 'MONO'}</div>
-        <div>R CENTER　 M INPUT　 P PAUSE　 V VIEW</div>
+        <div>R CENTER　 M INPUT　 P PAUSE　 V VIEW　 C OPTICS</div>
         <div>BEST {points(h.best)}</div></footer>
     </section>)}</>
 }

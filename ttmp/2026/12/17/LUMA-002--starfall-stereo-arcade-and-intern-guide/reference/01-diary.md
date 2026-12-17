@@ -159,3 +159,50 @@ Read the last i3-msg command in show.sh. Verify with xdotool getwindowfocus.
 
 ### Technical details
 The existing window remained open. The focus command was tested live without relaunching.
+
+## Step 4: Adjust convergence while viewing both eyes
+
+I added shared controls to web/xr.js. C displays one target per view and holds Starfall's simulation. A change to camera.focus shifts the two projections while leaving the central aiming ray unchanged.
+
+### Prompt Context
+**User prompt (verbatim):** "how can i adjust vergence in 3d mode / in our app?"
+
+**User prompt (verbatim):** "can you add keyboard controls for these settings"
+
+**User prompt (verbatim):** "let me know when i can try it"
+
+**Assistant interpretation:** Make the adjustments live on both pages and notify the user after an interactive check.
+
+**Inferred user intent:** Find a comfortable horizontal overlap without restarting the hardware.
+
+**Commit (code):** aaea8ce — "Focus the i3 game window after fullscreen placement"
+
+### What I did
+Added comma, period, brackets, 0 and C. Shared the keyboard handling, introduced a binocular overlay and shifted Starfall's HUD with the four-metre reticle. Kept the limits of the existing IPD slider. Added browser checks for both applications.
+
+### Why
+The scene projection and DOM text use different coordinate systems. Applying a camera adjustment only to WebGL would leave the score and menus behind. An equal step in reciprocal distance yields consistent pixel motion.
+
+### What worked
+A Three.js projection probe at 63 mm IPD and 1920×1200 per eye measured offsets of zero at 4 m, ±0.914 pixels at 3.81 m and the opposite at 4.21 m. pnpm run build succeeded. The separate Chrome key probe showed two targets, 63 to 62 to 63 mm, and reset to 4.00 m. I notified the user immediately after that check.
+
+### What didn't work
+The first node game-smoke.mjs run timed out at game-smoke.mjs:40 with "page.waitForFunction: Timeout 30000ms exceeded." It waited for transient body text. I changed the test to open the persistent calibration view, inspect the two output elements and check opposite CSS shifts directly.
+
+### What I learned
+IPD has no effect on the default four-metre target at exactly four metres of convergence. A depth control is needed to adjust its horizontal alignment.
+
+### What was tricky to build
+The stereo helper knows canvas size in CSS pixels. Using the physical drawing buffer instead would misalign the text on a scaled display. The renderer updates the CSS shift whenever sizing or stereo settings change.
+
+### What warrants a second pair of eyes
+The readout reports software parameters. Vertical mismatch and physical eye-axis controls are outside this adjustment. Alignment remains a wearer check.
+
+### What should be done in the future
+Collect feedback on horizontal fusion and whether the range suits the wearer.
+
+### Code review instructions
+Review stereoControls in web/xr.js and the calibration hold in game/main.tsx. Use node game-smoke.mjs against the running server and smoke.mjs on an isolated simulator.
+
+### Technical details
+The default inverse distance is 0.25 per metre. Each discrete keypress changes it by 0.0125, bounded to half the baseline on either side. 0 restores the launch IPD and four metres. Reloading resets the page.

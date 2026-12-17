@@ -19,3 +19,6 @@ small{letter-spacing:.45em;color:#80edff}
 b{display:inline-block;color:#06102a;background:#69ffed;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);padding:1.55cqh 5cqh}
 p{margin:2.6cqh 0 0}
 aside{position:absolute;bottom:14%;width:100%;color:#ffca77;text-align:center;text-shadow:0 2px 4px #000}
+
+section:first-child > *{translate:var(--left-shift,0px) 0}
+section:nth-child(2) > *{translate:calc(-1 * var(--left-shift,0px)) 0}

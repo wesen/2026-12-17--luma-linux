@@ -63,6 +63,7 @@
 <script type="importmap">
 { "imports": { "three": "./three/three.module.js" } }
 </script>
+<link rel="stylesheet" href="./optics.css">
 </head>
 <body>
 
@@ -120,7 +121,7 @@
     </div>
     <div class="help">
       <kbd>R</kbd> recenter · <kbd>F</kbd> glasses mode · <kbd>V</kbd> stereo/mono ·
-      <kbd>[</kbd><kbd>]</kbd> IPD · <kbd>Esc</kbd> exit
+      <kbd>[</kbd><kbd>]</kbd> IPD · <kbd>,</kbd> <kbd>.</kbd> convergence · <kbd>0</kbd> reset · <kbd>C</kbd> calibrate · <kbd>Esc</kbd> exit
     </div>
   </div>
 </div>
@@ -492,8 +493,7 @@ addEventListener('keydown', (e) => {
   if (k === 'r') recenter();
   else if (k === 'f') document.body.classList.contains('glasses') ? exitGlassesMode() : enterGlassesMode();
   else if (k === 'v') setStereo(!state.stereo);
-  else if (k === '[') setIpd(state.ipdMm - 1);
-  else if (k === ']') setIpd(state.ipdMm + 1);
+  else if (['[', ']', '0'].includes(k)) setIpd(state.ipdMm);
   else if (k === 'escape') exitGlassesMode();
   else if (k === ' ') { sources.sim.wander = !sources.sim.wander; refreshButtons(); }
   else if ('wasdqe'.includes(k) || k.startsWith('arrow')) sources.sim.keys.add(k);

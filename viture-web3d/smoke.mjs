@@ -38,6 +38,10 @@ try {
     console.log(mode, pixels)
     assert(pixels.every(n => n > 0))
   }
+  for (const [key, expected] of [[',', 1/.2625], ['0', 4], ['.', 1/.2375], ['0', 4]]) {
+    await page.keyboard.press(key)
+    assert.equal(await page.evaluate(() => app.camera.focus), expected)
+  }
   assert.deepEqual(replies.slice(1).map(m => [m.cmd,m.ok]), [['recenter',true],['display_mode',true]])
   await page.evaluate(() => app.source.setDisplayMode('2d60'))
   await page.waitForFunction(() => !app.state.stereo)
