@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VITURE Web 3D</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body {
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #e8e8ee; user-select: none; -webkit-user-select: none;
+  }
+  canvas { display: block; touch-action: none; }
+
+  #hud {
+    position: fixed; left: 10px; top: max(10px, env(safe-area-inset-top));
+    width: min(310px, calc(100vw - 20px)); box-sizing: border-box;
+    background: rgba(16, 17, 22, .88); border: 1px solid #2b2c36; border-radius: 12px;
+    padding: 10px 12px 12px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    max-height: calc(100vh - 20px); overflow-y: auto;
+  }
+  body.glasses #hud { display: none; }
+  #hud.collapsed .body { display: none; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  .head h1 { font-size: 14px; margin: 0; flex: 1; letter-spacing: .2px; }
+  #collapse { background: none; border: 0; color: #8b8c99; padding: 2px 6px; font-size: 16px; }
+  #status { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: #c9cad4; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; flex: none; }
+  .dot.ok { background: #3ecf6e; } .dot.warn { background: #f5a524; } .dot.bad { background: #ef4444; }
+  .row { display: flex; gap: 6px; align-items: center; margin-top: 9px; flex-wrap: wrap; }
+  .label { color: #8b8c99; width: 54px; font-size: 12px; }
+  .seg { display: inline-flex; border: 1px solid #383945; border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; }
+  .seg button + button { border-left: 1px solid #383945; }
+  button {
+    background: #23242d; color: #e8e8ee; border: 1px solid #383945; border-radius: 8px;
+    padding: 6px 10px; font: inherit; cursor: pointer;
+  }
+  button:hover { background: #2c2d38; }
+  button.on { background: #3d6bff; color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  input[type=range] { flex: 1; accent-color: #3d6bff; }
+  #pose {
+    font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #b4b5c2; margin-top: 10px; white-space: pre; padding: 8px; background: #0c0d11;
+    border-radius: 8px; border: 1px solid #22232c;
+  }
+  .help { color: #81828f; font-size: 11.5px; margin-top: 9px; }
+  .help kbd { font: 11px ui-monospace, monospace; background: #23242d; border: 1px solid #383945;
+              border-radius: 4px; padding: 0 4px; color: #c9cad4; }
+  #toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: rgba(16, 17, 22, .92); border: 1px solid #2b2c36; border-radius: 10px;
+    padding: 8px 14px; color: #e8e8ee; opacity: 0; transition: opacity .25s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+  .bridge-only { display: none; }
+  body.src-bridge .bridge-only { display: flex; }
+  body.src-bridge .sim-only { display: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<div id="hud">
+  <div class="head">
+    <h1>VITURE Web 3D</h1>
+    <button id="collapse" title="Hide panel" aria-label="Hide panel">–</button>
+  </div>
+  <div id="status"><span class="dot" id="dot"></span><span id="statusText">Starting…</span></div>
+  <div class="body">
+
+    <div class="row">
+      <span class="label">Glasses</span>
+      <div class="seg">
+        <button id="srcSim">Simulated</button>
+        <button id="srcBridge">Real (bridge)</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <span class="label">View</span>
+      <div class="seg">
+        <button id="viewStereo">Stereo 3D</button>
+        <button id="viewMono">Mono</button>
+      </div>
+    </div>
+
+    <div class="row bridge-only">
+      <span class="label">Display</span>
+      <div class="seg">
+        <button id="disp2d" title="1920×1200 at 120 Hz">2D 120Hz</button>
+        <button id="disp3d" title="3840×1200 side-by-side at 90 Hz">3D SBS 90Hz</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <span class="label">IPD</span>
+      <input id="ipd" type="range" min="54" max="74" step="1" value="63" aria-label="Eye separation in millimeters">
+      <span id="ipdVal" style="width:44px;text-align:right">63 mm</span>
+    </div>
+
+    <div class="row">
+      <span class="label"></span>
+      <button id="recenter">Recenter</button>
+      <button id="glassesMode">Glasses mode</button>
+      <button id="wander" class="sim-only">Wander</button>
+      <button id="resetTracking" class="bridge-only" title="Full VIO re-init, only if tracking is lost">Reset tracking</button>
+    </div>
+
+    <div id="pose">–</div>
+
+    <div class="help sim-only">
+      Drag to look · two fingers to slide · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move ·
+      <kbd>Q</kbd><kbd>E</kbd> down/up · wheel forward/back · <kbd>Space</kbd> wander
+    </div>
+    <div class="help">
+      <kbd>R</kbd> recenter · <kbd>F</kbd> glasses mode · <kbd>V</kbd> stereo/mono ·
+      <kbd>[</kbd><kbd>]</kbd> IPD · <kbd>Esc</kbd> exit
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+const params = new URLSearchParams(location.search);
+const servedByBridge = location.protocol.startsWith('http') &&
+  ['127.0.0.1', 'localhost'].includes(location.hostname);
+const WS_URL = params.get('ws') || `ws://${servedByBridge ? location.hostname : '127.0.0.1'}:8765`;
+const TEST_MODE = params.has('test');           // no render loop; drive frames from code
+
+const GLASSES_DIAG_FOV = 52;                    // Luma Ultra, degrees, per eye
+const ZERO_PARALLAX_M = 4.0;                    // ~where the 152" virtual screen sits
+const TAU = Math.PI * 2;
+const RAD = THREE.MathUtils.degToRad;
+const DEG = THREE.MathUtils.radToDeg;
+
+const state = {
+  sourceName: params.get('source') || (servedByBridge ? 'bridge' : 'sim'),
+  stereo: params.has('view') ? params.get('view') === 'stereo' : innerWidth / innerHeight >= 2.4,
+  ipdMm: Number(params.get('ipd')) || 63,
+  fps: 0,
+};
+
+// Vertical FOV that keeps a 52° diagonal for any aspect ratio (29° at 16:10).
+function vfovForAspect(aspect) {
+  return DEG(2 * Math.atan(Math.tan(RAD(GLASSES_DIAG_FOV / 2)) / Math.hypot(aspect, 1)));
+}
+
+// ---------------------------------------------------------------------------
+// Renderer, camera, stereo
+// ---------------------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: TEST_MODE });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);   // black = see-through on the glasses
+
+const camera = new THREE.PerspectiveCamera(29, 1.6, 0.05, 100);  // = the user's head
+camera.focus = ZERO_PARALLAX_M;
+scene.add(camera);
+
+const stereo = new THREE.StereoCamera();
+stereo.aspect = 1;   // camera.aspect is already set per eye
+
+const size = new THREE.Vector2();
+function render() {
+  renderer.getSize(size);
+  const w = size.x, h = size.y;
+  if (state.stereo) {
+    camera.aspect = (w / 2) / h;
+    camera.fov = vfovForAspect(camera.aspect);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    stereo.eyeSep = state.ipdMm / 1000;
+    stereo.update(camera);
+    renderer.setScissorTest(true);
+    renderer.setScissor(0, 0, w / 2, h);
+    renderer.setViewport(0, 0, w / 2, h);
+    renderer.render(scene, stereo.cameraL);       // left half -> left eye
+    renderer.setScissor(w / 2, 0, w / 2, h);
+    renderer.setViewport(w / 2, 0, w / 2, h);
+    renderer.render(scene, stereo.cameraR);       // right half -> right eye
+    renderer.setScissorTest(false);
+  } else {
+    camera.aspect = w / h;
+    camera.fov = vfovForAspect(camera.aspect);
+    camera.updateProjectionMatrix();
+    renderer.setViewport(0, 0, w, h);
+    renderer.render(scene, camera);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Scene: things pinned in the room around you
+// ---------------------------------------------------------------------------
+scene.add(new THREE.HemisphereLight(0xc8d8ff, 0x1a1a2a, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(2, 4, 1.5);
+scene.add(sun);
+
+function textCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')];
+}
+
+function makeLabel(text, { color = '#ffffff', height = 0.12, weight = 600 } = {}) {
+  const [c, g] = textCanvas(512, 128);
+  g.font = `${weight} 72px system-ui, sans-serif`;
+  g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sprite.scale.set(height * 4, height, 1);
+  return sprite;
+}
+
+// Hero object straight ahead, 2 m away
+const knot = new THREE.Mesh(
+  new THREE.TorusKnotGeometry(0.15, 0.048, 220, 32),
+  new THREE.MeshStandardMaterial({ color: 0x3d6bff, metalness: 0.35, roughness: 0.3, emissive: 0x0a1440 })
+);
+knot.position.set(0, 0.05, -2);
+scene.add(knot);
+
+// Place something at a direction (degrees: + = right / up) and distance.
+const at = (azDeg, elDeg, d) => new THREE.Vector3(d * Math.tan(RAD(azDeg)), d * Math.tan(RAD(elDeg)), -d);
+
+// Compass ring, 3 m out: lets you check yaw tracking as you turn
+const ring = new THREE.Group();
+for (let i = 0; i < 12; i++) {
+  const a = (i / 12) * TAU;              // 0 = straight ahead, increasing to the left
+  const hue = i / 12;
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color().setHSL(hue, 0.75, 0.55), roughness: 0.45, metalness: 0.1,
+    emissive: new THREE.Color().setHSL(hue, 0.8, 0.12),
+  });
+  const geo = i % 3 === 0 ? new THREE.BoxGeometry(0.22, 0.22, 0.22) : new THREE.SphereGeometry(0.1, 32, 16);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(-Math.sin(a) * 3, -0.55, -Math.cos(a) * 3);
+  m.userData.spin = i % 3 === 0;
+  ring.add(m);
+  const heading = Math.round(DEG(a));
+  const lab = makeLabel(i === 0 ? 'ahead' : `${heading <= 180 ? heading : heading - 360}°`,
+                        { color: '#cfd6ff', height: 0.1 });
+  lab.position.copy(m.position).add(new THREE.Vector3(0, 0.2, 0));
+  ring.add(lab);
+}
+scene.add(ring);
+
+// Depth column on the right: 1 m, 2 m, 4 m. The 4 m cube should look flat-on
+// with the virtual screen; nearer ones pop out. Good stereo sanity check.
+[[1, 11, -7, 0x3ecf6e], [2, 15.5, 0, 0xf5a524], [4, 20, 7, 0xef4444]].forEach(([d, az, el, col]) => {
+  const s = 0.06 * d;   // same apparent size at every distance
+  const cube = new THREE.Mesh(new THREE.BoxGeometry(s, s, s),
+    new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, emissive: col, emissiveIntensity: 0.15 }));
+  cube.position.copy(at(az, el, d));
+  cube.userData.spin = true;
+  scene.add(cube);
+  const lab = makeLabel(`${d} m`, { height: 0.035 * d });
+  lab.position.set(cube.position.x, cube.position.y + s * 0.95, cube.position.z);
+  scene.add(lab);
+});
+
+// Floor grid, roughly where a seated user's floor is
+const grid = new THREE.GridHelper(12, 24, 0x3d6bff, 0x262a48);
+grid.position.y = -1.25;
+grid.material.transparent = true;
+grid.material.opacity = 0.45;
+scene.add(grid);
+
+// Info panel pinned in the room (updates a few times a second)
+const [panelCanvas, pg] = textCanvas(1024, 512);
+const panelTex = new THREE.CanvasTexture(panelCanvas);
+panelTex.colorSpace = THREE.SRGBColorSpace;
+const panel = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.62, 0.31),
+  new THREE.MeshBasicMaterial({ map: panelTex, transparent: true, depthWrite: false })
+);
+panel.position.copy(at(-16, 0, 2));
+panel.lookAt(0, 0, 0);
+scene.add(panel);
+
+function drawPanel(lines, statusColor) {
+  const g = pg, W = 1024, H = 512, r = 36;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = 'rgba(14, 18, 34, 0.82)';
+  g.strokeStyle = 'rgba(110, 140, 255, 0.9)';
+  g.lineWidth = 6;
+  g.beginPath(); g.roundRect(8, 8, W - 16, H - 16, r); g.fill(); g.stroke();
+  g.fillStyle = statusColor;
+  g.beginPath(); g.arc(66, 78, 16, 0, TAU); g.fill();
+  g.fillStyle = '#ffffff';
+  g.font = '700 50px system-ui, sans-serif';
+  g.textBaseline = 'middle';
+  g.fillText('VITURE Web 3D', 100, 80);
+  g.font = '500 36px ui-monospace, Menlo, monospace';
+  g.fillStyle = '#c9d2ff';
+  lines.forEach((t, i) => g.fillText(t, 50, 170 + i * 66));
+  panelTex.needsUpdate = true;
+}
+
+// Head-locked reticle: always in the middle of your view. Turns amber when
+// tracking reports "unstable".
+const reticle = new THREE.Mesh(
+  new THREE.RingGeometry(0.009, 0.014, 40),
+  new THREE.MeshBasicMaterial({ color: 0x3ecf6e, depthTest: false, transparent: true, opacity: 0.9 })
+);
+reticle.position.set(0, 0, -1.5);
+reticle.renderOrder = 999;
+camera.add(reticle);
+
+// ---------------------------------------------------------------------------
+// Pose sources. Both return { p: [x,y,z], q: [w,x,y,z], s: 0|1 } in the SDK's
+// OpenGL frame (X right, Y up, -Z forward), which is also Three.js's frame.
+// ---------------------------------------------------------------------------
+class SimulatedGlasses {
+  constructor() {
+    this.name = 'sim';
+    this.yaw = 0; this.pitch = 0;
+    this.pos = new THREE.Vector3();
+    this.wander = true;
+    this.wanderWeight = 1;
+    this.t0 = performance.now();
+    this.lastInput = -1e9;
+    this.unstableUntil = performance.now() + 1200;   // like VIO warming up
+    this.keys = new Set();
+    this._e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._q = new THREE.Quaternion();
+  }
+  touch(now = performance.now()) { this.lastInput = now; }
+  update(dt, now) {
+    const k = this.keys, speed = 1.2 * dt, turn = RAD(90) * dt;
+    const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    if (k.has('w')) this.pos.addScaledVector(fwd, speed);
+    if (k.has('s')) this.pos.addScaledVector(fwd, -speed);
+    if (k.has('d')) this.pos.addScaledVector(right, speed);
+    if (k.has('a')) this.pos.addScaledVector(right, -speed);
+    if (k.has('e')) this.pos.y += speed;
+    if (k.has('q')) this.pos.y -= speed;
+    if (k.has('arrowleft')) this.yaw += turn;
+    if (k.has('arrowright')) this.yaw -= turn;
+    if (k.has('arrowup')) this.pitch += turn;
+    if (k.has('arrowdown')) this.pitch -= turn;
+    if (k.size) this.touch(now);
+    this.pitch = THREE.MathUtils.clamp(this.pitch, RAD(-85), RAD(85));
+
+    // Idle head motion, faded in after 2.5 s without input
+    const target = this.wander && now - this.lastInput > 2500 ? 1 : 0;
+    this.wanderWeight += (target - this.wanderWeight) * Math.min(1, dt * 1.5);
+  }
+  pose(now) {
+    const t = (now - this.t0) / 1000, w = this.wanderWeight;
+    const wy = RAD(28) * Math.sin(TAU * t / 11) + RAD(7) * Math.sin(TAU * t / 3.7);
+    const wp = RAD(7) * Math.sin(TAU * t / 7.3) + RAD(3) * Math.sin(TAU * t / 2.9);
+    const wr = RAD(2) * Math.sin(TAU * t / 5.1);
+    this._e.set(this.pitch + w * wp, this.yaw + w * wy, w * wr, 'YXZ');
+    this._q.setFromEuler(this._e);
+    const p = this.pos;
+    return {
+      p: [p.x + w * 0.05 * Math.sin(TAU * t / 6.1), p.y + w * 0.02 * Math.sin(TAU * t / 4.3),
+          p.z + w * 0.03 * Math.sin(TAU * t / 9.7)],
+      q: [this._q.w, this._q.x, this._q.y, this._q.z],
+      s: now < this.unstableUntil ? 1 : 0,
+    };
+  }
+  recenter() {
+    this.yaw = 0; this.pitch = 0; this.pos.set(0, 0, 0);
+    this.t0 = performance.now();          // wander restarts from zero offset
+  }
+  status() {
+    const unstable = performance.now() < this.unstableUntil;
+    return unstable ? ['warn', 'Simulated glasses · tracking warming up']
+                    : ['ok', `Simulated glasses · in browser${this.wander ? ' · wandering' : ''}`];
+  }
+  start() {} stop() {}
+}
+
+class BridgeGlasses {
+  constructor(url) {
+    this.name = 'bridge';
+    this.url = url;
+    this.ws = null; this.open = false; this.stopped = true;
+    this.last = null; this.lastAt = 0;
+    this.remote = null; this.displayMode = null;
+    this.count = 0; this.rate = 0; this._rateAt = performance.now();
+  }
+  start() { this.stopped = false; this.connect(); }
+  stop() { this.stopped = true; clearTimeout(this._retry); if (this.ws) this.ws.close(); }
+  connect() {
+    if (this.stopped) return;
+    let ws;
+    try { ws = new WebSocket(this.url); } catch { this._retry = setTimeout(() => this.connect(), 1500); return; }
+    this.ws = ws;
+    ws.onopen = () => { this.open = true; };
+    ws.onmessage = (ev) => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.type === 'pose') {
+        this.last = m; this.lastAt = performance.now(); this.count++;
+      } else if (m.type === 'hello') {
+        this.remote = m.source; this.displayMode = m.display_mode;
+        syncViewToDisplay(m.display_mode);
+      } else if (m.type === 'ack') {
+        this.displayMode = m.display_mode;
+        toast(`${m.cmd.replace('_', ' ')}: ${m.ok ? 'done' : 'failed'}`);
+        if (m.cmd === 'display_mode' && m.ok) syncViewToDisplay(m.display_mode);
+      }
+    };
+    ws.onclose = () => {
+      this.open = false; this.ws = null;
+      if (!this.stopped) this._retry = setTimeout(() => this.connect(), 1500);
+    };
+    ws.onerror = () => {};
+  }
+  send(obj) {
+    if (this.open) { this.ws.send(JSON.stringify(obj)); return true; }
+    toast('Bridge not connected'); return false;
+  }
+  recenter() { this.send({ cmd: 'recenter' }); }
+  resetTracking() { this.send({ cmd: 'reset_tracking' }); }
+  setDisplayMode(mode) { this.send({ cmd: 'display_mode', mode }); }
+  update(dt, now) {
+    if (now - this._rateAt >= 1000) { this.rate = this.count; this.count = 0; this._rateAt = now; }
+  }
+  pose() { return this.last; }
+  status() {
+    const now = performance.now();
+    if (!this.open) return ['bad', `Bridge offline · run viture_bridge.py (${this.url})`];
+    if (!this.last) return ['warn', 'Bridge connected · waiting for pose'];
+    if (now - this.lastAt > 500) return ['warn', `No pose for ${((now - this.lastAt) / 1000).toFixed(1)} s`];
+    const who = this.remote === 'sim' ? 'simulated' : 'Luma Ultra';
+    if (this.last.s === 1) return ['warn', `Bridge · ${who} · tracking unstable`];
+    return ['ok', `Bridge · ${who} · ${this.rate}/s · ${this.displayMode || '?'}`];
+  }
+}
+
+const sources = { sim: new SimulatedGlasses(), bridge: new BridgeGlasses(WS_URL) };
+let source = sources[state.sourceName] || sources.sim;
+
+function setSource(name) {
+  source.stop();
+  source = sources[name];
+  state.sourceName = name;
+  document.body.classList.toggle('src-bridge', name === 'bridge');
+  source.start();
+  refreshButtons();
+}
+
+// When the glasses switch between 2D and side-by-side, match the render.
+function syncViewToDisplay(mode) {
+  if (!mode) return;
+  if (mode.startsWith('sbs')) setStereo(true);
+  else if (mode.startsWith('2d')) setStereo(false);
+}
+
+// ---------------------------------------------------------------------------
+// Frame loop
+// ---------------------------------------------------------------------------
+const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+let lastFrame = performance.now(), frames = 0, fpsAt = lastFrame, hudAt = 0, panelAt = 0;
+let lastStatus = 0;
+
+function applyPose(pose) {
+  if (!pose) return;
+  const [px, py, pz] = pose.p, [qw, qx, qy, qz] = pose.q;
+  camera.position.set(px, py, pz);
+  camera.quaternion.set(qx, qy, qz, qw);       // Three.js order is x, y, z, w
+  lastStatus = pose.s;
+}
+
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - lastFrame) / 1000));
+  lastFrame = now;
+  source.update(dt, now);
+  applyPose(source.pose(now));
+
+  const t = now / 1000;
+  knot.rotation.set(t * 0.4, t * 0.6, 0);
+  scene.traverse((o) => { if (o.userData.spin) { o.rotation.y = t * 0.7; o.rotation.x = t * 0.3; } });
+  reticle.material.color.set(lastStatus === 1 ? 0xf5a524 : 0x3ecf6e);
+
+  render();
+
+  frames++;
+  if (now - fpsAt >= 1000) { state.fps = Math.round(frames * 1000 / (now - fpsAt)); frames = 0; fpsAt = now; }
+  if (now - hudAt > 100) { hudAt = now; updateHud(); }
+  if (now - panelAt > 200) { panelAt = now; updatePanel(); }
+}
+
+function fmt(v, digits = 3) { return (v >= 0 ? '+' : '') + v.toFixed(digits); }
+
+function updateHud() {
+  const [cls, text] = source.status();
+  dot.className = 'dot ' + cls;
+  statusText.textContent = text;
+  euler.setFromQuaternion(camera.quaternion, 'YXZ');
+  const p = camera.position;
+  poseEl.textContent =
+    `pos   x ${fmt(p.x)}  y ${fmt(p.y)}  z ${fmt(p.z)} m\n` +
+    `rot   yaw ${fmt(DEG(euler.y), 1)}°  pitch ${fmt(DEG(euler.x), 1)}°  roll ${fmt(DEG(euler.z), 1)}°\n` +
+    `view  ${state.stereo ? 'stereo SBS' : 'mono'} · ${renderer.domElement.width}×${renderer.domElement.height}px · ${state.fps} fps`;
+}
+
+function updatePanel() {
+  const [cls, text] = source.status();
+  euler.setFromQuaternion(camera.quaternion, 'YXZ');
+  const p = camera.position;
+  const color = { ok: '#3ecf6e', warn: '#f5a524', bad: '#ef4444' }[cls] || '#888';
+  drawPanel([
+    text.length > 40 ? text.slice(0, 39) + '…' : text,
+    `pos ${fmt(p.x, 2)} ${fmt(p.y, 2)} ${fmt(p.z, 2)} m`,
+    `yaw ${fmt(DEG(euler.y), 0)}°  pitch ${fmt(DEG(euler.x), 0)}°`,
+    `${state.stereo ? 'stereo' : 'mono'} · ipd ${state.ipdMm} mm · ${state.fps} fps`,
+  ], color);
+}
+
+// ---------------------------------------------------------------------------
+// UI
+// ---------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+const dot = $('dot'), statusText = $('statusText'), poseEl = $('pose');
+
+let toastTimer;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+function setStereo(on) { state.stereo = on; refreshButtons(); }
+function setIpd(mm) {
+  state.ipdMm = THREE.MathUtils.clamp(Math.round(mm), 54, 74);
+  $('ipd').value = state.ipdMm; $('ipdVal').textContent = `${state.ipdMm} mm`;
+}
+
+function refreshButtons() {
+  $('srcSim').classList.toggle('on', state.sourceName === 'sim');
+  $('srcBridge').classList.toggle('on', state.sourceName === 'bridge');
+  $('viewStereo').classList.toggle('on', state.stereo);
+  $('viewMono').classList.toggle('on', !state.stereo);
+  $('wander').classList.toggle('on', sources.sim.wander);
+  const dm = sources.bridge.displayMode || '';
+  $('disp2d').classList.toggle('on', dm.startsWith('2d'));
+  $('disp3d').classList.toggle('on', dm.startsWith('sbs'));
+}
+
+function recenter() { source.recenter(); toast('Recentered'); }
+
+function enterGlassesMode() {
+  setStereo(true);
+  document.body.classList.add('glasses');
+  const el = document.documentElement;
+  (el.requestFullscreen ? el.requestFullscreen() : Promise.reject()).catch(() => {
+    toast('Full screen not available here · Esc or double-tap to exit');
+  });
+}
+function exitGlassesMode() {
+  document.body.classList.remove('glasses');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) document.body.classList.remove('glasses');
+});
+
+$('collapse').onclick = () => {
+  const hud = $('hud'); hud.classList.toggle('collapsed');
+  $('collapse').textContent = hud.classList.contains('collapsed') ? '+' : '–';
+};
+$('srcSim').onclick = () => setSource('sim');
+$('srcBridge').onclick = () => setSource('bridge');
+$('viewStereo').onclick = () => setStereo(true);
+$('viewMono').onclick = () => setStereo(false);
+$('disp2d').onclick = () => sources.bridge.setDisplayMode('2d120');
+$('disp3d').onclick = () => sources.bridge.setDisplayMode('sbs90');
+$('ipd').oninput = (e) => setIpd(Number(e.target.value));
+$('recenter').onclick = recenter;
+$('glassesMode').onclick = enterGlassesMode;
+$('wander').onclick = () => { sources.sim.wander = !sources.sim.wander; refreshButtons(); };
+$('resetTracking').onclick = () => sources.bridge.resetTracking();
+
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'r') recenter();
+  else if (k === 'f') document.body.classList.contains('glasses') ? exitGlassesMode() : enterGlassesMode();
+  else if (k === 'v') setStereo(!state.stereo);
+  else if (k === '[') setIpd(state.ipdMm - 1);
+  else if (k === ']') setIpd(state.ipdMm + 1);
+  else if (k === 'escape') exitGlassesMode();
+  else if (k === ' ') { sources.sim.wander = !sources.sim.wander; refreshButtons(); }
+  else if ('wasdqe'.includes(k) || k.startsWith('arrow')) sources.sim.keys.add(k);
+  else return;
+  e.preventDefault();
+});
+addEventListener('keyup', (e) => sources.sim.keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => sources.sim.keys.clear());
+
+// Pointer look for the simulator: drag to look, two fingers to slide.
+const pointers = new Map();
+const cv = renderer.domElement;
+let lastTap = 0;
+cv.addEventListener('pointerdown', (e) => {
+  cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const now = performance.now();
+  if (now - lastTap < 300 && document.body.classList.contains('glasses')) exitGlassesMode();
+  lastTap = now;
+});
+cv.addEventListener('pointermove', (e) => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  prev.x = e.clientX; prev.y = e.clientY;
+  if (source !== sources.sim) return;
+  const sim = sources.sim;
+  sim.touch();
+  if (pointers.size >= 2) {
+    const s = 0.002 / pointers.size;
+    const right = new THREE.Vector3(Math.cos(sim.yaw), 0, -Math.sin(sim.yaw));
+    sim.pos.addScaledVector(right, -dx * s);
+    sim.pos.y += dy * s;
+  } else {
+    const k = RAD(GLASSES_DIAG_FOV) / Math.hypot(innerWidth, innerHeight);  // ~1:1 "grab the world"
+    sim.yaw += dx * k;
+    sim.pitch += dy * k;
+  }
+});
+const endPointer = (e) => pointers.delete(e.pointerId);
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('wheel', (e) => {
+  if (source !== sources.sim) return;
+  e.preventDefault();
+  const sim = sources.sim; sim.touch();
+  const fwd = new THREE.Vector3(-Math.sin(sim.yaw), 0, -Math.cos(sim.yaw));
+  sim.pos.addScaledVector(fwd, -e.deltaY * 0.002);
+}, { passive: false });
+
+addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight));
+
+// ---------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------
+setIpd(state.ipdMm);
+setSource(state.sourceName);
+if (innerWidth < 600) $('collapse').click();   // small screens: start with the panel folded
+
+if (TEST_MODE) {
+  // Draw only on request: window.app.renderAt(ms)
+  window.app = {
+    THREE, state, sources, camera, setSource, setStereo, setIpd,
+    get source() { return source; },
+    renderAt(ms) { frame(ms); return renderer.domElement.toDataURL('image/jpeg', 0.85); },
+  };
+} else {
+  renderer.setAnimationLoop(frame);
+}
+</script>
+</body>
+</html>
