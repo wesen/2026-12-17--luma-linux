@@ -19,3 +19,7 @@ Added shared live convergence, IPD, calibration targets and reset. Both Chrome s
 ## 2026-12-17
 
 Extended convergence to infinity. The Chrome game test passed at 8, 8.89 and 80 m, at infinity, on an extra tap and on return to 80 m.
+
+## 2026-12-17
+
+Separated alignment and scene depth in 1f24014. Published the 4631-word article Why the cross looks closer at infinity to go-go-parc main at 9a11ed7.

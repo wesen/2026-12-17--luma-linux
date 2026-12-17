@@ -249,3 +249,50 @@ Check web/xr.js and run node game-smoke.mjs with the local page server running.
 
 ### Technical details
 The upper limit in distance corresponds to adjustment −20. One comma tap from infinity returns to 80 m.
+
+## Step 6: Separate registration from depth and explain the observation
+
+I replaced the distance readout with horizontal and vertical offsets per eye and a separate depth fraction. A fixed target and two optional markers demonstrate the difference. I also wrote a standalone vault article connecting the geometry to the reported perception and distinguishing the evidence available from the headset from clinical measurements.
+
+### Prompt Context
+**User prompt (verbatim):** "explain how , . works? basically when it increases the cross to me grows closer, and when at infinity, it looks like the cross is about 3-4 m from me, what does that mean? I can focus super closely (say my computer screen) very well, very small font, but see double in the distance, and I think I always struggled with seeing those 3D images in books where you have to overlap the images, but can do very well with the \"inverted\" ones where you have to cross your eyes"
+
+**User prompt (verbatim):** "ok,do both."
+
+**User prompt (verbatim):** "also, write what you just said up as a detailed article for the go-go-parc vault"
+
+**Assistant interpretation:** Implement independent alignment and depth, a stationary target and saved settings. Write the explanation as a separate technical article.
+
+**Inferred user intent:** Understand the old label and adjust relative image position independently of the effect of scene depth.
+
+**Commit (code):** 1f24014 — "Separate per-eye alignment from stereo depth and save calibration locally"
+
+### What I did
+Updated createView and stereoControls, the HUD and shared CSS. Extended both browser tests. Created reference/02 and copied the complete article with vault frontmatter and a vault-local link. Published go-go-parc main at 9a11ed7.
+
+### Why
+The old focus distance changed a constant in the disparity equation. Direct viewport translations expose that constant without changing the baseline. Scaling Three.js eye separation controls the depth-dependent term. Explicit Enter saves settings on the active profile and origin.
+
+### What worked
+An isolated Chrome probe accepted viewport (-3,2,180,100) with GL error 0 and round-tripped local storage. pnpm run build passed. The simulator smoke test measured [+2,-1] and [-2,+1] canvas centroid changes. At zero depth the 2 m point returned to the registered 4 m coordinates. node game-smoke.mjs passed with the 3840×1200 fixture including preview, local persistence and opposite HUD translations. Verified seven old offsets, balanced formulas and the link to LUMA-001. Git confirmed 0c6e695..9a11ed7 on vault main.
+
+### What didn't work
+The initial node game-smoke.mjs at 1280×800 reported "page.waitForSelector: Timeout 45000ms exceeded." at line 24 while waiting for defeat. Halved the gameplay width and height to quarter its headless pixel count. The calibration phase retained 3840×1200 and passed. A local article validation script first returned AssertionError because its pattern included an extra word in the link label. Matching the path and checking the destination corrected it.
+
+### What I learned
+The former infinity setting shifted the four-metre reference by 18.28 pixels per eye at the default geometry. At 0% depth there is still a full image in each eye. The offset persists.
+
+### What was tricky to build
+The CSS and WebGL vertical axes have opposite signs. Viewport origins move while scissor rectangles stay fixed. The target needs no pose updates. The optional markers follow depth without moving the central cross.
+
+### What warrants a second pair of eyes
+The checks establish pixel placement. They do not measure optical alignment, eye movements or comfort. Saved offsets use CSS pixels and can require review after a display or zoom change.
+
+### What should be done in the future
+Check the result through the optics if comfortable. The earlier reMarkable guide describes the pre-calibration revision and remains intact.
+
+### Code review instructions
+Read reference/02, inspect web/xr.js and compare smoke.mjs with game-smoke.mjs. The isolated simulator command is in Step 1.
+
+### Technical details
+X and Y refer to the left image, with opposite movement in the right. Enter writes luma.optics. The saved profile contains integer x, y, depth and ipd. The application clamps each field on read.
