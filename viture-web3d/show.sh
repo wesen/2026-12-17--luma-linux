@@ -6,12 +6,12 @@ case "${1:-demo}" in
     game) page=starfall.html; title=Starfall; test -s web/starfall.js || pnpm run build ;;
     *) echo 'Usage: ./show.sh [demo|game]' >&2; exit 1 ;;
 esac
-./layout.sh
+output=$(./layout.sh)
 url="http://127.0.0.1:8000/$page"
 curl -fsS "$url" >/dev/null
 google-chrome --user-data-dir="$(pwd)/.chrome" --no-first-run --no-default-browser-check \
     --app="$url" &
 browser=$!
 window=$(xdotool search --sync --onlyvisible --all --pid "$browser" --name "^$title$")
-i3-msg "[id=$window] move container to output DP-2, fullscreen enable, focus"
+i3-msg "[id=$window] move container to output $output, fullscreen enable, focus"
 wait "$browser"
