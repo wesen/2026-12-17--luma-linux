@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
-    "test": "node --test 'test/*.test.ts' && node test/eyes.mjs"
+    "test": "node --test 'test/*.test.ts' && node test/eyes.mjs && node test/menu.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

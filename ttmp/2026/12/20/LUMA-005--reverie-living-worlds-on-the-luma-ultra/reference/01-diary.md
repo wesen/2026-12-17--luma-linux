@@ -302,3 +302,57 @@ The logic that decides where the head is and what to draw next contains no graph
 
 - Start with `refresh` in `world.ts`, then `Schedule.next`.
 - `cd reverie/luma && pnpm test && node test/pages.mjs shots`
+
+## Step 6: A menu in the glasses
+
+The wearer asked for a menu to change settings such as the drawing style. One list describes every setting. The menu in the glasses and the controls on the laptop are both made from it, so they cannot disagree.
+
+### Prompt Context
+
+**User prompt (verbatim):** "can you add a menu overlay where I can then tweak settings (like rendering ink/soft, etc...)?"
+
+**Assistant interpretation:** An overlay visible to both eyes, worked by keys, with changes visible in the world behind it. The same settings on the laptop.
+
+**Inferred user intent:** Adjust the look while wearing the glasses.
+
+**Commit (code):** "Add a menu in the glasses and the same settings on the laptop"
+
+### What I did
+
+- `tune.ts` lists 15 settings with their limits and words. `menu.ts` draws them once per eye. `world.ts` applies and stores them.
+- Added a line weight, which the original does not have, and a fixed picture size.
+- Wrote `test/tune.test.ts` and `test/menu.mjs`. The second presses real keys in both pages.
+
+### Why
+
+- Settings of taste, such as ink or soft, are kept from world to world. Hills, plants, water and wind belong to a world, so each visit brings that world's own values.
+
+### What worked
+
+- Changes to the look appear immediately. Plants, hills and water wait 0.7 seconds and then build the land again around the same place.
+
+![The menu in both eyes](_assets/luma-005-menu.jpg)
+
+### What didn't work
+
+- The name of the world was drawn across the open menu. Messages now move to the right of it.
+
+### What I learned
+
+- Line weight must be a whole number of picture points. Depth is read without smoothing, so 1.6 points look the same as 2, or as 1 at a smaller picture size.
+
+### What was tricky to build
+
+- The two eyes of a pair are drawn in different refreshes. A change between them would give one eye ink and the other none. Every change therefore creates a new settings object, and the pair in progress keeps the old one.
+
+### What warrants a second pair of eyes
+
+- The menu appears 2.5 metres away, but it is drawn over everything. Where a near plant is behind it, the two depths contradict each other.
+
+### What should be done in the future
+
+- Check its text size and position on the glasses.
+
+### Code review instructions
+
+- Start with `ROWS` in `tune.ts` and `change` in `world.ts`. Run `node test/menu.mjs shots`.

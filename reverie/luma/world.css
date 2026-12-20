@@ -7,3 +7,22 @@ canvas { display: block; width: 100vw; height: 100vh; }
 #note section:last-child:not(:first-child) { translate: calc(-1 * var(--left-shift, 0px)) calc(-1 * var(--left-y, 0px)); }
 #note b { font: 400 2.3em/1.1 ReverieSerif, serif; }
 #note p { margin: .6em auto 0; max-width: 26em; }
+
+#menu.on ~ #note section { padding-left: 46%; }
+
+/* A little closer than the far scenery, and to one side so the world stays in view. */
+#menu { position: fixed; inset: 0; display: none; pointer-events: none; color: #e4efe7; font: 400 min(2.15vh, 2.6vw)/1 ReverieSans, sans-serif; }
+#menu.on { display: flex; }
+#menu section { flex: 1; display: grid; align-content: center; padding-left: 6%; }
+#menu section:first-child { translate: calc(var(--left-shift, 0px) + var(--near, 0px)) var(--left-y, 0px); }
+#menu section:last-child:not(:first-child) { translate: calc(-1 * var(--left-shift, 0px) - var(--near, 0px)) calc(-1 * var(--left-y, 0px)); }
+#menu .card { width: 27em; padding: 1.1em 1.3em 1.2em; background: rgb(6 16 13 / .9); border-radius: .5em; }
+#menu h2 { font: 400 1.45em/1 ReverieSerif, serif; margin: .75em 0 .35em; }
+#menu h2:first-child { margin-top: 0; }
+#menu .line { display: grid; grid-template-columns: 10em 1fr 5.4em; align-items: center; gap: 1em; margin: 0 -.6em; padding: .42em .6em; border-radius: .3em; }
+#menu .at { background: #dcff6b; color: #0c1d18; }
+#menu .put { display: block; margin-top: .6em; }
+#menu .value { text-align: right; }
+#menu .bar { height: .3em; border-radius: .2em; background: linear-gradient(90deg, currentColor calc(var(--full) * 100%), rgb(128 150 140 / .4) 0); }
+#menu .none { visibility: hidden; }
+#menu p { margin: 1em 0 0; color: #a3bcae; }

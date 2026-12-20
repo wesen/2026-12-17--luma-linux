@@ -201,6 +201,9 @@ export function stereoControls(state) {
     get y() { return settings.y },
     get separation() { return separation() },
     get calibrating() { return calibrating },
+    get depth() { return settings.depth },
+    /** Like the minus and plus keys. Kept only when the wearer saves with C and Enter. */
+    set depth(percent) { settings.depth = clamp(Math.round(percent), ...bounds.depth) },
     sync() {
       if (previousStereo === state.stereo) return
       previousStereo = state.stereo

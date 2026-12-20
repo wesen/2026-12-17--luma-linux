@@ -37,10 +37,10 @@ try {
   const far = Math.hypot(walking.x - still.x, walking.z - still.z); console.log('walked', far.toFixed(1), 'm')
   assert.ok(far > 5, 'keys on the laptop do not walk')
   await remote.getByText('Following your head').waitFor()
-  await remote.locator('#room').fill('1'); await remote.click('text=Go to the animals'); await world.waitForTimeout(2500)
-  assert.equal(await world.evaluate(() => window.luma.settings.room), 1)
+  await remote.locator('#set-room').fill('1'); await remote.click('text=Go to the animals'); await world.waitForTimeout(2500)
+  assert.equal(await world.evaluate(() => window.luma.value('room')), 1)
   if (out) { await world.screenshot({path: out + '/room.jpg', type: 'jpeg', quality: 88}); await remote.screenshot({path: out + '/remote.png'}) }
-  await remote.locator('#room').fill('0'); await remote.click('#worlds button:has-text("Winter Glass")')
+  await remote.locator('#set-room').fill('0'); await remote.click('#worlds button:has-text("Winter Glass")')
   await remote.locator('h1', {hasText: 'Winter Glass'}).waitFor({timeout: 15000})
   await world.waitForFunction(() => window.luma.settings.realm === 8 && window.luma.engine.eyes.ready, null, {timeout: 15000})
   await world.waitForFunction(() => window.luma.engine.sightings.length && !window.luma.engine.eyes.waiting, null, {timeout: 15000})

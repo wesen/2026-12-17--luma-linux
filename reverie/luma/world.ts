@@ -3,8 +3,10 @@ import * as T from 'three'
 import {createReverieEngine, invent, lands, recipe, type Frame, type Settings, type View} from 'engine'
 import {BridgeGlasses, stereoControls} from '../../viture-web3d/web/xr.js'
 import {EYE, Pilot} from './pilot.ts'
-import {Budget, Schedule, SIZES} from './schedule.ts'
+import {Menu} from './menu.ts'
+import {Budget, Schedule} from './schedule.ts'
 import {channel, type Status, type ToWorld} from './talk.ts'
+import {LOOKS, ROWS, allowed, rowOf, type Key, type Values} from './tune.ts'
 import './world.css'
 import '../../viture-web3d/web/optics.css'
 
@@ -37,13 +39,60 @@ const bridge = new BridgeGlasses(`ws://${location.hostname}:${params.get('ws') |
 bridge.start()
 const tracking = ():Status['tracking'] => !bridge.open || !bridge.last || performance.now() - bridge.lastAt > 500 ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'
 
-let settings:Settings, clock = 10, paused = false, arriving = true, pace = 1, room = 0, seenPose = false
+let settings:Settings, clock = 10, paused = false, seenPose = false
+let growing:'' | 'here' | 'elsewhere' = ''
+
+// What the wearer changed and wants to keep. Worlds bring their own values for the rest.
+const KEPT = 'reverie.luma'
+let mine:Partial<Values> = {}, sown:Partial<Values> = {}, sowing = 0
+try {
+  for (const [key, value] of Object.entries(JSON.parse(localStorage.getItem(KEPT) ?? '{}'))) {
+    const row = ROWS.find(r => r.key === key && r.lasting), good = row && allowed(row, value)
+    if (good !== undefined) mine = {...mine, [key]: good}
+  }
+} catch { /* A blocked or damaged store must not keep the world from opening. */ }
+const value = <K extends Key>(key:K) => (key === 'depth' ? optics.depth : sown[key] ?? settings[key]) as Values[K]
+function change(key:Key, to:unknown) {
+  const row = rowOf(key), good = row && allowed(row, to)
+  if (good === undefined) return
+  if (key === 'depth') optics.depth = good as number
+  else if (row.regrow) {                                                // wait until the wearer stops turning it
+    sown = {...sown, [key]: good}
+    clearTimeout(sowing)
+    sowing = window.setTimeout(() => { settings = {...settings, ...sown}; sown = {}; growing ||= 'here'; schedule.restart() }, 700)
+  } else settings = {...settings, [key]: good}                          // a new object: both eyes of a pair keep the old one
+  if (row.lasting) {
+    mine = {...mine, [key]: good}
+    try { localStorage.setItem(KEPT, JSON.stringify(mine)) } catch { /* It still works until the page closes. */ }
+  }
+  budget.pinned = value('size')
+  drawMenu()
+}
+/** Everything as this world came, with nothing of the wearer's. The place and the alignment stay. */
+function reset() {
+  for (const {key} of ROWS) if (key !== 'depth' && value(key) !== came[key]) change(key, came[key])
+  mine = {}
+  try { localStorage.removeItem(KEPT) } catch { /* as above */ }
+  optics.depth = 100
+  drawMenu()
+}
+let came:Settings, going = '', hinted = false
+function drawMenu() {
+  const focal = Math.hypot(innerWidth / 2, innerHeight) / 2 / Math.tan(26 * Math.PI / 180)
+  $('#menu').style.setProperty('--near', (state.stereo ? focal * optics.separation / 2 * (1 / 2.5 - 1 / 4) : 0) + 'px')
+  menu.draw(state.stereo ? 2 : 1, going)
+}
+const menu = new Menu($('#menu'), value, change, reset)
 function arrive(to:Settings) {
-  settings = {...to, room}
-  arriving = true
+  came = {...to, ...LOOKS}
+  clearTimeout(sowing); sown = {}
+  settings = {...came, ...mine}
+  budget.pinned = value('size')
+  growing = 'elsewhere'
   schedule.restart()
   const land = lands[settings.realm]
-  note(land.name, settings.seed === land.seed ? land.description : `Grown from seed ${settings.seed}`, 5)
+  note(land.name, (settings.seed === land.seed ? land.description : `Grown from seed ${settings.seed}.`) + (hinted ? '' : ' Press M for the menu.'), 5)
+  hinted = true
 }
 const visit = (realm:number, seed?:number) => arrive(recipe((realm + lands.length) % lands.length, seed))
 
@@ -73,12 +122,15 @@ const held = new Set<string>()
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   const key = e.key.toLowerCase()
+  if (!optics.calibrating && menu.key(key)) { e.preventDefault(); return drawMenu() }
   if ('wasdeq'.includes(key) || key === 'shift') { held.add(key); return }
   if (e.repeat) return
   const acts:Record<string, () => void> = {
-    arrowleft: () => { pilot.body.turn += Math.PI / 6 }, arrowright: () => { pilot.body.turn -= Math.PI / 6 },
+    arrowleft: () => { pilot.body.turn += value('turn') * Math.PI / 180 }, arrowright: () => { pilot.body.turn -= value('turn') * Math.PI / 180 },
+    m: () => { if (!optics.calibrating) { menu.toggle(); drawMenu() } },
+    c: () => menu.toggle(false),
     r: () => { pilot.recenter(e.shiftKey); note(e.shiftKey ? 'This is level' : 'Recentered', '', 1.2) },
-    x: () => set({room: room ? 0 : 1}), n: () => visit(settings.realm + 1), b: () => visit(settings.realm - 1),
+    x: () => change('room', value('room') ? 0 : 1), n: () => visit(settings.realm + 1), b: () => visit(settings.realm - 1),
     l: animals, ' ': () => { paused = !paused },
     f: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
   }
@@ -86,21 +138,18 @@ addEventListener('keydown', e => {
 })
 addEventListener('keyup', e => held.delete(e.key.toLowerCase()))
 addEventListener('blur', () => held.clear())
-function set(change:{room?:number, pace?:number}) {
-  if (change.room !== undefined) settings.room = room = Math.max(0, Math.min(1, change.room))
-  if (change.pace !== undefined) pace = Math.max(.4, Math.min(2, change.pace))
-}
 
 const air = channel()
 air.onmessage = ({data}:MessageEvent<ToWorld>) => {
   switch (data.do) {
     case 'visit': return visit(data.realm, data.seed)
     case 'invent': return arrive(invent(Math.floor(Math.random() * 1e6)))
-    case 'set': return set(data)
+    case 'set': return change(data.key, data.value)
+    case 'reset': return reset()
     case 'recenter': pilot.recenter(); return note('Recentered', '', 1.2)
     case 'animals': return animals()
     case 'pause': paused = !paused; return
-    case 'key': dispatchEvent(new KeyboardEvent(data.down ? 'keydown' : 'keyup', {key: data.key, code: data.code, shiftKey: data.shift, cancelable: true}))
+    case 'key': dispatchEvent(new KeyboardEvent(data.down ? 'keydown' : 'keyup', {key: data.key, code: data.code, shiftKey: data.shift, repeat: data.repeat, cancelable: true}))
   }
 }
 
@@ -136,11 +185,11 @@ let period = 0, quiet:number[] = []
 addEventListener('resize', () => { state.stereo = wide(); period = 0; quiet = [] })
 
 const turn = new T.Quaternion()
-let moment:Frame, last = performance.now(), refreshes = 0, pairs = 0, toldAt = last, fixed = Number(params.get('scale')) || 0
+let moment:Frame, last = performance.now(), refreshes = 0, pairs = 0, toldAt = last
 function begin() {
   const ahead = pilot.head(3 * (period || 16.7) / 1000 / budget.jobs)
   moment = {
-    settings, time: clock, body: {x: pilot.body.x, z: pilot.body.z}, view: view(), scale: fixed || budget.scale,
+    settings, time: clock, body: {x: pilot.body.x, z: pilot.body.z}, view: view(), scale: budget.scale,
     head: {position: new T.Vector3(...ahead.position), quaternion: new T.Quaternion(...ahead.quaternion).normalize()},
   }
 }
@@ -155,16 +204,19 @@ function refresh(now:number) {
     if (!seenPose && !bridge.last.s) { seenPose = true; pilot.recenter() }       // wherever the wearer looks first is forward
   }
   eyes.plan(settings, pilot.body)
-  if (arriving) {
+  if (growing) {
     // Nothing to see yet: keep the glasses clear, and build the nearest tiles first.
     const until = performance.now() + 9
     while (eyes.bare && performance.now() < until) eyes.tile(settings)
-    if (!eyes.bare) { arriving = false; pilot.place(settings.x, settings.z, settings.yaw, engine) }
+    if (!eyes.bare) {
+      const {x, z, turn} = growing === 'here' ? pilot.body : {x: settings.x, z: settings.z, turn: settings.yaw}
+      pilot.place(x, z, turn, engine); growing = ''
+    }
   } else if (!period) {
     quiet.push(gap)
     if (quiet.length > 24) period = quiet.sort((a, b) => a - b)[quiet.length >> 1]
   } else {
-    pilot.walk(dt, held, engine, pace)
+    pilot.walk(dt, held, engine, value('pace'))
     if (!paused) clock += dt
     for (let i = 0; i < budget.jobs; i++) {
       const job = schedule.next(eyes.waiting > 0)
@@ -178,20 +230,23 @@ function refresh(now:number) {
 }
 function tell(seconds:number, now:number) {
   const cost = {world: drawing.read(), show: showing.read()}
-  if (period && pairs > 4 && !fixed) budget.judge(cost.world, cost.show, period)
+  if (period && pairs > 4) budget.judge(cost.world, cost.show, period)
   const {x, z} = pilot.body
   const status:Status = {
-    at: 'status', realm: settings.realm, name: lands[settings.realm].name, seed: settings.seed, room, pace, paused, stereo: state.stereo,
-    fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: fixed || budget.scale, cost, tracking: tracking(), loading: eyes.waiting,
+    at: 'status', realm: settings.realm, name: lands[settings.realm].name, seed: settings.seed, paused,
+    values: Object.fromEntries(ROWS.map(r => [r.key, value(r.key)])) as Values, stereo: state.stereo,
+    fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, tracking: tracking(), loading: eyes.waiting,
     nearby: engine.sightings.map(g => ({g, away: Math.hypot(g.center.x - x, g.center.z - z)})).filter(g => g.away < 24).sort((a, b) => a.away - b.away)
       .slice(0, 2).flatMap(({g, away}) => g.members.map(m => ({name: m.plan.name, task: m.task, away}))),
   }
   air.postMessage(status)
+  going = `${status.fps} pictures a second, world ${status.worlds}, at ${Math.round(status.scale * 100)}%`
+  drawMenu()
   if (tracking() === 'missing' && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window', 2)
   refreshes = pairs = 0; toldAt = now
 }
 
 visit(Number(params.get('realm') ?? 4), params.has('seed') ? Number(params.get('seed')) : undefined)
 // For tests and for a look from the console.
-Object.assign(window, {luma: {engine, pilot, budget, optics, T, SIZES, view, get moment() { return moment }, get settings() { return settings }, get period() { return period }, freeze() { frozen = true }}})
+Object.assign(window, {luma: {engine, pilot, budget, optics, menu, value, change, T, view, get moment() { return moment }, get settings() { return settings }, get period() { return period }, freeze() { frozen = true }}})
 requestAnimationFrame(refresh)

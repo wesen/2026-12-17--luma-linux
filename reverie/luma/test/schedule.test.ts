@@ -19,4 +19,11 @@ test('a fast machine gets the full size and both eyes', () => {
   const b = settle(k => 1 + 2 * k * k, .5, 16.7)
   assert.deepEqual([b.scale, b.jobs], [1, 2])
 })
+test('a size the wearer chose stays, and both eyes still get one refresh if there is time', () => {
+  const b = new Budget(); b.pinned = 1
+  for (let i = 0; i < 9; i++) b.judge(14, 1, 16.7)
+  assert.deepEqual([b.scale, b.jobs], [1, 1])
+  for (let i = 0; i < 9; i++) b.judge(4, 1, 16.7)
+  assert.deepEqual([b.scale, b.jobs], [1, 2])
+})
 test('it settles in between without swinging', () => { for (let a = 2; a < 12; a++) settle(k => a + a * k * k, 1, 16.7) })

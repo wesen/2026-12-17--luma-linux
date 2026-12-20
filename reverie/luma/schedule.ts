@@ -20,14 +20,21 @@ export const SIZES = [.5, .6, .7, .8, .9, 1]
 /** Picks the size of the drawn world, and whether one refresh has time for both eyes. */
 export class Budget {
   size = 2
+  /** A size chosen by the wearer, or 0 to choose here. */
+  pinned = 0
   jobs:1 | 2 = 1
   private calm = 0
-  get scale() { return SIZES[this.size] }
+  get scale() { return this.pinned || SIZES[this.size] }
   /** Once a second. Milliseconds of the slower of processor and graphics chip. */
   judge(world:number, show:number, period:number) {
     const both = 2 * world + show, one = world + show
     if (this.jobs === 2) {
       if (both > .85 * period) { this.jobs = 1; this.calm = 0 }
+      return
+    }
+    if (this.pinned) {
+      if (both > .7 * period) this.calm = 0
+      else if (++this.calm >= 4) { this.jobs = 2; this.calm = 0 }
       return
     }
     if (one > .8 * period) { this.size = Math.max(0, this.size - 1); this.calm = 0; return }

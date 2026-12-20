@@ -229,7 +229,7 @@ These numbers were taken without the bridge running. VITURE's tracking uses abou
 
 ![The remote on the laptop](_assets/luma-005-remote.jpg)
 
-There are two pages. The *world* page fills the glasses and contains no buttons. The *remote* page stays on the laptop. They exchange messages through `BroadcastChannel`, a browser feature that delivers a message to every page with the same address in the same profile. The bridge does not need to know about it.
+There are two pages. The *world* page fills the glasses. It has no buttons, only a menu worked with the arrow keys. The *remote* page stays on the laptop. They exchange messages through `BroadcastChannel`, a browser feature that delivers a message to every page with the same address in the same profile. The bridge does not need to know about it.
 
 The world page reuses Reverie's engine and replaces `app.js`. That file is the original page: its buttons, map, journal and mouse camera all assume one picture on one screen. The engine does not depend on it.
 
@@ -243,6 +243,8 @@ New files are placed in `reverie/luma`, with one exception. Code that needs the 
 | `reverie/luma/world.ts` | The page in the glasses |
 | `reverie/luma/remote.ts` | The page on the laptop |
 | `reverie/luma/talk.ts` | The messages between the two pages |
+| `reverie/luma/tune.ts` | Every setting, described once for both pages |
+| `reverie/luma/menu.ts` | The menu in the glasses |
 | `reverie/luma/build.mjs` | Turn the engine into a module, then bundle with esbuild |
 | `reverie/luma.sh` | Start the bridge if needed and open both windows |
 
@@ -508,7 +510,7 @@ A screenshot cannot show discomfort, lag or a wrong depth scale. Those need a pe
 | From | Message | Meaning |
 |---|---|---|
 | remote | `{do: "visit", realm, seed}` | Go to a landmark, or to a new seed of it |
-| remote | `{do: "set", room, pace}` | Change one or more settings |
+| remote | `{do: "set", key, value}` | Change one setting. The world checks it against `tune.ts`. |
 | remote | `{do: "recenter"}`, `{do: "animals"}`, `{do: "pause"}`, `{do: "invent"}` | The buttons of the same names |
 | remote | `{do: "key", key, code, down, shift}` | A key was pressed or released on the laptop |
 | world | `{at: "status", name, seed, fps, worlds, scale, cost, tracking, nearby, ...}` | Sent once a second |

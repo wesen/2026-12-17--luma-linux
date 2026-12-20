@@ -9,7 +9,9 @@ Open **Reverie-Living-Worlds.html** directly in a recent browser with WebGL 2. I
 ./luma.sh --sim    # without glasses, in laptop windows
 ```
 
-This opens the world in the glasses and a remote on the laptop. The same keys work in both: W A S D to walk where you look, the left and right arrows to turn your body, R to recenter, L to go to the closest animals, N and B for the next and previous world, X to let your room through, and C to align the two pictures. The alignment saved in Starfall applies here too.
+This opens the world in the glasses and a remote on the laptop. The same keys work in both: W A S D to walk where you look, the left and right arrows to turn your body, R to recenter, L to go to the closest animals, N and B for the next and previous world, X to let your room through, M for the menu, and C to align the two pictures. The alignment saved in Starfall applies here too.
+
+M opens a menu in the glasses with the drawing style, line weight, wind, plants, walking speed and more. The arrow keys work it. The remote has the same settings. Your taste is remembered, and what belongs to a world, such as its hills, returns to that world's own value on the next visit.
 
 The world is drawn at the size this computer can keep up with, about 30 times a second. The picture is turned to follow your head at every refresh. `src/eyes.js` draws for two eyes. `luma/` holds the two pages and their tests:
 

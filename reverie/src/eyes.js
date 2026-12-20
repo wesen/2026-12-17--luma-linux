@@ -50,7 +50,7 @@
      for(const t of [raw,page])t.setSize(w,h);
      const k=min(.51,812/w);lake.setSize(max(48,round(w*k)),max(48,round(h*k)));
      // Motes were sized for the laptop's view, which is about 1.6 times taller.
-     U.screenRes.value.set(w,h*1.6);leafU.texel.value.set(1/w,1/h);
+     U.screenRes.value.set(w,h*1.6);const line=s.line??1;leafU.texel.value.set(line/w,line/h); // in whole points of this picture
      c.matrixWorld.compose(head.position,head.quaternion,one).multiply(step.makeTranslation((i?1:-1)*view.ipd/2,0,0));
      c.matrixWorldInverse.copy(c.matrixWorld).invert();
      c.projectionMatrix.copy(lens(P,i,view,margin));c.projectionMatrixInverse.copy(P).invert();
