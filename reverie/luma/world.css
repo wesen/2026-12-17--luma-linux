@@ -1,9 +1,9 @@
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
 canvas { display: block; width: 100vw; height: 100vh; }
-#note { position: fixed; inset: 0; display: flex; pointer-events: none; text-align: center; color: #fff6da; font: 500 min(2.6vh, 3vw)/1.4 Figtree, sans-serif; text-shadow: 0 0 .5em #000, 0 0 .2em #000; opacity: 0; transition: opacity .6s; }
+#note { position: fixed; inset: 0; display: flex; pointer-events: none; text-align: center; color: #fff6da; font: 400 min(2.6vh, 3vw)/1.4 ReverieSans, sans-serif; text-shadow: 0 0 .5em #000, 0 0 .2em #000; opacity: 0; transition: opacity .6s; }
 #note.on { opacity: 1; transition-duration: .15s; }
 #note section { flex: 1; display: grid; align-content: center; }
 #note section:first-child { translate: var(--left-shift, 0) var(--left-y, 0); }
 #note section:last-child:not(:first-child) { translate: calc(-1 * var(--left-shift, 0px)) calc(-1 * var(--left-y, 0px)); }
-#note b { font: 600 2.3em/1.1 Fraunces, serif; }
+#note b { font: 400 2.3em/1.1 ReverieSerif, serif; }
 #note p { margin: .6em auto 0; max-width: 26em; }

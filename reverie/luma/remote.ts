@@ -39,7 +39,7 @@ air.onmessage = ({data}:MessageEvent<Status>) => {
   const land = lands[data.realm]
   $('#name').textContent = data.name
   $('#about').textContent = data.seed === land.seed ? land.description : `Grown from seed ${data.seed}.`
-  $('header').style.setProperty('--place', `url(build/w${data.realm}.webp)`)
+  $('header').style.setProperty('--place', `url(${new URL(`build/w${data.realm}.webp`, location.href)})`)
   document.querySelectorAll('#worlds button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === data.realm)))
   $('#pause').setAttribute('aria-pressed', String(data.paused))
   for (const id of ['room', 'pace'] as const) { const el = $<HTMLInputElement>('#' + id); if (el !== document.activeElement) el.value = String(data[id]) }

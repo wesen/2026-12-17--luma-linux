@@ -2,7 +2,7 @@
 import * as T from 'three'
 import {createReverieEngine, invent, lands, recipe, type Frame, type Settings, type View} from 'engine'
 import {BridgeGlasses, stereoControls} from '../../viture-web3d/web/xr.js'
-import {Pilot} from './pilot.ts'
+import {EYE, Pilot} from './pilot.ts'
 import {Budget, Schedule, SIZES} from './schedule.ts'
 import {channel, type Status, type ToWorld} from './talk.ts'
 import './world.css'
@@ -50,10 +50,22 @@ const visit = (realm:number, seed?:number) => arrive(recipe((realm + lands.lengt
 /** Stands a few steps from the closest animals, facing them. */
 function animals() {
   const {x, z} = pilot.body
-  const near = engine.sightings.map(g => ({...g.center, away: Math.hypot(g.center.x - x, g.center.z - z)})).filter(g => g.away > 6).sort((a, b) => a.away - b.away)[0]
+  const near = engine.sightings.map(g => ({...g.center, y: g.members.reduce((sum, m) => sum + m.position.y, 0) / g.members.length, away: Math.hypot(g.center.x - x, g.center.z - z)})).filter(g => g.away > 6).sort((a, b) => a.away - b.away)[0]
   if (!near) return note('No other animals near here', 'Walk on, or press L again later')
-  const [X, Z] = engine.constrain(near.x + (x - near.x) / near.away * 4.6, near.z + (z - near.z) / near.away * 4.6, 2)
-  pilot.place(X, Z, Math.atan2(X - near.x, Z - near.z), engine)
+  // Try places around them, starting on this side, until nothing stands in between.
+  const from = Math.atan2(x - near.x, z - near.z), ray = new T.Raycaster(), middle = new T.Vector3(near.x, near.y, near.z)
+  const bodies = new Set<T.Object3D>(engine.sightings.flatMap(g => g.members.map(m => m.rig.mesh)))       // they may hide each other
+  let best = {x, z, clear: -1}
+  for (const turn of [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI]) {
+    const [X, Z] = engine.constrain(near.x + Math.sin(from + turn) * 5, near.z + Math.cos(from + turn) * 5, 2)
+    const eye = new T.Vector3(X, engine.floorY(X, Z) + EYE, Z), way = middle.clone().sub(eye), far = way.length()
+    ray.set(eye, way.normalize()); ray.far = far - 1.2
+    const hit = ray.intersectObject(engine.world, true).find(h => h.object instanceof T.Mesh && !bodies.has(h.object))
+    const clear = hit ? hit.distance / far : 1
+    if (clear > best.clear) best = {x: X, z: Z, clear}
+    if (clear === 1) break
+  }
+  pilot.place(best.x, best.z, Math.atan2(best.x - near.x, best.z - near.z), engine)
   pilot.recenter()
 }
 

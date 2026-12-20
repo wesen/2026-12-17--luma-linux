@@ -224,7 +224,7 @@ function createReverieEngine(T,canvas,context){
      float a=edge(uv+vec2(s.x,0.),z,id),b=edge(uv-vec2(s.x,0.),z,id);
      float d=edge(uv+vec2(0.,s.y),z,id),e=edge(uv-vec2(0.,s.y),z,id);
      float f=clamp(max(max(a,b),max(d,e))*.90+(a+b+d+e)*.14,0.,1.);
-     return mix(rgb,mix(c_ink,c_range,haze(z)*.73),ink*f*(.94-.53*haze(z))*(1.-smoothstep(53.,78.,z)));
+     return mix(rgb,mix(c_ink,c_range,haze(z)*.73),ink*f*(.94-.53*haze(z))*(1.-smoothstep(53.,78.,z))*(1.-room*smoothstep(7.,18.,z)));
    }
    vec3 graded(vec3 rgb){
      vec3 u=vec3(.57735);float angle=drift*(sin(clock*.27)*.14+sin(clock*.83)*.063);

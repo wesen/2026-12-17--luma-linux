@@ -1,15 +1,16 @@
 :root { color-scheme: dark; --ground: #0c1d18; --ink: #e4efe7; --soft: #a3bcae; --line: #2c5044; --glow: #dcff6b; --bloom: #ffb59a; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 Figtree, sans-serif; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 ReverieSans, sans-serif; }
 main { display: grid; gap: 2.2rem 3rem; grid-template-columns: minmax(0, 1.5fr) minmax(19rem, 1fr); max-width: 78rem; margin: 0 auto; padding: 2.4rem 2rem; }
+main > div { display: grid; gap: 2.2rem; align-content: start; }
 header { grid-column: 1 / -1; min-height: 15rem; padding: 1.6rem 1.8rem; display: flex; flex-direction: column; justify-content: end; border-radius: .4rem; background: linear-gradient(90deg, rgb(12 29 24 / .82), rgb(12 29 24 / .1) 70%), var(--place, none) center 40% / cover; }
-h1, h2 { font-family: Fraunces, serif; font-weight: 600; line-height: 1.05; margin: 0; }
+h1, h2 { font-family: ReverieSerif, serif; font-weight: 400; line-height: 1.05; margin: 0; }
 h1 { font-size: clamp(2.4rem, 5vw, 4rem); }
 h2 { font-size: 1.5rem; margin-bottom: .6rem; }
 p { margin: 0; max-width: 46ch; }
 #about { margin-top: .5rem; font-size: 1.1rem; }
 #state { margin-top: .9rem; color: var(--soft); }
-#state b { color: var(--glow); font-weight: 600; }
+#state b { color: var(--glow); font-weight: 400; }
 #state .bad { color: var(--bloom); }
 #worlds { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); align-content: start; }
 #worlds button { padding: 0; border: 0; background: none; text-align: left; }
@@ -29,6 +30,6 @@ li { padding: .4rem 0; border-top: 1px solid var(--line); display: flex; justify
 li span { color: var(--soft); }
 #keys p { color: var(--soft); }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1.2rem; margin: .8rem 0 0; }
-dt { color: var(--glow); font-weight: 600; }
+dt { color: var(--glow); font-weight: 400; }
 dd { margin: 0; }
 @media (max-width: 56rem) { main { grid-template-columns: minmax(0, 1fr); padding: 1.2rem; } }

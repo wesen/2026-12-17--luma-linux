@@ -3,10 +3,10 @@ declare module 'engine' {
   export type Settings = {realm:number, seed:number, strain:number, x:number, z:number, yaw:number, room?:number, [key:string]:unknown}
   export type View = {width:number, height:number, ipd:number, x:number, y:number}
   export type Frame = {settings:Settings, time:number, body:{x:number, z:number}, head:{position:T.Vector3, quaternion:T.Quaternion}, view:View, scale:number}
-  export type Member = {plan:{name:string}, task:string}
+  export type Member = {plan:{name:string}, task:string, position:{x:number, y:number, z:number}, rig:{mesh:T.Mesh}}
   export type Engine = {
     renderer:T.WebGLRenderer, world:T.Scene, stats:{tiles:number, nearby:number, objects:number}
-    sightings:{center:{x:number, z:number}, members:Member[]}[]
+    sightings:{center:{x:number, y:number, z:number}, members:Member[]}[]
     floorY(x:number, z:number):number
     constrain(x:number, z:number, eye:number):[number, number]
     eyes:{
