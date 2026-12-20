@@ -336,6 +336,8 @@ class Lab:
                 answer = await asyncio.wait_for(child.stdout.readline(), 5 if self.finder == "ready" else 30)
                 if not answer:
                     raise OSError("the process ended")
+                if b'"error"' in answer:
+                    raise OSError(json.loads(answer)["error"])
                 if self.finder != "ready":
                     self.set_finder("ready")
                 await self.publish(sequence, jpeg, answer.strip())

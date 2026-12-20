@@ -30,7 +30,7 @@ Only one program can hold the glasses. The lab uses the same ports as the Starfa
 
 **The camera** opens only when you press **Open camera**. Nothing it sees is saved, and it closes a few seconds after you leave its panel or close the page. While it is open, Linux loses `/dev/video0`, because the SDK takes the device over.
 
-**Finding hands.** Run `./setup-hands.sh` once. It installs Google's MediaPipe in its own folder (about 600 MB) and its hand model (8 MB). Then open the camera and choose **one hand** or **both hands**. The page draws 21 points per hand over the picture, says which hand it is, and reports a pinch when thumb tip and index tip come closer than 1.8 cm, until they are 3 cm apart. These limits are a first guess. Everything runs on this computer, and no picture leaves it.
+**Finding hands.** Run `./setup-hands.sh` once. It installs Google's MediaPipe in its own folder (about 600 MB) and its hand model (8 MB). Then open the camera and choose **one hand** or **both hands**. The page draws 21 points per hand over the picture, says which hand it is, and reports a pinch when thumb tip and index tip come closer than 1.8 cm, until they are 3 cm apart. These limits are a first guess. Everything runs on this computer. MediaPipe would contact Google's logging service while it works, so the lab runs it without any network access and refuses to start it otherwise.
 
 Some results only you can judge, such as whether the lenses got darker. The page asks, and keeps your answer. Results are stored in `runs/`, separately for fake and real glasses.
 

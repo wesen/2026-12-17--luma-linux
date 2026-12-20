@@ -27,6 +27,15 @@ class Pinch:
         return self.held
 
 
+def go_offline():
+    """Leaves this process without a network, before any library is loaded.
+
+    MediaPipe connects to Google's logging service while it runs, and has no
+    setting to turn that off. Raises OSError if the system refuses.
+    """
+    os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNET)
+
+
 def describe(found, pinch):
     """The model's answer in centimetres and picture fractions."""
     hands = []
@@ -45,6 +54,11 @@ def main():
     # The library prints to stdout too. Keep the real one for answers only.
     answers = os.fdopen(os.dup(1), "w", buffering=1)
     os.dup2(2, 1)
+    try:
+        go_offline()
+    except OSError as error:
+        print(json.dumps({"error": f"it could not be cut off from the internet ({error.strerror})"}), file=answers)
+        return
     import cv2
     import mediapipe as mp
     import numpy as np

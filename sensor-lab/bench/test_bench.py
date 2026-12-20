@@ -5,6 +5,7 @@ import os
 import re
 import signal
 import socket
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -158,6 +159,16 @@ class PinchTest(unittest.TestCase):
         self.assertEqual([pinch.update({"left": gap})["left"] for gap in (5, 2.5, 1.5, 2.5, 3.5, 2.5)], [False, False, True, True, False, False])
         pinch.update({"left": 1, "right": 4})
         self.assertEqual(pinch.update({"right": 1}), {"left": False, "right": True})
+
+
+class OfflineTest(unittest.TestCase):
+    def test_the_hand_finder_cannot_reach_any_network(self):
+        with socket.create_server(("127.0.0.1", 0)) as door:
+            knock = f"import socket; socket.create_connection(('127.0.0.1', {door.getsockname()[1]}), 2); print('reached')"
+            for leave, reached in (("", True), ("import hands; hands.go_offline(); ", False)):
+                tried = subprocess.run([sys.executable, "-c", leave + knock], cwd=Path(hands.__file__).parent, capture_output=True, text=True)
+                self.assertEqual("reached" in tried.stdout, reached, tried.stderr)
+            self.assertIn("unreachable", tried.stderr)          # it was the network that refused
 
 
 class BenchTest(unittest.IsolatedAsyncioTestCase):
