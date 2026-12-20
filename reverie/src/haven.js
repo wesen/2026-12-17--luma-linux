@@ -12,7 +12,7 @@
          m.position.y=j?L:0;
          tube([[0,-.02,0,w],[.013,L*.77,0,w*.97],[0,L,0,w*.92]],p.mint,p.deep,2,7,2,.05);
          for(let k=0;k<2;k++)orb(k?.7*w:-w,L*.71,0,.041,.088,.053,p.straw,p.red,7,6,4,.06);
-         flush(m,'Pith');
+         pinPattern(flush(m,'Pith'),1,()=>j);
          twigs.push({m,t,L,w});
          if((j>0&&j%2===0)||j===N-1){
             const tip=j===N-1,n=tip?13:8,size=H*(tip?.18:.102);
@@ -24,7 +24,7 @@
                cane(0,0,0,b,v,c,.012,.005,p.straw,p.stain,7,4);
                orb(b,v,c,size*.041,size*.091,size*.041,p.light,p.petal,3,6,4)
             }
-            flush(head,'Calyx');flowers.push({head,t,spin:a+2.4*j,tip})
+            pinPattern(flush(head,'Calyx'));flowers.push({head,t,spin:a+2.4*j,tip})
          }
          u=m
       }

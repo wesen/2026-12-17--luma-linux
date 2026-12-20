@@ -87,6 +87,10 @@
       const walk=walkingRig(plan,maps);
       const mesh=flush(group,plan.name),geometry=mesh.geometry,pa=geometry.attributes.position,na=geometry.attributes.normal;
       const rest=pa.array.slice(),initial=na.array.slice(),socket=vec();
+      // The mantle rests in body space. Each segment has its own space, shifted so no two match.
+      const limb=new Float32Array(pa.count);
+      for(const {n,start,end} of maps)limb.fill(.73*(n.i+1),start/3,end/3);
+      pinPattern(mesh,plan.scale,i=>limb[i]);
       pa.setUsage(T.DynamicDrawUsage);na.setUsage(T.DynamicDrawUsage);
       geometry.boundingSphere=new T.Sphere(vec(),plan.reach*2.76);
       mesh.scale.setScalar(plan.scale);

@@ -41,11 +41,13 @@ function createReverieEngine(T,canvas,context){
  `;
  const vertex=common+`
  attribute vec3 albedo,shade;
- attribute vec4 data;
- varying vec3 vN,vP,vA,vB;
+ attribute vec4 data,pattern;
+ varying vec3 vN,vP,vA,vB,vMark;
  varying vec4 vTags;
  void main(){
     vec4 p=modelMatrix*vec4(position,1.);
+    // Taken before the wind bends anything, so markings sway with a plant.
+    vMark=mix(p.xyz,pattern.xyz,pattern.w);
     float w=data.z*wind;
     if(data.y==9.){
        p.y+=data.z*(.25+.12*wind)*sin(1.69*clock+modelMatrix[3].x*.23-position.z*1.83);
@@ -62,7 +64,7 @@ function createReverieEngine(T,canvas,context){
  const fragment=common+`
  uniform highp sampler2D shadowD;
  uniform mat4 sunVP;
- varying vec3 vN,vP,vA,vB;
+ varying vec3 vN,vP,vA,vB,vMark;
  varying vec4 vTags;
  float shadow(vec3 p){
     vec3 q=(sunVP*vec4(p,1.)).xyz*.5+.5;
@@ -82,7 +84,7 @@ function createReverieEngine(T,canvas,context){
    float smoothL=smoothstep(-.84,.9,l);
    float light=mix(smoothL,.14+.45*smoothstep(-.38,-.33,l)+.29*smoothstep(.36,.4,l)+.12*smoothstep(.83,.85,l),ink*.8);
    float occl=kind==4.?1.:shadow(p);
-   vec2 uv=vec2(p.x+.39*p.z,p.y+.31*p.z);
+   vec2 uv=vec2(vMark.x+.39*vMark.z,vMark.y+.31*vMark.z);
    float lum=light*(.77+.23*occl);
    vec3 col=mix(vB,vA,lum);
    if(kind==1.){
@@ -103,7 +105,7 @@ function createReverieEngine(T,canvas,context){
    }else{
      float f=noise21(uv*vec2(4.7,3.1))+.26*noise21(uv*30.);
      if(kind==2.||kind==5.||kind==8.){
-       vec2 a=vec2(p.x+p.z*.32,p.y+.54*p.z);
+       vec2 a=vec2(vMark.x+vMark.z*.32,vMark.y+.54*vMark.z);
        float r=noise21(a*vec2(3.,1.67))+.18*noise21(a*8.);
        float h=abs(r-.54);
        float cuts=(1.-smoothstep(.002,.014+fwidth(r)*.43,h))*smoothstep(.69,.79,f);
@@ -144,6 +146,7 @@ function createReverieEngine(T,canvas,context){
  }
  `;
  const mat=new T.ShaderMaterial({uniforms:U,vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide});
+ mat.defaultAttributeValues.pattern=[0,0,0,0];
  const shadowMat=new T.MeshDepthMaterial({side:T.DoubleSide});
  const skyMat=new T.ShaderMaterial({uniforms:U,depthWrite:false,side:T.BackSide,vertexShader:`
    varying vec3 ray;void main(){ray=position;vec4 q=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position=q.xyww;}
@@ -430,6 +433,16 @@ function createReverieEngine(T,canvas,context){
      geo.setIndex(index);geo.computeVertexNormals();geo.computeBoundingSphere();
      const mesh=new T.Mesh(geo,mat);mesh.name=name;parent.add(mesh);
      positions=[];lights=[];darks=[];tags=[];index=[];return mesh
+   }
+   // Scenery is marked by where it stands in the world. Anything that moves
+   // carries its own coordinates instead, or it would slide through its markings.
+   function pinPattern(mesh,scale=1,shift=()=>0){
+     const p=mesh.geometry.attributes.position,own=new Float32Array(p.count*4);
+     for(let i=0;i<p.count;i++){
+       const s=shift(i);
+       own.set([p.getX(i)*scale+s,p.getY(i)*scale+s*1.7,p.getZ(i)*scale,1],i*4)
+     }
+     mesh.geometry.setAttribute('pattern',new T.BufferAttribute(own,4));return mesh
    }
    function strip(start,n,m,reverse=false,wrap=true){
      for(let h=0;h<m;h++)for(let i=0;i<(wrap?n:n-1);i++){
@@ -1003,7 +1016,7 @@ function createReverieEngine(T,canvas,context){
          if(j%3===0)orb(c*1.07+.04,-l,s*1.16,.047,.081,.047,p.light,p.red,3,6,4,.11,.36);
          if(!nightMode&&j%2)tube([[c*.41,-.21,s*.41,.121],[c*.49,-.8,s*.57,.104],[c*.23+.11,-1.27,s*.32,.073],[c*.32,-1.58,s*.33,.015]],p.flower,p.wine,7,8,4,.23,.19)
       }
-      flush(bell,'Radial canals · trailing silk');
+      pinPattern(flush(bell,'Radial canals · trailing silk'),size);
       movers.push(t=>{
          const k=t*.33+index*3.419;
          bell.position.y=y+size*.158*sin(k*1.7);bell.position.x=x+size*.21*sin(k*.71);
@@ -1074,7 +1087,7 @@ function createReverieEngine(T,canvas,context){
          }
          strip(i0,5,14,k<0,false)
        }
-       flush(g1,'Swept fins');
+       pinPattern(flush(g1,'Swept fins'),size);
        movers.push(t=>{
          const a=angle+t*(j<4?.096:.06),r=radius+.72*cos(t*.25+j*2.1);
          g1.position.set(r*sin(a),y+.5*sin(t*.46+j*.55),-r*cos(a));
