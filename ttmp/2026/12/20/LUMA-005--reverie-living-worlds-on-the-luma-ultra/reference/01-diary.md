@@ -183,3 +183,122 @@ Let me know when I can test things."
 ### Code review instructions
 
 - Read sections 7 to 9 of the guide.
+
+## Step 4: Draw for two eyes and turn finished pictures
+
+I wrote the renderer as a fragment of the engine, because it needs the engine's private materials and targets. While writing it I changed the guide's design in one respect: the ink is now applied to each eye's picture before it is turned, instead of while it is turned. The step that runs on every refresh became a single texture read.
+
+### Prompt Context
+
+**User prompt (verbatim):** See Step 3.
+
+**Assistant interpretation:** Phases 1 and 2 of the guide.
+
+**Inferred user intent:** A stable world around the head, even on this laptop.
+
+**Commit (code):** 49e74cb, "Draw Reverie for two eyes and follow the head between drawings"
+
+### What I did
+
+- Added `src/eyes.js` and included it in `tail.js`. Moved the line computation into `inkLines` so the laptop version and the eye version share it.
+- Added the `room` uniform and a `gentle` mode in which the engine never builds more than one tile at a time.
+- Wrote `luma/test/eyes.mjs`, which reads pixels back from the real graphics chip.
+
+### Why
+
+- Depth and late rotation can be wrong in ways that still look plausible in a screenshot, so they are compared with computed values and with a freshly drawn picture.
+
+### What worked
+
+- A ball at 1, 2, 4 and 60 metres appeared at ±27.4, ±9.2, 0.0 and ∓8.5 pixels per eye at half size. The expected values are 27.4, 9.1, 0.0 and 8.5.
+- A picture turned by 2.3 degrees differs from a fresh one by 3.8 of 255 levels on average. Without turning it differs by 39.6.
+
+![Above: freshly drawn. Below: drawn for another direction and turned.](../design-doc/_assets/luma-005-late-rotation.jpg)
+
+### What didn't work
+
+- The first ball test reported -191.6 instead of 27.4. I had hidden the scenery with `visible = false`, and the engine makes its sky visible again while drawing shadows. The test now removes the scenery.
+- A scripted edit of the shader stopped with `ValueError: substring not found`, because it searched from a position that an earlier replacement had moved. I finished the edit with exact text.
+
+### What I learned
+
+- The guide had the wrong sign for the term that puts zero disparity at 4 metres. Deriving it for the code exposed the error, and the guide is corrected.
+- Turning takes about 1 ms for both eyes at 3840×1200.
+
+### What was tricky to build
+
+- The matrix that turns a picture has three parts: pixel to direction now, rotation from now to then, and direction to pixel then. The projections differ, because the finished picture has a 12 percent margin. Both must include the wearer's shift, or alignment changes would appear one picture late.
+
+### What warrants a second pair of eyes
+
+- `turned` and `lens` in `src/eyes.js`.
+- Only rotation is corrected between drawings. Walking still advances at the rate of the world, about 30 times a second.
+
+### What should be done in the future
+
+- If walking looks uneven on the glasses, use the depth texture to correct position as well.
+
+### Code review instructions
+
+- `cd reverie/luma && pnpm install && pnpm run build && node test/eyes.mjs shots`
+
+## Step 5: Head, walking, schedule and two pages
+
+The logic that decides where the head is and what to draw next contains no graphics, so it has ordinary unit tests. The page in the glasses connects it to the engine, and the remote on the laptop sends commands through the browser.
+
+### Prompt Context
+
+**User prompt (verbatim):** See Step 3.
+
+**Assistant interpretation:** Phases 3 and 4 of the guide.
+
+**Inferred user intent:** Start it with one command and steer it without taking the glasses off.
+
+**Commit (code):** 49e74cb and the following commit, "Test both Reverie pages together and stand in clear view of the animals"
+
+### What I did
+
+- Wrote `pilot.ts`, `schedule.ts`, `world.ts`, `remote.ts`, `talk.ts` and `luma.sh`, with 11 unit tests and `test/pages.mjs`.
+- Reused `stereoControls` and `BridgeGlasses` from Starfall. The only change there is an added `export`.
+- Compared the original laptop page before and after all changes on four worlds, with moving creatures removed. No value differed by more than 2 of 255.
+
+### Why
+
+- Both pages share one address and one Chrome profile with Starfall, so a saved alignment applies without further steps.
+
+### What worked
+
+- At 3840×1200 with simulated head movement and nothing else running, the page showed 52 to 60 refreshes a second. The world was redrawn 24 to 30 times a second at 60 to 90 percent size.
+
+![The Blue Hour as the glasses receive it](../design-doc/_assets/luma-005-blue-hour.jpg)
+
+![Flowering Tide](_assets/luma-005-flowering-tide.jpg)
+
+![The remote](../design-doc/_assets/luma-005-remote.jpg)
+
+### What didn't work
+
+- The first run of `pages.mjs` ended with `page.waitForFunction: Timeout 25000ms exceeded`. The remote had opened as a second tab in front of the world, and Chrome does not draw covered tabs. The test now opens a separate window, as in real use.
+- The remote's header picture returned 404, because the address was resolved relative to the stylesheet.
+- "Go to the animals" first placed the viewer behind a boulder, then behind a flower stem. It now tries ten places around the group and takes the first with a clear line of sight.
+
+### What I learned
+
+- The bridge did not release the glasses when its terminal was closed. It now treats that signal like Ctrl+C.
+
+### What was tricky to build
+
+- Recentering must store only the horizontal direction. A test recenters while looking down and tilted, and checks that up remains up.
+
+### What warrants a second pair of eyes
+
+- `Budget.judge` changes the picture size once a second. The numbers come from headless Chrome without the tracking process.
+
+### What should be done in the future
+
+- Try it on the glasses: picture size with tracking active, comfort, walking speed, and whether the horizon is level.
+
+### Code review instructions
+
+- Start with `refresh` in `world.ts`, then `Schedule.next`.
+- `cd reverie/luma && pnpm test && node test/pages.mjs shots`

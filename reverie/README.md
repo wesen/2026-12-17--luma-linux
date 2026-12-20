@@ -2,6 +2,26 @@
 
 Open **Reverie-Living-Worlds.html** directly in a recent browser with WebGL 2. It includes Three.js, shaders, artwork, fonts, ten seeded worlds and 48 experiments. It works offline. The Gallery link in a standalone file points to the public gallery.
 
+## Walk inside it with the Luma Ultra
+
+```sh
+./luma.sh          # glasses connected
+./luma.sh --sim    # without glasses, in laptop windows
+```
+
+This opens the world in the glasses and a remote on the laptop. The same keys work in both: W A S D to walk where you look, the left and right arrows to turn your body, R to recenter, L to go to the closest animals, N and B for the next and previous world, X to let your room through, and C to align the two pictures. The alignment saved in Starfall applies here too.
+
+The world is drawn at the size this computer can keep up with, about 30 times a second. The picture is turned to follow your head at every refresh. `src/eyes.js` draws for two eyes. `luma/` holds the two pages and their tests:
+
+```sh
+cd luma
+pnpm run build
+pnpm test                          # walking, schedule, depth and late rotation
+node test/pages.mjs shots          # both pages at full size, with timing and screenshots
+```
+
+The design is explained in `ttmp/2026/12/20/LUMA-005--reverie-living-worlds-on-the-luma-ultra`. The films and stills mentioned below are not in this repository.
+
 ## Run the entire site
 
 The `site` folder is already built. From the unzipped project root, run this command and open [the local gallery](http://127.0.0.1:8080/).

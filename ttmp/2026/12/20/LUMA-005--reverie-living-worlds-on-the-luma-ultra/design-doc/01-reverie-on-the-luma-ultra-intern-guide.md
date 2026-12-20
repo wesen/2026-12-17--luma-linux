@@ -9,8 +9,16 @@ DocType: design-doc
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: repo://reverie/luma/pilot.ts
+      Note: Head pose and walking
+    - Path: repo://reverie/luma/schedule.ts
+      Note: Order and size of drawing
+    - Path: repo://reverie/luma/world.ts
+      Note: Page in the glasses
     - Path: repo://reverie/src/body.js
       Note: Skinning and markings
+    - Path: repo://reverie/src/eyes.js
+      Note: Two-eye drawing and late rotation
     - Path: repo://reverie/src/scene.js
       Note: Engine, shaders, tiles and the order of one frame
     - Path: repo://reverie/src/tail.js
@@ -38,7 +46,7 @@ Open `Reverie-Living-Worlds.html` on a laptop and you see a drawn forest. Stones
 
 This ticket puts you inside that forest. You wear a pair of VITURE Luma Ultra glasses connected to the laptop. When you turn your head, the view turns with it. When you lean to the side, a near stone moves in front of a far one. Each eye receives its own picture, so the stone has depth. The animals already react to the position of the viewer, and now that position is your head.
 
-The guide is for someone who can program but has not worked with this project, with stereo displays or with WebGL. It explains the existing parts first, then what prevents them from working together, and then the design. Section 14 lists the work in order. Statements about current behavior come from reading the source or from measurements, and the measurements are given in section 5. Everything from section 6 onward describes the proposed design unless it says otherwise.
+The guide is for someone who can program but has not worked with this project, with stereo displays or with WebGL. It explains the existing parts first, then what prevents them from working together, and then the design. Section 14 lists the work in order. Statements about current behavior come from reading the source or from measurements, and the measurements are given in section 5. Sections 6 to 13 describe the design as it was built. The first version of this guide was written before the code, and section 16 notes what changed.
 
 ![The original program on a laptop. One camera, 43 degrees tall, drawn at 1920 by 1080.](_assets/luma-005-original.jpg)
 
@@ -191,13 +199,15 @@ More measurements from the same setup:
 - From the starting points, the nearest surface in view was 4.7 to 9.9 metres away.
 - Hiding everything beyond 84 or 48 metres did not make the frame measurably faster.
 
-Three conclusions follow. Rendering both eyes at full size for every frame is not possible at 60 refreshes a second, and not close to possible at 90. Reducing the number of pixels helps, but with diminishing returns, because part of the cost is independent of the picture size. The print step is cheap enough to run on every refresh. The frame design in section 9 is built on that last fact.
+Three conclusions follow. Rendering both eyes at full size for every frame is not possible at 60 refreshes a second, and not close to possible at 90. Reducing the number of pixels helps, but with diminishing returns, because part of the cost is independent of the picture size. A step that only processes a finished picture is cheap enough to run on every refresh. The frame design in section 9 is built on that last fact.
 
 These numbers were taken without the bridge running. VITURE's tracking uses about one and a half to two processor cores, so the final application will have less time than the table suggests.
 
 ![Both eyes from the temporary patch. Compare the position of the near mushrooms with the sun behind the stones: the near objects shift between the eyes and the distant ones keep their spacing.](_assets/luma-005-spike-stereo.jpg)
 
 ## 6. The design in one picture
+
+![What the glasses receive in The Blue Hour, 3840 by 1200 pixels](_assets/luma-005-blue-hour.jpg)
 
 ~~~text
         Chrome, profile viture-web3d/.chrome, http://127.0.0.1:8000
@@ -217,6 +227,8 @@ These numbers were taken without the bridge running. VITURE's tracking uses abou
                                           +---------------------------------+
 ~~~
 
+![The remote on the laptop](_assets/luma-005-remote.jpg)
+
 There are two pages. The *world* page fills the glasses and contains no buttons. The *remote* page stays on the laptop. They exchange messages through `BroadcastChannel`, a browser feature that delivers a message to every page with the same address in the same profile. The bridge does not need to know about it.
 
 The world page reuses Reverie's engine and replaces `app.js`. That file is the original page: its buttons, map, journal and mouse camera all assume one picture on one screen. The engine does not depend on it.
@@ -225,11 +237,12 @@ New files are placed in `reverie/luma`, with one exception. Code that needs the 
 
 | File | Responsibility |
 |---|---|
-| `reverie/src/eyes.js` | Render one eye, print both eyes, build one tile |
+| `reverie/src/eyes.js` | Render and ink one eye, show both eyes, build one tile |
 | `reverie/luma/pilot.ts` | Combine walking with the head pose. No graphics. |
 | `reverie/luma/schedule.ts` | Choose the next piece of work and the picture size. No graphics. |
 | `reverie/luma/world.ts` | The page in the glasses |
 | `reverie/luma/remote.ts` | The page on the laptop |
+| `reverie/luma/talk.ts` | The messages between the two pages |
 | `reverie/luma/build.mjs` | Turn the engine into a module, then bundle with esbuild |
 | `reverie/luma.sh` | Start the bridge if needed and open both windows |
 
@@ -259,7 +272,7 @@ Parallel cameras alone would put objects at infinity at the same pixel in both p
 for side in (-1 left, +1 right):
     camera = head * translate(side * ipd / 2, 0, 0)
     P      = perspective(tall, wide, near = 0.3, far = 230)
-    P[8]  += side * (ipd / 2) / 4 / wide          zero disparity at 4 m
+    P[8]  -= side * (ipd / 2) / 4 / wide          zero disparity at 4 m
     P[8]  += side * 2 * x / width                 the wearer's saved shift
     P[9]  += side * 2 * y / height
 ~~~
@@ -289,12 +302,9 @@ Multiplying on both sides keeps the result a rotation and handles yaw, pitch and
 
 ## 8. Ink for two eyes
 
-The print step runs once per eye. It keeps the line computation and the color grading. It removes the three effects that are fixed to the screen: grain, halftone and dark corners.
+The original adds the ink while drawing to the screen. The eye version adds it to the finished picture of each eye, in a texture, before anything reaches the screen. Section 9 explains why this order matters.
 
-The line computation moves from the original shader text into a shared constant named `inkLines`, so both versions use the same definition of a line. Two details need attention.
-
-- **Object numbers must not be blended.** The color texture is read with smoothing, which is right for colors. For object numbers it would produce values between two objects and draw false lines. The eye version reads depth and object numbers at exact texel centers.
-- **The distance limits are different.** The shader converts depth to metres with the near and far limits. The eye version must use 0.3 and 230, not the original's 0.044 and 230.
+The line computation moved from the original shader text into a shared constant named `inkLines`, so both versions use the same definition of a line. The eye version uses it together with the color grading and leaves out the three effects that are fixed to the screen: grain, halftone and dark corners. Each pixel of the ink picture reads exactly one pixel of the world picture and its four neighbors, so object numbers are never blended. The shader converts depth to metres with the limits of the eye cameras, 0.3 and 230, instead of the original's 0.044 and 230.
 
 ## 9. Keeping up with the head
 
@@ -315,27 +325,31 @@ for each pixel of the display, as a direction d in the current eye:
     read the old picture where the old projection shows old direction
 ~~~
 
-`R_then` is the orientation used to render the picture and `R_now` is the newest one. All of this is a single 3×3 matrix per eye, and the print step already visits every pixel and reads a texture. It only has to read at a different place. This technique is commonly called *late rotation* or *timewarp*.
+`R_then` is the orientation used to render the picture and `R_now` is the newest one. All of this is a single 3×3 matrix per eye. The last step of every refresh, named `show`, applies it: for each pixel of the display it computes the place in the finished picture and reads one color. It took about 1 ms for both eyes at full size. This technique is commonly called *late rotation* or *timewarp*.
 
 The old picture must extend beyond the edges of the display, or a turned head would reveal missing pixels. Two measures provide for this.
 
 - The world is rendered 12 percent wider and taller than the display. That adds 2.4 degrees on the left and right.
 - The orientation used for rendering is a prediction. A pair is shown from two to four refreshes after its work began, which is 33 to 67 ms. At 100 degrees a second the head turns 3.3 to 6.7 degrees in that time, more than the margin. The program therefore takes the current turning rate and renders for the orientation expected three refreshes later. The remaining error at a constant rate is then at most 1.7 degrees.
 
-Where the margin is still exceeded, the print step repeats the outermost pixels. A black strip would let the bright room flash at the edge.
+Where the margin is still exceeded, `show` repeats the outermost pixels. A black strip would let the bright room flash at the edge.
 
 Late rotation does not correct head *movement*, the parallax between near and far objects. Objects in Reverie are usually several metres away, so a delay of one or two refreshes in position is small. It also does not move the animals. They advance when the world is rendered.
 
+The following figure tests the idea. The upper picture was drawn for the direction in which it is shown. The lower one was drawn for a direction 2.3 degrees away, with the head upright, and then turned by `show`.
+
+![Above: drawn for this direction. Below: drawn for another direction and turned. The mean difference is 3.8 of 255 levels. Without turning it is 39.6.](_assets/luma-005-late-rotation.jpg)
+
 ### The schedule
 
-The work for one new world picture is divided into jobs. The print step runs on every refresh and always uses the newest pose.
+The work for one new world picture is divided into jobs. `show` runs on every refresh and always uses the newest pose.
 
 ~~~text
 refresh     1          2          3          4          5
            +----------+----------+----------+----------+----------+
 job        | life,    | right    | life,    | right    | one tile |
            | left eye | eye      | left eye | eye      |          |
-print      | pair 0   | pair 0   | pair 1   | pair 1   | pair 2   |
+show       | pair 0   | pair 0   | pair 1   | pair 1   | pair 2   |
            +----------+----------+----------+----------+----------+
               pose a                pose b
 ~~~
@@ -344,7 +358,7 @@ Both eyes of a pair must use the same moment. If the left eye showed an animal a
 
 1. The time, the animals, the walking position and the head pose are copied when the left eye starts, and the right eye uses the copy.
 2. A pair is shown only when both eyes are finished. The program keeps two pairs of render targets: one is shown while the other is drawn.
-3. A tile is built as a separate job, in place of an eye. The picture then updates one refresh later, but the print step still follows the head.
+3. A tile is built as a separate job, in place of an eye. The picture then updates one refresh later, but `show` still follows the head.
 
 In pseudocode:
 
@@ -359,22 +373,22 @@ every refresh:
                 advance life; render left
         else:
             render right with snapshot; show this pair from now on
-    print both eyes of the shown pair, turned to head
+    show both eyes of the finished pair, turned to head
 ~~~
 
 ### Choosing the picture size
 
-The graphics chip reports how long each job took through the extension `EXT_disjoint_timer_query_webgl2`, which is available on this laptop. The schedule compares the time of one job plus one print step with the refresh interval.
+The graphics chip reports how long each job took through the extension `EXT_disjoint_timer_query_webgl2`, which is available on this laptop. The schedule compares the time of one job plus `show` with the refresh interval.
 
 - If they use more than 80 percent of the interval, the world is rendered at the next smaller size.
-- If they use less than 50 percent for several seconds, it is rendered at the next larger size.
-- If two jobs and the print step fit into 70 percent, both eyes are rendered in every refresh.
+- If the next larger size is expected to fit into 65 percent, and this has been true for four seconds, that size is used.
+- If two jobs and `show` fit into 70 percent, both eyes are rendered in every refresh.
 
-The print step always draws at the display's full size, so the ink lines do not become wider when the world is rendered smaller. At 60 refreshes the interval is 16.7 ms and at 90 it is 11.1 ms. The design assumes 60, the bridge's `sbs60` mode.
+A smaller world picture also has thicker ink lines, because a line is one pixel of that picture wide. At 60 refreshes the interval is 16.7 ms and at 90 it is 11.1 ms. The design assumes 60, the bridge's `sbs60` mode.
 
 ## 10. Streaming without interruptions
 
-The original's `ensure` builds every tile closer than a limit immediately, and then continues for 5 ms. A single tile can take longer than a refresh, and several may be built in a row. The eye version separates the decision from the work. `eyes.plan(settings, body)` updates the list of missing tiles, and `eyes.tile(settings, body)` builds exactly one and reports whether it did.
+The original's `ensure` builds every tile closer than a limit immediately, and then continues for 5 ms. A single tile can take longer than a refresh, and several may be built in a row. The eye version separates the decision from the work. `eyes.plan(settings, body)` updates the list of missing tiles, and `eyes.tile(settings)` builds exactly one.
 
 Immediately after changing worlds there is nothing to show. The page then builds tiles without the one-per-job limit, shows the name of the world, and reveals the picture when the tiles within 75 percent of their range exist. This is the same limit the original uses.
 
@@ -383,11 +397,12 @@ Immediately after changing worlds there is nothing to show. The page then builds
 Two movements are combined. The *body* moves when keys are pressed. The *head* moves when the wearer moves.
 
 ~~~text
-camera position    = body position + rotateY(body.turn) * (head.p - home)
-camera orientation = rotateY(body.turn) * head.q
+around             = rotateY(body.turn - facing)
+camera position    = body position + around * (head.p - home)
+camera orientation = around * head.q
 ~~~
 
-`home` is the head's position when the wearer last recentered. `R` recenters: it stores the position and the horizontal direction. It must not store pitch or roll. If it did, looking slightly down while pressing the key would tilt the whole forest. Starfall stores the complete orientation, which is acceptable there because its playfield has no horizon.
+`home` and `facing` are the head's position and horizontal direction when the wearer last recentered. `R` stores them. It must not store pitch or roll. If it did, looking slightly down while pressing the key would tilt the whole forest. Starfall stores the complete orientation, which is acceptable there because its playfield has no horizon.
 
 - W walks in the direction of the gaze, projected onto the ground. Speed is 1.4 metres a second, or 3 with Shift. The original's 3.1 is a run.
 - The left and right arrows turn the body by 30 degrees at once. A smooth artificial turn is a common cause of discomfort.
@@ -414,9 +429,13 @@ This change is already in `reverie/src`. `scripts/04-markings.mjs` renders one c
 
 ## 13. Letting the room through
 
-Because black is transparent, removing the sky reveals the room. One number, the uniform `room`, controls this. At 0 the world looks as designed. At 1 the sky is black, and distant objects fade to black instead of to the color of the haze. Near animals and plants then stand in the actual room, and the far landscape disappears.
+Because black is transparent, removing the sky reveals the room. One number, the uniform `room`, controls this. At 0 the world looks as designed. At 1 the sky is black, and objects fade to black between 7 and 18 metres. Near animals and plants then stand in the actual room, and the far landscape disappears.
 
-Both the sky and the haze are computed in functions shared by all materials, so the change is a multiplication in two places. Ink lines become transparent lines in this mode, which keeps shapes readable against a dark wall and less so against a bright window. The electrochromic lenses can be darkened with the button on the glasses.
+The haze is computed in one function shared by all materials, so the change is small.
+
+![The same marsh with the room let through. Black is transparent on the glasses.](_assets/luma-005-room.jpg)
+
+ Ink lines become transparent lines in this mode, which keeps shapes readable against a dark wall and less so against a bright window. The electrochromic lenses can be darkened with the button on the glasses.
 
 ## 14. The work, in order
 
@@ -438,7 +457,7 @@ Each phase ends with something you can run.
 |---|---|
 | Is the left picture in the left half? | Render an object at 1 metre. It must be farther right in the left half than in the right half. |
 | Is the depth correct? | Project points at 1, 2, 4 and 1000 metres and compare with the table in section 7. |
-| Does late rotation work? | Render with orientation A and show with orientation B. Compare with a picture rendered at B. They must agree except for small resampling differences. |
+| Does late rotation work? | `luma/test/eyes.mjs` renders with orientation A and shows with orientation B. Compare with a picture rendered at B. They must agree except for small resampling differences. |
 | Do both eyes show one moment? | Run the schedule with a recording stand-in for the engine. Every right eye must use the snapshot of the preceding left eye. |
 | Does recentering keep the horizon? | Recenter while looking down. A vertical line must remain vertical. |
 | Do markings stay in place? | `scripts/04-markings.mjs` |
@@ -453,11 +472,12 @@ A screenshot cannot show discomfort, lag or a wrong depth scale. Those need a pe
 |---|---|---|
 | Reuse the engine and replace the page | Add a glasses mode to `app.js` | The page assumes one picture, and its 880 lines would need conditions throughout. |
 | Predict the turn and render a 12 percent margin | A margin wide enough for fast turns | 20 percent would add 44 percent more pixels, for the sake of brief movements. |
-| Late rotation in the print step | Lower the picture size until both eyes fit | Even 960×600 took 14 to 16 ms, and the bridge needs processor time as well. |
+| Ink the picture first, then turn it | Compute the ink while turning, as first planned | The ink needs ten texture reads per pixel and exact pixel positions. Turning a finished picture needs one read and smooths the lines. |
+| Late rotation | Lower the picture size until both eyes fit | Even 960×600 took 14 to 16 ms, and the bridge needs processor time as well. |
 | Both eyes of a pair from one moment | Alternate eyes with the newest time | Moving animals and walking would produce a false depth. |
 | `BroadcastChannel` between pages | Relay messages through the bridge | No change to the process that owns the tracking connection. |
 | Keep Three.js release 160 | Move to the release used elsewhere in the repository | Reverie's colors and shaders were tuned with it. Newer releases changed color handling. |
-| 60 refreshes a second | 90 | One job and the print step need more than 11 ms at a useful size. |
+| 60 refreshes a second | 90 | One job and `show` need more than 11 ms at a useful size. |
 
 ## 17. Open questions
 
@@ -477,9 +497,9 @@ A screenshot cannot show discomfort, lag or a wrong depth scale. Those need a pe
 | `engine.floorY(x, z)` | Height of the ground, including steps and shelves |
 | `engine.constrain(x, z, eye)` | The nearest position outside solid objects |
 | `engine.sightings` | Colonies near the viewer |
-| `engine.eyes.plan(s, body)`, `engine.eyes.tile(s, body)` | Proposed: list missing tiles; build one |
-| `engine.eyes.world(i, frame)` | Proposed: render eye `i` of a pair |
-| `engine.eyes.show(head)` | Proposed: print both eyes for this orientation |
+| `engine.eyes.plan(s, body)`, `engine.eyes.tile(s)` | List missing tiles; build one |
+| `engine.eyes.world(i, frame)` | Render and ink eye `i` of a pair |
+| `engine.eyes.show(orientation, view)` | Show the finished pair, turned to this orientation |
 | `recipe(realm, seed, patch)` | Settings for one of the ten landmarks |
 | `invent(seed, realm)` | Settings for a generated world |
 
@@ -488,10 +508,10 @@ A screenshot cannot show discomfort, lag or a wrong depth scale. Those need a pe
 | From | Message | Meaning |
 |---|---|---|
 | remote | `{do: "visit", realm, seed}` | Go to a landmark, or to a new seed of it |
-| remote | `{do: "set", room, depth, pace}` | Change one or more settings |
-| remote | `{do: "recenter"}` | Use the current direction as forward |
-| remote | `{do: "key", key, down, shift}` | A key was pressed or released on the laptop |
-| world | `{at: "status", name, seed, fps, worlds, size, tracking, nearby}` | Sent once a second |
+| remote | `{do: "set", room, pace}` | Change one or more settings |
+| remote | `{do: "recenter"}`, `{do: "animals"}`, `{do: "pause"}`, `{do: "invent"}` | The buttons of the same names |
+| remote | `{do: "key", key, code, down, shift}` | A key was pressed or released on the laptop |
+| world | `{at: "status", name, seed, fps, worlds, scale, cost, tracking, nearby, ...}` | Sent once a second |
 
 ### Where to look in the source
 

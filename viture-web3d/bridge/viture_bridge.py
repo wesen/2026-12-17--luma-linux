@@ -467,7 +467,7 @@ async def serve_source(args, source, worker):
         print(f"[bridge] page:      http://127.0.0.1:{args.http_port}/   (serving {web_dir})")
 
     stop = asyncio.Event()
-    for sig in (signal.SIGINT, signal.SIGTERM):
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         try:
             loop.add_signal_handler(sig, stop.set)
         except NotImplementedError:  # Windows
