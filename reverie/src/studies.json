@@ -1,0 +1,866 @@
+[
+  {
+    "i": -1,
+    "j": -1,
+    "x": -2.4,
+    "z": -6.26,
+    "realm": 0,
+    "name": "Sandreed kite",
+    "number": 0,
+    "stats": {
+      "supports": 0,
+      "joints": 9,
+      "segments": 9,
+      "organs": 7,
+      "forks": 2
+    },
+    "n": 2,
+    "image": "o0.jpg"
+  },
+  {
+    "i": -1,
+    "j": 0,
+    "x": -4.54,
+    "z": 4.87,
+    "realm": 3,
+    "name": "Cinderhorn crawler",
+    "number": 25,
+    "stats": {
+      "supports": 4,
+      "joints": 12,
+      "segments": 12,
+      "organs": 6,
+      "forks": 4
+    },
+    "n": 2,
+    "image": "o25.jpg"
+  },
+  {
+    "i": -1,
+    "j": 0,
+    "x": -4.54,
+    "z": 4.87,
+    "realm": 5,
+    "name": "Hushthorn drifter",
+    "number": 41,
+    "stats": {
+      "supports": 0,
+      "joints": 10,
+      "segments": 10,
+      "organs": 8,
+      "forks": 2
+    },
+    "n": 3,
+    "image": "o41.jpg"
+  },
+  {
+    "i": 0,
+    "j": -1,
+    "x": 3.33,
+    "z": -10.74,
+    "realm": 1,
+    "name": "Cindershell drifter",
+    "number": 11,
+    "stats": {
+      "supports": 0,
+      "joints": 11,
+      "segments": 11,
+      "organs": 9,
+      "forks": 2
+    },
+    "n": 5,
+    "image": "o11.jpg"
+  },
+  {
+    "i": 1,
+    "j": 1,
+    "x": 18.90200442189351,
+    "z": 21.06813486708328,
+    "realm": 6,
+    "name": "Frostbloom sailer",
+    "number": 54,
+    "stats": {
+      "supports": 0,
+      "joints": 14,
+      "segments": 14,
+      "organs": 7,
+      "forks": 3
+    },
+    "n": 3,
+    "image": "o54.jpg"
+  },
+  {
+    "i": 1,
+    "j": 0,
+    "x": 18.978457283712924,
+    "z": 3.2827737667597834,
+    "realm": 4,
+    "name": "Lacquerfern kite",
+    "number": 38,
+    "stats": {
+      "supports": 0,
+      "joints": 8,
+      "segments": 8,
+      "organs": 5,
+      "forks": 2
+    },
+    "n": 2,
+    "image": "o38.jpg"
+  },
+  {
+    "i": -1,
+    "j": 1,
+    "x": -2.096577927563339,
+    "z": 26.519229467734693,
+    "realm": 0,
+    "name": "Embercoil rover",
+    "number": 2,
+    "stats": {
+      "supports": 2,
+      "joints": 9,
+      "segments": 9,
+      "organs": 4,
+      "forks": 2
+    },
+    "n": 2,
+    "image": "o2.jpg"
+  },
+  {
+    "i": -1,
+    "j": 0,
+    "x": -4.54,
+    "z": 4.87,
+    "realm": 8,
+    "name": "Frostwing wader",
+    "number": 64,
+    "stats": {
+      "supports": 4,
+      "joints": 13,
+      "segments": 13,
+      "organs": 9,
+      "forks": 4
+    },
+    "n": 2,
+    "image": "o64.jpg"
+  },
+  {
+    "i": 0,
+    "j": -1,
+    "x": 3.33,
+    "z": -10.74,
+    "realm": 4,
+    "name": "Palequill mantle",
+    "number": 35,
+    "stats": {
+      "supports": 0,
+      "joints": 8,
+      "segments": 8,
+      "organs": 7,
+      "forks": 1
+    },
+    "n": 3,
+    "image": "o35.jpg"
+  },
+  {
+    "i": -1,
+    "j": 0,
+    "x": -4.54,
+    "z": 4.87,
+    "realm": 0,
+    "name": "Emberplume sailer",
+    "number": 1,
+    "stats": {
+      "supports": 0,
+      "joints": 9,
+      "segments": 9,
+      "organs": 7,
+      "forks": 1
+    },
+    "n": 2,
+    "image": "o1.jpg"
+  },
+  {
+    "i": 0,
+    "j": 0,
+    "x": 4.38,
+    "z": 3.73,
+    "realm": 6,
+    "name": "Vesperspine crawler",
+    "number": 51,
+    "stats": {
+      "supports": 2,
+      "joints": 14,
+      "segments": 14,
+      "organs": 11,
+      "forks": 3
+    },
+    "n": 3,
+    "image": "o51.jpg"
+  },
+  {
+    "i": 0,
+    "j": -1,
+    "x": 3.33,
+    "z": -10.74,
+    "realm": 8,
+    "name": "Palefin weaver",
+    "number": 66,
+    "stats": {
+      "supports": 0,
+      "joints": 14,
+      "segments": 14,
+      "organs": 8,
+      "forks": 5
+    },
+    "n": 3,
+    "image": "o66.jpg"
+  },
+  {
+    "i": 1,
+    "j": 0,
+    "x": 18.464649371244015,
+    "z": 6.081946049872786,
+    "realm": 0,
+    "name": "Hushfern sailer",
+    "number": 6,
+    "stats": {
+      "supports": 0,
+      "joints": 11,
+      "segments": 11,
+      "organs": 6,
+      "forks": 1
+    },
+    "n": 2,
+    "image": "o6.jpg"
+  },
+  {
+    "i": 0,
+    "j": -1,
+    "x": 3.33,
+    "z": -10.74,
+    "realm": 2,
+    "name": "Frosthorn wader",
+    "number": 19,
+    "stats": {
+      "supports": 4,
+      "joints": 12,
+      "segments": 12,
+      "organs": 8,
+      "forks": 1
+    },
+    "n": 4,
+    "image": "o19.jpg"
+  },
+  {
+    "i": -1,
+    "j": -1,
+    "x": -2.4,
+    "z": -6.26,
+    "realm": 9,
+    "name": "Palebark sailer",
+    "number": 71,
+    "stats": {
+      "supports": 0,
+      "joints": 12,
+      "segments": 12,
+      "organs": 10,
+      "forks": 2
+    },
+    "n": 3,
+    "image": "o71.jpg"
+  },
+  {
+    "i": -1,
+    "j": -1,
+    "x": -2.4,
+    "z": -6.26,
+    "realm": 1,
+    "name": "Saltplume kite",
+    "number": 8,
+    "stats": {
+      "supports": 0,
+      "joints": 9,
+      "segments": 9,
+      "organs": 6,
+      "forks": 2
+    },
+    "n": 3,
+    "image": "o8.jpg"
+  },
+  {
+    "i": -1,
+    "j": 1,
+    "x": -6.7496373716183005,
+    "z": 24.717481039948762,
+    "realm": 1,
+    "name": "Tidelace rover",
+    "number": 10,
+    "stats": {
+      "supports": 6,
+      "joints": 11,
+      "segments": 11,
+      "organs": 7,
+      "forks": 3
+    },
+    "n": 3,
+    "image": "o10.jpg"
+  },
+  {
+    "i": 1,
+    "j": 0,
+    "x": 23.007643469162286,
+    "z": 2.223648738693446,
+    "realm": 3,
+    "name": "Echolace veil",
+    "number": 30,
+    "stats": {
+      "supports": 0,
+      "joints": 9,
+      "segments": 9,
+      "organs": 6,
+      "forks": 1
+    },
+    "n": 3,
+    "image": "o30.jpg"
+  },
+  {
+    "i": 0,
+    "j": 0,
+    "x": 3.29,
+    "z": 5.7,
+    "realm": 0,
+    "name": "Saltwing kite",
+    "number": 4,
+    "stats": {
+      "supports": 0,
+      "joints": 9,
+      "segments": 9,
+      "organs": 5,
+      "forks": 2
+    },
+    "n": 4,
+    "image": "o4.jpg"
+  },
+  {
+    "i": -1,
+    "j": 0,
+    "x": -4.54,
+    "z": 4.87,
+    "realm": 7,
+    "name": "Pearlspine rover",
+    "number": 56,
+    "stats": {
+      "supports": 2,
+      "joints": 11,
+      "segments": 11,
+      "organs": 9,
+      "forks": 2
+    },
+    "n": 4,
+    "image": "o56.jpg"
+  },
+  {
+    "i": 0,
+    "j": -1,
+    "x": 3.33,
+    "z": -10.74,
+    "realm": 0,
+    "name": "Sandquill veil",
+    "number": 3,
+    "stats": {
+      "supports": 0,
+      "joints": 13,
+      "segments": 13,
+      "organs": 6,
+      "forks": 1
+    },
+    "n": 2,
+    "image": "o3.jpg"
+  },
+  {
+    "i": 0,
+    "j": 0,
+    "x": 4.38,
+    "z": 3.73,
+    "realm": 1,
+    "name": "Ghostglass drifter",
+    "number": 12,
+    "stats": {
+      "supports": 0,
+      "joints": 14,
+      "segments": 14,
+      "organs": 8,
+      "forks": 5
+    },
+    "n": 4,
+    "image": "o12.jpg"
+  },
+  {
+    "i": 1,
+    "j": 0,
+    "x": 28.055536227766424,
+    "z": 4.7559952203743165,
+    "realm": 7,
+    "name": "Hushwing treader",
+    "number": 61,
+    "stats": {
+      "supports": 6,
+      "joints": 14,
+      "segments": 14,
+      "organs": 5,
+      "forks": 3
+    },
+    "n": 2,
+    "image": "o61.jpg"
+  },
+  {
+    "i": 1,
+    "j": 1,
+    "x": 22.25682353021577,
+    "z": 23.505147303901612,
+    "realm": 8,
+    "name": "Tidecrest mantle",
+    "number": 70,
+    "stats": {
+      "supports": 0,
+      "joints": 11,
+      "segments": 11,
+      "organs": 4,
+      "forks": 1
+    },
+    "n": 4,
+    "image": "o70.jpg"
+  },
+  {
+    "i": 1,
+    "j": 1,
+    "x": 29.1331715711765,
+    "z": 18.347663878239693,
+    "realm": 0,
+    "name": "Echoglass treader",
+    "number": 7,
+    "stats": {
+      "supports": 2,
+      "joints": 12,
+      "segments": 12,
+      "organs": 8,
+      "forks": 4
+    },
+    "n": 2,
+    "image": "c7.webp"
+  },
+  {
+    "i": 1,
+    "j": 0,
+    "x": 26.598235299512744,
+    "z": 3.537996487058699,
+    "realm": 1,
+    "name": "Duskcoil rover",
+    "number": 14,
+    "stats": {
+      "supports": 6,
+      "joints": 12,
+      "segments": 12,
+      "organs": 9,
+      "forks": 2
+    },
+    "n": 2,
+    "image": "c14.webp"
+  },
+  {
+    "i": 1,
+    "j": 1,
+    "x": 25.164847050514073,
+    "z": 19.749352597072722,
+    "realm": 1,
+    "name": "Pearlquill weaver",
+    "number": 15,
+    "stats": {
+      "supports": 4,
+      "joints": 13,
+      "segments": 13,
+      "organs": 8,
+      "forks": 4
+    },
+    "n": 2,
+    "image": "c15.webp"
+  },
+  {
+    "i": -1,
+    "j": -1,
+    "x": -2.4,
+    "z": -6.26,
+    "realm": 2,
+    "name": "Ghostspine drifter",
+    "number": 16,
+    "stats": {
+      "supports": 0,
+      "joints": 10,
+      "segments": 10,
+      "organs": 7,
+      "forks": 1
+    },
+    "n": 4,
+    "image": "c16.webp"
+  },
+  {
+    "i": 0,
+    "j": 0,
+    "x": 4.38,
+    "z": 3.73,
+    "realm": 2,
+    "name": "Ghostcomb rover",
+    "number": 20,
+    "stats": {
+      "supports": 6,
+      "joints": 11,
+      "segments": 11,
+      "organs": 9,
+      "forks": 2
+    },
+    "n": 4,
+    "image": "c20.webp"
+  },
+  {
+    "i": 1,
+    "j": 0,
+    "x": 29.087233512494713,
+    "z": 3.394318343121558,
+    "realm": 2,
+    "name": "Echothorn weaver",
+    "number": 22,
+    "stats": {
+      "supports": 0,
+      "joints": 10,
+      "segments": 10,
+      "organs": 7,
+      "forks": 3
+    },
+    "n": 3,
+    "image": "c22.webp"
+  },
+  {
+    "i": 1,
+    "j": 1,
+    "x": 18.713659285269678,
+    "z": 18.702871374394746,
+    "realm": 2,
+    "name": "Opalfin veil",
+    "number": 23,
+    "stats": {
+      "supports": 0,
+      "joints": 13,
+      "segments": 13,
+      "organs": 8,
+      "forks": 3
+    },
+    "n": 2,
+    "image": "c23.webp"
+  },
+  {
+    "i": 0,
+    "j": 1,
+    "x": 2.637900469508022,
+    "z": 21.61171802457422,
+    "realm": 3,
+    "name": "Halocup treader",
+    "number": 29,
+    "stats": {
+      "supports": 4,
+      "joints": 12,
+      "segments": 12,
+      "organs": 7,
+      "forks": 5
+    },
+    "n": 3,
+    "image": "c29.webp"
+  },
+  {
+    "i": 1,
+    "j": 1,
+    "x": 23.92198103606701,
+    "z": 19.645846091341227,
+    "realm": 3,
+    "name": "Opalglass mantle",
+    "number": 31,
+    "stats": {
+      "supports": 0,
+      "joints": 9,
+      "segments": 9,
+      "organs": 6,
+      "forks": 3
+    },
+    "n": 5,
+    "image": "c31.webp"
+  },
+  {
+    "i": -1,
+    "j": -1,
+    "x": -2.4,
+    "z": -6.26,
+    "realm": 4,
+    "name": "Frostbloom crawler",
+    "number": 32,
+    "stats": {
+      "supports": 2,
+      "joints": 8,
+      "segments": 8,
+      "organs": 4,
+      "forks": 3
+    },
+    "n": 3,
+    "image": "c32.webp"
+  },
+  {
+    "i": -1,
+    "j": 1,
+    "x": -5.431159627716988,
+    "z": 25.8030558065325,
+    "realm": 4,
+    "name": "Ambercup sailer",
+    "number": 34,
+    "stats": {
+      "supports": 0,
+      "joints": 6,
+      "segments": 6,
+      "organs": 3,
+      "forks": 2
+    },
+    "n": 5,
+    "image": "c34.webp"
+  },
+  {
+    "i": 0,
+    "j": 0,
+    "x": 4.38,
+    "z": 3.73,
+    "realm": 4,
+    "name": "Lacquersail treader",
+    "number": 36,
+    "stats": {
+      "supports": 6,
+      "joints": 12,
+      "segments": 12,
+      "organs": 8,
+      "forks": 3
+    },
+    "n": 4,
+    "image": "c36.webp"
+  },
+  {
+    "i": 0,
+    "j": 1,
+    "x": 6.453032024744898,
+    "z": 24.629803474042564,
+    "realm": 4,
+    "name": "Saltbell kite",
+    "number": 37,
+    "stats": {
+      "supports": 0,
+      "joints": 14,
+      "segments": 14,
+      "organs": 11,
+      "forks": 3
+    },
+    "n": 3,
+    "image": "c37.webp"
+  },
+  {
+    "i": -1,
+    "j": 1,
+    "x": -2.2941202730685477,
+    "z": 22.642902000546457,
+    "realm": 5,
+    "name": "Echocup crawler",
+    "number": 42,
+    "stats": {
+      "supports": 6,
+      "joints": 10,
+      "segments": 10,
+      "organs": 6,
+      "forks": 3
+    },
+    "n": 2,
+    "image": "c42.webp"
+  },
+  {
+    "i": 0,
+    "j": 1,
+    "x": 2.7247954588569696,
+    "z": 30.119229663535954,
+    "realm": 5,
+    "name": "Ashspine mantle",
+    "number": 45,
+    "stats": {
+      "supports": 0,
+      "joints": 10,
+      "segments": 10,
+      "organs": 7,
+      "forks": 2
+    },
+    "n": 4,
+    "image": "c45.webp"
+  },
+  {
+    "i": 1,
+    "j": 1,
+    "x": 18.7008129013516,
+    "z": 24.024833074416964,
+    "realm": 5,
+    "name": "Palecoil wader",
+    "number": 46,
+    "stats": {
+      "supports": 2,
+      "joints": 9,
+      "segments": 9,
+      "organs": 5,
+      "forks": 3
+    },
+    "n": 5,
+    "image": "c46.webp"
+  },
+  {
+    "i": -1,
+    "j": 1,
+    "x": -1.9357120281644162,
+    "z": 19.815445586498825,
+    "realm": 6,
+    "name": "Ashlace wader",
+    "number": 49,
+    "stats": {
+      "supports": 4,
+      "joints": 12,
+      "segments": 12,
+      "organs": 5,
+      "forks": 1
+    },
+    "n": 2,
+    "image": "c49.webp"
+  },
+  {
+    "i": 0,
+    "j": 1,
+    "x": 3.5577517210505905,
+    "z": 19.75851862292737,
+    "realm": 6,
+    "name": "Crescentlace wader",
+    "number": 52,
+    "stats": {
+      "supports": 2,
+      "joints": 14,
+      "segments": 14,
+      "organs": 8,
+      "forks": 5
+    },
+    "n": 3,
+    "image": "c52.webp"
+  },
+  {
+    "i": -1,
+    "j": 1,
+    "x": -3.772384850271046,
+    "z": 27.585020860936492,
+    "realm": 7,
+    "name": "Echospine sailer",
+    "number": 57,
+    "stats": {
+      "supports": 0,
+      "joints": 10,
+      "segments": 10,
+      "organs": 7,
+      "forks": 3
+    },
+    "n": 3,
+    "image": "c57.webp"
+  },
+  {
+    "i": 0,
+    "j": 1,
+    "x": 2.4905230587720872,
+    "z": 29.35903861803934,
+    "realm": 7,
+    "name": "Ivorycomb treader",
+    "number": 60,
+    "stats": {
+      "supports": 6,
+      "joints": 9,
+      "segments": 9,
+      "organs": 4,
+      "forks": 3
+    },
+    "n": 2,
+    "image": "c60.webp"
+  },
+  {
+    "i": -1,
+    "j": 1,
+    "x": -3.473110715653747,
+    "z": 22.0193640976958,
+    "realm": 8,
+    "name": "Mistquill crawler",
+    "number": 65,
+    "stats": {
+      "supports": 4,
+      "joints": 12,
+      "segments": 12,
+      "organs": 8,
+      "forks": 4
+    },
+    "n": 3,
+    "image": "c65.webp"
+  },
+  {
+    "i": 0,
+    "j": 1,
+    "x": 2.096410937923938,
+    "z": 23.41131370637566,
+    "realm": 8,
+    "name": "Hushshard wader",
+    "number": 68,
+    "stats": {
+      "supports": 2,
+      "joints": 12,
+      "segments": 12,
+      "organs": 7,
+      "forks": 3
+    },
+    "n": 3,
+    "image": "c68.webp"
+  },
+  {
+    "i": -1,
+    "j": 1,
+    "x": -3.996491626389324,
+    "z": 25.213840381801127,
+    "realm": 9,
+    "name": "Saltcup kite",
+    "number": 73,
+    "stats": {
+      "supports": 0,
+      "joints": 14,
+      "segments": 14,
+      "organs": 8,
+      "forks": 5
+    },
+    "n": 3,
+    "image": "c73.webp"
+  },
+  {
+    "i": 0,
+    "j": 1,
+    "x": 2.187643015496433,
+    "z": 23.87077329095453,
+    "realm": 9,
+    "name": "Emberveil drifter",
+    "number": 76,
+    "stats": {
+      "supports": 0,
+      "joints": 15,
+      "segments": 15,
+      "organs": 7,
+      "forks": 4
+    },
+    "n": 3,
+    "image": "c76.webp"
+  }
+]

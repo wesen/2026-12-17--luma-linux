@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reverie — Living Worlds</title>
+<meta name="theme-color" content="#101d20">
+<style>
+:root{color-scheme:dark;--bg:#0c1d18;--bg2:#10261f;--bg3:#173229;--alt:#0f231d;--ink:#e4efe7;--mute:#a3bcae;--line:#24443a;--glow:#dcff6b;--bloom:#ffb59a;--dew:#9fd8ff;--err:#ff8f7f;--warn:#ffd27a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.05;margin:0 0 .45em;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.2vw,40px)}
+p{margin:0 0 1em;max-width:66ch}
+a{color:var(--glow)}
+code,pre{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+code{font-size:.88em;color:#eaf6c4;overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0;font-size:13.5px;line-height:1.62;padding:18px 20px;background:var(--bg2);border-radius:14px;border:1px solid var(--line);tab-size:2}
+pre code{font-size:inherit;color:var(--ink);overflow-wrap:normal}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.pb,.pl{font-family:'JetBrains Mono',monospace;font-size:13px;padding:2px 8px;border-radius:999px;white-space:nowrap}.pb{background:#16303a;color:var(--dew)}.pl{background:#2a3712;color:var(--glow)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+@@FONTS@@
+</style>
+</head>
+<body>
+<div class="atlas" id="top">
+<header class="rail">
+  <a data-gallery href="../" class="word" aria-label="Reverie gallery">
+    <svg width="38" height="38" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M4.1 23A17 17 0 0 1 31 7.3M37.8 18.5A17 17 0 0 1 4.3 24M5.6 27c6.4 3 12.6 1.4 19.3-3.1 5.8-3.8 9.5-3.3 12.6-2.3M9 32c6.1 1.4 12.8-.6 17.3-3.6 3.4-2.2 6.7-2.9 10-2.3M15 37c10.6-1 13.4-6.2 19.4-6.1"/>
+     <path d="M4.3 23.3c6.9 2.8 14.3.7 19.4-3.2 3-2.3 6.7-3.5 9.7-3.1"/>
+     <path fill="currentColor" stroke="none" d="M11.5 21.3a6.2 6.2 0 0 1 11.8-4c-3.3 2.6-7 4-11.8 4M35 3q.4 7.6 7 8-6.6.4-7 8-.5-7.6-7-8 6.5-.4 7-8"/>
+    </svg><span>Reverie</span>
+  </a>
+  <nav class="pages" aria-label="Main">
+    <a class="viewlink" data-gallery href="../">Gallery</a>
+    <button data-launch="0" aria-expanded="false" aria-controls="shelf">Worlds</button><button data-launch="1" aria-expanded="false" aria-controls="shelf">Bodies</button><button data-launch="2" aria-expanded="false" aria-controls="shelf">Ecology</button><a href="#grammar">Grammar</a>
+    <button id="examples" aria-expanded="false" aria-controls="index">Examples <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </nav><button data-launch="0" id="fastWorld" aria-controls="shelf" aria-expanded="false">Worlds</button>
+  <div class="fill"></div>
+  <div class="newseed">
+   <button id="seed" title="Edit seed" aria-label="Edit world seed" aria-expanded="false" aria-controls="seed-editor">Seed <b>0718</b></button>
+   <button class="dice" id="reroll" aria-label="Generate a new seed" title="New seed (R)"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><g transform="rotate(-17 12 12)"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><g stroke="none" fill="currentColor"><circle cx="8" cy="8" r="1.4"/><circle cx="16" cy="16" r="1.4"/><circle cx="12" cy="12" r="1.4"/></g></g></svg></button>
+  </div>
+  <button id="tune" aria-controls="controls" aria-expanded="false"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span>Tune</span></button>
+  <button id="menubtn" class="compact" aria-label="Open navigation" aria-expanded="false" aria-controls="index"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+</header>
+<section class="window" aria-label="World viewer">
+  <canvas id="world" tabindex="0" aria-label="Spore Reach. Use WASD to walk and drag to look around." style="background:center / cover url(@@COVER@@)" ></canvas>
+  <div class="fade"></div>
+  <div class="hudDock">
+   <div class="nameplate" aria-live="polite">
+     <div class="counter"><span id="order">01</span><i></i><span id="journey">The Silent Choir</span></div><h1 id="name">Spore Reach</h1>
+   </div>
+   <div class="viewerTools">
+    <button class="rnd" id="pause" aria-label="Pause animation" title="Pause (Space)"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><g fill="currentColor" stroke="none"><rect x="6.5" y="5" width="3.8" height="14" rx="1.2"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2"/></g></svg></button>
+    <button class="rnd" id="capture" aria-label="Save scene as PNG" title="Save frame (P)"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <button class="rnd" id="expand" aria-label="Enter full screen" title="Full screen (F)"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+   </div>
+  </div>
+  
+
+<div class="expedition" role="group" aria-label="Field tools">
+ <button id="mapButton" aria-controls="field" aria-expanded="false" title="Local map (M)">
+   <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5 9 3l6 2.5L21.5 3v15.5L15 21l-6-2.5L2.5 21zM9 3v15.5M15 5.5V21"/></svg>
+   <span>Map</span><kbd>M</kbd>
+ </button>
+ <i></i>
+ <button id="journalButton" aria-controls="field" aria-expanded="false" title="Field journal (J)">
+  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0 0 4h12M5 8H3m2 5H3M10 14q0-6 5-7 0 5-5 7Z"/></svg>
+  <span>Journal</span><b id="count">0</b><kbd>J</kbd>
+ </button>
+</div>
+<div class="bearing" id="bearing" hidden>
+ <svg viewBox="0 0 28 28" width="25" height="25" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12.6" stroke="#fff6cd80"/><path id="needle" d="m14 4 5.5 16-5.5-3.6L8.5 20z" fill="#ffe09b"/></svg>
+ <span id="toward"></span><b id="meters"></b><button id="unpin" title="Remove waypoint" aria-label="Remove waypoint">×</button>
+</div>
+<div id="sighted" hidden role="status"><div id="sketch"></div><div><small id="eventTitle">Field note</small><strong id="observation"></strong></div></div>
+
+<div class="walkbar" role="group" aria-label="Navigation">
+  <button id="explore" aria-pressed="false" title="First person (Enter)">
+   <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M16.3 7.7l-2.6 6-6 2.6 2.6-6z" fill="currentColor" stroke-width=".75"/></svg>
+   <span id="walktext">Walk</span><kbd id="walkkey">WASD</kbd>
+  </button>
+  <button class="rnd" id="home" hidden aria-label="Return to the overlook" title="Return to the overlook (0)"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 .1 7"/></svg></button>
+  <button class="rnd" id="help" title="Controls (?)" aria-label="Show controls" aria-expanded="false" aria-controls="guide-keys">?</button>
+</div>
+<aside class="pop" id="guide-keys" hidden>
+ <div class="top-line"><strong>Explore in first person</strong><button class="clear" id="close-keys" aria-label="Close controls"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <p id="tapGuide">Tap Walk to start. Steer with your left thumb and drag anywhere else to look. Pinch to zoom. Hold an arrow to fly, then tap the landing icon to walk again. Worlds opens the collection and the world generator.</p>
+ <dl>
+  <div><dt>Walk</dt><dd>W A S D</dd></div><div><dt>Look around</dt><dd>Drag · arrows</dd></div>
+  <div><dt>Free mouse look</dt><dd>Enter</dd></div><div><dt>Run</dt><dd>Shift</dd></div>
+  <div><dt>Fly up / down</dt><dd>E / Q</dd></div><div><dt>Walk / fly</dt><dd>V</dd></div>
+  <div><dt>Zoom</dt><dd>Scroll · pinch</dd></div><div><dt>Return to start</dt><dd>0</dd></div>
+  <div><dt>Pause the world</dt><dd>Space</dd></div><div><dt>Full screen</dt><dd>F</dd></div>
+  <div><dt>Worlds &amp; studies</dt><dd>G</dd></div><div><dt>Map / journal</dt><dd>M / J</dd></div><div><dt>Mark a biome</dt><dd>1 – 8</dd></div><div><dt>Exit exploration</dt><dd>Esc</dd></div>
+ </dl>
+ <p>Approach a colony to sketch its members. Stay through a feeding cycle to record what they exchange. Press J to see your notes. On touchscreens, tap Walk. Move with your left thumb and drag the view with your right. Hold an arrow to change altitude.</p>
+</aside>
+<div id="tips" role="status"></div>
+<div id="stick" aria-hidden="true"><div></div></div>
+<div id="flight">
+ <button class="rnd" id="ascend" title="Ascend (E)" aria-label="Fly up"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+ <button class="rnd" id="descend" title="Descend (Q)" aria-label="Fly down"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
+ <button class="rnd" id="land" aria-label="Return to ground" title="Walk (V)" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M3 20h18M12 3v12m-6-6 6 6 6-6"/></svg></button>
+</div>
+
+<aside id="laboratory" hidden aria-label="Live study">
+ <div class="labTop"><button id="browseLab"></button><button class="clear" id="leaveLab" aria-label="Return to the world"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <div class="labContent">
+  <small id="locationLab"></small><h2 id="labName"></h2>
+  <p id="labText"></p><div id="facts"></div>
+  <div class="controlLab"><label for="scrub" id="effect"></label><output id="amount"></output></div>
+  <input type="range" id="scrub" aria-labelledby="effect">
+  <div class="labTools"><button id="resetLab">Reset</button><button id="playLab">Pause</button><button id="nextLab">Next study</button></div>
+  <div id="liveFacts" aria-live="off"></div>
+  <label class="fieldChoice" for="changeCase">Try another rule here<select id="changeCase"></select></label>
+  <details id="genomeLab"><summary>Generated rules</summary><pre id="lawsHere"></pre></details>
+  <details id="sourceLab"><summary>JavaScript</summary><pre><code id="scriptLab"></code></pre><button id="copyLab">Copy example</button></details>
+ </div>
+ <button class="prime" id="walkLab">Walk here</button>
+</aside>
+<div id="no-gpu" hidden>Walking needs WebGL 2. Try a browser with hardware acceleration enabled, or <a data-gallery href="../">watch the films</a>.</div>
+
+</section>
+
+<aside id="shelf" hidden aria-label="Worlds and studies">
+ <div class="shelfInside">
+  <div class="shelfTabs" role="group" aria-label="Collections">
+   <button data-tab="0">Worlds</button><button data-tab="1">Bodies <span>24</span></button><button data-tab="2">Ecology <span>24</span></button>
+   <button class="clear" id="backShelf" aria-label="Close collection"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  </div>
+  <div class="shelfTitle"><div><h2 id="shelfName"></h2><p id="shelfText"></p></div>
+  <div class="worldActions"><button class="outline" id="surprise">Surprise me</button><button class="prime" id="makeLand">Create a world</button></div></div>
+  <div id="choices"></div>
+ </div>
+</aside>
+<aside id="composer" class="pop" aria-label="Create a world" hidden>
+ <div class="top-line"><h2>Create a world</h2><button class="clear" id="exitMake" aria-label="Close generator"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <label for="landType">Starting landscape</label>
+ <select id="landType"></select>
+ <div id="slab"></div>
+ <div class="lawSeeds"><label>Terrain seed<input type="number" id="makeSeed" min="0" max="4294967295"></label><label>Life seed<input type="number" id="makeStrain" min="0" max="4294967295"></label></div>
+ <div class="lawTools"><button class="outline" id="rollAll">Remix all</button><button class="outline" id="rollLife">New life only</button></div>
+ <button class="prime" id="growWorld">Visit world</button>
+</aside>
+
+<aside id="field" class="pop" hidden aria-label="Explore this landscape">
+ <div class="top-line"><h2 id="fieldHeading">Local map</h2><button class="clear" id="close-field" aria-label="Close field tools"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <div id="mapView">
+  <div class="location"><span id="positionText"></span><span id="where"></span></div>
+  <canvas width="780" height="555" id="chart" aria-label="Map with your position and nearby landmarks. Select a destination below, or tap the map to place a waypoint."></canvas>
+  <p>Tap the map or choose a landmark to set a walking bearing.</p>
+  <div id="regions"></div>
+  <button id="clearPath" hidden>Clear waypoint</button>
+ </div>
+ <div id="observations" hidden></div>
+</aside>
+
+<aside class="pop index" id="index" hidden>
+ <div class="quickNav">
+ <a data-gallery href="../">Gallery</a>
+ <button type="button" data-launch="0">Worlds</button>
+ <button type="button" data-launch="1">Bodies</button>
+ <button type="button" data-launch="2">Ecology</button>
+ <button type="button" id="editWorld">Edit seed</button><button type="button" id="shuffleWorld">Reseed</button>
+ </div>
+ <a id="mobile-grammar"  class="compact" href="#grammar"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14"/></svg> Grammar</a>
+ <div class="cap">Examples</div>
+ <div class="exampleLinks"><a href="#four-lines"><i>01</i>A few lines</a><a href="#atmospheres"><i>02</i>Atmospheres</a><a href="#ink"><i>03</i>Ink style</a><a href="#sliders"><i>04</i>Sliders</a><a href="#build"><i>05</i>Build lambdas</a><a href="#live"><i>06</i>Live lambdas</a><a href="#growth"><i>07</i>Growth</a><a href="#megaflora"><i>08</i>Megaflora</a><a href="#animals"><i>09</i>Animals</a><a href="#symbionts"><i>10</i>Symbionts</a><a href="#dag"><i>11</i>The graph</a><a href="#docs"><i>12</i>Docs</a><a href="#fragments"><i>13</i>Fragments</a><a href="#diagnostics"><i>14</i>Diagnostics</a><a href="#agents"><i>15</i>Agents</a><a href="#streaming"><i>16</i>Streaming</a><a href="#everything"><i>17</i>Everything</a></div>
+</aside>
+<form class="pop" id="seed-editor" hidden>
+ <label for="seed-val">World seed</label>
+ <div><input type="number" min="0" max="4294967295" step="1" id="seed-val" required><button type="submit" class="prime">Apply</button></div>
+</form>
+<aside class="pop controls" id="controls" aria-label="World controls" hidden>
+ <div class="top-line"><h2>Tune world</h2><button class="clear" aria-label="Close controls" id="close-tune"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+ <div class="segs" role="group" aria-label="Drawing style">
+  <button data-style="ink" aria-pressed="true"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="m4 20 3-11 9-3 3 3-4 9-11 2 6-6m4-9 3-3 5 5-3 3"/><circle cx="11.5" cy="12.5" r="2"/></svg> Ink</button>
+  <button data-style="soft" aria-pressed="false"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M5 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0M3 17a8 8 0 0 1 7-13"/><path d="M6 14q6-7 14-4"/></svg> Soft</button>
+ </div>
+ <label class="sl" for="h-fireflies"><span>Fireflies</span><output id="o-fireflies"></output></label><input type="range" id="h-fireflies" min="0" max="800" step="10" value="500"><label class="sl" for="h-growth"><span>Growth</span><output id="o-growth"></output></label><input type="range" id="h-growth" min="0" max="1" step="0.01" value="1"><label class="sl" for="h-wind"><span>Wind</span><output id="o-wind"></output></label><input type="range" id="h-wind" min="0" max="1" step="0.01" value="0.35"><label class="sl" for="h-trip"><span>Hue drift</span><output id="o-trip"></output></label><input type="range" id="h-trip" min="0" max="1" step="0.01" value="0.35"><label class="sl" for="h-travel"><span>Roaming distance</span><output id="o-travel"></output></label><input type="range" id="h-travel" min="0" max="1.8" step=".01" value="1"><label class="sl" for="h-tempo"><span>Body tempo</span><output id="o-tempo"></output></label><input type="range" id="h-tempo" min="0.06" max="1.1" step=".01" value="0.31"><label class="sl" for="h-zoom"><span>Zoom</span><output id="o-zoom"></output></label><input type="range" id="h-zoom" min="0.7" max="1.92" step="0.01" value="1">
+ <button type="button" class="outline" id="shareLand">Copy link to this view</button><div class="control-actions"><button type="button" id="defaults"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 .1 7"/></svg> Reset</button><button type="button" id="copy-code"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="m7 6-5 6 5 6M17 6l5 6-5 6M14 3l-4 18"/></svg> Copy JS</button></div>
+</aside>
+<div class="toast" role="status" id="toast" hidden></div>
+</div>
+
+
+<style>
+.gram{background:var(--alt)}
+.gram dl{margin:0;display:grid;gap:0}
+.gram dl>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px 24px;padding:14px 0;border-top:1px solid var(--line)}
+.gram dt{font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:500}
+.gram dd{margin:0}
+.gram dd code{display:inline-block;margin:2px 4px 2px 0}
+.lam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lam div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.lam code{display:block;margin:8px 0 6px!important;font-size:13.5px}
+@media(max-width:760px){.gram dl>div{grid-template-columns:minmax(0,1fr)}.lam{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band gram" id="grammar">
+  <div class="wrap">
+    <div class="cap" style="padding-left:0">Reverie / World grammar</div>
+    <h2>One small grammar for a living world</h2>
+    <p class="intro">Reverie is a JavaScript design for generative worlds in AR and VR. Chain together a terrain, an atmosphere and living things. Use a seed to revisit the same place.</p>
+    <div class="runtime"><div><h3>Try the live viewer API</h3>
+    <p>Run this example here, or use <code>window.Reverie</code> in your browser console. Open Tune and choose Copy JS to keep your world, camera and seed.</p>
+    <button id="run-world"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path fill="currentColor" d="M7 5v14l12-7Z"/></svg> Run in viewer</button></div>
+    <pre><code>Reverie.world()
+  .seed(42)
+  .style('ink')
+  .params({ realm: 2, wind: .62, fireflies: 640 })
+  .camera({ x: 1.5, z: 7.7, yaw: -.56, tilt: -.06, fov: 60 })
+  .run()</code></pre></div>
+    <p>Use <code>Reverie.presets</code> to list the biomes, <code>Reverie.get()</code> to inspect the viewer and <code>Reverie.set({ growth: .8 })</code> to change it. The viewport renders a Three.js scene in WebGL 2. Open <code>Reverie.scene</code> and <code>Reverie.camera</code> to inspect the live objects.</p>
+    <p>Choose Explore or press WASD to walk. Drag to turn, press Enter for mouse look or use the arrow keys. Hold Shift to run. Fly up with E and down with Q. Press V to land, 0 to return to the overlook or Esc to leave exploration. On touchscreens, choose Explore and use the left stick to walk.</p>
+    <p>Open <strong>Worlds</strong> with G. <code>Reverie.worlds</code> lists the ten starting points. Try <code>Reverie.visit('Flowering Tide')</code> or <code>Reverie.generate(1234)</code>. Pass a second argument such as <code>'The Blue Hour'</code> to fix the landscape. <code>Reverie.invent(1234)</code> returns the settings without travelling. To change life on the same terrain, use <code>Reverie.set({strain: 934})</code>.</p>
+    <p><strong>Bodies</strong> and <strong>Ecology</strong> contain 48 live experiments. Try <code>Reverie.study(1, 7)</code> to alter the first division or <code>Reverie.study(27, 0)</code> to block a transfer. <code>Reverie.studies</code> lists the ranges. Inspect <code>Reverie.specimen</code> for the current developmental rules, articulated joints, selected controller and metabolic instructions. Choose Study this partner in the field journal to run these experiments on any species you discover. Or call <code>Reverie.study(1, 5, {x: 4, z: 3, member: 1})</code> to change a partner in the home patch. Walk here keeps the change while the patch is loaded. Closing the study returns you to the previous view.</p>
+    <p>A seed writes rules for branching and tissue growth, builds motor circuits and tests their strokes against traction and drag. The colony exchanges resources according to contact, supply and demand. Each species has its own program for using those resources. The system draws on a finite set of operations and limits tissue growth. There is no persistent evolution between visits.</p>
+    <p>Every occupied patch has its own set of bodies and feeding relationships. <code>Reverie.lifeAt(4, 3)</code> describes the plans for a 16 m patch. An empty patch returns <code>null</code>. <code>Reverie.nearby</code> gives you a snapshot of the local animals, their activities and reserves. Return to a patch with the same seed to find the same species. A feeding cycle starts again when the patch loads.</p>
+    <p>Open the map with M and mark a landmark to follow its bearing. Look closely at a colony to sketch its members. Watch for pulses between their feeding organs. Press J and select a portrait to see your observations. Your journal stays in this browser with the seed when local storage is available.</p>
+    <p>Try <code>Reverie.biomeAt(10, -62)</code> for a terrain sample, <code>Reverie.find('coral-sky')</code> for the nearest landmark of that type or <code>Reverie.mark(10, -62, 'North grove')</code> to guide a walk. <code>Reverie.stream</code> reports the number of resident sections. <code>Reverie.journal</code> lists your field observations.</p>
+    <p>Camera positions are in metres, with Y up. The view faces −Z at zero yaw. Positive yaw turns left, and positive tilt looks up. Both angles use radians. The vertical field of view uses degrees. A camera with <code>fly: false</code> follows the ground. Supply <code>y</code> to place a free camera, or call <code>Reverie.home()</code> to return. Use <code>Reverie.renderTo(canvas, settings, time)</code> to draw a frame to a separate canvas.</p>
+    <p>The 17 examples below explore the proposed full grammar. Their animated illustrations are separate from the continuous landscape. The final stereo study uses two views of your live 3D scene. The XR runtime, imports from <code>reverie</code> and agent interfaces are design sketches.</p>
+    <dl>
+      <div><dt>Components</dt><dd><code>world</code> <code>terrain</code> <code>atmosphere</code> <code>sky</code> <code>style</code> <code>water</code> <code>flora</code> <code>colony</code> <code>fauna</code> <code>swarm</code> <code>region</code> <code>structure</code> <code>agent</code> each return an immutable builder, usable alone or chained onto a world.</dd></div>
+      <div><dt>Shapers</dt><dd><code>count</code> <code>scatter</code> <code>where</code> <code>size</code> <code>tint</code> <code>grow</code> <code>over</code> <code>behave</code> <code>around</code> <code>drift</code> <code>glow</code> <code>as</code> <code>use</code> <code>doc</code> refine a component and return a new builder.</dd></div>
+      <div><dt>Generators</dt><dd><code>lsystem</code> <code>phyllotaxis</code> <code>colonize</code> <code>tendril</code> <code>ink</code> <code>curl</code> <code>blink</code> <code>cycle</code> <code>wander</code> <code>graze</code> <code>flee</code> <code>flock</code> <code>stride</code> <code>trail</code> are plain values you pass in, so they can be shared and tested alone.</dd></div>
+      <div><dt>Three lambdas</dt><dd class="lam">
+        <div><span class="pb">configure</span><code>f =&gt; f.size(2)</code>Runs once, while the chain is written, to shape a sub-builder.</div>
+        <div><span class="pb">build</span><code>({ at, rng, p }) =&gt; …</code>Runs at compile, seeded and cached per chunk.</div>
+        <div><span class="pl">live</span><code>live(({ t, self }) =&gt; …)</code>Runs per frame or per event, on the device.</div>
+      </dd></div>
+      <div><dt>Two ways to run</dt><dd><code>compile()</code> gives an IR graph to inspect, diff, cache and ship. <code>run().session()</code> gives direct, logged mutations for agents and editors.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<style>
+.nav{padding-block:14px;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+@media(min-width:900px){.nav{position:sticky;top:0}}
+.nav .wrap{display:flex;gap:6px;align-items:center}
+.nav b{font-weight:500;color:var(--mute);font-size:14px;flex:none;margin-right:6px}
+.nav a{display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border-radius:999px;color:var(--ink);text-decoration:none;font-size:14.5px;border:1px solid var(--line);background:var(--bg2)}
+.nav a:hover{border-color:var(--glow)}
+</style>
+<nav class="band nav scroll" aria-label="Examples">
+  <div class="wrap">
+    <a class="back" href="#top"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg> Worlds</a>
+    <a href="#four-lines">A few lines</a><a href="#atmospheres">Atmospheres</a><a href="#ink">Ink style</a><a href="#sliders">Sliders</a><a href="#build">Build lambdas</a><a href="#live">Live lambdas</a><a href="#growth">Growth</a><a href="#megaflora">Megaflora</a><a href="#animals">Animals</a><a href="#symbionts">Symbionts</a><a href="#dag">The graph</a><a href="#docs">Docs</a><a href="#fragments">Fragments</a><a href="#diagnostics">Diagnostics</a><a href="#agents">Agents</a><a href="#streaming">Streaming</a><a href="#everything">Everything</a>
+    
+  </div>
+</nav>
+
+<style>
+.ex.alt{background:var(--alt)}
+.ex-g{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"hd fig" "code fig";gap:20px clamp(22px,3.5vw,48px);align-items:start}
+.hd{grid-area:hd}.hd p:last-child{margin-bottom:0}.code{grid-area:code}.fig{grid-area:fig;margin:0}
+@media(min-width:1000px){.fig{position:sticky;top:84px}}
+@media(max-width:999px){.ex-g{grid-template-columns:minmax(0,1fr);grid-template-areas:"hd" "fig" "code"}}
+.code .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px;color:var(--mute);font:13.5px 'JetBrains Mono',monospace}
+.cp{min-height:36px;padding:6px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg3);cursor:pointer;font:500 14px Figtree,sans-serif}
+.cp:hover{border-color:var(--glow)}
+.sk{position:relative;aspect-ratio:16/10;border-radius:16px;overflow:hidden;background:#173a30;border:1px solid var(--line);touch-action:pan-y}
+.sk canvas{display:block;width:100%;height:100%}
+.sk.ink .ov::before{content:'';position:absolute;inset:0;background:radial-gradient(circle,#1a0f2a24 .7px,transparent 1.15px) 0 0/4px 4px,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .08 0 0 0 0 .05 0 0 0 0 .1 0 0 0 .35 -.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.sk.nogl::after{content:'This sketch needs WebGL, which this browser has turned off.';position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:var(--mute)}
+.ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;font:500 13px Figtree,sans-serif;color:#fff;background:#08140fb0;padding:3px 9px;border-radius:999px;white-space:nowrap;will-change:transform}
+.hud{position:absolute;left:10px;top:10px;right:10px;width:max-content;max-width:calc(100% - 20px);font:13px/1.45 'JetBrains Mono',monospace;color:#fff;background:#08140fb8;padding:6px 10px;border-radius:8px}
+.fig figcaption{font-size:14.5px;color:var(--mute);margin-top:10px;max-width:62ch}
+pre .k{color:#ffb59a}pre .s{color:#c6e8a0}pre .n{color:#9fd8ff}pre .c{color:#7f9d8f;font-style:italic}pre .m{color:#dcff6b}
+</style>
+
+<section class="band ex" id="four-lines">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>A few lines make a walkable world</h2>
+      <p>Every call returns a new, immutable builder, so a chain reads top to bottom and any prefix of it is a valid world you can keep and reuse. Defaults fill in whatever you leave out: sky, light, ground cover and a seed. Nothing is built yet. The export is a description until something compiles or runs it.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-first"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>Terrain, the spore-reach atmosphere, 300 seeded ferns, four standing stones and two arch roots. The drifting spores come with the atmosphere.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>first-light.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world } from 'reverie'
+
+export default world('first-light')
+  .seed(7)
+  .terrain({ size: 64, hills: 0.4 })
+  .atmosphere('spore-reach')
+  .flora('fern', 300)
+  .flora('menhir', 4)
+  .flora('arch-root', 2)</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex alt" id="atmospheres">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Atmospheres are values you compose</h2>
+      <p>An atmosphere bundles fog, light, a palette, sound and particle tint. The palette flows into everything downstream, from ground and leaves to glow and fireflies, so one swap re-tones the whole world. Presets are ordinary values: extend them, cycle them, or blend them across regions.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-moods"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>The view cross-fades between four atmospheres every four seconds.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>moods.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, atmosphere } from 'reverie'
+
+const lanternMarsh = atmosphere('lantern-marsh')
+  .fog({ color: '#123f45', density: 0.05 })
+  .light({ sun: '#ffd9b8', angle: 12, ambient: 0.3 })
+  .palette({ low: '#10302d', mid: '#235347', high: '#58866a', glow: '#ffb27a' })
+  .sound('frogs', { volume: 0.4 })
+
+const glassTundra = atmosphere.preset('glass-tundra')
+  .extend({ fog: { density: 0.03 } })   // presets are values: copy, then override
+
+export default world('moods')
+  .terrain({ hills: 0.5 })
+  .flora('fern', 260)
+  .flora('willow', 3)
+  .flora('menhir', 3)
+  .flora('plume', 24)
+  .swarm('firefly', 140)
+  .atmosphere(atmosphere.cycle(
+    ['spore-reach', lanternMarsh, 'ultraviolet-dune', glassTundra],
+    { every: '4s', ease: 'smooth' },
+  ))</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex" id="ink">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Styles are values too: ink and flat colour</h2>
+      <p>A style decides how components become pixels: line weight and colour, a halftone screen, grain, and how flat the light falls. Styles are values like atmospheres, so they cycle and blend, and any component can override them. Light sources stay unlined, the way an inker would leave them.</p>
+      <p>Line width is computed in screen space, so it stays crisp in the glasses at any distance. In the viewer, open Tune to switch between Ink and Soft.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-ink"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>The same spore-crusted grove, soft and then inked, every five seconds. Watch the outlines change along the rims of the petals and the stone arches.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>spore-reach.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, style, ink, ref } from 'reverie'
+
+const comic = ink({
+  line: { width: 1.6, color: ({ atmosphere }) => atmosphere.palette.ink },
+  halftone: { size: 4, opacity: 0.2 },    // a printed-page dot screen
+  grain: 0.25,
+  light: { flatten: 0.4 },               // fewer gradients, more flat fields
+})
+
+export default world('spore-reach')
+  .atmosphere('spore-reach')
+  .style(style.cycle(['soft', comic], { every: '5s' }))   // styles are values too
+  .flora('arch-root', 3).as('roots')
+  .colony('spore-cluster', 15, c => c.on(ref('roots').surface()))
+  .flora('menhir', 4)
+  .colony('moss-mound', 6)
+  .flora('glowcap', 30, f => f.style({ line: false }))   // light sources stay unlined
+</code></pre></div>
+  </div>
+</section>
+
+<style>
+.tune{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 16px;margin-top:12px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 14px 4px}
+.tune .st{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0 0 8px;min-height:2.6em}
+.tune .st b{color:var(--glow);font-weight:500}
+@media(max-width:520px){.tune{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band ex alt" id="sliders">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Parameters become sliders, in the editor and on your wrist</h2>
+      <p>A param is a typed, documented value with its own UI. Plain params rebuild only the nodes that read them. Params marked <code>.live()</code> never rebuild: a lambda that reads only live params is promoted to the <span class="pl">live</span> phase and streams into uniforms, so you can drag the wind while you walk.</p>
+      <p><code>a =&gt; a.wind(wind)</code> and <code>f =&gt; f.glow(…)</code> are the third kind of lambda, a <span class="pb">configure</span> lambda, which runs once to shape a sub-builder.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-tuned"><canvas></canvas><div class="ov"></div></div>
+      <div class="tune">
+        <div><label class="sl" for="t-density"><span>density</span><output id="ot-density">0.60</output></label><input type="range" id="t-density" min="0" max="1" step="0.01" value="0.6"></div>
+        <div><label class="sl" for="t-glow"><span>glow · live</span><output id="ot-glow">1.00</output></label><input type="range" id="t-glow" min="0" max="2" step="0.01" value="1"></div>
+        <div><label class="sl" for="t-wind"><span>wind · live</span><output id="ot-wind">0.30</output></label><input type="range" id="t-wind" min="0" max="1" step="0.01" value="0.3"></div>
+        <p class="st" id="t-status">Drag <b>density</b> to re-scatter the ferns. Glow and wind change on the next frame with nothing rebuilt.</p>
+      </div>
+    </figure>
+    <div class="code"><div class="bar"><span>tuned.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, param } from 'reverie'
+
+const density = param.slider('density', { min: 0, max: 1, value: 0.6 })
+  .doc({ summary: 'How crowded the undergrowth feels' })
+const glow = param.slider('glow', { min: 0, max: 2, value: 1 }).live()
+const wind = param.slider('wind', { min: 0, max: 1, value: 0.3 }).live()
+
+export default world('tuned')
+  .params(density, glow, wind)
+  .terrain({ hills: 0.35 })
+  .atmosphere('spore-reach', a => a.wind(wind))
+  .flora('fern', ({ p }) => Math.round(500 * p.density))   // rebuilds on change
+  .flora('glowcap', 60, f => f.glow(({ p }) => p.glow))     // promoted to live
+  .flora('menhir', 3)                                        // set dressing, no params
+  .panel({ xr: 'left-wrist', show: [density, glow, wind] })</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex" id="build">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Build lambdas decide where things grow</h2>
+      <p><span class="pb">build</span> lambdas receive a seeded context: <code>at</code> (position, height, slope, normal, plus every field you define), <code>rng</code>, <code>noise</code>, params <code>p</code> and index <code>i</code>. They run once per candidate during compile, and their results are cached per chunk, so the same seed always grows the same hollow. A field is a named build lambda that other lambdas can read.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-hollow"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>The compile pass, replayed slowly. Blue ground is damp. White dots are candidates, and the ones that pass <code>.where()</code> become glowcaps.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>damp-hollow.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world } from 'reverie'
+
+export default world('damp-hollow')
+  .terrain({ hills: 0.6 })
+  .field('moisture', ({ at, noise }) =>
+    noise.fbm(at.x * 0.08, at.z * 0.08) * (1 - at.height / 4))
+  .flora('glowcap', f => f
+    .scatter({ candidates: 900, spacing: 0.6 })
+    .where(({ at }) => at.moisture > 0.55 &amp;&amp; at.slope &lt; 0.3)
+    .size(({ rng, at }) => rng.range(0.6, 1.2) * at.moisture)
+    .tint(({ at }) => at.moisture > 0.7 ? 'glow' : 'leaf'))</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex alt" id="live">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Live lambdas animate the world: fireflies</h2>
+      <p><code>live()</code> marks a lambda as runtime. It receives <code>t</code>, <code>dt</code>, <code>self</code> (this instance), <code>player</code> and <code>world</code>, and runs per instance per frame. Pure arithmetic like this blink can be lowered to shader code; anything else runs on the CPU in batches. Event handlers such as <code>near:player</code> run only when the event fires.</p>
+      <p>The water component adds a <code>shore</code> field (distance to the waterline), which the reeds read.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-pond"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>500 fireflies drift on a curl field and blink. The glowing orb stands in for your head; fireflies near it swirl around it.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>firefly-pond.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, ref, live, curl, blink } from 'reverie'
+
+export default world('firefly-pond')
+  .terrain({ hills: 0.3, bowl: { at: [0, 0], radius: 7 } })
+  .water({ level: -0.4 }).as('pond')
+  .flora('reed', 140, f => f.where(({ at }) => at.shore &lt; 1.2))
+  .swarm('firefly', 500, s => s
+    .around(ref('pond'), { radius: 6, height: [0.3, 2.5] })
+    .drift(curl({ scale: 0.35, speed: 0.4 }))
+    .glow(live(({ t, self }) =>
+      blink(t + self.seed * 9, { on: 0.25, period: 3.2 })))
+    .on('near:player', (self, { player }) =>
+      self.orbit(player.head, { radius: 0.6, for: '4s' })))
+  .atmosphere('lantern-marsh', a => a.time('night'))</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex" id="growth">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Growth patterns are generators with birth times</h2>
+      <p>A grower emits segments, each with a birth time. At build time it produces the whole structure; <code>.over()</code> hands the birth times to the runtime, so the same tree can appear fully grown or grow while you watch. Growers compose, so an L-system's leaf slots can hold phyllotaxis blooms, and colonize can climb anything a ref exposes a surface for.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-garden"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>A willow, a flower with 240 seeds in a spiral, and a vine spreading up a ruined column grow on a 16-second loop.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>slow-garden.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, ref, lsystem, phyllotaxis, colonize } from 'reverie'
+
+export default world('slow-garden')
+  .atmosphere('ash-hollow')
+  .flora('willow', 1, f => f
+    .grow(lsystem({
+      axiom: 'F', depth: 5, angle: 26,
+      rules: { F: 'FF-[-F+F+F]+[+F-F-F]' },
+    }))
+    .over('12s', { ease: 'out' }))           // births spread over 12 seconds
+  .flora('sunbloom', 1, f => f
+    .grow(phyllotaxis({ seeds: 240, angle: 137.508, dome: 0.3 }))
+    .over('6s'))
+  .structure('ruin-column', { height: 4 }).as('column')
+  .flora('vine', 1, f => f
+    .grow(colonize({ attractors: ref('column').surface(300), step: 0.08 }))
+    .over('10s'))</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex alt" id="megaflora">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Megaflora grow from tendrils and colonies</h2>
+      <p>Megaflora are growers at the scale of architecture. A tendril is a curve with a radius profile, so one lambda gives a root its thin crown and flared feet. A colony packs cells onto any surface a ref exposes, which is how spores crust the roots and moss swallows a sunken hull.</p>
+      <p>All of it is seeded <span class="pb">build</span> work, plus one small <span class="pl">live</span> lambda that lets the colonies breathe.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-mega"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>Five tendrils grow, moss creeps over a derelict hull, then spore colonies bud along the roots, on a 15-second loop.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>ash-hollow.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, ref, live, tendril } from 'reverie'
+
+export default world('ash-hollow')
+  .atmosphere('ash-hollow')
+  .style('ink')
+  .flora('arch-root', 5, f => f
+    .grow(tendril({
+      arch: ({ rng }) => ({ height: rng.range(6, 11), span: rng.range(10, 14) }),
+      radius: u => 0.75 * (1 - 0.5 * Math.sin(Math.PI * u)),   // thin at the crown
+      flare: 1.1,                                              // thick where it lands
+      spikes: { count: 18, length: [0.45, 1.35] },
+    }))
+    .over('5s'))
+    .as('roots')
+  .colony('spore-cluster', 30, c => c
+    .on(ref('roots').surface({ facing: 'up' }))
+    .pack('bubble', { cells: [10, 26], radius: [0.12, 0.45] })
+    .tint(({ palette, rng }) => palette.colony.jitter(rng, { l: 0.07 }))
+    .breathe(live(({ t, self }) => 1 + 0.05 * Math.sin(t * 0.7 + self.seed))))
+  .structure('derelict-hull', { length: 8, sunk: 0.5 }).as('hull')
+  .colony('moss-mound', 8, c => c
+    .on(ref('hull').surface({ facing: 'up' }))
+    .pack('bubble', { cells: [10, 18] }))
+  .flora('menhir', 3)
+  .flora('plume', 18)</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex" id="animals">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Animals are bodies plus behaviors</h2>
+      <p>Bodies are <span class="pb">build</span>-time: proportions, antlers and colour are seeded per animal. Behaviors are <span class="pl">live</span> steering layers that blend by weight, and <code>flee()</code> overrides the rest while it fires. It reads the player's real head pose, so in the glasses the deer react to where you actually stand.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-meadow"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>Each deer’s label shows the behavior steering it. Animals near the player’s orb turn and flee.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>deer-meadow.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, ref, player, wander, graze, flee, flock } from 'reverie'
+
+export default world('deer-meadow')
+  .atmosphere('pollen-noon')
+  .terrain({ hills: 0.25 })
+  .region('meadow', ({ at }) => at.slope &lt; 0.2)       // regions are refs by name
+  .fauna('deer', 6, d => d
+    .body(b => b
+      .quadruped({ height: ({ rng }) => rng.range(1.1, 1.4) })
+      .antlers(({ rng }) => rng.chance(0.5)))
+    .behave(
+      wander({ speed: 0.6, within: ref('meadow') }),
+      graze({ every: ['6s', '14s'] }),
+      flee({ from: player, radius: 4, speed: 2.4 }),    // overrides while it fires
+    ))
+  .fauna('swift', 30, b => b
+    .body('bird')
+    .behave(flock({ align: 1, cohere: 0.6, separate: 1.4 }),
+            wander({ height: [8, 12] })))</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex alt" id="symbionts">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Symbionts change the world as they walk</h2>
+      <p>Symbionts are animals whose events edit the world. Each footfall of a stilt-grazer spawns a short-lived bloom through the same direct mutations an agent uses, so a walk leaves a trail of colour behind it.</p>
+      <p>The sky is a component too, with bodies, rings of monoliths and glyphs. A <span class="pl">live</span> hue lambda lets the whole palette drift, and the <code>trip</code> param sets how far.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-sym"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>Stilt-grazers bloom where they step, pebble beetles follow their leader in a line, and drift-rays circle the monolith ring under a ringed giant.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>ultraviolet-dune.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, param, ref, live, stride, graze, trail, orbit } from 'reverie'
+
+const trip = param.slider('trip', { min: 0, max: 1, value: 0.6 }).live()
+  .doc({ summary: 'How far the palette drifts from reality' })
+
+export default world('ultraviolet-dune')
+  .params(trip)
+  .style('ink')
+  .atmosphere('ultraviolet-dune', a => a
+    .bands({ every: 1.25, color: '#ff4fa0' })              // contour stripes on the dunes
+    .hue(live(({ t, p }) => p.trip * 0.16 * Math.sin(t * 0.25))))
+  .sky(s => s
+    .body('ringed-giant', { radius: 40, bearing: 205, elevation: 12 })
+    .ring('monoliths', 9, m => m.radius(6).height(8.5).spin(0.06))
+    .glyphs({ rings: 4, pulse: live(({ t }) => 0.5 + 0.5 * Math.sin(t * 1.1)) }))
+  .fauna('stilt-grazer', 3, f => f
+    .body(b => b.stilts({ legs: 4, height: 3.4 }).neck(2))
+    .behave(stride({ speed: 0.5 }), graze({ reach: 'ground' }))
+    .on('footfall', (self, { at, world }) =>              // symbiosis: every step plants
+      world.spawn('flora:bloom-ring', { at, grow: '1.1s', fade: '6s' })))
+  .fauna('pebble-beetle', 14, f => f.behave(trail({ follow: 'leader', spacing: 0.45 })))
+  .fauna('drift-ray', 5, f => f.behave(orbit({ around: ref('monoliths'), height: [9, 14] })))</code></pre></div>
+  </div>
+</section>
+
+<style>
+.dagw{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px}
+.dagw svg{display:block;width:100%;min-width:600px;height:auto}
+.nd rect{fill:#143029;stroke:#2f5a4c;stroke-width:1.5;transition:fill .3s,stroke .3s}
+.nd text{fill:#e4efe7;font:500 14px Figtree,sans-serif}
+.nd.param rect,.nd.live rect{fill:#18322b}.nd.live rect{stroke-dasharray:5 4}
+.nd.dirty rect{fill:#34461a;stroke:#dcff6b}.nd.uni rect{fill:#12303b;stroke:#9fd8ff}
+.e{fill:none;stroke:#36594d;stroke-width:2;transition:stroke .3s}.e.lv{stroke-dasharray:6 5}
+.e.dirty{stroke:#dcff6b}.e.uni{stroke:#9fd8ff;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-22}}
+.dagb{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
+.dagb button,.mis button{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg3);cursor:pointer;font:500 14.5px Figtree,sans-serif}
+.dagb button[aria-pressed=true]{border-color:var(--glow);background:#2a3712}
+#dag-st{font-size:14.5px;color:var(--mute);margin:0;min-height:3.2em}
+</style>
+<section class="band ex" id="dag">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Refs turn the chain into a graph</h2>
+      <p><code>.as(name)</code> names the component just added, and <code>ref(name)</code> depends on its output, so a flat chain is really a DAG. <code>compile()</code> lowers it to an IR you can inspect, diff, cache and serialize. The IR is what ships to the glasses, and a param change recomputes only the dirty subgraph.</p>
+    </div>
+    <figure class="fig">
+      <div class="dagw"><div class="scroll"><svg id="dag-svg" viewBox="0 0 906 350" role="img" aria-label="Dependency graph of the willow grove world"></svg></div></div>
+      <div class="dagb" role="group" aria-label="Change a value">
+        <button type="button" id="dag-density" data-k="density" aria-pressed="true">Set density to 0.9</button>
+        <button type="button" id="dag-seed" data-k="seed" aria-pressed="false">New seed</button>
+        <button type="button" id="dag-wind" data-k="wind" aria-pressed="false">Set wind to 0.8</button>
+      </div>
+      <p id="dag-st"></p>
+    </figure>
+    <div class="code"><div class="bar"><span>willow-grove.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, param, ref, graze } from 'reverie'
+
+const density = param.slider('density', { min: 0, max: 1, value: 0.6 })
+const wind = param.slider('wind', { min: 0, max: 1, value: 0.3 }).live()
+
+const grove = world('willow-grove')
+  .params(density, wind)
+  .terrain({ hills: 0.5 }).as('ground')
+  .atmosphere('spore-reach', a => a.wind(wind))
+  .flora('willow', ({ p }) => Math.round(12 * p.density)).as('willows')
+  .swarm('firefly', 400, s => s.around(ref('willows'), { radius: 3 }))
+  .fauna('deer', 5, d => d.behave(graze({ near: ref('willows') })))
+
+const graph = grove.compile()     // typed nodes and edges, no scene yet
+
+graph.inspect('flora#willows')
+// { phase: 'build', reads: ['param:density', 'seed', 'terrain#ground'],
+//   feeds: ['swarm:firefly', 'fauna:deer', 'out'], cached: true }
+
+graph.dirty({ density: 0.9 })   // ['flora#willows', 'swarm:firefly', 'fauna:deer', 'out']
+graph.dirty({ wind: 0.8 })      // []  live param: uniforms only
+graph.diff(lastWeek)            // node-level diff for reviews
+graph.toJSON()                  // the IR is what ships to the glasses
+const scene = await graph.instantiate({ target: 'webxr' })</code></pre></div>
+  </div>
+</section>
+
+<style>
+.dcard{position:absolute;left:0;top:0;width:min(250px,62%);background:#0b1813e6;border:1px solid #ffd3c2;border-radius:12px;padding:10px 12px;color:#fff;font-size:13.5px;line-height:1.4;will-change:transform}
+.dcard b{font:600 16px Fraunces,Georgia,serif;display:block;margin-bottom:2px}
+.dcard p{margin:0 0 4px}.dcard .de{color:#c9dccf}
+.dcard .tg span{display:inline-block;font:13px 'JetBrains Mono',monospace;color:#ffd3c2;margin-right:8px}
+.ret{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid #ffffffcc;border-radius:50%}
+.ac{margin-top:14px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ac-line{padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.ac-line .cur{border-right:2px solid var(--glow);margin-left:1px}
+.ac-g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.ac ul{list-style:none;margin:0;padding:6px}
+.ac li{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;font-size:13.5px;flex-wrap:wrap}
+.ac li span{color:var(--mute);font-size:13px}
+.ac li.on{background:#24361a}
+.ac-doc{padding:12px 14px;border-left:1px solid var(--line);font-size:14px}
+.ac-doc p{margin:4px 0 0}.ac-doc .m{color:var(--glow);font-size:13.5px}
+@media(max-width:520px){.ac-g{grid-template-columns:minmax(0,1fr)}.ac-doc{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<section class="band ex alt" id="docs">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Docs travel with every construct</h2>
+      <p>Params, components, fragments, behaviors, agents and worlds all take <code>.doc()</code>. Pass an object for static docs, or a function that tooling calls with the node and a context whose <code>mode</code> is <code>hover</code>, <code>complete</code> or <code>xr-gaze</code>, so the doc can report live state. Static and dynamic parts merge.</p>
+      <p>Editors turn docs into hover cards and autocomplete rows. The XR runtime uses <code>highlight</code> to outline what you look at and float the card beside it.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-docs"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>Your gaze moves between three things. Each card comes from that thing's dynamic doc, recomputed as the flowers open and you move. Built-in components ship with docs of their own.</figcaption>
+      <div class="ac" role="img" aria-label="Autocomplete mock-up showing methods with their docs">
+        <div class="ac-line"><code>flora('moonflower').<span class="cur"></span></code></div>
+        <div class="ac-g">
+          <ul>
+            <li class="on"><code>open(fn)</code><span>built-in · live</span></li>
+            <li><code>grow(grower)</code><span>built-in</span></li>
+            <li><code>pulse(hz)</code><span>fragment bioluminescent</span></li>
+            <li><code>blooms(months)</code><span>fragment seasons</span></li>
+            <li><code>doc(info)</code><span>built-in</span></li>
+          </ul>
+          <div class="ac-doc"><b>open(fn)</b><p>How far the blooms are open, from 0 to 1. Usually driven by <code>world.dusk</code>.</p><p class="m">now: 40 blooms, 63% open</p></div>
+        </div>
+      </div>
+    </figure>
+    <div class="code"><div class="bar"><span>night-garden.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, flora, param, phyllotaxis, live, docs } from 'reverie'
+
+const density = param.slider('density', { min: 0, max: 1, value: 0.6 })
+  .doc({ summary: 'How crowded the undergrowth feels', unit: '0–1' })
+
+const moonflowers = flora('moonflower', 40, f => f
+    .grow(phyllotaxis({ seeds: 34 }))
+    .open(live(({ world }) => world.dusk)))       // 0 at noon, 1 at night
+  .doc({
+    title: 'Moonflower',
+    tags: ['flora', 'night'],
+    highlight: { color: '#ffd3c2', on: 'gaze' },
+  })
+  .doc((node, ctx) => ({                          // re-evaluated on demand
+    summary: `${node.count} blooms, ${Math.round(node.state.open * 100)}% open`,
+    detail: ctx.mode === 'xr-gaze'
+      ? `Nearest is ${ctx.distance.toFixed(1)} m away`
+      : `Seed ${node.seed}, grown by phyllotaxis(34)`,
+  }))
+
+export default world('night-garden')
+  .doc({ title: 'Night garden', summary: 'A slow walk for after dark' })
+  .params(density)
+  .flora(moonflowers)
+  .flora('willow', 1)
+  .fauna('deer', 1)
+
+// tooling asks with a mode; the same node serves all three
+docs(moonflowers, { mode: 'hover' })                   // editor card
+docs(moonflowers, { mode: 'complete', prefix: '' })    // autocomplete rows
+docs(moonflowers, { mode: 'xr-gaze', distance: 2.4 })  // card in the glasses</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex" id="fragments">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Fragments add methods to single components</h2>
+      <p>A fragment is a bundle of methods, attributes and docs for chosen component kinds. Install it on one builder with <code>.use()</code>, or on a whole world. Its methods receive <code>self</code> and return a new builder, so they chain with built-ins, and <code>.wrap()</code> adds advice around an existing method. The proxy records which fragment added which method, which is how errors and autocomplete can name it.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-frag"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>Plain glowcaps and maples, then with <code>bioluminescent</code>, then with <code>seasons</code> as well.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>fragments.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { fragment, flora, world, live } from 'reverie'
+
+export const bioluminescent = fragment('bioluminescent')
+  .for('flora', 'fauna', 'water')
+  .attrs({ glowColor: '#dcff6b' })
+  .methods({
+    glow(self, amount = 1) {
+      return self.material({ emissive: self.attr('glowColor'), emissiveIntensity: amount })
+    },
+    pulse(self, hz = 0.3) {
+      return self.glow(live(({ t, self: i }) => 0.6 + 0.4 * Math.sin(t * hz * 6.283 + i.seed)))
+    },
+  })
+  .doc({ summary: 'Soft light for things that live in the dark' })
+
+export const seasons = fragment('seasons')
+  .for('flora')
+  .methods({
+    blooms(self, months) {
+      return self.state('blooming', live(({ world }) => months.includes(world.month)))
+    },
+    turns(self, palette) {
+      return self.tint(live(({ world }) => palette[world.season]))
+    },
+  })
+  .wrap('count', (next, n, { p }) => next(Math.round(n * p.quality)))   // advice
+
+flora('glowcap', 30).use(bioluminescent).pulse(0.2)
+flora('maple', 3).use(seasons).turns(['#9fd36a', '#3f7a4a', '#e0703a', '#e8f0f4'])
+world('grove').use(bioluminescent, seasons)    // or install for a whole world</code></pre></div>
+  </div>
+</section>
+
+<style>
+.con{background:#07110d;border:1px solid var(--line);border-radius:16px;padding:16px 18px;font:13.5px/1.55 'JetBrains Mono',monospace;min-height:190px}
+.con .src{color:var(--mute);margin-bottom:10px;overflow-wrap:anywhere}
+.con .ln{padding:8px 0 8px 12px;border-left:3px solid var(--err);margin-bottom:8px}
+.con .ln b{font-weight:500;color:var(--err);margin-right:6px}
+.con .ln span{color:#c9dccf}
+.con .ln.warning{border-color:var(--warn)}.con .ln.warning b{color:var(--warn)}
+.con .ln.ok{border-color:var(--glow)}.con .ln.ok b{color:var(--glow)}
+.mis{display:grid;gap:8px;margin-top:12px}
+.mis button{display:grid;gap:2px;text-align:left;border-radius:12px;padding:8px 14px}
+.mis button span{font-size:13.5px;color:var(--mute)}
+.mis button code{font-size:13px}
+.mis button[aria-pressed=true]{border-color:var(--glow);background:#1d2c14}
+</style>
+<section class="band ex alt" id="diagnostics">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Proxies turn mistakes into directions</h2>
+      <p>Every builder, context and param bag is a Proxy. Unknown methods and fields get edit-distance suggestions, phase errors name the wrapper to use, and build lambdas are called once with a probe context when you define them, so a mistake surfaces on the line that made it rather than thousands of frames later.</p>
+      <p>Pick a mistake. The console runs a small Proxy implementation inside this page.</p>
+    </div>
+    <figure class="fig">
+      <div class="con" id="diag-out" aria-live="polite"></div>
+      <div class="mis" id="mis"></div>
+    </figure>
+    <div class="code"><div class="bar"><span>diagnostics.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { diagnostics } from 'reverie'
+
+diagnostics({ level: 'strict', suggest: true, probe: 'on-define' })
+
+// what a builder is under the hood, simplified
+const node = (kind, spec, state) => new Proxy(state, {
+  get(state, key) {
+    const m = spec.methods[key] ?? installedFragments(state)[key]
+    if (m) return (...args) => node(kind, spec, m.apply(state, args))
+    throw diagnose.unknownMethod({ kind, key, spec, state })
+    //    ↳ suggestions, fragment origin, and the doc of the nearest match
+  },
+})
+
+// build lambdas are called once with a probe context (also a Proxy):
+// reading t, a misspelt field or an undeclared param fails right here
+flora('moss').size(({ t }) => 1 + Math.sin(t))   // E301, see the console</code></pre></div>
+  </div>
+</section>
+
+<style>
+.log{position:absolute;left:10px;bottom:10px;max-width:calc(100% - 20px);white-space:pre-wrap;font:13px/1.5 'JetBrains Mono',monospace;color:#e8f5ff;background:#08140fc4;padding:8px 10px;border-radius:8px}
+</style>
+<section class="band ex" id="agents">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Direct mode lets an agent tend the garden</h2>
+      <p>Agents, multiplayer edits and hand sculpting change a world constantly, and recompiling a graph for every change is the wrong shape. A session applies small mutations straight to the running instance, logs them as patches you can undo, and can commit them back into the IR as a layer, so the next build includes them.</p>
+      <p>Agents see a sensed, budgeted observation and act through a validated verb list. The same verbs, with their docs, become a JSON tool schema for a language-model agent.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-agent"><canvas></canvas><div class="ov"></div></div>
+      <figcaption>The gardener flies to the nearest bare clearing and plants a moonflower. The log shows each mutation until the session commits.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>gardener.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, agent, player } from 'reverie'
+
+const live = await world('night-garden').run({ xr: true })   // compile + instantiate
+const s = live.session()          // direct mode: mutate in place, no recompile
+
+const gardener = agent('gardener')
+  .senses({ radius: 10, kinds: ['flora', 'water', 'player'], budget: '2ms' })
+  .can('moveTo', 'plant', 'prune', 'water', 'wait')
+  .doc({ summary: 'Fills bare clearings with moonflowers' })
+
+s.add(gardener).loop(async (obs, act) => {
+  const spot = obs.clearings.sort((a, b) => a.dist - b.dist)[0]
+  if (!spot) return act.wait('5s')
+  await act.moveTo(spot.at)
+  await act.plant('moonflower', { at: spot.at, grow: '3s' })
+})
+
+s.on('mutation', m => console.log(m))
+// { op: 'spawn', kind: 'flora:moonflower', at: [2.1, 0, -3.4], by: 'gardener' }
+
+s.tx(m => {                                   // atomic, one undo step
+  m.remove(s.query('flora:moonflower').wilted())
+  m.spawn('flora:glowcap', { near: player, count: 6 })
+})
+s.undo()
+await s.commit({ as: 'gardener-night-1' })    // patch log becomes an IR layer
+
+// a language-model agent drives the same session through tool calls
+s.tools()   // [{ name: 'plant', schema: { … }, description: 'Plant flora at a spot' }, …]
+s.apply({ tool: 'plant', args: { kind: 'moonflower', at: [2, -3] } })</code></pre></div>
+  </div>
+</section>
+
+<style>
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,#000a 100%)}
+.eyes::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#000;z-index:1}
+.eyes .lb{top:auto;bottom:10px;transform:none}
+</style>
+<section class="band ex alt" id="streaming">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Streaming makes the walk endless</h2>
+      <p>For walking, the graph is instantiated per chunk. Build lambdas run lazily for the chunks ahead of you and are seeded by chunk coordinates, so the world never ends but looks the same when you come back. Regions cross-fade their atmospheres over the blend distance.</p>
+      <p>XR settings live in the same grammar, so locomotion, comfort options and frame budgets travel with the world instead of with the app.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk" id="sk-walk"><canvas></canvas><div class="ov"><div class="vig"></div></div></div>
+      <figcaption>As the camera advances, the next chunk appears ahead. The region shifts from Spore Reach to Glass Tundra to Ultraviolet Dune.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>long-walk.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, region } from 'reverie'
+
+export default world('long-walk')
+  .regions([
+    region('spore',  { atmosphere: 'spore-reach',      flora: ['menhir', 'moss-mound', 'fern'] }),
+    region('tundra', { atmosphere: 'glass-tundra',     flora: ['crystal', 'frost-fern'] }),
+    region('dune',   { atmosphere: 'ultraviolet-dune', flora: ['plume', 'menhir', 'spire'] }),
+  ], { by: ({ at, noise }) => noise.cells(at.x * 0.01, at.z * 0.01), blend: 14 })
+  .stream({ chunk: 16, radius: 3, prefetch: 'heading' })
+  .lod({ far: 80, impostors: true, fade: 6 })
+  .xr({
+    locomotion: ['walk', 'teleport'],
+    comfort: { vignette: 0.4, snapTurn: 30 },
+    scale: 'human', floor: 'auto',
+    budget: { frameMs: 8, drawCalls: 300 },
+  })</code></pre></div>
+  </div>
+</section>
+
+<section class="band ex" id="everything">
+  <div class="ex-g">
+    <div class="hd">
+      <h2>Everything together</h2>
+      <p>One landscape connects eight habitats. As you travel, the renderer builds nearby terrain and releases distant sections. Returning to a location with the same seed brings back the same landmarks and colonies. The seed shapes the plants and rock formations. In the viewer, growth regenerates the vegetation, while wind, fireflies and hue drift change during playback. The proposed grammar below shows how you might combine these features with an XR interface.</p>
+    </div>
+    <figure class="fig">
+      <div class="sk eyes" id="sk-eyes"><canvas></canvas><div class="ov"><div class="vig"></div></div></div>
+      <figcaption>Two cameras sit 64 mm apart in the same scene. This stereo study follows the world and camera you choose in the viewer.</figcaption>
+    </figure>
+    <div class="code"><div class="bar"><span>reverie.js</span><button class="cp" type="button">Copy</button></div><pre><code>import { world, atmosphere, ink, param, ref, live, player,
+         lsystem, phyllotaxis, tendril, curl, blink,
+         wander, graze, flee, flock, stride, trail, orbit } from 'reverie'
+import { bioluminescent, seasons } from './fragments.js'
+
+const mood = param.choice('mood', ['spore-reach', 'ultraviolet-dune', 'ash-hollow',
+  'moss-cathedral', 'lantern-marsh', 'glass-tundra', 'coral-sky', 'pollen-noon']).live()
+const look = param.choice('style', ['ink', 'soft']).live()
+const fireflies = param.slider('fireflies', { min: 0, max: 800, value: 500, step: 10 }).live()
+const growth = param.slider('growth', { min: 0, max: 1, value: 1 }).live()
+const wind = param.slider('wind', { min: 0, max: 1, value: 0.35 }).live()
+const trip = param.slider('trip', { min: 0, max: 1, value: 0.35 }).live()
+const when = (...moods) => live(({ p }) => moods.includes(p.mood))
+
+export default world('reverie')
+  .seed(param.seed())
+  .params(mood, look, fireflies, growth, wind, trip)
+  .use(bioluminescent, seasons)
+  .doc(w => ({
+    title: 'Reverie',
+    summary: `${w.count('flora')} plants, ${w.count('fauna')} animals, ${w.p.mood}`,
+  }))
+
+  .style(({ p }) => p.style === 'ink' ? ink({ line: 1.6, halftone: { size: 4 } }) : 'soft')
+  .atmosphere(({ p }) => atmosphere.preset(p.mood).wind(p.wind)
+    .hue(live(({ t }) => p.trip * 0.16 * Math.sin(t * 0.25))), { blend: '1.5s' })
+  .terrain({ size: 96, hills: 0.5, bowl: { at: [4, 2], radius: 6 } }).as('ground')
+  .water({ level: -0.6 }).as('pond')
+
+  // the dream layer
+  .flora('willow', 7, f => f
+    .grow(lsystem({ axiom: 'F', depth: 4, angle: 28, rules: { F: 'F[+F]F[-F][&amp;F]' } }))
+    .where(({ at }) => at.shore > 2.5 &amp;&amp; at.slope &lt; 0.35)
+    .scale(live(({ p }) => p.growth))
+    .sway(live(({ p, t, self }) => p.wind * Math.sin(t + self.seed)))).as('willows')
+  .flora('fern', 420, f => f.sway(live(({ p }) => p.wind)))
+  .flora('glowcap', 120, f => f.where(({ at }) => at.shore &lt; 3).pulse(0.2))
+  .flora('moonflower', 6, f => f.grow(phyllotaxis({ seeds: 89 })).near(ref('pond')))
+  .swarm('firefly', live(({ p }) => p.fireflies), s => s
+    .around(ref('willows'), { radius: 5 })
+    .drift(curl({ scale: 0.35 }))
+    .glow(live(({ t, self }) => blink(t + self.seed * 9))))
+  .fauna('deer', 5, d => d.behave(wander({ near: ref('willows') }), graze(), flee({ from: player })))
+  .fauna('swift', 24, b => b.body('bird').behave(flock(), wander({ height: [9, 13] })))
+
+  // the strange layer, switched per mood
+  .flora('arch-root', 5, f => f
+    .grow(tendril({ arch: true, spikes: 12 }))
+    .scale(live(({ p }) => p.growth))
+    .visible(when('spore-reach', 'ash-hollow'))).as('roots')
+  .colony('spore-cluster', 25, c => c.on(ref('roots').surface()).pack('bubble'))
+  .colony('moss-mound', 7, c => c.pack('bubble').visible(when('spore-reach')))
+  .flora('menhir', 6, f => f.visible(when('spore-reach', 'ash-hollow', 'ultraviolet-dune')))
+  .flora('plume', 28, f => f.visible(when('spore-reach', 'ultraviolet-dune')))
+  .fauna('pebble-beetle', 14, f => f.behave(trail({ follow: 'leader' })))
+
+  .sky(s => s
+    .body('ringed-giant').ring('monoliths', 9).glyphs({ rings: 4 })
+    .visible(when('ultraviolet-dune')))
+  .fauna('stilt-grazer', 3, f => f
+    .behave(stride(), graze())
+    .on('footfall', (self, { at, world }) => world.spawn('flora:bloom-ring', { at, fade: '6s' })))
+  .fauna('drift-ray', 5, f => f.behave(orbit({ around: ref('monoliths') })))
+  .flora('crystal', 30, f => f.visible(when('glass-tundra')))
+  .swarm('sky-jelly', 12, s => s.visible(when('coral-sky')))
+  .swarm('lantern', 16, s => s.over(ref('pond')).visible(when('lantern-marsh')))
+
+  .stream({ chunk: 32, radius: 3 })
+  .xr({ locomotion: ['walk', 'teleport'], comfort: { vignette: 0.4 } })
+  .panel({ xr: 'left-wrist', show: [mood, look, fireflies, growth, wind, trip] })</code></pre></div>
+  </div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14.5px}
+footer p{margin:0}
+</style>
+<footer class="band"><div class="wrap"><p>Reverie · World grammar · <a href="#top">Back to the world</a></p></div></footer>
+
+
+<style>
+:root{
+ --bg:#101c20;--bg2:#18272b;--bg3:#213438;--alt:#132125;--ink:#faf6e8;--mute:#aac1be;--line:#314648;
+ --glow:#f8db94;--bloom:#fc956d;--dew:#8bd7cc;--err:#ff856c;--warn:#f8d886;
+ --serif:ReverieSerif,Georgia,serif;--mono:ReverieMono,monospace;--rail:70px;
+ --pad:clamp(20px,3.2vw,72px);--glass:#0d1d20e8;--size:42px
+}
+html{scroll-padding-top:0;scrollbar-width:thin;scrollbar-color:#527670 var(--bg)}
+body,button,input,.lb,.cp{font-family:ReverieSans,system-ui,sans-serif}
+button{border:none;background:none;padding:0;cursor:pointer;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;gap:8px;user-select:none;touch-action:manipulation}
+a,button{-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.gram dt,.dcard b{font-family:var(--serif);font-weight:400;letter-spacing:-.036em;text-wrap:balance}
+code,pre,.pb,.pl,.code .bar,.log,.hud,.con,.ac-doc .m,.mis code,.sl,.st,.sl span,.sl output,.dcard .tg span{font-family:var(--mono)}
+[hidden]{display:none!important}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.atlas{height:100vh;height:100svh;min-height:440px;position:relative;isolation:isolate;background:var(--bg);overflow:hidden;--bar:#101d20}
+.atlas:fullscreen,.atlas.full{height:100dvh;width:100vw;min-height:0}
+.atlas.full{position:fixed;inset:0;z-index:10}
+.rail,.pages,.newseed,.word,.hudDock,.chooser,.viewerTools,#thumbs,.control-actions,.top-line,#seed-editor>div,.segs{display:flex;align-items:center}
+.rail{background:var(--bar);height:var(--rail);padding-inline:var(--pad);gap:24px;border-bottom:1px solid #ffffff18;position:relative;z-index:4}
+.word,.pages a,.index a{text-decoration:none;color:inherit}
+.word{gap:10px;font:400 32px/1 var(--serif);letter-spacing:-.058em}
+.word svg{color:var(--glow);width:37px}
+.pages{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);white-space:nowrap;gap:34px;align-self:stretch;font-size:15px}
+.pages a,.pages button{display:flex;align-items:center;height:100%;gap:6px;color:#c2ccc6;transition:color .2s}
+.pages .ic{width:15px}.pages a:hover,.pages button:hover,.newseed button:hover,.controls button:hover,.clear:hover{color:var(--glow)}
+.pages .viewlink{position:relative;color:var(--glow)}
+.viewlink:after{content:"";height:2px;position:absolute;bottom:0;inset-inline:0;background:currentColor}
+.fill{flex:1}
+.newseed{gap:11px;font:14px var(--mono)}
+.newseed button{min-height:38px}
+#seed{gap:9px;font:13px var(--mono);color:#acbbb7}#seed b{font-weight:400;color:var(--ink);font-size:14px}
+.dice{width:29px}.dice svg{width:22px;height:22px;transition:transform .35s}.dice:hover svg{transform:rotate(20deg)}
+#tune,.prime{height:39px;gap:9px;border-radius:30px;color:#182425;background:var(--glow);font-weight:700;font-size:14.5px;padding:0 19px}
+#tune:hover,.prime:hover,#tune[aria-expanded=true]{background:#ffedb6}
+#tune .ic{width:18px;stroke-width:1.85}
+.compact{display:none}
+.window{position:relative;height:calc(100% - var(--rail));isolation:isolate;overflow:hidden;background:#437e78}
+#world,.fade{position:absolute;inset:0;width:100%;height:100%}
+#world{display:block;touch-action:none;cursor:grab;outline-offset:-5px}
+#world:active{cursor:grabbing}
+.fade{pointer-events:none;background:linear-gradient(0deg,#07151bf0 0%,#09191d8c 10%,transparent 25%),radial-gradient(ellipse 86% 104% at 50% 35%,transparent 51%,#0b202729 83%,#04111973)}
+.hudDock{position:absolute;bottom:clamp(24px,4.6vh,60px);left:var(--pad);right:var(--pad);align-items:flex-end;justify-content:space-between;pointer-events:none;gap:18px}
+.hudDock button,.hudDock .chooser,.hudDock .viewerTools{pointer-events:auto}
+.nameplate{flex:1;min-width:0;text-shadow:0 2px 12px #041d23aa;user-select:none}
+#name{font-size:clamp(39px,3.78vw,82px);letter-spacing:-.052em;line-height:1.04;margin:0;white-space:nowrap}
+#name.long{font-size:clamp(35px,3.23vw,68px)}
+.counter{display:flex;gap:10px;align-items:center;font:13px var(--mono);letter-spacing:.1em;margin-bottom:9px;color:#fffce2d4}
+.counter i{width:48px;height:1px;background:#ffffff91}.counter #order{color:var(--glow)}
+.rnd{border-radius:50%;border:1px solid #fcf9e274;box-shadow:0 2px 9px #03121619;width:var(--size);height:var(--size);flex-shrink:0;background:#0b181d60;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);transition:background .19s,border-color .19s,transform .19s}
+.rnd:hover,.rnd:focus-visible{border-color:#fff8db;background:#19282bd6;transform:translateY(-2px)}
+.rnd:active{transform:scale(.95)}
+.chooser{gap:16px;padding:4px 0;margin-right:2.1vw}
+#thumbs{gap:9px}
+.thumb{width:clamp(38px,4.07vw,80px);aspect-ratio:1.18;position:relative;border-radius:8px;border:1px solid #fff8db70;box-shadow:0 3px 9px #03121646;background:var(--bg2);transition:transform .24s,border-color .18s}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;border-radius:7px;object-fit:cover;display:block;opacity:.83;transition:opacity .17s}
+.thumb:hover img,.thumb[aria-pressed=true] img{opacity:1}
+.thumb:hover{transform:translateY(-5px);border-color:var(--ink)}
+.thumb[aria-pressed=true]:before{content:'';position:absolute;inset:-5px;border:2px solid var(--glow);border-radius:12px;pointer-events:none}
+.thumb:after{content:attr(aria-label);position:absolute;bottom:calc(100% + 13px);white-space:nowrap;padding:6px 10px;border-radius:7px;background:#102123f5;color:var(--ink);font-size:13px;opacity:0;transition:opacity .18s;pointer-events:none}
+.thumb:hover:after,.thumb:focus-visible:after{opacity:1}
+.viewerTools{gap:10px;padding-bottom:5px;min-width:18vw;justify-content:flex-end}
+#home{position:absolute;top:20px;left:var(--pad);background:#102125b9}
+#tips,.toast{background:#0e1c20ca;border:1px solid #fff7df44;color:#fffcea;border-radius:99px;padding:8px 15px;font-size:13px;position:absolute;left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;backdrop-filter:blur(8px)}
+#tips{display:flex;align-items:center;gap:8px;top:18px;opacity:0;transition:opacity .3s}
+#tips.show{opacity:1}
+#tips i{height:3px;width:3px;border-radius:50%;background:currentColor}
+.toast{bottom:calc(12% + 64px);background:var(--bar);z-index:7}
+.pop{position:absolute;top:calc(var(--rail) + 14px);right:var(--pad);padding:22px 24px;background:var(--glass);backdrop-filter:blur(23px);-webkit-backdrop-filter:blur(23px);color:var(--ink);border:1px solid #dbf2df38;border-radius:20px;box-shadow:0 10px 36px #050e162e;z-index:5;max-height:calc(100% - var(--rail) - 26px);overflow:auto;overscroll-behavior:contain;animation:show .18s ease-out}
+@keyframes show{from{opacity:0;translate:0 -5px}to{opacity:1;translate:0 0}}
+.controls{width:min(320px,100% - 32px)}
+.controls h2{margin:0;font-size:26px}
+.top-line,.control-actions{justify-content:space-between;gap:10px}
+.clear{width:29px;height:29px}
+.segs{margin:20px 0 18px;padding:4px;border-radius:12px;background:#061416a6}
+.segs button{font-size:14px;height:35px;border-radius:9px;flex:1}
+.segs .ic,.control-actions .ic{width:17px;height:17px}
+.segs [aria-pressed=true]{background:#334847;color:var(--glow)}
+.sl{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.sl span,.sl output{font-size:13px;color:var(--ink)}
+.controls .sl span{font:15px ReverieSans,sans-serif}
+.sl output{color:var(--glow)}
+input[type=range]{width:100%;height:28px;cursor:pointer;appearance:none;accent-color:var(--glow);background:transparent;margin:1px 0 5px;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:8px;background:linear-gradient(to right,var(--glow) var(--part,50%),#52615d var(--part,50%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;margin-top:-5px;background:var(--glow);box-shadow:0 0 0 3px #0002}
+input[type=range]::-moz-range-track{height:3px;background:#52615d}
+input[type=range]::-moz-range-progress{background:var(--glow)}
+input[type=range]::-moz-range-thumb{background:var(--glow);border:none}
+.control-actions{border-top:1px solid #fff2;padding-top:13px;margin-top:5px}
+.control-actions button{font-size:14px;min-height:32px}
+.index{left:50%;transform:translateX(-50%);right:auto;width:min(520px,100% - 32px);padding:22px 18px 18px}
+.cap{font:12px var(--mono);color:var(--glow);text-transform:uppercase;letter-spacing:.11em;padding:0 10px 12px}
+.exampleLinks{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(9,1fr);gap:1px 4px}
+.index a{font-size:15px;padding:7px 10px;border-radius:7px}.index a:hover{background:#ffffff13}
+.exampleLinks i{font:12px var(--mono);margin-right:11px;color:var(--mute)}
+#seed-editor{width:min(276px,90%);right:calc(var(--pad) + 98px)}
+#seed-editor>div{gap:8px;margin-top:10px}
+#seed-val{width:100%;background:#07141791;border:1px solid #fff3;padding:10px;font:14px var(--mono);border-radius:10px}
+#seed-editor button{padding:0 14px}
+.atlas.immersive{--rail:0px}
+.immersive .rail,.immersive .nameplate,.immersive .chooser,.immersive #tips{display:none}
+.immersive .hudDock{justify-content:flex-end}
+.immersive .fade{opacity:.24}
+.immersive.idle .hudDock,.immersive.idle .fade,.immersive.idle #home{opacity:0}
+.immersive.idle #world{cursor:none}
+.immersive .hudDock{transition:opacity .42s}
+.gram h2{max-width:19ch;font-size:clamp(45px,5.2vw,72px)}
+.gram .intro{font-size:19px;color:#cadbd5}
+.gram .lam code{display:block}
+.gram .runtime{background:var(--bg);margin:28px 0 54px;border:1px solid var(--line);display:grid;grid-template-columns:1.15fr 1fr;gap:26px;padding:24px;border-radius:18px}
+.gram .runtime p{font-size:15px;margin-bottom:.65em}
+.runtime h3{font-size:29px}
+.runtime button{gap:8px;background:var(--glow);color:#142425;font-weight:700;font-size:14px;padding:11px 16px;border-radius:99px}
+.runtime pre{display:grid;align-items:center}
+.nav .wrap{max-width:1240px;overflow:auto;scrollbar-width:thin;scrollbar-color:#345455 var(--bg);padding-bottom:5px}
+.nav a{border-radius:8px;font-size:14px;min-height:34px}
+.nav{padding-block:12px}
+.nav .back{position:sticky;left:0;background:var(--glow);color:var(--bg);z-index:1}
+.nav .ic{height:16px}
+.band{scroll-margin-top:72px}
+.ex .hd h2{font-size:clamp(34px,3.6vw,48px)}
+.hd p{color:#c4d2d0}.ex,.gram{padding-block:clamp(50px,6vw,116px)}
+pre .s{color:#acdaca}pre .m{color:var(--glow)}
+.sk{background:var(--bg2);border-radius:15px}
+.sk.ink .ov::before{display:none}
+.sk .miniPause{position:absolute;right:10px;bottom:10px;width:34px;height:34px;background:var(--glass);z-index:3}
+.sk .miniPause svg{width:16px}
+.eyes .miniPause{bottom:auto;top:10px}
+.dcard{top:12px;left:12px}
+@media(min-width:1750px){.viewerTools{min-width:19vw}.chooser{gap:24px;margin-right:4vw}#thumbs{gap:13px}}
+@media(max-width:1260px){:root{--size:38px;--pad:2.7vw}.viewerTools{min-width:16vw;gap:8px}.chooser{gap:13px;margin-right:0}#thumbs{gap:8px}#name{font-size:3.6vw}#name.long{font-size:2.97vw}.pages{gap:24px}}
+@media(max-width:1000px){:root{--rail:64px;--size:36px}.rail{gap:16px}.word{font-size:29px}.word svg{width:32px}.pages{gap:22px}.newseed{gap:4px}#seed{font-size:0;gap:0}.thumb{width:4vw}.viewerTools{min-width:0}.chooser{gap:12px}.hudDock{gap:12px}.viewerTools{gap:6px}.counter{font-size:12px;margin-bottom:4px}.gram .runtime{grid-template-columns:1fr}}
+@media(max-width:860px) and (min-height:480px),(max-aspect-ratio:1/1){
+ :root{--pad:4vw;--size:40px}.hudDock{display:grid;grid-template-areas:"name tools" "thumb thumb";gap:23px 12px;grid-template-columns:1fr auto}
+ .nameplate{grid-area:name}.viewerTools{grid-area:tools;gap:10px}.chooser{grid-area:thumb;justify-content:center;gap:20px}
+ #name{font-size:clamp(37px,6.8vw,64px)}#name.long{font-size:clamp(30px,5.8vw,56px)}
+ .thumb{width:min(7.2vw,76px);aspect-ratio:1}.fade{background:linear-gradient(0deg,#071419f7,#0a171b90 18%,transparent 34%)}
+ .counter{font-size:13px;margin-bottom:9px}#thumbs{gap:11px}
+}
+@media(max-width:740px){
+ :root{--rail:60px}.word{font-size:26px;gap:7px}.word svg{width:29px}.pages,.desktop{display:none}.rail{gap:13px}.compact{display:inline-flex}
+ .newseed{gap:0}#seed b{font-size:13px}.dice .ic{width:19px}.newseed{gap:6px}#tune{height:36px;padding:0 14px;font-size:14px;gap:6px}
+ .exampleLinks{display:flex;flex-direction:column}#mobile-grammar{display:flex;gap:10px;margin:0 0 10px;border-bottom:1px solid #fff2;padding:4px 9px 14px;border-radius:0}
+ #seed-editor{right:var(--pad)}
+ .gram .runtime{padding:16px}.gram .runtime pre{font-size:11.5px;padding:12px}.hudDock{bottom:max(24px,env(safe-area-inset-bottom))}
+ .controls{padding:18px 20px}.nav{position:sticky;top:0}
+ .thumb:after{display:none}
+}
+@media(max-width:650px){
+ :root{--size:36px;--pad:5vw}.viewerTools{gap:6px;padding-bottom:0}.viewerTools .ic{width:18px}.chooser{gap:10px}#thumbs{gap:7px;flex:1}.thumb{flex:1;width:auto;aspect-ratio:.76;border-radius:6px}.thumb img{border-radius:5px}.thumb[aria-pressed=true]:before{inset:-4px;border-radius:9px}
+ .counter{font-size:11.5px;gap:8px}.counter i{width:34px}
+ .hudDock{gap:21px 4px}.nameplate{align-self:center}
+ #name{font-size:8.15vw}#name.long{font-size:6.44vw}
+ .chooser .rnd{--size:31px}.rail{gap:11px}
+}
+@media(max-width:480px){#tune span{display:none}#tune{width:35px;padding:0}.newseed{gap:4px}}
+@media(max-width:365px){#seed{display:none}.rail{gap:9px}.viewerTools{gap:4px;--size:30px}.chooser{gap:9px}#thumbs{gap:6px}}
+@media(max-height:479px){:root{--rail:48px;--size:30px}.atlas{min-height:300px}.word{font-size:24px}.word svg{width:29px}#tune{height:32px}.hudDock{bottom:11px}.counter{display:none}.thumb{border-radius:5px}.thumb img{border-radius:4px}#thumbs{gap:6px}.chooser{gap:10px}.rnd .ic{width:16px}.viewerTools{padding:0}.hudDock{align-items:center}.chooser .rnd{display:none}}
+
+
+.chooser,.thumb,#thumbs,.viewerTools,.word,.newseed,#tune{flex-shrink:0}
+.thumb{display:block}
+.thumb:after{left:50%;transform:translateX(-50%)}
+#tips{font-weight:400}
+#tune:focus-visible,.rnd:focus-visible{outline-offset:3px}
+.rail,.window,.chooser{-webkit-user-select:none;user-select:none}
+.immersive .hudDock{display:flex}
+.immersive .viewerTools{margin-left:auto}
+.immersive .window{height:100%}
+@media(max-width:650px){.thumb{width:auto;flex:1 1 0px;aspect-ratio:.8} #thumbs{width:calc(100% - 82px)}}
+@media(max-width:860px) and (max-height:479px){.chooser{margin:0} #thumbs{width:35vw}.thumb{width:calc((35vw - 42px) / 8);aspect-ratio:1}.viewerTools{gap:4px}#name.long{font-size:3.4vw}}
+@media(max-width:845px) and (min-width:741px){.pages{gap:14px;font-size:14px}.rail{gap:11px}.word{font-size:26px}#tune{padding:0 14px}#seed b{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none!important}}
+
+@media(min-width:1750px){.chooser{margin-right:2vw}}
+@media(max-width:394px){.viewerTools{gap:4px;--size:33px}}
+@media(max-width:345px){.word{font-size:23px;gap:4px}.word svg{width:26px}}
+@media(max-width:345px){#seed{display:inline-flex}.newseed{gap:1px}.rail{gap:6px}#seed b{font-size:12px}}
+body:has(.atlas.full){overscroll-behavior:none}
+</style>
+<style>@@ATLAS@@@@STYLE@@</style>
+<script>
+@@THREE@@</script>
+<script>@@APP@@</script>
+<!--
+Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting - - in part or in whole - - any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting - - in part or in whole - - any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting - - in part or in whole - - any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
+</body>
+</html>

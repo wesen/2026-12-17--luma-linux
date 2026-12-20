@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reverie · Living Worlds</title>
+<meta name="description" content="Walk through ten imaginary ecosystems, generate a new world or browse the field films and stills.">
+<meta name="theme-color" content="#0d191d">
+<meta property="og:title" content="Reverie · Living Worlds">
+<meta property="og:description" content="Under fallen arches, among moving flowers and through an inland reef. Explore a living world on foot, in eight films and in 24 stills.">
+<meta property="og:image" content="https://reverie-living-worlds.wesen3000.chatgpt.site/plates/The-Silent-Choir.jpg">
+<link rel="preload" href="small/glade.webp" as="image">
+<style>
+@@FONTS@@
+*{box-sizing:border-box}
+:root{--page:#0d191d;--paper:#fff7e6;--accent:#ffda92;--pale:#bdd1cd;--thin:#63817957;--gutter:clamp(20px,4.7vw,112px);--display:ReverieSerif,Georgia,serif;--mono:ReverieMono,monospace;color-scheme:dark}
+body{margin:0;background:var(--page);color:var(--paper);font:16px/1.5 ReverieSans,system-ui,sans-serif}
+a{text-decoration:none;color:inherit}button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3,.word,.art span{font:400 1em/1.07 var(--display);letter-spacing:-.038em}
+button svg,a svg{display:block;flex:none}
+header,footer,nav,.word,.bottom,.show,.mini,.featured,.heading,.menu,.bar,.tools,.credit{display:flex;align-items:center}
+header,footer,.heading,.bar,.bottom,.credit{justify-content:space-between}
+header{position:absolute;z-index:3;inset:0 0 auto;padding:27px var(--gutter) 0;gap:12px}
+.word{gap:10px;font-size:clamp(29px,2.45vw,46px);letter-spacing:-.052em}
+.word svg{color:var(--accent);width:1.19em;height:1.19em}
+nav{gap:clamp(21px,3.3vw,54px);font-size:17px}
+nav a{padding:10px 0;border-bottom:1px solid transparent}
+nav a:hover,.toTop:hover,.menu button:hover,.tools button:hover{color:var(--accent)}
+nav a:hover{border-color:currentColor}
+#hero{position:relative;height:clamp(540px,77svh,1000px);min-height:42vw;overflow:hidden;isolation:isolate;background:#203633}
+#cover{position:absolute;z-index:-3;width:100%;height:100%;object-fit:cover;object-position:center 52%;display:block;inset:0}
+#hero:before{position:absolute;inset:0;content:'';z-index:-1;background:linear-gradient(180deg,#081218cf,#0c1c1d2b 19%,transparent 41%,#07131730 59%,#0c191ce6 100%),linear-gradient(44deg,#081619ae,transparent 49%)}
+.bottom{position:absolute;inset:auto var(--gutter) clamp(34px,5.3vh,78px);align-items:flex-end;gap:22px}
+.tag{font:14px var(--mono);letter-spacing:.135em;text-transform:uppercase;color:var(--accent)}
+#worldLabel{margin-bottom:14px}
+h1{font-size:clamp(54px,6.3vw,126px);line-height:1.02;letter-spacing:-.061em}
+.show{margin-top:25px;background:var(--accent);color:#172524;font-weight:700;height:50px;border-radius:32px;padding:0 24px 0 20px;gap:12px}
+.show:hover{background:#ffebb9}
+.show output{padding-left:15px;border-left:1px solid #182c2847;font:14px var(--mono)}
+.mini{gap:12px;margin-bottom:4px}
+.mini button{width:clamp(65px,6.8vw,144px);position:relative;aspect-ratio:1.48;border-radius:6px}
+.mini img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;border:1px solid #ffffff50;opacity:.87}
+.mini button[aria-pressed=true]:before{position:absolute;inset:-4px;border:2px solid var(--accent);border-radius:9px;content:''}
+.mini button:hover img,.mini button[aria-pressed=true] img{opacity:1}
+.collection{margin:auto;width:100%;max-width:2460px;padding:clamp(34px,4vw,88px) var(--gutter) 0;scroll-margin-top:0}
+.heading{gap:28px;flex-wrap:wrap;margin-bottom:25px}
+.heading h2{font-size:clamp(42px,3.6vw,78px);letter-spacing:-.046em}
+.heading .sub{font:14px var(--mono);color:var(--pale)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px clamp(14px,1.6vw,34px)}
+.art{min-width:0;display:block;width:100%}
+.frame{display:block;position:relative;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:#1c3231}
+.art img{width:100%;height:100%;object-fit:cover;transition:transform .45s,filter .22s;display:block}
+.art:hover img{transform:scale(1.04);filter:brightness(1.08)}
+.art span{display:block;margin-top:13px;font-size:clamp(21px,1.73vw,40px)}
+.art small{display:block;color:var(--pale);margin-top:6px;font-size:14px}
+.time,.play{display:flex;position:absolute;bottom:13px;align-items:center;justify-content:center;background:#07191bc4;backdrop-filter:blur(8px);color:var(--paper)}
+.time{right:14px;border-radius:5px;padding:3px 8px;font:13px var(--mono)}
+.play{left:14px;width:42px;height:42px;border-radius:50%;border:1px solid #ffffffa1}
+.art:hover .play{background:var(--accent);color:var(--page);border-color:var(--accent)}
+.menu{gap:22px;color:var(--pale)}
+.menu button{padding:9px 0;position:relative;font-size:16px}
+.menu [aria-pressed=true]{color:var(--accent);border-bottom:1px solid}
+.rule{height:1px;background:var(--thin);flex:1}
+#stills{margin-top:clamp(20px,2vw,42px)}
+#frames{grid-template-columns:repeat(3,minmax(0,1fr))}
+footer{padding:37px 0 48px;margin:clamp(58px,6vw,140px) var(--gutter) 0;border-top:1px solid var(--thin);gap:22px}
+footer p{font-size:16px;max-width:46em;color:var(--pale)}
+.toTop{white-space:nowrap;color:var(--paper)}
+dialog{position:fixed;inset:0;border:0;background:#081215;color:var(--paper);width:100%;height:100%;max-width:none;max-height:none;padding:0;overscroll-behavior:contain}
+dialog::backdrop{background:#081215}
+body:has(dialog[open]){overflow:hidden}
+.viewer{width:100%;height:100%;padding:16px clamp(18px,3vw,68px) 20px;display:flex;flex-direction:column;gap:14px}
+.bar,.credit{gap:20px}
+.bar .word{font-size:28px}
+.tools{gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.tools button,.tools a,#close{padding:9px 16px;border:1px solid #ccf2ec47;border-radius:24px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px}
+#close{width:45px;height:45px;padding:0}
+#download{color:#1c2623;background:var(--accent);border-color:transparent}
+#download:hover{background:#ffeabe}
+#slide{display:flex;justify-content:center;align-items:center;position:relative;flex:1;min-height:0;min-width:0}
+#slide img,#slide video{position:absolute;max-height:100%;height:100%;width:100%;object-fit:contain}
+#slide video{background:#04090a}
+#slide p{background:var(--page);z-index:1;padding:10px 18px;border-radius:8px}
+#title{font-size:clamp(25px,2.25vw,54px)}
+#caption{font:14px/1.6 var(--mono);color:var(--pale);margin-top:9px}
+#status{color:var(--accent);font-size:15px}
+#frames:empty:after{content:'No stills found.'}
+@media(max-width:1110px){.grid,.grid#frames{grid-template-columns:repeat(2,minmax(0,1fr))}.art span{font-size:26px}.art small{font-size:15px}.mini{gap:10px}.mini button{width:68px}.credit{align-items:flex-start;flex-direction:column;gap:16px}}
+@media(max-width:810px){#hero{height:73svh;min-height:495px}.bottom{flex-direction:column;align-items:flex-start;gap:30px}.mini{margin:0 4px}.mini button{width:clamp(48px,13vw,86px)}h1{font-size:clamp(43px,9vw,84px)}#worldLabel{font-size:12px}.show{margin-top:18px;height:46px}header{padding-top:17px}.tools{gap:8px}.tools button,.tools a{font-size:14px;padding:10px 13px}.credit .tools{justify-content:flex-start}.credit #status{order:1}.viewer{padding-bottom:max(20px,env(safe-area-inset-bottom))}}
+@media(max-width:620px){nav{gap:20px;font-size:16px}.grid,.grid#frames{grid-template-columns:1fr;gap:25px}.heading{gap:15px;align-items:flex-end;margin-bottom:19px}.heading .sub{font-size:12px;margin-bottom:6px}.rule{display:none}.menu{gap:15px}.menu button{font-size:15px}footer{flex-direction:column;align-items:flex-start}.mini{gap:10px}#worldLabel{letter-spacing:.085em}#cover{object-position:54% center}.art span{font-size:24px}.bar .word{display:none}.bar .tools{width:100%;justify-content:space-between}.bar .tools #next{margin-right:auto}.credit .tools{gap:9px}.credit .tools button,.credit .tools a{padding:10px 14px}#caption{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+
+.invites{display:flex;gap:14px;align-items:center}
+.invites .show{white-space:nowrap}
+#watch{background:#0b201f91;color:#fff8df;border:1px solid #fff8df88;backdrop-filter:blur(10px)}
+#watch:hover{background:#213c38}
+#watch output{border-left-color:#fff8df63}
+#visit{border-color:#ffda927a;color:#ffda92}
+#visit:hover{background:#ffda9218}
+#status:empty{display:none}
+@media(max-width:1050px){.invites .show{font-size:15px;gap:9px;padding:0 17px}.invites{gap:10px}#watch output{display:none}}
+@media(max-width:620px){
+ header{padding-top:max(16px,env(safe-area-inset-top))}
+ .word{font-size:27px;gap:6px}
+ nav{font-size:15px;gap:17px}
+ .credit .tools{gap:7px}.credit .tools a,.credit .tools button{padding:9px 12px;font-size:14px}
+ .bottom{bottom:30px;gap:25px}
+ .mini{width:calc(100% - 8px);gap:11px}.mini button{flex:1;min-width:0}
+ .invites .show{margin-top:20px}
+}
+@media(max-width:379px){
+ .word{font-size:24px}nav{gap:13px;font-size:14px}
+ .invites .show{padding:0 12px;font-size:14px;gap:7px}.invites{gap:9px}
+ .credit .tools a,.credit .tools button{padding:9px 10px;font-size:13px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ :root{--gutter:max(25px,env(safe-area-inset-left),env(safe-area-inset-right))}
+ #hero{height:100dvh;min-height:300px}.bottom{bottom:max(20px,env(safe-area-inset-bottom));gap:14px;flex-direction:row;align-items:flex-end}
+ .mini button{width:clamp(44px,6.5vw,60px)}.mini{width:auto;gap:9px}
+ h1{font-size:clamp(36px,5.9vw,55px)}
+ .invites .show{margin-top:14px;height:42px}
+ .bar .word,.credit #caption{display:none}.viewer{padding:7px var(--gutter);gap:6px}
+ .credit{flex-direction:row;align-items:center;gap:6px}.bar .tools{width:100%}
+ #title{font-size:21px}.bar .tools #next{margin-right:auto}.tools button,.tools a{font-size:13px;padding:7px 11px}
+}
+@media(max-width:690px) and (max-height:490px){.mini{display:none}}
+</style>
+</head>
+<body>
+<header><a href="#hero" class="word"><svg width="38" height="38" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M4.1 23A17 17 0 0 1 31 7.3M37.8 18.5A17 17 0 0 1 4.3 24M5.6 27c6.4 3 12.6 1.4 19.3-3.1 5.8-3.8 9.5-3.3 12.6-2.3M9 32c6.1 1.4 12.8-.6 17.3-3.6 3.4-2.2 6.7-2.9 10-2.3M15 37c10.6-1 13.4-6.2 19.4-6.1"/>
+     <path d="M4.3 23.3c6.9 2.8 14.3.7 19.4-3.2 3-2.3 6.7-3.5 9.7-3.1"/>
+     <path fill="currentColor" stroke="none" d="M11.5 21.3a6.2 6.2 0 0 1 11.8-4c-3.3 2.6-7 4-11.8 4M35 3q.4 7.6 7 8-6.6.4-7 8-.5-7.6-7-8 6.5-.4 7-8"/>
+    </svg><span>Reverie</span></a><nav aria-label="Gallery"><a href="walk/">Walk</a><a href="#films">Films</a><a href="#stills">Stills</a></nav></header>
+<main>
+<section id="hero" aria-label="Featured films">
+ <img id="cover" alt="" src="small/glade.webp" fetchpriority="high">
+ <div class="bottom">
+  <div><div class="tag" id="worldLabel">Living Worlds &nbsp; / &nbsp; Spore Reach</div>
+   <h1 id="heroTitle">The Silent Choir</h1>
+   <div class="invites">
+     <a class="show" id="enter" href="walk/?realm=0"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M17.6 6.4l-3.4 7.8-7.8 3.4 3.4-7.8z"/><path fill="currentColor" d="M17.6 6.4l-3.4 7.8-4.4-4.4z"/></svg>Walk here</a>
+     <button class="show" id="watch"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 3.9q0-2.4 2-1.1l10 6.1q1.9 1.1 0 2.2L7 17.2q-2 1.3-2-1.1z"/></svg> Watch film <output id="heroTime">0:11</output></button>
+   </div>
+  </div>
+  <div class="mini" id="features" role="group" aria-label="Select featured film"></div>
+ </div>
+</section>
+<section class="collection" id="films">
+ <div class="heading"><h2>Films</h2><div class="rule"></div><div class="sub">8 films &nbsp; / &nbsp; 1 min 38 sec</div></div>
+ <div class="grid" id="movies"></div>
+</section>
+<section class="collection" id="stills">
+ <div class="heading"><h2>Stills</h2><div class="rule"></div>
+  <div class="menu" role="group" aria-label="Filter stills"><button data-view="All" aria-pressed="true">All</button><button data-view="Landscape" aria-pressed="false">Landscapes</button><button data-view="Colony" aria-pressed="false">Colonies</button></div>
+ </div>
+ <div class="grid" id="frames"></div>
+</section>
+</main>
+<footer><p>Reverie is a collection of imaginary ecosystems grown in Three.js. These films and stills were captured inside ten seeded worlds, from the first shoots in Flowering Tide to the colonies of Winter Glass.</p><a class="toTop" href="#hero">Back to top</a></footer>
+<dialog id="viewer" aria-labelledby="title">
+ <div class="viewer">
+  <div class="bar"><div class="word"><svg width="38" height="38" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M4.1 23A17 17 0 0 1 31 7.3M37.8 18.5A17 17 0 0 1 4.3 24M5.6 27c6.4 3 12.6 1.4 19.3-3.1 5.8-3.8 9.5-3.3 12.6-2.3M9 32c6.1 1.4 12.8-.6 17.3-3.6 3.4-2.2 6.7-2.9 10-2.3M15 37c10.6-1 13.4-6.2 19.4-6.1"/>
+     <path d="M4.3 23.3c6.9 2.8 14.3.7 19.4-3.2 3-2.3 6.7-3.5 9.7-3.1"/>
+     <path fill="currentColor" stroke="none" d="M11.5 21.3a6.2 6.2 0 0 1 11.8-4c-3.3 2.6-7 4-11.8 4M35 3q.4 7.6 7 8-6.6.4-7 8-.5-7.6-7-8 6.5-.4 7-8"/>
+    </svg><span>Reverie</span></div>
+   <div class="tools"><button id="prev">Previous</button><button id="next">Next</button>
+    <button id="close" autofocus aria-label="Close viewer"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+   </div>
+  </div>
+  <div id="slide"></div>
+  <div class="credit"><div><h2 id="title"></h2><p id="caption"></p></div>
+   <div class="tools"><output id="status" aria-live="polite"></output><a href="walk/" id="visit">Walk here</a><button id="link">Copy link</button><a id="download" download>Download</a></div>
+  </div>
+ </div>
+</dialog>
+<script>
+const {films,entries}=@@GALLERY@@;
+const $=s=>document.querySelector(s),play='<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 3.9q0-2.4 2-1.1l10 6.1q1.9 1.1 0 2.2L7 17.2q-2 1.3-2-1.1z"/></svg>',view=$('#viewer'),slide=$('#slide');
+let selected=films[0],focusItem=null,sequence=[],results=entries,previousHash='',hideMessage;
+function image(src,description=''){
+ const el=new Image();el.src=src;el.alt=description;el.decoding='async';return el
+}
+function route(data){
+ if(data.id==='Forms-in-Motion')return 'walk/?study=4';
+ const realm=entries.slice(0,10).findIndex(l=>data.world===l.title);
+ const index=[0,3,2,4,9,5,6,8,1,7][realm]??0;
+ const colony=data.id==='A-Living-Exchange'?37:data.category==='Colony'?[7,34,15,49,76,29,65,42][entries.indexOf(data)-16]:null;
+ return 'walk/?realm='+index+(colony!=null?'&colony='+colony:'')
+}
+const featurePics=['small/glade.webp','plates/An-Open-Flower.jpg','plates/The-Broken-Orbit.jpg','plates/Sky-Lanterns.jpg','plates/Beneath-the-Crown.jpg'];
+featurePics.forEach((url,i)=>{
+ const f=films[i],btn=document.createElement('button');
+ btn.setAttribute('aria-label','Feature '+f.title);btn.title=f.title;btn.setAttribute('aria-pressed',i===0);
+ btn.append(image(f.thumb));
+ btn.onclick=()=>{
+   if(selected===f)return;
+   selected=f;
+   for(const b of $('#features').children)b.setAttribute('aria-pressed',b===btn);
+   $('#heroTitle').textContent=f.title;$('#worldLabel').textContent='Living Worlds  /  '+f.region;
+   $('#heroTime').textContent=f.duration;$('#enter').href=route(f);
+   const cover=$('#cover');cover.src=f.thumb;
+   const next=image(url);next.onload=()=>{if(selected===f)cover.src=url};
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)cover.animate([{opacity:.72},{opacity:1}],{duration:400});
+ };
+ $('#features').append(btn)
+});
+$('#watch').onclick=()=>openItem(selected,films);
+const fileType=i=>i.duration?'MP4':'JPG';
+const urlFor=i=>'#'+(i.duration?'film':'still')+'/'+i.id;
+function tile(data){
+ const b=document.createElement('button');b.className='art';
+ const frame=document.createElement('div');frame.className='frame';
+ let img=image(data.thumb,'');img.loading='lazy';frame.append(img);
+ if(data.duration)frame.insertAdjacentHTML('beforeend','<div class="play">'+play+'</div><div class="time">'+data.duration+'</div>');
+ const title=document.createElement('span');title.textContent=data.title;
+ b.append(frame,title);
+ if(!data.duration){
+  const note=document.createElement('small');note.textContent=(data.category==='Colony'?data.world:data.region)+'  ·  Seed '+data.seed;b.append(note)
+ }
+ b.onclick=()=>openItem(data,data.duration?films:results);
+ return b
+}
+$('#movies').replaceChildren(...films.map(tile));
+function filter(key){
+ results=entries.filter(e=>key==='All'||e.category===key);
+ $('#frames').replaceChildren(...results.map(tile));
+ for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',b.dataset.view===key);
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>filter(b.dataset.view));
+filter('All');
+function clearSlide(){
+ const vid=$('#slide video');
+ if(vid){vid.onerror=null;vid.pause();vid.removeAttribute('src');vid.load()}
+ slide.replaceChildren();clearTimeout(hideMessage);$('#status').textContent=''
+}
+function openItem(data,list,autoplay=true){
+ if(!view.open){
+   previousHash=location.hash.includes('/')?'':location.hash;
+   view.showModal()
+ }
+ clearSlide();sequence=list;focusItem=data;
+ const el=data.duration?document.createElement('video'):new Image();
+ if(data.duration){
+   el.controls=true;el.playsInline=true;el.poster=data.thumb;el.loop=true;el.setAttribute('aria-label',data.alt);
+ }else el.alt=data.alt;
+ el.onerror=()=>{if(slide.contains(el)){const p=document.createElement('p');p.textContent='Could not display this file. Try the download below.';slide.append(p)}};
+ el.src=data.file;slide.append(el);
+ if(autoplay&&data.duration)el.play().catch(()=>{});
+ $('#title').textContent=data.title;
+ $('#caption').textContent=[data.world!==data.title?data.world:null,data.region,data.seed?'Seed '+data.seed:null,data.size,data.duration].filter(Boolean).join('  ·  ');
+ $('#download').textContent='Download '+fileType(data);
+ $('#download').href=data.file;
+ $('#visit').textContent=data.id==='Forms-in-Motion'?'Study bodies':'Walk here';
+ $('#visit').href=route(data);
+ history.replaceState(null,'',urlFor(data));
+}
+function advance(k){
+ if(view.open)openItem(sequence[(sequence.indexOf(focusItem)+k+sequence.length)%sequence.length],sequence)
+}
+$('#next').onclick=()=>advance(1);$('#prev').onclick=()=>advance(-1);
+$('#close').onclick=()=>view.close();
+view.onclose=()=>{clearSlide();if(location.hash.includes('/'))history.replaceState(null,'',location.pathname+location.search+previousHash)};
+view.addEventListener('keydown',e=>{
+ if(e.target.tagName==='VIDEO')return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();advance(e.key==='ArrowLeft'?-1:1)}
+});
+$('#link').onclick=async()=>{
+ const s=$('#status');
+ try{await navigator.clipboard.writeText(location.href);s.textContent='Link copied'}
+ catch{const input=document.createElement('input');input.readOnly=true;input.value=location.href;input.setAttribute('aria-label','Link to this item');s.replaceChildren(input);input.select();return}
+ clearTimeout(hideMessage);hideMessage=setTimeout(()=>s.textContent='',2200)
+};
+function readHash(){
+ const found=[...films,...entries].find(e=>urlFor(e)===location.hash);
+ if(found)openItem(found,found.duration?films:entries,false);
+ else if(view.open)view.close()
+}
+window.addEventListener('hashchange',readHash);
+readHash();
+</script>
+</body>
+</html>

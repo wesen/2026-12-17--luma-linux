@@ -1,0 +1,7 @@
+node_modules/
+capture/renders/
+capture/revised/
+capture/metrics.json
+.DS_Store
+site/
+Reverie-Living-Worlds.html
