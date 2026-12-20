@@ -1,0 +1,185 @@
+// The page in the glasses: Reverie's world for two eyes, following the head.
+import * as T from 'three'
+import {createReverieEngine, invent, lands, recipe, type Frame, type Settings, type View} from 'engine'
+import {BridgeGlasses, stereoControls} from '../../viture-web3d/web/xr.js'
+import {Pilot} from './pilot.ts'
+import {Budget, Schedule, SIZES} from './schedule.ts'
+import {channel, type Status, type ToWorld} from './talk.ts'
+import './world.css'
+import '../../viture-web3d/web/optics.css'
+
+const params = new URLSearchParams(location.search), $ = (s:string) => document.querySelector<HTMLElement>(s)!
+const canvas = document.querySelector('canvas')!
+const gl = canvas.getContext('webgl2', {alpha: false, antialias: false, powerPreference: 'high-performance'})!
+const engine = createReverieEngine(T, canvas, gl), {eyes} = engine
+const pilot = new Pilot(), schedule = new Schedule(), budget = new Budget()
+
+// Every 3D mode of the glasses is two pictures side by side.
+const wide = () => innerWidth > innerHeight * 3
+const state = {stereo: wide(), ipdMm: Number(params.get('ipd')) || 63}
+const optics = stereoControls(state)
+const view = ():View => ({
+  width: Math.round(innerWidth * devicePixelRatio / (state.stereo ? 2 : 1)), height: Math.round(innerHeight * devicePixelRatio),
+  ipd: state.stereo ? optics.separation : 0, x: state.stereo ? optics.x * devicePixelRatio : 0, y: state.stereo ? optics.y * devicePixelRatio : 0,
+})
+
+let noteTimer = 0
+function note(title:string, text = '', seconds = 4) {
+  const box = $('#note'), one = document.createElement('section')
+  const b = document.createElement('b'), p = document.createElement('p')
+  b.textContent = title; p.textContent = text; one.append(b, p)
+  box.replaceChildren(one, ...state.stereo ? [one.cloneNode(true)] : [])
+  box.classList.add('on'); clearTimeout(noteTimer)
+  noteTimer = window.setTimeout(() => box.classList.remove('on'), seconds * 1000)
+}
+
+const bridge = new BridgeGlasses(`ws://${location.hostname}:${params.get('ws') || 8765}`, () => {}, () => {})
+bridge.start()
+const tracking = ():Status['tracking'] => !bridge.open || !bridge.last || performance.now() - bridge.lastAt > 500 ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'
+
+let settings:Settings, clock = 10, paused = false, arriving = true, pace = 1, room = 0, seenPose = false
+function arrive(to:Settings) {
+  settings = {...to, room}
+  arriving = true
+  schedule.restart()
+  const land = lands[settings.realm]
+  note(land.name, settings.seed === land.seed ? land.description : `Grown from seed ${settings.seed}`, 5)
+}
+const visit = (realm:number, seed?:number) => arrive(recipe((realm + lands.length) % lands.length, seed))
+
+/** Stands a few steps from the closest animals, facing them. */
+function animals() {
+  const {x, z} = pilot.body
+  const near = engine.sightings.map(g => ({...g.center, away: Math.hypot(g.center.x - x, g.center.z - z)})).filter(g => g.away > 6).sort((a, b) => a.away - b.away)[0]
+  if (!near) return note('No other animals near here', 'Walk on, or press L again later')
+  const [X, Z] = engine.constrain(near.x + (x - near.x) / near.away * 4.6, near.z + (z - near.z) / near.away * 4.6, 2)
+  pilot.place(X, Z, Math.atan2(X - near.x, Z - near.z), engine)
+  pilot.recenter()
+}
+
+const held = new Set<string>()
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return
+  const key = e.key.toLowerCase()
+  if ('wasdeq'.includes(key) || key === 'shift') { held.add(key); return }
+  if (e.repeat) return
+  const acts:Record<string, () => void> = {
+    arrowleft: () => { pilot.body.turn += Math.PI / 6 }, arrowright: () => { pilot.body.turn -= Math.PI / 6 },
+    r: () => { pilot.recenter(e.shiftKey); note(e.shiftKey ? 'This is level' : 'Recentered', '', 1.2) },
+    x: () => set({room: room ? 0 : 1}), n: () => visit(settings.realm + 1), b: () => visit(settings.realm - 1),
+    l: animals, ' ': () => { paused = !paused },
+    f: () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
+  }
+  if (acts[key]) { e.preventDefault(); acts[key]() }
+})
+addEventListener('keyup', e => held.delete(e.key.toLowerCase()))
+addEventListener('blur', () => held.clear())
+function set(change:{room?:number, pace?:number}) {
+  if (change.room !== undefined) settings.room = room = Math.max(0, Math.min(1, change.room))
+  if (change.pace !== undefined) pace = Math.max(.4, Math.min(2, change.pace))
+}
+
+const air = channel()
+air.onmessage = ({data}:MessageEvent<ToWorld>) => {
+  switch (data.do) {
+    case 'visit': return visit(data.realm, data.seed)
+    case 'invent': return arrive(invent(Math.floor(Math.random() * 1e6)))
+    case 'set': return set(data)
+    case 'recenter': pilot.recenter(); return note('Recentered', '', 1.2)
+    case 'animals': return animals()
+    case 'pause': paused = !paused; return
+    case 'key': dispatchEvent(new KeyboardEvent(data.down ? 'keydown' : 'keyup', {key: data.key, code: data.code, shiftKey: data.shift, cancelable: true}))
+  }
+}
+
+/** Times a piece of drawing on the processor and, some refreshes later, on the graphics chip. */
+class Stopwatch {
+  private ext = gl.getExtension('EXT_disjoint_timer_query_webgl2')
+  private open:WebGLQuery[] = []
+  private cpu:number[] = []
+  private gpu:number[] = []
+  run(work:() => void) {
+    const query = this.ext && this.open.length < 8 ? gl.createQuery() : null, began = performance.now()
+    if (query) gl.beginQuery(this.ext!.TIME_ELAPSED_EXT, query)
+    work()
+    if (query) { gl.endQuery(this.ext!.TIME_ELAPSED_EXT); this.open.push(query) }
+    this.cpu.push(performance.now() - began)
+  }
+  /** The median of the slower of the two since the last time it was asked. */
+  read() {
+    while (this.open.length && gl.getQueryParameter(this.open[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const query = this.open.shift()!
+      if (!gl.getParameter(this.ext!.GPU_DISJOINT_EXT)) this.gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6)
+      gl.deleteQuery(query)
+    }
+    const middle = (v:number[]) => v.sort((a, b) => a - b)[v.length >> 1] ?? 0, cost = Math.max(middle(this.cpu), middle(this.gpu))
+    this.cpu = []; this.gpu = []
+    return cost
+  }
+}
+const drawing = new Stopwatch(), showing = new Stopwatch()
+
+// The refresh interval, learned while nothing else is going on.
+let period = 0, quiet:number[] = []
+addEventListener('resize', () => { state.stereo = wide(); period = 0; quiet = [] })
+
+const turn = new T.Quaternion()
+let moment:Frame, last = performance.now(), refreshes = 0, pairs = 0, toldAt = last, fixed = Number(params.get('scale')) || 0
+function begin() {
+  const ahead = pilot.head(3 * (period || 16.7) / 1000 / budget.jobs)
+  moment = {
+    settings, time: clock, body: {x: pilot.body.x, z: pilot.body.z}, view: view(), scale: fixed || budget.scale,
+    head: {position: new T.Vector3(...ahead.position), quaternion: new T.Quaternion(...ahead.quaternion).normalize()},
+  }
+}
+let frozen = false
+function refresh(now:number) {
+  if (frozen) return
+  requestAnimationFrame(refresh)
+  const dt = Math.min(.1, (now - last) / 1000), gap = now - last
+  last = now; refreshes++
+  if (bridge.last) {
+    pilot.observe(bridge.last)
+    if (!seenPose && !bridge.last.s) { seenPose = true; pilot.recenter() }       // wherever the wearer looks first is forward
+  }
+  eyes.plan(settings, pilot.body)
+  if (arriving) {
+    // Nothing to see yet: keep the glasses clear, and build the nearest tiles first.
+    const until = performance.now() + 9
+    while (eyes.bare && performance.now() < until) eyes.tile(settings)
+    if (!eyes.bare) { arriving = false; pilot.place(settings.x, settings.z, settings.yaw, engine) }
+  } else if (!period) {
+    quiet.push(gap)
+    if (quiet.length > 24) period = quiet.sort((a, b) => a - b)[quiet.length >> 1]
+  } else {
+    pilot.walk(dt, held, engine, pace)
+    if (!paused) clock += dt
+    for (let i = 0; i < budget.jobs; i++) {
+      const job = schedule.next(eyes.waiting > 0)
+      if (job === 'tile') eyes.tile(settings)
+      else if (job === 'left') { begin(); drawing.run(() => eyes.world(0, moment)) }
+      else { drawing.run(() => eyes.world(1, moment)); pairs++ }
+    }
+  }
+  showing.run(() => eyes.show(turn.set(...pilot.head().quaternion).normalize(), view(), state.stereo))
+  if (now - toldAt > 1000) tell((now - toldAt) / 1000, now)
+}
+function tell(seconds:number, now:number) {
+  const cost = {world: drawing.read(), show: showing.read()}
+  if (period && pairs > 4 && !fixed) budget.judge(cost.world, cost.show, period)
+  const {x, z} = pilot.body
+  const status:Status = {
+    at: 'status', realm: settings.realm, name: lands[settings.realm].name, seed: settings.seed, room, pace, paused, stereo: state.stereo,
+    fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: fixed || budget.scale, cost, tracking: tracking(), loading: eyes.waiting,
+    nearby: engine.sightings.map(g => ({g, away: Math.hypot(g.center.x - x, g.center.z - z)})).filter(g => g.away < 24).sort((a, b) => a.away - b.away)
+      .slice(0, 2).flatMap(({g, away}) => g.members.map(m => ({name: m.plan.name, task: m.task, away}))),
+  }
+  air.postMessage(status)
+  if (tracking() === 'missing' && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window', 2)
+  refreshes = pairs = 0; toldAt = now
+}
+
+visit(Number(params.get('realm') ?? 4), params.has('seed') ? Number(params.get('seed')) : undefined)
+// For tests and for a look from the console.
+Object.assign(window, {luma: {engine, pilot, budget, optics, T, SIZES, view, get moment() { return moment }, get settings() { return settings }, get period() { return period }, freeze() { frozen = true }}})
+requestAnimationFrame(refresh)

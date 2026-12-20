@@ -74,7 +74,7 @@ export function createView(state, testMode = false) {
 const STORAGE = 'luma.optics'
 const clamp = THREE.MathUtils.clamp
 
-function stereoControls(state) {
+export function stereoControls(state) {
   const defaults = {x: 0, y: 0, depth: 100, ipd: clamp(Math.round(state.ipdMm), 54, 74)}
   // Limit horizontal cropping to 5% of each 1920 px eye on this Ultra.
   // Bound vertical cropping to under 1% of a 1200-line image per edge.

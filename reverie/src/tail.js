@@ -97,7 +97,9 @@
     addCell({i,j,key,type,seed,x,z,id,reach,radius,d,priority},s);
     refresh(s.x,s.z)
  }
- return {replaceLife,plate,portrait,draw,ensure,floorY,constrain,world,camera,renderer:R,restore:()=>{theme.seed=-1},
+
+/*__EYES__*/
+ return {eyes,replaceLife,plate,portrait,draw,ensure,floorY,constrain,world,camera,renderer:R,restore:()=>{theme.seed=-1},
     region, get geography(){return geo},get sightings(){return animals},get loading(){return pending.length>0},
     get stats(){return {tiles:cells.size,nearby:animals.length,objects:solid.length}}
  };

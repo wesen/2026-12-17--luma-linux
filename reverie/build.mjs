@@ -16,12 +16,13 @@ const cases = JSON.parse(read('studies.json')).map(({image, ...study}) =>
 const worlds = Array.from({length: 10}, (_, n) => dataURL('w' + n + '.webp'));
 
 // scene.js starts the streaming engine. The habitat and rig functions in
-// the subsequent files close over the current cell. tail.js closes the engine.
+// the subsequent files close over the current cell. tail.js closes the engine
+// and includes eyes.js, the two-eye drawing used by luma/.
 const parts = [
   'world', 'geography', 'genes', 'skin', 'lifeplan', 'scene', 'haven', 'gait',
   'body', 'experiment', 'tail', 'lessons'
 ];
-const engine = parts.map(n => read(n + '.js')).join('\n');
+const engine = fill(parts.map(n => read(n + '.js')).join('\n'), '/*__EYES__*/', read('eyes.js'));
 const sketches = fill(read('guide.js'), '/*__SHARED_PALETTES__*/', read('base.js'));
 const client = fill(read('app.js'), '/*__SHELF_AND_STUDIES__*/', read('ui.js'));
 const script = sketches + engine + '\nconst cases=' + JSON.stringify(cases)

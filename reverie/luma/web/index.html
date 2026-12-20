@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reverie remote</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="build/fonts.css">
+<link rel="stylesheet" href="build/remote.css">
+<main>
+  <header>
+    <h1 id="name">Reverie</h1>
+    <p id="about"></p>
+    <p id="state" role="status"></p>
+  </header>
+  <section id="worlds" aria-label="Worlds"></section>
+  <section id="controls">
+    <div class="row">
+      <button id="invent">Grow a new world</button>
+      <button id="reseed">New seed here</button>
+      <button id="animals">Go to the animals</button>
+      <button id="recenter">Recenter</button>
+      <button id="pause" aria-pressed="false">Pause time</button>
+    </div>
+    <div class="row">
+      <label>Let your room through <input id="room" type="range" min="0" max="1" step=".05" value="0"></label>
+      <label>Walking speed <input id="pace" type="range" min=".4" max="2" step=".1" value="1"></label>
+    </div>
+  </section>
+  <section id="life">
+    <h2>Near you</h2>
+    <ul id="nearby"></ul>
+  </section>
+  <section id="keys">
+    <h2>Keys</h2>
+    <p>They work here and in the glasses.</p>
+    <dl>
+      <dt>W A S D</dt><dd>walk where you look, Shift to hurry</dd>
+      <dt>← →</dt><dd>turn your body</dd>
+      <dt>E Q</dt><dd>rise and sink</dd>
+      <dt>R</dt><dd>recenter, with Shift if the horizon is tilted</dd>
+      <dt>L</dt><dd>go to the closest animals</dd>
+      <dt>N B</dt><dd>next and previous world</dd>
+      <dt>X</dt><dd>let your room through</dd>
+      <dt>Space</dt><dd>pause time</dd>
+      <dt>C</dt><dd>align the two pictures, Enter to save</dd>
+      <dt>− +</dt><dd>less and more depth</dd>
+    </dl>
+  </section>
+</main>
+<script type="module" src="build/remote.js"></script>
+</html>

@@ -16,12 +16,12 @@ function createReverieEngine(T,canvas,context){
  const handheld=!!globalThis.matchMedia?.("(any-pointer:coarse)").matches;
  const shadowSize=handheld?1024:2048;
  const lightMap=target(shadowSize,shadowSize),main=target(1,1),lake=target(1,1,false);
- const U={dew:uni(0),biota:uni(new T.Vector4()),clock:uni(0),wind:uni(.35),ink:uni(1),drift:uni(0),mood:uni(0),count:uni(500),
+ const U={room:uni(0),dew:uni(0),biota:uni(new T.Vector4()),clock:uni(0),wind:uni(.35),ink:uni(1),drift:uni(0),mood:uni(0),count:uni(500),
     mirrorPass:uni(0),shadowD:uni(lightMap.depthTexture),sunVP:uni(new T.Matrix4().multiplyMatrices(lightCam.projectionMatrix,lightCam.matrixWorldInverse)),
     screenRes:uni(new T.Vector2(1,1)),nearFar:uni(new T.Vector2(camera.near,camera.far))};
  for(const k of Object.keys(palettes[0]))if(k!=='name')U['c_'+k]=uni(vec());
  const common=`
- uniform float dew,clock,wind,ink,mood,drift,mirrorPass;uniform vec4 biota;
+ uniform float dew,clock,wind,ink,mood,drift,mirrorPass,room;uniform vec4 biota;
  uniform vec3 c_sky,c_haze,c_sun,c_far,c_cliff,c_range,c_ridge,c_dark,c_ink,c_bark,c_barkHi,c_lawn,c_turf,c_under,c_deep,c_moss,c_mint,c_water,c_foam,c_stone,c_slate,c_wood,c_stain,c_petal,c_flower,c_red,c_wine,c_straw,c_light;
  uniform vec2 screenRes;
  float hash(vec2 p){vec3 p3=fract(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
@@ -29,6 +29,8 @@ function createReverieEngine(T,canvas,context){
  float haze(float d){d+=dew*max(d-6.,0.)*2.04;return clamp((1.-exp(-.00036*pow(max(d-14.,0.),2.)))+.16*smoothstep(10.,37.,d)+.15*smoothstep(56.,76.,d),0.,1.);}
  vec3 air(vec3 c,vec3 p){
     vec3 ray=p-cameraPosition;float d=length(ray),f=haze(d);
+    // On see-through glasses black is clear. Only what stands near is kept.
+    vec3 bare=c*(1.-smoothstep(7.,18.,d));
     vec3 fog=mix(c_cliff,c_haze,smoothstep(22.,83.,d)*.98);
     fog=mix(fog,c_haze,.32*dew);vec3 dir=ray/max(.001,d);
     float sun=pow(max(0.,dot(dir,normalize(vec3(.17,.203,-1.)))),12.);
@@ -36,7 +38,8 @@ function createReverieEngine(T,canvas,context){
     c=mix(c,fog,f);
     float warm=(1.-.82*biota.y)*(.20+.12*smoothstep(.89,1.24,shaft)+.048*smoothstep(1.14,1.21,shaft));
     c=mix(c,c_sun,warm*sun*smoothstep(3.,29.,d)*smoothstep(.0,8.,p.y));
-    return mix(c,mix(c_haze,c_sky,smoothstep(-.064,.51,dir.y)),smoothstep(63.,84.,d));
+    c=mix(c,mix(c_haze,c_sky,smoothstep(-.064,.51,dir.y)),smoothstep(63.,84.,d));
+    return mix(c,bare,room);
  }
  `;
  const vertex=common+`
@@ -177,7 +180,7 @@ function createReverieEngine(T,canvas,context){
        vec2 a=st*110.;float f=hash(floor(a));sky+=.85*(biota.x+biota.y+biota.z)*c_sun*step(.994,f)*(1.-smoothstep(.08,.22,length(fract(a)-.5)));
        sky=mix(sky,c_mint,.44*biota.z*smoothstep(.21,.52,d.y)*smoothstep(.42,.85,noise21(vec2(d.x*5.+clock*.07,d.y*1.5+d.z*4.))));
      }
-     gl_FragColor=vec4(sky,0.);
+     gl_FragColor=vec4(sky*(1.-room),0.);
    }
  `});
  const sky=new T.Mesh(new T.SphereGeometry(1,24,16),skyMat);sky.frustumCulled=false;sky.renderOrder=-50;
@@ -204,22 +207,36 @@ function createReverieEngine(T,canvas,context){
  `});
  const world=new T.Scene(),post=new T.Scene(),flatCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const postU={...U,colors:uni(main.texture),depths:uni(main.depthTexture),nib:uni(1)};
- const printMat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:postU,
-   vertexShader:`varying vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-   fragmentShader:common+`
-   varying vec2 xy;
-   uniform float nib;uniform highp sampler2D colors,depths;uniform vec2 nearFar;
+ // A line falls where a neighbour lies well behind, or belongs to something else.
+ const inkLines=`
+   uniform highp sampler2D colors,depths;uniform vec2 nearFar;
    float linearD(vec2 uv){
      float d=texture2D(depths,uv).r;
      return nearFar.x*nearFar.y/(nearFar.y-d*(nearFar.y-nearFar.x));
    }
-   float edge(vec2 off,float z,float id){
-     vec2 u=xy+off;
+   float edge(vec2 u,float z,float id){
      float d=linearD(u);
      float jump=(d-z)/max(z,.45);
      float band=abs(texture2D(colors,u).a-id);
      return max(smoothstep(.013,.03,jump),.78*smoothstep(.08,.24,band)*smoothstep(-.012,.013,jump));
    }
+   vec3 inked(vec3 rgb,vec2 uv,vec2 s,float z,float id){
+     float a=edge(uv+vec2(s.x,0.),z,id),b=edge(uv-vec2(s.x,0.),z,id);
+     float d=edge(uv+vec2(0.,s.y),z,id),e=edge(uv-vec2(0.,s.y),z,id);
+     float f=clamp(max(max(a,b),max(d,e))*.90+(a+b+d+e)*.14,0.,1.);
+     return mix(rgb,mix(c_ink,c_range,haze(z)*.73),ink*f*(.94-.53*haze(z))*(1.-smoothstep(53.,78.,z)));
+   }
+   vec3 graded(vec3 rgb){
+     vec3 u=vec3(.57735);float angle=drift*(sin(clock*.27)*.14+sin(clock*.83)*.063);
+     rgb=rgb*cos(angle)+cross(u,rgb)*sin(angle)+u*dot(u,rgb)*(1.-cos(angle));
+     return mix(vec3(dot(rgb,vec3(.26,.6,.14))),rgb,1.+.072*ink);
+   }
+ `;
+ const printMat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:postU,
+   vertexShader:`varying vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+   fragmentShader:common+inkLines+`
+   varying vec2 xy;
+   uniform float nib;
    void main(){
      vec4 base=texture2D(colors,xy);
      vec3 rgb=base.rgb;vec2 px=gl_FragCoord.xy;
@@ -227,16 +244,11 @@ function createReverieEngine(T,canvas,context){
      float salt=hash(px)-hash(px+113.);
      if(ink>.05){
        vec2 s=(nib+salt*.12)/screenRes;
-       float a=edge(vec2(s.x,0.),z,base.a),b=edge(vec2(-s.x,0.),z,base.a);
-       float d=edge(vec2(0.,s.y),z,base.a),e=edge(vec2(0.,-s.y),z,base.a);
-       float f=clamp(max(max(a,b),max(d,e))*.90+(a+b+d+e)*.14,0.,1.);
-       rgb=mix(rgb,mix(c_ink,c_range,haze(z)*.73),ink*f*(.94-.53*haze(z))*(1.-smoothstep(53.,78.,z)));
+       rgb=inked(rgb,xy,s,z,base.a);
        float tone=sin((px.x+px.y)*1.63)*cos((px.x-px.y)*1.63);
        rgb*=1.-(.066+.124*biota.x)*smoothstep(.54,.91,tone);
      }
-     vec3 u=vec3(.57735);float angle=drift*(sin(clock*.27)*.14+sin(clock*.83)*.063);
-     rgb=rgb*cos(angle)+cross(u,rgb)*sin(angle)+u*dot(u,rgb)*(1.-cos(angle));
-     rgb=mix(vec3(dot(rgb,vec3(.26,.6,.14))),rgb,1.+.072*ink);
+     rgb=graded(rgb);
      rgb+=salt*(.012+ink*.033);
      rgb*=1.-.32*smoothstep(.32,.82,length(xy-vec2(.5,.54)));
      gl_FragColor=vec4(rgb,1.);
@@ -266,7 +278,7 @@ function createReverieEngine(T,canvas,context){
  }
  const theme={seed:-1,growth:-1};
  let geo,airMat,focusX=Infinity,focusZ=Infinity,shadowX=Infinity,shadowZ=Infinity;
- let travel=1,tempo=.31;
+ let travel=1,tempo=.31,gentle=false; // gentle: never build more than one tile at a time
  let resources=[],solid=[],steps=[],animals=[],motion=[],pending=[],viewers=[];
  const pigments=palettes.map(p=>Object.fromEntries(Object.keys(p).filter(k=>k!=='name').map(k=>[k,tint(p[k])])));
  function climate(c){
@@ -347,7 +359,7 @@ function createReverieEngine(T,canvas,context){
        queue.push({key,type:o.key===0?'home':'sanctum',seed:o.seed,id:o.kind,x:o.x,z:o.z,y:o.key?o.base-.27:0,radius,d,reach:48,priority:d/radius})
     }
     pending=queue.sort((a,b)=>a.priority-b.priority);
-    if(tele){
+    if(tele&&!gentle){
        if(handheld||realtime){
           while(pending.length&&pending[0].priority<(handheld?.66:.75))addCell(pending.shift(),s)
        }else{
