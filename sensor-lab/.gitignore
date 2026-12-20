@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+.build/
+runs/
+web/build/
+.chrome/
+models/
+.venv/
