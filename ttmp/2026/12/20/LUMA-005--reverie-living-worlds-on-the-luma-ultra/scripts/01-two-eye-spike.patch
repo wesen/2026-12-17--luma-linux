@@ -1,0 +1,125 @@
+diff -ru src/Reverie/src/app.js spike/src/app.js
+--- src/Reverie/src/app.js	2026-12-20 11:41:38.000000000 -0500
++++ spike/src/app.js	2026-12-20 11:48:48.314316129 -0500
+@@ -848,6 +848,7 @@
+  if(mode==='sym')cv.style.filter='hue-rotate('+hue(t,.6)+'deg)'
+ }
+ 
++window.__spike={get engine(){return engine},state,poseFor,freeze(){failed=true}};
+ let last=0;
+ function tick(now){
+  const elapsed=last?(now-last)*.001:0,dt=sat(elapsed,0,.083);last=now;
+diff -ru src/Reverie/src/scene.js spike/src/scene.js
+--- src/Reverie/src/scene.js	2026-12-20 11:41:38.000000000 -0500
++++ spike/src/scene.js	2026-12-20 11:48:48.314316129 -0500
+@@ -200,12 +200,12 @@
+    }
+  `});
+  const world=new T.Scene(),post=new T.Scene(),flatCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
+- const postU={...U,colors:uni(main.texture),depths:uni(main.depthTexture),nib:uni(1)};
++ const postU={...U,colors:uni(main.texture),depths:uni(main.depthTexture),nib:uni(1),seam:uni(0),grain:uni(1)};
+  const printMat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:postU,
+    vertexShader:`varying vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:common+`
+    varying vec2 xy;
+-   uniform float nib;uniform highp sampler2D colors,depths;uniform vec2 nearFar;
++   uniform float nib,seam,grain;uniform highp sampler2D colors,depths;uniform vec2 nearFar;
+    float linearD(vec2 uv){
+      float d=texture2D(depths,uv).r;
+      return nearFar.x*nearFar.y/(nearFar.y-d*(nearFar.y-nearFar.x));
+@@ -219,7 +219,7 @@
+    }
+    void main(){
+      vec4 base=texture2D(colors,xy);
+-     vec3 rgb=base.rgb;vec2 px=gl_FragCoord.xy;
++     vec3 rgb=base.rgb;vec2 px=gl_FragCoord.xy-vec2(seam,0.);
+      float z=linearD(xy);
+      float salt=hash(px)-hash(px+113.);
+      if(ink>.05){
+@@ -229,13 +229,13 @@
+        float f=clamp(max(max(a,b),max(d,e))*.90+(a+b+d+e)*.14,0.,1.);
+        rgb=mix(rgb,mix(c_ink,c_range,haze(z)*.73),ink*f*(.94-.53*haze(z))*(1.-smoothstep(53.,78.,z)));
+        float tone=sin((px.x+px.y)*1.63)*cos((px.x-px.y)*1.63);
+-       rgb*=1.-(.066+.124*biota.x)*smoothstep(.54,.91,tone);
++       rgb*=1.-grain*(.066+.124*biota.x)*smoothstep(.54,.91,tone);
+      }
+      vec3 u=vec3(.57735);float angle=drift*(sin(clock*.27)*.14+sin(clock*.83)*.063);
+      rgb=rgb*cos(angle)+cross(u,rgb)*sin(angle)+u*dot(u,rgb)*(1.-cos(angle));
+      rgb=mix(vec3(dot(rgb,vec3(.26,.6,.14))),rgb,1.+.072*ink);
+-     rgb+=salt*(.012+ink*.033);
+-     rgb*=1.-.32*smoothstep(.32,.82,length(xy-vec2(.5,.54)));
++     rgb+=grain*salt*(.012+ink*.033);
++     rgb*=1.-grain*.32*smoothstep(.32,.82,length(xy-vec2(.5,.54)));
+      gl_FragColor=vec4(rgb,1.);
+    }`
+  });
+diff -ru src/Reverie/src/tail.js spike/src/tail.js
+--- src/Reverie/src/tail.js	2026-12-20 11:41:38.000000000 -0500
++++ spike/src/tail.js	2026-12-20 11:51:32.345156829 -0500
+@@ -97,7 +97,65 @@
+     addCell({i,j,key,type,seed,x,z,id,reach,radius,d,priority},s);
+     refresh(s.x,s.z)
+  }
+- return {replaceLife,plate,portrait,draw,ensure,floorY,constrain,world,camera,renderer:R,restore:()=>{theme.seed=-1},
++
++ // One simulation step and one shadow, then each eye: reflection, colour, ink.
++ const eyes=[camera.clone(),camera.clone()],flip=new T.Matrix4().makeScale(1,-1,1);
++ for(const c of eyes)c.matrixAutoUpdate=false;
++ const spent={};
++ function stereo(s,t,body,head,w,h,o){
++   const clockAt=performance.now();
++   ensure(s,body);const a1=performance.now();
++   if(canvas.width!==2*w||canvas.height!==h)R.setSize(2*w,h,false);
++   main.setSize(w,h);const k=o.lake??.42;lake.setSize(round(w*k),round(h*k));
++   U.clock.value=t;U.wind.value=s.wind;U.drift.value=s.trip;U.ink.value=1;U.count.value=s.fireflies;U.screenRes.value.set(w,h);
++   postU.nib.value=sat(h/890,.83,1.9);postU.grain.value=o.grain??0;
++   castSun(body.x,body.z);
++   for(const move of motion)move(t,head.position);
++   const a2=performance.now();
++   const tall=Math.tan(Math.PI/180*26)/hypot(w/h,1),wide=tall*w/h,n=.044,f=230,plane=4;
++   let wet=false;
++   for(let i=0;i<2;i++){
++     const c=eyes[i],side=(i?1:-1)*o.ipd/2,shift=-side*n/plane+(i?1:-1)*(o.x??0)*2*wide*n/w;
++     c.matrixWorld.compose(head.position,head.quaternion,vec(1,1,1)).multiply(new T.Matrix4().makeTranslation(side,0,0));
++     c.matrixWorldInverse.copy(c.matrixWorld).invert();
++     c.projectionMatrix.makePerspective(-wide*n+shift,wide*n+shift,tall*n,-tall*n,n,f);c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
++     c.matrixWorldAutoUpdate=false;
++     frustum.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
++     if(viewers.some(m=>frustum.intersectsObject(m))&&(i===0||o.lakes===2)){
++       wet=true;mirrored.matrixAutoUpdate=false;mirrored.matrixWorldAutoUpdate=false;
++       mirrored.matrixWorld.copy(flip).multiply(c.matrixWorld).multiply(flip);mirrored.matrixWorldInverse.copy(mirrored.matrixWorld).invert();
++       mirrored.projectionMatrix.copy(c.projectionMatrix);mirrored.projectionMatrixInverse.copy(c.projectionMatrixInverse);
++       waterU.reflectVP.value.multiplyMatrices(mirrored.projectionMatrix,mirrored.matrixWorldInverse);
++       U.mirrorPass.value=1;waters.visible=pollen.visible=false;R.setRenderTarget(lake);R.render(world,mirrored);
++       U.mirrorPass.value=0;waters.visible=pollen.visible=true
++     }
++     R.setRenderTarget(main);R.render(world,c);spent.calls=R.info.render.calls;spent.tris=R.info.render.triangles;
++     R.setRenderTarget(null);postU.seam.value=i*w;R.setScissorTest(true);R.setScissor(i*w,0,w,h);R.setViewport(i*w,0,w,h);R.render(post,flatCamera);R.setScissorTest(false)
++   }
++   R.setViewport(0,0,2*w,h);postU.seam.value=0;
++   Object.assign(spent,{ensure:a1-clockAt,life:a2-a1,submit:performance.now()-a2,wet});return spent
++ }
++
++ const farMat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:'varying vec3 q;void main(){vec4 p=viewMatrix*modelMatrix*vec4(position,1.);q=p.xyz;gl_Position=projectionMatrix*p;}',
++   fragmentShader:'varying vec3 q;void main(){float d=clamp(length(q)/128.,0.,.9999)*256.;gl_FragColor=vec4(floor(d)/255.,fract(d),0.,1.);}'});
++ function distances(w,h){
++   const t=target(w,h),buf=new Uint8Array(w*h*4),c=eyes[0];sky.visible=waters.visible=pollen.visible=false;world.overrideMaterial=farMat;
++   R.setRenderTarget(t);R.setClearColor(0xffffff,1);R.clear();R.render(world,c);R.readRenderTargetPixels(t,0,0,w,h,buf);R.setRenderTarget(null);
++   world.overrideMaterial=null;sky.visible=waters.visible=pollen.visible=true;t.dispose();
++   const out=[];for(let i=0;i<buf.length;i+=4)out.push(buf[i]===255&&buf[i+1]===255?999:(buf[i]+buf[i+1]/255)/2);return out
++ }
++ function inkOnly(w,h){for(let i=0;i<2;i++){R.setRenderTarget(null);postU.seam.value=i*w;R.setViewport(i*w,0,w,h);R.render(post,flatCamera)}R.setViewport(0,0,2*w,h)}
++ function within(limit,x,z){for(const c of cells.values())if(c.group.visible&&hypot(c.x-x,c.z-z)>limit+12)c.group.visible=false}
++ // One creature alone, with the camera moving along. Away from the shadow map.
++ function alone(source,at,size=360){
++   const stage=new T.Scene(),m=new T.Mesh(source.geometry,source.material),c=camera.clone(),t=target(size,size),buf=new Uint8Array(size*size*4);
++   source.geometry.computeBoundingSphere();const b=source.geometry.boundingSphere,k=source.getWorldScale(vec()).x;
++   stage.background=new T.Color(0,0,0);m.scale.setScalar(k);m.position.set(...at);stage.add(m);
++   c.fov=30;c.aspect=1;c.zoom=1;c.near=.01;c.position.copy(b.center).multiplyScalar(k).add(m.position).add(vec(.35,.25,1).normalize().multiplyScalar(b.radius*k*3.4));
++   c.lookAt(b.center.clone().multiplyScalar(k).add(m.position));c.updateProjectionMatrix();c.updateMatrixWorld(true);
++   const old=U.dew.value;U.dew.value=0;R.setRenderTarget(t);R.render(stage,c);R.readRenderTargetPixels(t,0,0,size,size,buf);R.setRenderTarget(null);U.dew.value=old;t.dispose();return buf
++ }
++ return {alone,distances,inkOnly,within,stereo,T,addCellTimed:null,replaceLife,plate,portrait,draw,ensure,floorY,constrain,world,camera,renderer:R,restore:()=>{theme.seed=-1},
+     region, get geography(){return geo},get sightings(){return animals},get loading(){return pending.length>0},
+     get stats(){return {tiles:cells.size,nearby:animals.length,objects:solid.length}}
+  };

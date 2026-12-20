@@ -7,6 +7,8 @@ topics:
       description: WebSocket lifecycle & events
     - slug: stereoscopy
       description: Binocular display geometry and optical alignment
+    - slug: rendering
+      description: Real-time drawing, shaders and frame timing
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
