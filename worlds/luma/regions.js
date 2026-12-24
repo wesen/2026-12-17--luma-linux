@@ -169,9 +169,9 @@ const CELL = .3
  * Gives solid(x, z): the circles around a place, as [x, z, radius]. Animals are asked where they are now.
  */
 export function solids({ graph, high, title, positionsOf }) {
-  const taken = new Set(), animals = []
+  const taken = new Set(), animals = [], wide = { coneback: 1.7, calf: .8, porter: 1.3, 'small porter': .6, tidewalker: .6, wanderer: .45, gleaner: .4, lodger: .5, gourdmother: 1.5 }
   graph.each(node => {
-    if (node.name === 'coneback' || node.name === 'calf') { animals.push(node); return }
+    if (wide[node.name] && node.self) { animals.push(node); return }
     let top = node; while (top.up?.up) top = top.up
     if (top.name !== title && !SOLIDS.includes(top.name)) return
     const at = positionsOf(node); if (!at) return
@@ -184,6 +184,6 @@ export function solids({ graph, high, title, positionsOf }) {
   return function* (x, z) {
     const i = Math.floor(x / CELL), j = Math.floor(z / CELL)
     for (let a = i - 2; a <= i + 2; a++) for (let b = j - 2; b <= j + 2; b++) if (taken.has(a * 4096 + b)) yield [(a + .5) * CELL, (b + .5) * CELL, .42]
-    for (const { self, name } of animals) yield [self.at.x, self.at.z, name === 'calf' ? .8 : 1.7]
+    for (const { self, name } of animals) yield [self.at.x, self.at.z, wide[name]]
   }
 }

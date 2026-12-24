@@ -5,22 +5,23 @@ import { noise } from '../lib/core.js'
 /**
  * The twelve parts of the way. at: the middle, in meters. wide: how far the open land reaches to each side, before the walls of the valley rise. wall: their height.
  * rough: height and size of the hills. low: how the floor lies above the water, which is at 0 everywhere. hour: the time of the day. sun: [turn, height, strength].
- * trail: half the width of the trail.
+ * trail: half the width of the trail. Below 0 there is none.
+ * horizon: the height of the far hills, and the size of what grows on them. prints: how well the ground keeps the steps of those who have walked here, from 0 to 1.
  * loud: how much is going on, from 0 to 1. The music and the animals read it. Quiet places are as important as loud ones.
  */
 export const CHAPTERS = [
-  { id: 'hollow', trail: 0.5, title: 'The Hollow', palette: 'Lantern Marsh', at: [0, 0], wide: 15, wall: 11, rough: [.5, 9], low: 1.2, hour: 4.6, sun: [-60, 12, .22], mist: 1.5, loud: .12, says: 'Something small is awake.' },
-  { id: 'gorge', trail: 0.6, title: 'First Light', palette: 'Opal Shallows', at: [46, -165], wide: 8, wall: 24, rough: [.9, 12], low: 1.1, hour: 6.2, sun: [-52, 13, .75], mist: 1.25, loud: .3, says: 'The stone is still cold. The light is not.' },
-  { id: 'pasture', trail: 0.75, title: 'The Open Pasture', palette: 'Spore Reach', at: [170, -440], wide: 125, wall: 15, rough: [2.8, 34], low: 3, hour: 8.5, sun: [-46, 28, 1], mist: .5, loud: .9, says: 'Everybody is already up.' },
-  { id: 'cathedral', trail: 0.6, title: 'The Moss Cathedral', palette: 'Moss Cathedral', at: [440, -640], wide: 78, wall: 20, rough: [2.6, 21], low: 2.6, hour: 11.5, sun: [14, 46, 1], mist: .95, loud: .4, says: 'Speak softly, or not at all.' },
-  { id: 'gardens', trail: 0.7, title: 'The Hanging Gardens', palette: 'Pollen Noon', at: [730, -585], wide: 62, wall: 17, rough: [3.4, 24], low: 3, hour: 13.5, sun: [30, 40, 1], mist: .55, loud: .75, says: 'Somebody planted this, and then let go.' },
-  { id: 'shallows', trail: 0.55, title: 'The Opal Shallows', palette: 'Opal Shallows', at: [1010, -790], wide: 145, wall: 9, rough: [1.5, 17], low: .12, hour: 15.5, sun: [44, 24, 1], mist: .6, loud: .6, says: 'Knee-deep to the horizon.' },
-  { id: 'white', trail: 0.16, title: 'The Long White', palette: 'Glass Tundra', at: [1235, -1110], wide: 120, wall: 13, rough: [3, 46], low: 4.5, hour: 16.6, sun: [58, 17, .85], mist: 1.05, loud: .06, says: 'Listen.' },
-  { id: 'basin', trail: 0.5, title: 'Where the Large Ones Lay Down', palette: 'Vermilion Basin', at: [1030, -1450], wide: 112, wall: 19, rough: [3, 29], low: 3.4, hour: 18.3, sun: [66, 9, .95], mist: .6, loud: .22, says: 'They came here on purpose.' },
-  { id: 'dark', trail: 0.35, title: 'The Dark', palette: 'The Dark', at: [720, -1590], wide: 7, wall: 30, rough: [.6, 10], low: 1.4, hour: 20.5, sun: [10, 30, .05], mist: 2.6, loud: .02, says: '' },
-  { id: 'bloom', trail: 0.4, title: 'The Night Bloom', palette: 'Night Bloom', at: [430, -1720], wide: 95, wall: 14, rough: [2.2, 19], low: 1.3, hour: 23, sun: [16, 26, .4], mist: .5, loud: 1, says: 'You were never alone.' },
-  { id: 'ladder', trail: 0.7, title: 'Thirty Doors', palette: 'Lantern Marsh', at: [190, -1945], wide: 50, wall: 16, rough: [3.4, 26], low: 4, hour: 27, sun: [24, 22, .3], mist: .8, loud: .3, says: 'All of them are open.' },
-  { id: 'shore', trail: 0.45, title: 'The Waking', palette: 'Coral Sky', at: [70, -2250], wide: 170, wall: 0, rough: [1.6, 24], low: 1.5, hour: 30.2, sun: [-8, 7, 1], mist: .5, loud: .95, says: 'Good morning.' },
+  { id: 'hollow', horizon: [0.35, 0.45], prints: 0.25, trail: 0.5, title: 'The Hollow', palette: 'Lantern Marsh', at: [0, 0], wide: 15, wall: 11, rough: [.5, 9], low: 1.2, hour: 4.6, sun: [-60, 12, .22], mist: 1.5, loud: .12, says: 'Something small is awake.' },
+  { id: 'gorge', horizon: [0.5, 0.5], prints: 0.35, trail: 0.6, title: 'First Light', palette: 'Opal Shallows', at: [46, -165], wide: 8, wall: 24, rough: [.9, 12], low: 1.1, hour: 6.2, sun: [-52, 13, .75], mist: 1.25, loud: .3, says: 'The stone is still cold. The light is not.' },
+  { id: 'pasture', horizon: [0.6, 1], prints: 0.12, trail: 0.75, title: 'The Open Pasture', palette: 'Spore Reach', at: [170, -440], wide: 125, wall: 15, rough: [2.8, 34], low: 3, hour: 8.5, sun: [-46, 28, 1], mist: .5, loud: .9, says: 'Everybody is already up.' },
+  { id: 'cathedral', horizon: [0, 0], prints: 0.2, trail: 0.6, title: 'The Moss Cathedral', palette: 'Moss Cathedral', at: [440, -640], wide: 78, wall: 20, rough: [2.6, 21], low: 2.6, hour: 11.5, sun: [14, 46, 1], mist: .95, loud: .4, says: 'Speak softly, or not at all.' },
+  { id: 'gardens', horizon: [0.5, 0.8], prints: 0.2, trail: 0.7, title: 'The Hanging Gardens', palette: 'Pollen Noon', at: [730, -585], wide: 62, wall: 17, rough: [3.4, 24], low: 3, hour: 13.5, sun: [30, 40, 1], mist: .55, loud: .75, says: 'Somebody planted this, and then let go.' },
+  { id: 'shallows', horizon: [0.3, 0.55], prints: 0.5, trail: 0.55, title: 'The Opal Shallows', palette: 'Opal Shallows', at: [1010, -790], wide: 145, wall: 9, rough: [1.5, 17], low: .12, hour: 15.5, sun: [44, 24, 1], mist: .6, loud: .6, says: 'Knee-deep to the horizon.' },
+  { id: 'white', horizon: [0.2, 0], prints: 1, trail: -.6, title: 'The Long White', palette: 'Glass Tundra', at: [1235, -1110], wide: 120, wall: 13, rough: [3, 46], low: 4.5, hour: 16.6, sun: [58, 17, .85], mist: 1.05, loud: .06, says: 'Listen.' },
+  { id: 'basin', horizon: [0.6, 0.3], prints: 0.6, trail: 0.5, title: 'Where the Large Ones Lay Down', palette: 'Vermilion Basin', at: [1030, -1450], wide: 112, wall: 19, rough: [3, 29], low: 3.4, hour: 18.3, sun: [66, 9, .95], mist: .6, loud: .22, says: 'They came here on purpose.' },
+  { id: 'dark', horizon: [0, 0], prints: 0, trail: 0.35, title: 'The Dark', palette: 'The Dark', at: [720, -1590], wide: 7, wall: 30, rough: [.6, 10], low: 1.4, hour: 20.5, sun: [10, 30, .05], mist: 2.6, loud: .02, says: '' },
+  { id: 'bloom', horizon: [0.45, 0.5], prints: 0, trail: 0.4, title: 'The Night Bloom', palette: 'Night Bloom', at: [430, -1720], wide: 95, wall: 14, rough: [2.2, 19], low: 1.3, hour: 23, sun: [16, 26, .4], mist: .5, loud: 1, says: 'You were never alone.' },
+  { id: 'ladder', horizon: [0.5, 0.35], prints: 0.2, trail: 0.7, title: 'Thirty Doors', palette: 'Lantern Marsh', at: [190, -1945], wide: 50, wall: 16, rough: [3.4, 26], low: 4, hour: 27, sun: [24, 22, .3], mist: .8, loud: .3, says: 'All of them are open.' },
+  { id: 'shore', horizon: [0.1, 0], prints: 0.8, trail: 0.45, title: 'The Waking', palette: 'Coral Sky', at: [70, -2250], wide: 170, wall: 0, rough: [1.6, 24], low: 1.5, hour: 30.2, sun: [-8, 7, 1], mist: .5, loud: .95, says: 'Good morning.' },
 ]
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k) }
@@ -83,10 +84,12 @@ export const landsAt = part => { const [i, t] = share(part); return { a: CHAPTER
 /** Light, air and time. They follow the way, and not the clock: nobody has to hurry. */
 export function skyAt(part) {
   const [i, t] = share(part), a = CHAPTERS[i], b = CHAPTERS[i + 1]
-  return { a: a.palette, b: b.palette, t, sun: a.sun.map((v, k) => mix(v, b.sun[k], t)), mist: mix(a.mist, b.mist, t), hour: mix(a.hour, b.hour, t) % 24, loud: mix(a.loud, b.loud, t) }
+  return { part, a: a.palette, b: b.palette, t, sun: a.sun.map((v, k) => mix(v, b.sun[k], t)), mist: mix(a.mist, b.mist, t), hour: mix(a.hour, b.hour, t) % 24, loud: mix(a.loud, b.loud, t), hills: mix(a.horizon[0], b.horizon[0], t), growths: mix(a.horizon[1], b.horizon[1], t), prints: mix(a.prints, b.prints, t) }
 }
-/** Half the width of the trail, in meters. In the white it is no more than a line of steps. */
+/** Half the width of the trail, in meters. In the white there is none, only a line of steps. */
 export const trailAt = part => between(part, c => c.trail)
+/** How well the ground keeps footprints here. */
+export const printsAt = part => between(part, c => c.prints)
 /** How far the open land reaches to each side, in meters. */
 export const wideAt = part => between(part, c => c.wide)
 

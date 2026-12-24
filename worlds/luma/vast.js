@@ -11,7 +11,7 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, Heights, landsAt, toWay, trailAt, smooth } from './valley.js'
+import { CHAPTERS, Heights, LENGTH, landsAt, printsAt, toWay, trailAt, smooth } from './valley.js'
 
 const mix = (a, b, t) => a + (b - a) * t
 // A palette for the dark part of the way: the colors of the night, with almost all light taken out of them. What glows keeps its color.
@@ -83,14 +83,16 @@ function inksOf(stage, body, name) {
 /** How far each layer is seen, and how large its squares are. What is small is only there when one is near. */
 export const LAYERS = { small: { side: 16, far: 44 }, middle: { side: 32, far: 95 }, large: { side: 64, far: 190 } }
 
+const WALL = .3
 const NOTHING = { m: new Array(12).fill(0), rise: [0, 0, 0, 0] }
 export class Scenery {
   /**
    * kinds: { name: { layer, make(i, detail), variants, solid } }. table: for each part of the way, by id: [[kind, how many on 1000 square meters, { size, off, wet, where }]].
    * clear(x, z): how far the next landmark is from here. Nothing grows inside of one.
+   * fixed: single things: [{ kind, at: [x, z, turn], size, palette, seen }].
    */
-  constructor(stage, { kinds, table, heights, clear = () => 1e9, seed = 7 }) {
-    Object.assign(this, { stage, kinds, table, heights, clear, seed, cells: new Map(), looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
+  constructor(stage, { kinds, table, fixed = [], heights, clear = () => 1e9, seed = 7 }) {
+    Object.assign(this, { stage, kinds, table, fixed, heights, clear, seed, cells: new Map(), looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
     this.prepared = new Map(); this.cost = { corners: 0, triangles: 0 }
   }
   /** Prepares every kind. A step at a time, so that something can be shown meanwhile. */
@@ -100,15 +102,25 @@ export class Scenery {
       for (let i = 0; i < (k.variants ?? 2); i++) {
         const seed = 11 + 7 * i, ground = k.floats ? -1 : 0, asleep = !!k.asleep, near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, most: 45000 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
-        const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 700, large = k.layer === 'large'
+        const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 700, large = k.layer === 'large' || k.layer === 'fixed'
         const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, least: radius * .03, most: large ? 9000 : 1600 }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, least: radius * .07, most: large ? 1800 : 420 }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
         variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
       this.prepared.set(name, variants)
       // All its colors as well, so that nothing has to be prepared while somebody walks.
-      const lands = CHAPTERS.filter(c => (this.table[c.id] ?? []).some(([k]) => k === name)); for (const p of new Set([...lands.map(c => c.palette), ...k.palettes ?? []])) for (const v of variants) { const look = this.lookOf(v, p); for (const f of look.forms) for (const { b } of f) inksOf(this.stage, b, p); yield name }
+      const lands = CHAPTERS.filter(c => (this.table[c.id] ?? []).some(([k]) => k === name)); for (const p of new Set([...lands.map(c => c.palette), ...this.fixed.filter(f => f.kind === name).map(f => f.palette), ...k.palettes ?? []])) for (const v of variants) { const look = this.lookOf(v, p); for (const f of look.forms) for (const { b } of f) inksOf(this.stage, b, p); yield name }
     }
+  }
+  /** Puts the single things in their places. After prepare(). */
+  settle() {
+    this.walls = new Set(); this.single = this.fixed.map(f => {
+      const { kind, at: [x, z, turn = 0], size, palette, seen } = f, v = this.prepared.get(kind)[0], a = turn * Math.PI / 180, s = Math.sin(a) * size, c = Math.cos(a) * size, y = this.heights.at(x, z), m = [c, 0, s, x, 0, size, 0, y, -s, 0, c, z]
+      const one = this.put(null, v, palette, m, v.radius * size, [0, 0, 0, 0], 0); one.seen = seen ?? Math.min(200, 50 + 12 * v.radius * size); one.fixed = f
+      // Where it has a corner between the knee and the head, nobody can walk.
+      if (this.kinds[kind].walls) for (const { kind: matter, g } of v.near.bodies) if (matter === 'surface') { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const X = m[0] * p[i] + m[2] * p[i + 2] + x, Z = m[8] * p[i] + m[10] * p[i + 2] + z, up = y + size * p[i + 1] - this.heights.at(X, Z); if (up > .45 && up < 1.8) this.walls.add(Math.floor(X / WALL) * 65536 + Math.floor(Z / WALL)) } }
+      return one
+    })
   }
   lookOf(v, palette) { const key = v.name + v.i + palette; let look = this.looks.get(key); if (!look) this.looks.set(key, look = { v, palette, forms: v.forms.map(f => f.bodies.map(b => ({ b, meshes: {} }))), list: [] }); return look }
   /** Which squares should be there? Called when the wearer has moved. */
@@ -175,7 +187,7 @@ export class Scenery {
       }
       if (first) for (const list of lists) if (!list.length) list.push(NOTHING)
       lists.forEach((list, f) => { if (list.length) for (const { b, meshes: made } of look.forms[f]) {
-        if (sun && b.kind !== 'surface') continue
+        if (sun && (b.kind !== 'surface' || look.v.name === 'spark' || look.v.name === 'hill')) continue
         let mesh = made[name]
         if (!mesh || mesh.room < list.length) {
           const g = new T.InstancedBufferGeometry(), room = Math.max(24, Math.ceil(list.length * 1.6)); g.setIndex(b.g.index); for (const [n] of VERTEX) g.setAttribute(n, b.g.attributes[n]); for (const [n, at] of Object.entries(inksOf(this.stage, b, look.palette))) g.setAttribute(n, at)
@@ -194,7 +206,56 @@ export class Scenery {
   /** Lights that plants carry, near a place: [x, y, z, strength]. */
   *lights(x, z, within) { for (const look of this.looks.values()) { const { lights } = look.v.near; if (!lights.length) continue; for (const { m, x: a, z: b } of look.list) { if (Math.hypot(a - x, b - z) > within) continue; const [p, q, r, s] = lights[0]; yield [m[0] * p + m[2] * r + m[3], m[5] * q + m[7], m[8] * p + m[10] * r + m[11], s] } } }
   /** What one cannot walk through, near a place: [x, z, radius]. */
-  *solid(x, z) { for (const layer of ['middle', 'large']) { const { side } = LAYERS[layer], i0 = Math.floor(x / side), j0 = Math.floor(z / side); for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) for (const o of this.cells.get(layer + ',' + i + ',' + j)?.own ?? []) if (o.solid && Math.abs(o.x - x) < 6 && Math.abs(o.z - z) < 6) yield [o.x, o.z, o.solid] } }
+  *solid(x, z) {
+    const a = Math.floor(x / WALL), b = Math.floor(z / WALL); for (let i = a - 2; i <= a + 2; i++) for (let j = b - 2; j <= b + 2; j++) if (this.walls?.has(i * 65536 + j)) yield [(i + .5) * WALL, (j + .5) * WALL, .42]
+    for (const layer of ['middle', 'large']) { const { side } = LAYERS[layer], i0 = Math.floor(x / side), j0 = Math.floor(z / side); for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) for (const o of this.cells.get(layer + ',' + i + ',' + j)?.own ?? []) if (o.solid && Math.abs(o.x - x) < 6 && Math.abs(o.z - z) < 6) yield [o.x, o.z, o.solid] }
+  }
+  /** What stands near a place: [name, the copy]. Small things only when they are very near. */
+  *named(x, z) {
+    for (const [layer, reach] of [['small', 5], ['middle', 16], ['large', 45]]) { const { side } = LAYERS[layer]; for (let j = Math.floor((z - reach) / side); j * side < z + reach; j++) for (let i = Math.floor((x - reach) / side); i * side < x + reach; i++) for (const o of this.cells.get(layer + ',' + i + ',' + j)?.own ?? []) if (Math.abs(o.x - x) < reach && Math.abs(o.z - z) < reach) yield [o.look.v.name, o] }
+    for (const o of this.single ?? []) if (Math.hypot(o.x - x, o.z - z) < o.seen) yield [o.fixed.kind, o]
+  }
+}
+
+// ---------------------------------------------------------------- the thousand, and the hill
+
+/** Many small lights in the air. Each sleeps in the grass until the wearer comes, then rises, and drifts around its place. */
+export class Swarm {
+  /** homes: [{ x, z, palette }]. */
+  constructor(scenery, kind, homes) {
+    this.scenery = scenery; const v = scenery.prepared.get(kind)[0]
+    this.all = homes.map(({ x, z, palette }, i) => { const roll = dice(91, i), y = scenery.heights.at(x, z), one = scenery.put(null, v, palette, [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z], v.radius, [0, 0, 0, 0], 0); one.seen = -1; return { one, x, z, y: Math.max(y, 0), up: 0, high: .9 + 4.2 * roll() ** 1.6, wide: .8 + 2.2 * roll(), quick: .5 + .8 * roll(), at: roll() * 60, late: roll() * 3, size: .8 + .7 * roll() } })
+  }
+  /** calls: they may wake up. leave: from 0 to 1, they rise into the morning. */
+  step(t, dt, x, z, calls, leave = 0) {
+    this.awake = 0
+    for (const s of this.all) {
+      const d = Math.hypot(s.x - x, s.z - z); if (d > 95) { s.one.seen = -1; continue }
+      if (calls && d < 24) s.called = true
+      if (s.called) { s.late -= dt; if (s.late < 0) s.up = Math.min(1, s.up + dt / 5) }
+      if (s.up <= 0) { s.one.seen = -1; continue }
+      const k = smooth(0, 1, s.up), a = (t + s.at) * s.quick, { m } = s.one, X = s.x + k * s.wide * (Math.sin(a * .7) + .4 * Math.sin(a * 1.9 + 2)), Z = s.z + k * s.wide * (Math.cos(a * .6 + s.at) + .4 * Math.sin(a * 1.7)), turn = a * .7 + s.at, size = s.size * (.35 + .65 * k) * (.92 + .08 * Math.sin(a * 9)), sin = Math.sin(turn) * size, cos = Math.cos(turn) * size
+      const y = s.y + .12 + k * s.high * (1 + .16 * Math.sin(a * 1.3)) + leave * leave * (14 + 30 * s.quick)
+      m[0] = cos; m[2] = sin; m[3] = X; m[5] = size; m[7] = y; m[8] = -sin; m[10] = cos; m[11] = Z; Object.assign(s.one, { x: X, y, z: Z, seen: 100 }); this.awake++
+    }
+    this.scenery.news++
+  }
+}
+
+/**
+ * The giant by the sea, as one sees it from everywhere else: a round hill on the horizon, always in its true direction. Far away it looks larger than it would, as the moon does.
+ * At `real` meters the two sizes are the same, and from there on the true one is drawn.
+ */
+export class Hill {
+  constructor(scenery, kind, [x, z, turn], { size = 1.5, palette, real = 128 }) {
+    const v = scenery.prepared.get(kind)[0]; Object.assign(this, { scenery, x, z, a: turn * Math.PI / 180, size, real, v }); this.one = scenery.put(null, v, palette, new Array(12).fill(0), 1, [0, 0, 0, 0], 0)
+  }
+  step(x, y, z) {
+    const dx = this.x - x, dz = this.z - z, d = Math.hypot(dx, dz), { one } = this; this.far = d
+    if (d < this.real) { one.seen = -1; return }
+    const at = Math.min(d, 370), size = this.size * at / this.real, s = Math.sin(this.a) * size, c = Math.cos(this.a) * size, X = x + dx / d * at, Z = z + dz / d * at, low = d < 370 ? this.scenery.heights.at(this.x, this.z) : y - 3.5
+    one.m.splice(0, 12, c, 0, s, X, 0, size, 0, low, -s, 0, c, Z); Object.assign(one, { x: X, y: low, z: Z, radius: this.v.radius * size, seen: 420 })
+  }
 }
 
 // ---------------------------------------------------------------- the ground
@@ -223,7 +284,7 @@ export class Ground {
   }
   *lay({ key, ring, i, j }) {
     if (this.tiles.has(key)) return
-    const { side, cell } = RINGS[ring], n = side / cell, N = n + 3, count = N * N, pos = new Float32Array(3 * count), nor = new Float32Array(3 * count), along = new Float32Array(count), across = new Float32Array(count), inks = COLORS.map(() => new Uint16Array(3 * count)), H = new Float32Array(count), low = ring ? .5 : 0; let most = -1e9, least = 1e9
+    const { side, cell } = RINGS[ring], n = side / cell, N = n + 3, count = N * N, pos = new Float32Array(3 * count), nor = new Float32Array(3 * count), along = new Float32Array(count), across = new Float32Array(count), pace = new Float32Array(2 * count), inks = COLORS.map(() => new Uint16Array(3 * count)), H = new Float32Array(count), low = ring ? .5 : 0; let most = -1e9, least = 1e9
     for (let v = 0; v < N; v++) { for (let u = 0; u < N; u++) H[v * N + u] = this.heights.plan(i * side + (u - 1) * cell, j * side + (v - 1) * cell); yield }      // one more row on each side, for the slope at the edge
     for (let v = 0; v < N; v++) {
       for (let u = 0; u < N; u++) {
@@ -231,13 +292,13 @@ export class Ground {
         const skirt = u === 0 || v === 0 || u === N - 1 || v === N - 1, U = Math.min(n, Math.max(0, u - 1)), V = Math.min(n, Math.max(0, v - 1)), x = i * side + U * cell, z = j * side + V * cell, k = v * N + u, m = (V + 1) * N + U + 1, y = H[m], e = cell, a = H[m + 1] - H[m - 1], b = H[m + N] - H[m - N], l = Math.hypot(a, 2 * e, b)
         pos.set([x, y - low - (skirt ? 1.6 * cell : 0), z], 3 * k); nor.set([-a / l, 2 * e / l, -b / l], 3 * k); most = Math.max(most, y); least = Math.min(least, y)
         const w = toWay(x, z), { a: p, b: q, t } = landsAt(w.part), P = this.inks(p.palette), Q = this.inks(q.palette)
-        { const wide = trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); along[k] = 1 + (1 - smooth(wide * .7, wide + .9, w.far)) * Math.min(.85, .35 + wide * .7) } across[k] = 0
+        { const ends = w.meters <= 0 || w.meters >= LENGTH; along[k] = 100 + w.side * w.far; across[k] = ends ? 9 : -trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); pace[2 * k] = w.meters; pace[2 * k + 1] = ends ? 0 : printsAt(w.part) }
         for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) inks[c][3 * k + r] = 65535 * Math.min(1, mix(P[c][r], Q[c][r], t))
       }
       yield
     }
     const index = new Uint16Array(6 * (N - 1) * (N - 1)); let k = 0; for (let v = 0; v < N - 1; v++) for (let u = 0; u < N - 1; u++) { const a = v * N + u, b = a + 1, c = a + N, d = c + 1; index[k++] = a; index[k++] = c; index[k++] = b; index[k++] = b; index[k++] = c; index[k++] = d }
-    const g = new T.InstancedBufferGeometry(); g.instanceCount = 1; g.setIndex(new T.BufferAttribute(index, 1)); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('along', new T.BufferAttribute(along, 1)); g.setAttribute('across', new T.BufferAttribute(across, 1))
+    const g = new T.InstancedBufferGeometry(); g.instanceCount = 1; g.setIndex(new T.BufferAttribute(index, 1)); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('along', new T.BufferAttribute(along, 1)); g.setAttribute('across', new T.BufferAttribute(across, 1)); g.setAttribute('pace', new T.BufferAttribute(pace, 2))
     COLORS.forEach(([name], c) => g.setAttribute(name, new T.BufferAttribute(inks[c], 3, true)))
     for (const [name, list] of [['iA', [1, 0, 0, 0]], ['iB', [0, 1, 0, 0]], ['iC', [0, 0, 1, 0]], ['iData', [.021, 1, 0, MARKS.land]], ['iSway', [0, 0]], ['iRise', [0, 0, 0, 0]]]) g.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(list), list.length))
     const mid = [(i + .5) * side, (j + .5) * side]; g.boundingSphere = new T.Sphere(new T.Vector3(mid[0], (most + least) / 2, mid[1]), Math.hypot(side * .72, (most - least) / 2 + 2 * cell))
@@ -248,14 +309,15 @@ export class Ground {
 
 // ---------------------------------------------------------------- the stage
 
+const SKIES = [23, 41, 7]                                     // the shape of the horizon. It changes in the forest and in the dark, where nobody sees it
 const HAZE = .42                                              // one sees farther here than in a scene of the library, or the walls of the valley would be paler than the horizon behind them
 const NEAR = 90, SEE = 270                                    // a place wakes up at this distance from its edge, and is drawn from that one, in meters
 export class Vast extends TwoEyes {
-  constructor(where, { kinds, table, clear, heights = new Heights() }) {
+  constructor(where, { kinds, table, fixed, clear, heights = new Heights() }) {
     super(where); this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
-    this.scenery = new Scenery(this, { kinds, table, heights, clear }); this.soil = new Ground(this, heights); this.spot = [NaN, NaN]; this.lampsAt = 0
+    this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear }); this.soil = new Ground(this, heights); this.spot = [NaN, NaN]; this.lampsAt = 0
   }
   /** Compiles a place and puts it to sleep. at: its middle. radius: how far it reaches. always: it never sleeps. */
   add(name, thing, { at, radius = 20, palette, seed = 1, always = false, see = SEE }) {
@@ -270,11 +332,11 @@ export class Vast extends TwoEyes {
   weather(when) {
     if (this.adding) return                                    // a place is being built, in colors of its own
     if (when === 'soon' || !this.sky) return super.weather('soon')
-    const { a, b, t, sun, mist } = this.sky, U = this.U, key = a + b + t.toFixed(3); 
+    const { a, b, t, sun, mist, hills, growths, prints } = this.sky, U = this.U, key = a + b + t.toFixed(3); 
     // The world breathes, once in eleven seconds. Wind, mist and light all follow the same breath, and so does the sound.
     const wave = Math.sin(this.time * Math.PI * 2 / 11), breath = this.breath = .5 + .5 * wave * (1 - .25 * wave * wave) / .75; U.mist.value = mist * HAZE * (1 + .1 * breath); U.wind.value = .45 + 1.25 * breath
     const [turn, high] = sun.map(d => d * Math.PI / 180), now = [turn, high, sun[2]].map(v => v.toFixed(4)).join(); if (now !== this.sunKey) { this.sunKey = now; U.sunDir.value.set(Math.sin(turn) * Math.cos(high), Math.sin(high), -Math.cos(turn) * Math.cos(high)).normalize(); this.dirtyShadow = true }
-    U.sunPower.value = sun[2] * (.96 + .08 * breath)
+    U.sunPower.value = sun[2] * (.96 + .08 * breath); U.rise.value = hills; U.skyline.value = growths; U.tread.value = prints > .3 ? prints : 0; U.skySeed.value = SKIES[(this.sky.part > 3) + (this.sky.part > 8)]
     if (key !== this.shown) { this.shown = key; this.palette = t <= 0 ? palettes[a] : t >= 1 ? palettes[b] : paletteBetween(palettes[a], palettes[b], t); for (const n of NAMES) U['c_' + n].value.set(...color(n, this.palette)) }
   }
   /** One step of time, for whoever is awake. */
@@ -299,13 +361,17 @@ export class Vast extends TwoEyes {
     const f = this.U.focus.value, all = []
     for (const place of this.places.values()) if (place.awake) for (const n of place.bright) if (n.paint.glow > .02) { const m = n.matrix, d = Math.hypot(m[12] - f.x, m[14] - f.z); if (d < 26) all.push({ d, node: n }) }
     for (const [x, y, z, glow] of this.scenery.lights(f.x, f.z, 26)) { const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]; all.push({ d: Math.hypot(x - f.x, z - f.z), node: { matrix: m, paint: { glow, tint: 'light' } } }) }
+    const dark = smooth(7.5, 7.8, this.sky?.part ?? 0) * (1 - smooth(8.5, 8.75, this.sky?.part ?? 0)); if (dark > .02) for (const s of (this.trail_ ?? []).slice(0, 5)) { const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, s.x, this.heights.at(s.x, s.z) + .25, s.z, 1]; all.push({ d: Math.hypot(s.x - f.x, s.z - f.z), node: { matrix: m, paint: { glow: .55 * dark, tint: 'light' } } }) }
     all.sort((a, b) => a.d - b.d); const chosen = []
     for (const o of all) { if (chosen.length === 12) break; const m = o.node.matrix; if (!chosen.some(({ node: { matrix: q } }) => Math.hypot(q[12] - m[12], q[13] - m[13], q[14] - m[14]) < .9)) chosen.push(o) }
     this.lit = chosen.map(({ d, node }) => ({ node, strength: Math.min(1.6, chosen.length ? 1.1 : 1) * (1 - smooth(16, 26, d)) })); this.U.lamps.value.forEach((v, i) => { if (i >= this.lit.length) v.set(0, 0, 0, 0) }); this.U.lampColor.value.set(...color('light', this.palette)); this.shine()
   }
   /** The ground remembers for a while where somebody has stepped. */
   step(x, z, now) {
-    const list = this.trail_ ??= [], last = list[0]; if (!last || Math.hypot(last.x - x, last.z - z) > .8) { list.unshift({ x, z, at: now }); if (list.length > 24) list.pop() } else if (last) last.at = now
+    const list = this.trail_ ??= [], last = list[0]; if (!last || Math.hypot(last.mx - x, last.mz - z) > .74) {
+      // The left foot, then the right one.
+      const foot = last ? -last.foot : 1, l = last ? Math.hypot(x - last.mx, z - last.mz) : 1, a = last ? (z - last.mz) / l : 0, b = last ? -(x - last.mx) / l : 0; list.unshift({ x: x + .1 * foot * a, z: z + .1 * foot * b, mx: x, mz: z, foot, at: now }); if (list.length > 24) list.pop()
+    } else if (last) last.at = now
     this.U.steps.value.forEach((v, i) => { const s = list[i]; s ? v.set(s.x, s.z, 1 - smooth(6, 26, now - s.at)) : v.set(0, 0, 0) })
   }
   /** Ground and plants around the wearer, for at most so many milliseconds. true: all is there. */

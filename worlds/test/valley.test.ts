@@ -38,3 +38,12 @@ test('the short list of candidates always holds the nearest point', () => {
   const all = Array.from({length: Math.floor(LENGTH / 2)}, (_, i) => wayAt(i * 2))
   for (let k = 0; k < 300; k++) { const x = -200 + (k * 7919 % 1600), z = 200 - (k * 6101 % 2600), least = Math.min(...all.map(p => Math.hypot(p.x - x, p.z - z))); assert.ok(toWay(x, z).far <= least + .01, `${x}, ${z}`) }
 })
+test('the side of the way changes only on the way itself, so that the ground can draw a smooth trail from it', () => {
+  let wrong = 0, seen = 0
+  for (let m = 0; m <= LENGTH; m += 7) { const w = wayAt(m); for (let a = -70; a <= 70; a += 5) for (const [dx, dz] of [[1, 0], [0, 1]]) {
+    const x = Math.round(w.x + a * Math.cos(w.turn)), z = Math.round(w.z - a * Math.sin(w.turn)), p = toWay(x, z), q = toWay(x + dx, z + dz), ends = (v:{meters:number}) => v.meters <= 0 || v.meters >= LENGTH
+    if (ends(p) || ends(q)) continue
+    seen++; if (p.side !== q.side && Math.max(p.far, q.far) > 1.5) wrong++
+  } }
+  assert.ok(seen > 20000); assert.equal(wrong, 0)
+})

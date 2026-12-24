@@ -155,7 +155,7 @@ void main(){
 // #region surface
 const SURFACE = SHARED + `
 layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;
-in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw,vPace;vec2 vAt;flat in vec4 vData;
+in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw,vPace;vec2 vAt;flat in vec4 vData;uniform vec3 steps[24];uniform float tread;
 uniform highp sampler2D shadowMap;uniform mat4 sunView,viewMatrix;uniform float mirror,perPixel,order,usual[16];uniform vec3 shadowing;
 // #region shadow
 // Does the sun reach this point? p is the point, and n the way that its surface faces.
@@ -259,8 +259,24 @@ void main(){
     float wet=vAt.y*(1.-side);bare=max(bare*(1.-.6*smoothstep(.3,.6,wet)),side);
     turf=mix(turf,mix(c_mint,c_moss,.5),.75*smoothstep(.34,.60,wet));
     tint=mix(turf,rock,bare);shade=mix(vShade,mix(c_ridge,c_slate,.35),bare);
-    float worn=clamp(vAt.x-1.,0.,1.)*(1.-side)+.20*(noise(g*2.3+9.)-.5)+.10*(noise(g*7.+4.)-.5),dust=smoothstep(.34,.52,worn)*(1.-smoothstep(.58,.62,wet));   // a trail: pale and trodden, with a dark rim
-    vec3 way=mix(c_wood,vTip,.30);way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn))*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);
+    float walked=clamp(vAt.x-1.,0.,1.),pressed=0.;
+    // In the long world (../luma/vast.js) a corner says how far the way is, 100 + meters to the right, how wide it is, and after how many meters it comes. All of these are
+    // straight lines between the corners, so the edge of the trail is smooth although the corners are a meter apart. vPace.y: how well the ground keeps footprints.
+    if(vAt.x>50.){
+      float off=vAt.x-100.,far_=length(eye-vP),fine=1.-smoothstep(9.,24.,far_);walked=clamp(.46-(abs(off)+vAt.y)*.62,0.,.95);
+      if(vPace.y>.01&&abs(off)<2.2)for(int i=0;i<3;i++){           // three have walked here before, each in a line of their own
+        float k=float(i),m=vPace.x/.74+k*.37,id=floor(m),line=(k-1.)*.46+.30*sin(vPace.x*.045+k*2.1)+.10*sin(vPace.x*.23+k*5.);
+        vec2 d=vec2((fract(m)-.5)*.74,off-line-(mod(id,2.)-.5)*.19),sole=(d-vec2(.045,0.))/vec2(.092,.047),heel=(d+vec2(.088,0.))/vec2(.044,.034);
+        pressed=max(pressed,mix(.5*(1.-smoothstep(.12,.30,abs(d.y))),(1.-smoothstep(.7,1.2,min(dot(sole,sole),dot(heel,heel))))*step(.07,hash(vec2(id,k+3.))),fine)*vPace.y);
+      }
+      if(tread>.01&&far_<26.)for(int i=0;i<22;i++){                // and the steps of the wearer, until the wind has taken them away
+        vec2 d=g-steps[i].xy;if(steps[i].z<=0.||dot(d,d)>.06)continue;
+        vec2 on=normalize(steps[i].xy-steps[i+2].xy+1e-5);d=vec2(dot(d,on),dot(d,vec2(-on.y,on.x)));vec2 sole=(d-vec2(.045,0.))/vec2(.092,.047),heel=(d+vec2(.088,0.))/vec2(.044,.034);
+        pressed=max(pressed,(1.-smoothstep(.7,1.2,min(dot(sole,sole),dot(heel,heel))))*tread*steps[i].z);
+      }
+    }
+    float worn=walked*(1.-side)+.20*(noise(g*2.3+9.)-.5)+(vAt.x>50.?.03:.10)*(noise(g*7.+4.)-.5),dust=smoothstep(.34,.52,worn)*(1.-smoothstep(.58,.62,wet));   // a trail: pale and trodden, with a dark rim
+    vec3 way=mix(c_wood,vTip,.30);way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn))*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);tint=mix(tint,mix(vShade,c_ridge,.45),.72*pressed);shade*=1.-.30*pressed;
     river=smoothstep(.605,.64,wet);bank=smoothstep(.55,.60,wet)*(1.-smoothstep(.615,.65,wet));
   }
 
@@ -428,8 +444,8 @@ void main(){
       vec3 h=mix(c_haze,mix(c_far,c_range,.15+.22*k),.40+.22*k);
       h=mix(h,c_haze,.55*smoothstep(top,-.02,e));
       float cells=7.+4.*k,ca=a*cells+k*3.7,id=floor(ca)+skySeed*7.,fx=fract(ca)-.5,g0=hash(vec2(id,k+2.))*step(abs(a),3.14159-1.5/cells);   // giant growths stand along each row
-      if(skyline>.5&&g0>.45){
-        float tall=(.10+.19*hash(vec2(id,k+9.)))*(1.-.22*k),lean=(hash(vec2(id,4.))-.5)*.5,y=e/tall,cx=(fx-lean*y*y*.5)/cells*6.2831/ .9,wide=tall*(.21+.15*hash(vec2(id,6.)));
+      if(skyline>.01&&g0>.45){
+        float tall=(.10+.19*hash(vec2(id,k+9.)))*(1.-.22*k)*min(1.,skyline),lean=(hash(vec2(id,4.))-.5)*.5,y=e/tall,cx=(fx-lean*y*y*.5)/cells*6.2831/ .9,wide=tall*(.21+.15*hash(vec2(id,6.)));
         float stem=step(abs(cx),wide*(.20+.30*pow(1.-clamp(y,0.,1.),3.)))*step(e,tall);
         float kind=hash(vec2(id,8.)),top2;vec2 cp=vec2(cx,e-tall);
         if(kind<.36)top2=step(length(cp/vec2(wide*1.9,wide*.62)),1.)*step(-wide*.10,cp.y);          // a cap
@@ -621,7 +637,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wind: uni(1), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
     this.surface = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: SURFACE.replace('uniform mat4 sunView,viewMatrix;', 'uniform mat4 sunView;') })
