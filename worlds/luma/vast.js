@@ -226,7 +226,7 @@ export class Scenery {
     for (const look of this.looks.values()) {
       const lists = [[], [], []]
       for (const one of look.list) {
-        const { x, z, radius: r } = one, y = one.y + r * .5, d = Math.hypot(x - spot.x, z - spot.z); if (d > one.seen) continue
+        const { x, z, radius: r } = one, y = one.y + r * .5, dx = x - spot.x, dz = z - spot.z, d = Math.sqrt(dx * dx + dz * dz); if (d > one.seen) continue
         let out = false; for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * 1.25) { out = true; break }
         if (!out) lists[sun ? d < r + 4 ? 1 : 2 : d < (look.v.name === 'elder' ? .8 : 1.1) * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
       }
@@ -240,10 +240,15 @@ export class Scenery {
           if (mesh) { this.group.remove(mesh); this.drawn_.splice(this.drawn_.indexOf(mesh), 1); for (const [n] of EACH) mesh.geometry.deleteAttribute(n) }
           const s = this.stage; mesh = made[name] = new T.Mesh(g, b.kind === 'beam' ? s.beam : b.kind === 'glass' ? [s.rim, s.glass] : s.surface); mesh.frustumCulled = false; mesh.room = room; if (b.kind === 'glass') [0, 1].forEach(i => g.addGroup(0, g.index.count, i)); this.group.add(mesh); this.drawn_.push(mesh)
         }
-        const { iA, iB, iC, iRise } = mesh.geometry.attributes
-        list.forEach(({ m, rise }, i) => { for (let c = 0; c < 4; c++) { iA.array[4 * i + c] = m[c]; iB.array[4 * i + c] = m[4 + c]; iC.array[4 * i + c] = m[8 + c]; iRise.array[4 * i + c] = rise[c] } })
-        for (const q of [iA, iB, iC, iRise]) { q.clearUpdateRanges(); q.addUpdateRange(0, 4 * list.length); q.needsUpdate = true }
-        mesh.geometry.instanceCount = list.length; mesh.visible = true; meshes.push(mesh); sent += list.length * b.triangles; orders++
+        // Plants with a rise distance and fixed landmarks never change their rows. The swarm and the hill move in place, even when the list is the same.
+        if (list.length !== mesh.placed?.length || list.some((one, i) => one !== mesh.placed[i] || !one.rise[2] && !one.fixed)) {
+          mesh.placed = list
+          const { iA, iB, iC, iRise } = mesh.geometry.attributes
+          list.forEach(({ m, rise }, i) => { for (let c = 0; c < 4; c++) { iA.array[4 * i + c] = m[c]; iB.array[4 * i + c] = m[4 + c]; iC.array[4 * i + c] = m[8 + c]; iRise.array[4 * i + c] = rise[c] } })
+          for (const q of [iA, iB, iC, iRise]) { q.clearUpdateRanges(); q.addUpdateRange(0, 4 * list.length); q.needsUpdate = true }
+          mesh.geometry.instanceCount = list.length
+        }
+        mesh.visible = true; meshes.push(mesh); sent += list.length * b.triangles; orders++
       } })
     }
     return this.had[name] = { key, meshes, sent, orders }

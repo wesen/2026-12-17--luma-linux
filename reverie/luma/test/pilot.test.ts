@@ -44,6 +44,21 @@ test('it foresees a steady turn, and not more than ten degrees', () => {
   pilot.observe(sent(3, turnY(.2)))                                          // after a gap there is no rate to go by
   same(pilot.head(.05).quaternion, turnY(.2))
 })
+test('it foresees where the walking body and the moving head will be', () => {
+  const pilot = new Pilot(); pilot.place(0, 0, 0, flat); const w = walkOf(new Set(['w']))
+  for (let i = 0; i < 120; i++) pilot.walk(1 / 60, w, flat)
+  const {z} = pilot.body; near(pilot.head(.04).position, [0, EYE, z - 1.4 * .04], 1e-4); near(pilot.head().position, [0, EYE, z])
+  for (let i = 0; i <= 12; i++) pilot.observe(sent(1 + i / 120, turnY(0), [.3 * i / 120, 0, 0]))
+  near(pilot.head(.04).position, [.03 + .3 * .04, EYE, z - 1.4 * .04], 1e-4)
+  const wall = {floorY: () => 0, constrain: (x:number, z:number):[number, number] => [x, Math.max(-1, z)]}, stopped = new Pilot(); stopped.place(0, 0, 0, wall)
+  for (let i = 0; i < 180; i++) stopped.walk(1 / 60, w, wall)
+  near(stopped.head(.04).position, [0, EYE, -1])                                // the keys still say forward, and the wall says no
+})
+test('a picture from before a turn of the body can still be shown as it was', () => {
+  const pilot = new Pilot(); pilot.place(2, 3, .4, flat); pilot.observe(sent(1, tip(.1), [.1, 0, .2])); const was = pilot.head()
+  pilot.body.turn += Math.PI / 6; assert.ok(Math.abs(yawOf(pilot.head().quaternion) - yawOf(was.quaternion) - Math.PI / 6) < 1e-6)
+  near(pilot.head(0, .4).position, was.position); same(pilot.head(0, .4).quaternion, was.quaternion)
+})
 test('W walks where the wearer looks, also after the body turned', () => {
   const pilot = new Pilot(); pilot.place(0, 0, Math.PI / 2, flat)
   pilot.observe(sent(1, times(turnY(Math.PI / 2), tip(-.6))))                // body and head add up to +z

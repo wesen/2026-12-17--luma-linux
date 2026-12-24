@@ -15,7 +15,7 @@ export class Schedule {
   restart() { this.half = this.built = false }
 }
 
-export const SIZES = [.5, .6, .7, .8, .9, 1]
+export const SIZES = [.5, .55, .6, .65, .7, .75, .8, .9, 1]
 
 /** Picks the size of the drawn world, and whether one refresh has time for both eyes. */
 export class Budget {
@@ -25,9 +25,12 @@ export class Budget {
   jobs:1 | 2 = 1
   private calm = 0
   get scale() { return this.pinned || SIZES[this.size] }
-  /** Once a second. Milliseconds of the slower of processor and graphics chip. */
-  judge(world:number, show:number, period:number) {
-    const both = 2 * world + show, one = world + show
+  /**
+   * Once a second. Milliseconds of the slower of processor and graphics chip, and of the graphics chip alone for the world.
+   * A smaller picture helps only the chip. So a busy processor does not make it smaller.
+   */
+  judge(world:number, show:number, period:number, chip = world) {
+    const both = 2 * world + show, one = chip + show
     if (this.jobs === 2) {
       if (both > .85 * period) { this.jobs = 1; this.calm = 0 }
       return
@@ -38,7 +41,7 @@ export class Budget {
       return
     }
     if (one > .8 * period) { this.size = Math.max(0, this.size - 1); this.calm = 0; return }
-    const larger = SIZES[this.size + 1], grown = larger ? world * (larger / this.scale) ** 2 + show : Infinity
+    const larger = SIZES[this.size + 1], grown = larger ? chip * (larger / this.scale) ** 2 + show : Infinity
     if (++this.calm < 4) return                                        // a few quiet seconds first, so it does not swing
     if (grown < .65 * period) { this.size++; this.calm = 0 }
     else if (both < .7 * period) { this.jobs = 2; this.calm = 0 }
