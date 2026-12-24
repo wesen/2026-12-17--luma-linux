@@ -68,6 +68,11 @@ export class TwoEyes extends Stage {
     const c = this.camera; this.look(c, new T.Vector3((this.eye ? 1 : -1) * this.held_.ipd / 2, 0, 0))
     this.U.eye.value.copy(c.position); this.water.position.x = this.held_.position.x; this.water.position.z = this.held_.position.z
   }
+  /** Gives back what a stage for two eyes has besides an ordinary one. What stands in front belongs to the page, which shows it in the next land as well. */
+  dispose() {
+    for (const { sides } of this.pairs) for (const { page } of sides) page.dispose()
+    this.sheets.traverse(m => m.geometry?.dispose()); this.warp.dispose(); super.dispose()
+  }
   darkens() { return false }                                  // the shadows are a job of their own: sun()
   sun() { this.castShadow() }
 

@@ -6,6 +6,21 @@ export type Page = {id:string, title:string, group:string, lives:string, text:st
 export type Thing = {page:Page, at:Vec, radius:number, far?:number}
 export type Door = {x:number, z:number, turn:number}
 export type Gaze = {eye:Vec, way:Vec}
+/** A place in one of the two worlds, as the address of a page says it. The page that opens there takes it out of the address, so that loading it again does not lead back. */
+export type Goal = {region:string, x:number, z:number, turn:number}
+const GOAL = ['region', 'at', 'x', 'z', 'turn']
+/** What stands behind the ? of an address: everything that was there, but with this place or with none. */
+export function toward(search:string, goal?:Goal) {
+  const q = new URLSearchParams(search); for (const k of GOAL) q.delete(k)
+  if (goal) for (const k of ['region', 'x', 'z', 'turn'] as const) q.set(k, String(goal[k]))
+  return q.size ? '?' + q : ''
+}
+/** The place that an address asks for, or null if it names none, or only a region. */
+export function goalOf(search:string):Goal | null {
+  const q = new URLSearchParams(search), region = q.get('region'), [x, z, turn] = ['x', 'z', 'turn'].map(k => Number(q.get(k) || NaN))
+  return region && [x, z, turn].every(Number.isFinite) ? {region, x, z, turn} : null
+}
+
 /** What the journal keeps. x, z and turn say where one stood, and where one looked. */
 export type Entry = {kind:'photo' | 'note' | 'met', when:string, region:string, x:number, z:number, turn:number, text?:string, file?:string, subjects?:string[]}
 

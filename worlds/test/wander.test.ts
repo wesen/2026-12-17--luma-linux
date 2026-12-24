@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {beyond, footing, inFrame, inside, lookedAt, through, type Thing} from '../luma/wander.ts'
+import {beyond, footing, goalOf, inFrame, inside, lookedAt, through, toward, type Thing} from '../luma/wander.ts'
 import type {Vec} from '../../reverie/luma/pilot.ts'
 
 const thing = (title:string, at:Vec, radius:number):Thing => ({page: {id: title, title, group: '', lives: '', text: ''}, at, radius})
@@ -30,4 +30,10 @@ test('whoever goes back through the same arch is where they came from', () => {
 test('a walker keeps out of trunks and deep water, and stays in the region', () => {
   const g = footing((x) => -.1 * x, () => [[0, 5, 1]], 40, 0)
   assert.ok(Math.hypot(g.constrain(.2, 5.1)[0], g.constrain(.2, 5.1)[1] - 5) > .999); assert.ok(g.constrain(7, 0)[0] < 5.6); assert.ok(Math.hypot(...g.constrain(-80, 0)) <= 40.001)
+})
+test('the address of the other world carries a place there and back out again', () => {
+  const place = {region: 'night', x: -12.25, z: 0, turn: -.4}, there = toward('?ws=8766&at=1200&region=pasture', place)
+  assert.deepEqual(goalOf(there), place); assert.equal(new URLSearchParams(there).get('ws'), '8766'); assert.equal(new URLSearchParams(there).get('at'), null)
+  assert.equal(toward(there), '?ws=8766'); assert.equal(toward('?region=night&x=1&z=2&turn=3'), '')
+  for (const none of ['', '?region=night', '?region=night&x=1&z=2', '?region=night&x=1&z=&turn=0', '?region=night&x=1&z=far&turn=0', '?x=1&z=2&turn=0']) assert.equal(goalOf(none), null, none)
 })

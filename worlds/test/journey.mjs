@@ -1,7 +1,7 @@
 // The whole long way in the page, with a simulated head, much faster than anybody can run: does the land keep up, does everything happen in order, and do notes,
 // the journal and the remembered place work?      Needs Chrome. Build the page first.
 //   node test/journey.mjs folder-of-the-page from to [folder for pictures]      a part of the way, in meters. Three parts can run at the same time.
-//   node test/journey.mjs folder-of-the-page note                               leaves a note, opens the page again, and looks for it
+//   node test/journey.mjs folder-of-the-page note                               leaves a note, opens the page again, and looks for it. Then goes to a place in the six lands with the journal, and back to the note
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {mkdir, mkdtemp, rm} from 'node:fs/promises'
@@ -41,7 +41,13 @@ try {
   await page.keyboard.press('n'); await page.keyboard.type('We were here.'); await page.keyboard.press('Enter'); await page.waitForTimeout(400); const here = await get(() => ({x: window.worlds.pilot.body.x, z: window.worlds.pilot.body.z}))
   await page.waitForTimeout(2500); await open(); const again = await get(() => ({x: window.worlds.pilot.body.x, z: window.worlds.pilot.body.z, notes: window.worlds.journal.pages.filter(p => p.kind === 'note').length}))
   assert.ok(Math.hypot(again.x - here.x, again.z - here.z) < 3, `opened again ${Math.hypot(again.x - here.x, again.z - here.z).toFixed(1)} m away`); assert.equal(again.notes, 1)
+  // The journal leads into the other world, to the place of the entry, and not to where one was there the last time.
+  const place = {region: 'night', x: -11, z: 9.5, turn: 1.2}, ready = () => page.waitForFunction(() => window.worlds?.land?.stage.ready && !window.worlds.coming, null, {timeout: 60000}), where = () => get(() => ({page: location.pathname, search: location.search, name: window.worlds.land.name, x: window.worlds.pilot.body.x, z: window.worlds.pilot.body.z}))
+  const follow = async file => { await page.keyboard.press('j'); await page.waitForTimeout(300); const steps = await get(() => window.worlds.journal.pages.findIndex(e => e.kind === 'note' && e.region !== undefined && !window.worlds.ORDER.includes(e.region))); assert.ok(steps >= 0, 'the journal has no entry of the other world'); for (let i = 0; i < steps; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150) } await Promise.all([page.waitForURL('**/' + file + '*', {timeout: 30000}), page.keyboard.press('e')]); await ready(); return where() }
+  await get(async p => { await window.worlds.journal.add({kind: 'note', when: '2026-12-24T12:00:00', ...p, text: 'Over there.'}) }, place); await page.waitForTimeout(500)
+  const over = await follow('index.html'); assert.equal(over.name, place.region); assert.ok(Math.hypot(over.x - place.x, over.z - place.z) < 1.5, `came out ${Math.hypot(over.x - place.x, over.z - place.z).toFixed(1)} m away in the six lands`); assert.ok(!/region|turn/.test(over.search), 'the place is still in the address: ' + over.search)
+  const back = await follow('long.html'); assert.ok(Math.hypot(back.x - here.x, back.z - here.z) < 3, `came out ${Math.hypot(back.x - here.x, back.z - here.z).toFixed(1)} m away in the long world`)
   }
-  assert.deepEqual([...new Set(wrong)], []); failed = false; console.log(noted ? 'The note is still there, and so is the place.' : 'This part of the way works.')
+  assert.deepEqual([...new Set(wrong)], []); failed = false; console.log(noted ? 'The note is still there, and so is the place. The journal leads into the other world and back.' : 'This part of the way works.')
 } catch (e) { console.log('FAILED', String(e.stack ?? e).slice(0, 1500)) } finally { await Promise.race([browser.close(), new Promise(r => setTimeout(r, 4000))]); bridge.kill('SIGINT'); await rm(kept, {recursive: true, force: true}) }
 process.exit(failed ? 1 : 0)

@@ -20,7 +20,7 @@ import type {Land, Realm, Spot} from './realm.ts'
 import {Sound} from './sound.ts'
 import {EYES, PINS} from './regions.js'
 import {AHEAD, Turns} from './turns.ts'
-import {beyond, inFrame, lookedAt, through, type Entry, type Thing} from './wander.ts'
+import {beyond, goalOf, inFrame, lookedAt, through, toward, type Entry, type Goal, type Thing} from './wander.ts'
 
 const params = new URLSearchParams(location.search), LONG = document.documentElement.dataset.world === 'long'
 const gl = TwoEyes.card, canvas = gl.domElement
@@ -72,6 +72,8 @@ const watch = {step: new Stopwatch(gl.getContext() as WebGL2RenderingContext), e
 // How bright the world is shown, from 0 to 1. One arrives in the dark, and then it gets light.
 const light = {now: 0, quick: 1.2}
 let coming:{name:string, to:{door:number} | Spot} | null = null, loaded = 0
+/** Opens the other one of the two worlds, at a place of it if there is one to go to. */
+const leave = (goal?:Goal) => { location.href = (LONG ? 'index.html' : 'long.html') + toward(location.search, goal) }
 /** Goes to a land: through one of its arches, or to a place in it. A land that needs time to get ready is entered as soon as it is. */
 function enter(name:string, to:{door:number} | Spot = {door: 0}) {
   land = realm.open(name); if (land.load && loaded < 1) { coming = {name, to}; return }
@@ -94,7 +96,7 @@ const menu = new Menu([
   {label: 'Walking', value: () => PACE[PACES.indexOf(mine.pace)], change: way => { mine.pace = next(PACES, mine.pace, way); keep() }},
   ...(LONG ? [{label: 'Sound', value: () => mine.sound ? mine.sound + '%' : 'off', change: (way:1 | -1) => { mine.sound = Math.max(0, Math.min(100, mine.sound + 20 * way)); if (sound) sound.volume = mine.sound / 100; keep() }}] as Row[] : []),
   {label: 'Look straight ahead from here', use: () => { pilot.recenter(); set('menu') }},
-  {label: LONG ? 'Leave for the six small lands' : 'Leave for the long world', use: () => { location.href = (LONG ? 'index.html' : 'long.html') + location.search }},
+  {label: LONG ? 'Leave for the six small lands' : 'Leave for the long world', use: () => leave()},
 ])
 const KEYS_LINE = 'E about it   P camera   N note   J journal   L look   R straight ahead'
 const board = new Board(WIDE, TOP + menu.rows.length * ROW + .15), slip = new Board(1.1, .2), tag = new Board(.9, .1), card = new Board(1.05, .74), paper = new Board(1.1, .42), album = new Board(1.5, 1.1), print = new Board(.74, .53), signs = new Lettering()
@@ -252,7 +254,7 @@ function act(a:Act) {
   else if (mode === 'camera') { if (a === 'use') return void shoot(); if (a === 'up' || a === 'down') { shooter.wide = Math.max(.12, Math.min(.7, shooter.wide * (a === 'up' ? .84 : 1.19))); return } if (a === 'back') return set('walk') }
   else if (mode === 'journal') {
     if (a === 'left' || a === 'right') { leaf += a === 'left' ? -1 : 1; return } if (a === 'back') return set('walk')
-    if (a === 'use') { const e = journal.pages[leaf]; if (e && ORDER.includes(e.region)) { set('walk'); enter(e.region, {x: e.x, z: e.z, turn: e.turn}) } else if (e) location.href = (LONG ? 'index.html' : 'long.html') + location.search; return }
+    if (a === 'use') { const e = journal.pages[leaf]; if (e && ORDER.includes(e.region)) { set('walk'); enter(e.region, {x: e.x, z: e.z, turn: e.turn}) } else if (e) leave(e); return }
   }
   DO[a]?.()
 }
@@ -331,9 +333,10 @@ if (sound) sound.volume = mine.sound / 100
 // Where to begin: where the address says, or where one was the last time.
 let fresh = true
 {
-  const region = params.get('region') ?? '', at = Number(params.get('at') ?? NaN); let kept:Spot & {over?:boolean} | null = null
+  const region = params.get('region') ?? '', at = Number(params.get('at') ?? NaN), goal = goalOf(location.search); let kept:Spot & {over?:boolean} | null = null
   try { kept = JSON.parse(localStorage.getItem('worlds.long') ?? 'null') } catch { /* Then one begins at the beginning. */ }
-  if (ORDER.includes(region)) { fresh = false; enter(region) }
+  if (goal) history.replaceState(null, '', location.pathname + toward(location.search))
+  if (ORDER.includes(region)) { fresh = false; enter(region, goal ?? undefined) }
   else if (long && Number.isFinite(at)) { fresh = false; enter(ORDER[0], long.spotAt(at)) }
   else if (long && kept && [kept.x, kept.z, kept.turn].every(Number.isFinite) && !kept.over) { fresh = false; enter(ORDER[0], {x: kept.x, z: kept.z, turn: kept.turn}) }
   else enter(!LONG && ORDER.includes(mine.region) ? mine.region : ORDER[0])
