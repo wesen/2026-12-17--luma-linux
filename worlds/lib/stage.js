@@ -1,0 +1,1371 @@
+// The stage draws a compiled part. It keeps one WebGL renderer for the whole page,
+// and copies each finished picture onto the 2D canvas of the demo that asked for it.
+import * as T from '../vendor/three.module.min.js'
+import { api, asks, fail, nearest, stateOf, reader, kindOf, resolve, walk, noise, clamp, mix, tileOf, bends, instant } from './core.js'
+import { kernelOf, compilerReady, cardOf, inputsOf, CARD } from './kernel.js'
+import { hit } from './ground.js'
+import { shortWay } from './session.js'
+import { watch, lap } from './watch.js'
+import { palettes, NAMES, color, shadowOf, paletteBetween } from './palettes.js'
+import { MARKS, toneOf, engrave, proof, listOf, SMALL, BASE, STROKE, SETTINGS } from './press.js'
+import { prints } from './prints.js'
+import { written, layer, slidersOf, LISTS, BARE, DIRECTIONS, usualDay } from './light.js'
+
+// ---------------------------------------------------------------- where the scene is, and how it is lit
+
+// A mesh gives its slope to every lambda. If it was measured from land in the rain, the rivers and the damp come along.
+const measured = (s, land, wet) => { const rain = kindOf(land.source) === 'terrain' ? land.source : null; return { wet: wet ?? rain?.flow ?? 0, habitat: { ...s.habitat, ...(rain ? { flow: rain.flow, damp: rain.damp, soil: rain.soil } : {}), slope: land.slope } } }
+
+// The press that a name stands for.
+const STILL = { turn: 0, tilt: 0, zoom: 1 }
+const turnedOf = press => ({ ...SETTINGS, ...press.state.turns })
+// A narrow picture is printed as finely as a wide one of the same area.
+const tallOf = (w, h) => h * Math.min(1, Math.sqrt(w / h / 1.6))
+// What the hidden pictures have to know about a press: the distance between two pen strokes, in pixels, and the tones of surfaces that ask for nothing.
+export const strokesOf = (press, w, h) => { const { gap, usual } = engrave(press); return { gap: Math.max(4.0, gap * tallOf(w, h) / 625 * turnedOf(press).size), usual } }
+const sheetOf = style => kindOf(style) === 'press' ? style : Object.hasOwn(prints, String(style)) ? prints[style] : fail('E164', `there is no print called '${style}'`, `Did you mean '${nearest(String(style), Object.keys(prints)) ?? 'manga'}'? There are ${Object.keys(prints).join(', ')}, and you can make your own with press(name).`)
+
+export const place = api('place', {
+  start: (name = 'Spore Reach') => ({ palette: name, from: [0, 2.4, 9], look: [0, 1.6, 0], lens: 38, sun: [-66, 34], mist: 1, motes: 60, ground: null, base: null, wet: 0, water: null, budget: 4, tint: ['lawn', 'under', 'stone'], extent: 14, far: true, wind: 1, habitat: {}, seed: 1, style: 'ink', own: {}, without: [], shine: [1, 1], lamps: null, shadows: [.14, null, 2048], skyline: true, hills: 1, journal: null }),
+  methods: {
+    from: (s, x, y, z) => ({ from: [x, y, z] }), look: (s, x, y, z) => ({ look: [x, y, z] }), lens: (s, degrees) => ({ lens: kindOf(degrees) === 'object' ? fail('E306', '.lens() of a place takes the width of the view, in degrees', 'For a lens that is open, ask the exposure: expose(part, place).lens({ open: 0.02, focus: 4 }).') : degrees }), view: (s, { from, look, lens = s.lens }) => ({ from, look, lens, exact: true }),
+    // Turn and height of the sun, and how strong it is. Instead of the numbers, a lambda can give them as a list. It is called once for every picture.
+    sun: (s, turn, height, power = 1) => ({ sun: height === undefined ? turn : [turn, height, power] }), mist: (s, amount) => ({ mist: amount }), motes: (s, n) => ({ motes: n }),
+    ground: (s, land, { tint, shade, rock, wet, trail } = {}) => kindOf(land) === 'terrain'
+      ? { ground: land.height, trail: trail ?? null, wet: wet ?? land.flow, tint: [tint ?? 'lawn', shade ?? 'under', rock ?? 'stone'], habitat: { ...s.habitat, flow: land.flow, damp: land.damp, soil: land.soil, slope: land.slope } }
+      : { ground: land, trail: trail ?? null, wet: wet ?? 0, tint: [tint ?? 'lawn', shade ?? 'under', rock ?? 'stone'], ...(kindOf(land) === 'ground' ? measured(s, land, wet) : {}) },
+    stand: (s, land) => kindOf(land) === 'ground' ? { base: land, habitat: measured(s, land).habitat } : kindOf(land) === 'terrain' ? { base: land.height, habitat: { ...s.habitat, flow: land.flow, damp: land.damp, soil: land.soil, slope: land.slope } } : { base: land },
+    water: (s, level, look) => ({ water: level, own: { ...s.own, water: look ?? s.own.water } }), habitat: (s, fields) => ({ habitat: { ...s.habitat, ...fields } }),
+    sieve: (s, eye) => ({ through: eye }), budget: (s, ms) => ({ budget: ms }), studio: s => ({ far: false, motes: 0, mist: 0 }), extent: (s, meters) => ({ extent: meters }), skyline: asks('skyline', { hills: 1 }, (s, plants, { hills }) => ({ skyline: plants !== false, hills })), journal: (s, name = 'traveler') => ({ journal: name }), wind: (s, k) => ({ wind: k }), seed: (s, n) => ({ seed: n }),
+    follow: asks('follow', { behind: 5, above: 1.6, rate: 3, turn: .5, height: 1 }, (s, name, how) => ({ follow: { name, ...how } })),
+    palette: (s, name) => ({ palette: name }), mix: (s, other, share) => ({ mixes: [...s.mixes ?? [], { other: stateOf(other), share }] }), print: (s, style) => ({ style: sheetOf(style) && style }), planet: (s, turn, height, size = .16, rings = 1) => ({ planet: [turn, height, size, rings] }),
+    // #region layers
+    // Light, air, water and sky of its own. These lambdas run on the graphics card (light.js).
+    light: (s, lambda) => ({ own: { ...s.own, light: kindOf(lambda) === 'object' ? fail('E307', '.light() of a place takes a lambda', 'It receives pictures such as facing and sunlit, and returns a color. For the strength of true light, ask the exposure: expose(part, place).light({ sun: 2 }).') : lambda } }), air: (s, lambda, haze) => ({ own: { ...s.own, air: lambda, haze: haze ?? s.own.haze } }), sky: (s, lambda) => ({ own: { ...s.own, sky: lambda } }),
+    lamps: (s, ...names) => ({ lamps: names.flat() }), without: (s, ...layers) => ({ without: [...s.without, ...layers.map(layer)] }), shine: asks('shine', { spread: 1, beams: 1 }, (s, { spread, beams }) => ({ shine: [spread, beams] })),
+    shadows: asks('shadows', { tolerance: .14, soft: null, cells: 2048 }, (s, { tolerance, soft, cells }) => ({ shadows: [tolerance, soft, cells] })),
+    day: asks('day', usualDay, (s, hour, { colors, sun, mist }) => { const at = f => c => f(resolve(hour, c)); return { palette: at(colors), sun: at(sun), mist: at(mist) } }),
+    // #endregion
+  },
+  gives: { state: s => s },
+  docs: {
+    sieve: 'Draw only what another camera would see: { from, look, lens }, or a lambda that returns this. The picture still comes from the usual camera, so one can look at what is left from the side',
+    $: 'The ground, light, air and camera around a part', from: 'Where the camera stands', look: 'What the camera looks at', lens: 'How wide the view is, in degrees', view: 'Where the camera stands, what it looks at and how wide it sees, all in one: { from, look, lens }. firstLook() returns such a value',
+    sun: 'Direction of the sun, then its height, in degrees. A third number says how strong its light is, usually 1. Or a lambda that returns such a list', mist: 'How thick the air is', motes: 'How many specks drift in the light', ground: 'The height of the ground: a number, a field or a terrain. Or a ground, whose triangles are drawn as they are. Options: tint, shade, rock, wet, trail', stand: 'The ground that parts stand on, when something else draws it',
+    budget: 'How many milliseconds of each picture may be spent on making new tiles', water: 'The level of the water. A second value is a lambda that gives the water its color', habitat: 'Fields that every part can read as at.name', studio: 'A plain backdrop, with no far hills', extent: 'How far shadows reach: so many meters in every direction, usually 14. What lies outside is always in the light', skyline: 'What is painted on the sky, so that nobody can walk to it. With false, the giant plants on the horizon are left out. { hills } says how high the far hills are: 1 as usual, 0 for none', journal: 'Ask the page for a journal of this traveler: a page with a picture for every landmark that they reach',
+    light: 'How a surface gets its color: a lambda over pictures such as facing, sunlit, tint and shade', air: 'How much air is in front of each point, from 0 to 1: a lambda over pictures such as far. A second value is the color of the air', sky: 'What stands in the sky: a lambda over pictures such as turn, height and usual',
+    shadows: 'How shadows are found. tolerance: how much farther from the sun than the map says a point may be, usually 0.14 meters. soft: how far to the side the eight questions reach, in meters. It is usually a thousandth of the width of the map, and 0 gives hard edges. cells: how many cells the map has along each side, at most 2048',
+    lamps: 'Which parts light what is near them, by name: .lamps(\'lamp\'). Without it, everything that glows may do so. The card has room for twelve lamps', without: "Leave layers out: 'light', 'shadows', 'lamps', 'air', 'water', 'shine' or 'sky'", shine: 'spread: how far bright things run over their edges. beams: how strong the rays around the sun are. Both are usually 1', day: 'Sun, moon, colors and air for an hour of the day, from 0 to 24. The options are the tables that it uses: colors, sun and mist',
+    wind: 'How strong the wind is', palette: 'Which 29 colors to print with', print: "How the picture is printed: 'ink', 'paint', 'manga', or a press of your own", planet: 'A planet in the sky: its direction, height and size, and whether it has rings', seed: 'The number that all random draws start from',
+    mix: 'Go over to another place, by a share from 0 to 1: its colors, its sun, its air, its water. The share can be a lambda that reads a slider or the time',
+    follow: 'Let the camera follow a part, by name: how far behind and above, in meters. rate says how fast it catches up, and turn how fast it swings around: a rate of 3 closes 95% of the way in a second',
+  },
+})
+
+// #region placed
+// A place at one moment. The sun, the colors and the numbers of .mist, .motes, .water, .wind and .planet can be lambdas, which are read again for every picture,
+// and .mix goes over to another place by a share. What the other place does not say about water stays as it is. c holds the time and the sliders.
+// What the place is made of, such as its ground, stays. READ has the usual values, which stand in for the lambdas until the sliders are known.
+const READ = { sun: [-66, 34, 1], palette: 'Spore Reach', mist: 1, motes: 60, water: 0, wind: 1, planet: undefined }
+const asked = v => ['function', 'param', 'live'].includes(kindOf(v)), answer = (v, c) => asked(v) ? resolve(v, c) : v, waits = v => [v].flat().some(asked)
+export const changes = s => !!s.mixes || Object.keys(READ).some(k => waits(s[k]))
+const early = s => ({ ...s, mixes: undefined, ...Object.fromEntries(Object.entries(READ).filter(([k]) => waits(s[k]))) })
+export function placed(s, c) {
+  if (!changes(s)) return s
+  const now = { ...s, mixes: undefined }
+  for (const k in READ) { const v = answer(s[k], c); now[k] = Array.isArray(v) ? v.map(q => answer(q, c)) : v }
+  return (s.mixes ?? []).reduce((a, { other, share }) => {
+    const k = clamp(answer(share, c)), b = k > 0 ? placed(other, c) : null, go = (x, y) => x + (y - x) * k, tones = p => typeof p === 'string' ? palettes[p] ?? palettes['Spore Reach'] : p
+    if (!b) return a
+    const below = p => p && [p[0], -16, ...p.slice(2)], from = a.planet ?? below(b.planet), to = b.planet ?? below(a.planet)          // a planet that only one of them has rises, or sets
+    const [turn, high, power = 1] = a.sun, way = shortWay((b.sun[0] - turn) * Math.PI / 180) * 180 / Math.PI
+    return { ...a, sun: [turn + way * k, go(high, b.sun[1]), go(power, b.sun[2] ?? 1)], mist: go(a.mist, b.mist), motes: Math.round(go(a.motes, b.motes)), wind: go(a.wind, b.wind),
+      water: b.water === null ? a.water : a.water === null ? b.water : go(a.water, b.water), planet: from && to ? from.map((v, i) => go(v, to[i])) : undefined,
+      palette: k === 1 ? b.palette : a.palette === b.palette ? a.palette : paletteBetween(tones(a.palette), tones(b.palette), k) }
+  }, now)
+}
+// #endregion
+
+// ---------------------------------------------------------------- shaders
+
+const NOISE = `
+float hash(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+float loose(vec2 p,float cell,float t){                       // points strewn over the paper: more of them, and larger ones, where t is higher
+  float s=0.;for(int i=0;i<9;i++){vec2 o=floor(p/cell)+vec2(i%3,i/3)-1.;float h=hash(o+.5),r=cell*(.20+.34*t);s=max(s,step(h,t*1.3)*smoothstep(r+.6,r-.6,length(p-(o+.5+.8*(vec2(hash(o+7.3),hash(o+13.7))-.5))*cell)));}return s;
+}
+float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.1+7.)+.13*noise(p*4.3+3.)+.05*noise(p*9.+1.);}
+`
+const SHARED = `
+precision highp float;
+uniform vec3 ${NAMES.map(n => 'c_' + n).join(',')};
+uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
+${NOISE}
+vec3 skyColor(vec3 d){
+  float up=clamp(d.y,0.,1.);
+  vec3 c=mix(c_haze,mix(c_haze,c_sky,.62),smoothstep(0.,.16,up));
+  c=mix(c,c_sky,smoothstep(.08,.55,up));
+  float s=max(0.,dot(d,sunDir));
+  return c+c_sun*(.20*pow(s,6.)+.30*pow(s,48.))*sunPower;
+}
+// #region air
+// Air between the eye and the point: thicker with distance and near the ground, warmer near the sun.
+float usualAir(vec3 p){
+  float d=length(p-eye),low=exp(-max(0.,p.y)*.10);
+  return clamp(1.-exp(-mist*(pow(max(0.,d-7.)*.026,1.5)*(.55+.45*low))),0.,1.);
+}
+vec3 usualHaze(vec3 p,float a){
+  vec3 d=normalize(p-eye);
+  return mix(mix(c_cliff,c_haze,.45),skyColor(vec3(d.x,max(d.y,0.)*.5,d.z)),smoothstep(.15,.85,a));
+}
+//AIR
+float airAmount(vec3 p){return usualAir(p)*far;}
+vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,usualHaze(p,a),a);}
+//END
+// #endregion
+// Two leaning numbers are enough to store a direction.
+vec2 pack(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);return n.z>=0.?n.xy:(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);}
+vec3 unpack(vec2 e){vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);return normalize(n);}
+`
+const PLACE = `
+in vec4 iA,iB,iC;in vec3 iTint,iShade,iTip;in vec4 iData,iRise;in vec2 iSway;
+uniform float time,wind;uniform vec3 focus;
+vec3 breeze(vec3 p){float t=time*1.1+p.x*.23+p.z*.19;return vec3(.62*sin(t)+.23*sin(2.3*t+p.y*.7),-.08*abs(sin(t)),.45*cos(t*.83)+.2*sin(1.9*t))*wind;}
+vec3 placed(vec3 q,float along){
+  vec4 p=vec4(q,1.);vec3 w=vec3(dot(iA,p),dot(iB,p),dot(iC,p));
+  w.y-=iRise.w*smoothstep(iRise.z*.80,iRise.z,distance(focus.xz,iRise.xy));       // what stands at the edge of its distance is still below the ground
+  return w+breeze(w)*(iSway.x+iSway.y*pow(max(along,0.),1.5));
+}
+`
+const VERTEX = `
+in float along,across;in vec2 pace;in vec3 hue;out vec3 vP,vN,vTint,vShade,vTip,vLocal;out vec2 vRaw,vPace;flat out vec4 vData;
+${PLACE}
+vec3 dye(float v){vec3 c=vec3(floor(v/65536.),mod(floor(v/256.),256.),mod(v,256.))/255.;return c*c;}      // a color that was packed into one number
+void main(){
+  vec3 p=placed(position,along);
+  vec3 sx=vec3(iA.x,iB.x,iC.x),sy=vec3(iA.y,iB.y,iC.y),sz=vec3(iA.z,iB.z,iC.z);
+  vec3 s2=vec3(dot(sx,sx),dot(sy,sy),dot(sz,sz));vec3 n=normal/s2;
+  vN=normalize(sx*n.x+sy*n.y+sz*n.z);
+  vLocal=position*sqrt(s2)+(iData.x<.03?vec3(iA.w,iB.w,iC.w):vec3(0.));      // the marks of land are measured in the world, so that they go on in the next tile
+  vP=p;vRaw=vec2(along,across);vPace=pace/sqrt(dot(s2,vec3(.3333)));vData=iData;vec3 own=dye(hue.x);vTint=mix(iTint,own,hue.z);vShade=mix(iShade,dye(hue.y),hue.z);vTip=mix(iTip,own,hue.z);      // hue: a surface may have a color of its own at every corner (chapter 12)
+  gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+}`
+// #region surface
+const SURFACE = SHARED + `
+layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;
+in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw,vPace;vec2 vAt;flat in vec4 vData;
+uniform highp sampler2D shadowMap;uniform mat4 sunView,viewMatrix;uniform float mirror,perPixel,order,usual[16];uniform vec3 shadowing;
+// #region shadow
+// Does the sun reach this point? p is the point, and n the way that its surface faces.
+// shadowing holds what .shadows() has set: how much of the usual tolerance, how much of the usual softness, and the number of cells, or 0.
+float sunlit(vec3 p,vec3 n){
+  // Where does the point lie on the map (x and y, from 0 to 1), and how far is it from the sun (z)?
+  // The tolerance is 14 centimeters. The farthest of the eight places below is half a cell and 3 centimeters beside the ray that was
+  // measured, 3.7 in all. When the sun stands only 15 degrees high, its light goes 3.7 meters to the side for every meter that it falls: 3.7 * 3.7 = 14.
+  // 3 of the 14 are a step away from the surface.
+  vec4 h=sunView*vec4(p+n*.03*shadowing.x,1.);vec3 q=h.xyz*.5+.5;
+  if(max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>.999)return sunPower;      // outside of the map, everything is in the light
+  float sum=0.,a=hash(gl_FragCoord.xy)*6.283;
+  for(int i=0;i<8;i++){                                     // eight questions around the place, for a soft edge
+    float r=.0011*shadowing.y*sqrt((float(i)+.5)/8.),b=a+float(i)*2.4;vec2 u=q.xy+r*vec2(cos(b),sin(b));
+    if(shadowing.z>0.)u=(floor(u*shadowing.z)+.5)/shadowing.z;
+    sum+=step(q.z-.0012*shadowing.x,texture(shadowMap,u).r);      // 1 if the point is not farther away than the map says. The other 11 centimeters are taken off here
+  }
+  return sum/8.*sunPower;
+}
+// #endregion
+// #region tone
+// Strokes that follow a form. The answer is a height: 1 in the middle of a stroke, and from there
+// it falls evenly to 0.
+// u grows from stroke to stroke, and w along each stroke. fast and slow say how much they grow in
+// one pixel. gap is the distance that we want between two strokes, in pixels.
+// (Words of the card: log2(8.) is 3., exp2(3.) is 8., and fract is what .rest() is in a lambda.)
+float ruled(float u, float fast, float w, float slow) {
+  float room = log2(1. / (gap * fast));          // so many doublings have room: 6.4 for 83 strokes
+  float k = floor(room), more = room - k;        // so 64 strokes are there, and 0.4 of the way to 128 is done
+  float x = u * exp2(k);                         // the number of the stroke
+  x += .24 * (noise(gl_FragCoord.xy / (gap * 7.)) - .5);       // a hand is never quite even
+  float a = abs(fract(x + .5) - .5);     // how far is the next stroke? Halfway, at .5, a new one begins
+  // Every new stroke has fine tips, at places of its own.
+  // grown is 0 before it begins, and 1 when it is as wide as the others.
+  float place_ = w * exp2(floor(log2(1. / (gap * 9. * slow))));
+  float tip = noise(vec2((floor(x) + .5) * exp2(-k) * 911., place_));
+  float grown = clamp((more - .7 * tip) / .3, 0., 1.);
+  // From 1 in the middle of the nearer stroke down to 0, where the other one begins.
+  float height = 1. - 2. * (1. + grown) * min(a, (.5 - a) / max(grown, .001));
+  // The hand presses more in one place, and less in another.
+  float press_ = noise(vec2(floor(2. * x + .5) * exp2(-k - 1.) * 911. + 50., place_));
+  return clamp(height + .34 * (.5 - press_), 0., 1.);
+}
+// #endregion
+// How fast a number grows on the surface itself, in one meter: g is how much it grows in a pixel to the right and up, and a and b are these two ways.
+float paceOf(vec2 g,vec3 a,vec3 b){float aa=dot(a,a),bb=dot(b,b),ab=dot(a,b);return sqrt(max(g.x*g.x*bb-2.*g.x*g.y*ab+g.y*g.y*aa,0.)/max(aa*bb-ab*ab,1e-20));}
+// How fast does the number grow in one pixel? pace is how fast it grows in a meter, and wide is how much of a meter a pixel shows here. Every corner was given
+// the average pace of its triangles, so the lines change their number smoothly. Where a form turns away from us, lines come closer together, as in a
+// drawing. close says from where on some are left out: at 1 at once, at .5 only when their distance is down to one half. And no two strokes come closer than
+// 4 pixels: a screen has no way to show them, and would make a pattern of its own out of them.
+float inPixels(vec2 g,float pace,float wide,float close_,vec3 a,vec3 b){float here=max(length(g),1e-7);return pace>0.?max(pace*wide,here*max(close_*clamp(pace/max(paceOf(g,a,b),1e-9),.2,5.),min(1.,4.0/gap))):here;}
+//LIGHT
+void main(){
+  if(abs(mirror-1.)<.5&&vP.y<waterY-.02||mirror>1.5&&vP.y>waterY+.02)discard;      // seen from below the water, or what lies in it
+  float code=floor(vData.w+.0005),look=mod(code,32.),tone=mod(floor(code/32.),16.),aged=clamp((vData.w-code)/.499,0.,1.),glow=vData.z;vAt=vRaw;if(tone<.5)tone=usual[int(look+.5)];      // the marks, how shadows are printed, and behind the point how worn the surface is
+  if(look!=6.&&vRaw.y>5.){                                  // a torn sheet: holes, more of them towards the free edge
+    float torn=floor(vRaw.y*.1+.05)*.1;vAt.y=vRaw.y-torn*100.;vec2 w=vAt*vec2(4.,5.)+vData.x*31.;
+    if(fbm(w)*.75+.25*noise(w*5.)>1.-torn*(.20+.55*vAt.x)||vAt.x>1.-torn*(.30*noise(vec2(vAt.y*9.+vData.x*50.,1.))+.10*noise(vec2(vAt.y*37.,5.))))discard;
+  }
+  vec3 n=normalize(vN),v=normalize(eye-vP);if(look==3.?dot(n,v)<0.:look>=10.&&!gl_FrontFacing)n=-n;
+  vec2 q=vec2(vLocal.x+vLocal.z*.7,vLocal.y+vLocal.z*.35)*vData.y+vData.x*17.3;
+  vec3 tint=mix(vTint,vTip,smoothstep(.25,1.,vAt.x)),shade=vShade;
+  float grain=noise(q*5.)*.6+noise(q*13.)*.4,river=0.,bank=0.,polish=0.;      // polish: how much bare metal is left. Only paths.js asks for it
+
+  if(look==1.){                                             // stone: flecks, veins, and moss that likes flat tops
+    float vein=abs(fbm(q*1.3)-.5);
+    tint=mix(tint,shade,.55*(1.-smoothstep(.004,.016,vein))*smoothstep(.45,.6,noise(q*2.2+9.)));
+    tint=mix(tint,shade,.45*step(.86,noise(q*vec2(15.,9.))));
+    tint=mix(tint,tint*1.12+.02,step(.62,fbm(q*2.7+30.)));
+    float grow=smoothstep(.35,.9,n.y)*smoothstep(.42,.60,fbm(q*2.+11.));
+    tint=mix(tint,c_moss,.85*grow);shade=mix(shade,c_under,.8*grow);
+  }else if(look==2.||look==12.){                             // bark: streaks that follow the length
+    float a=vAt.y*26.,s=noise(vec2(a,vAt.x*7.+vData.x*9.)),t=noise(vec2(a*2.3+4.,vAt.x*16.));
+    tint=mix(tint,shade,.6*step(.63,s));tint=mix(tint,tint*1.35+.01,.6*step(.78,t));
+    shade*=mix(1.,.72,step(.7,t));
+    if(look==12.){                                          // mossy bark: moss has covered it from above, and runs down in tongues
+      float cover=fbm(q*1.1+vData.x*7.),grow=smoothstep(.02,.42,n.y-.55*(cover-.35)),nap=noise(q*11.);
+      vec3 m=mix(c_moss,c_under,.45*step(nap,.36));m=mix(m,c_mint,.40*step(.70,nap)*step(.35,n.y));
+      tint=mix(tint,m,.95*step(.42,grow));tint=mix(tint,c_under,.6*(1.-smoothstep(.0,.10,abs(grow-.42))));shade=mix(shade,mix(c_under,c_deep,.35),.9*step(.42,grow));
+    }
+  }else if(look==3.){                                       // leaf: a rib, and veins that lean towards the tip
+    float m=abs(vAt.y-.5)*2.;
+    tint=mix(tint,mix(tint,shade,.55),1.-smoothstep(.03,.09,m));
+    tint=mix(tint,shade,.28*(1.-smoothstep(.05,.13,abs(fract(vAt.x*8.-m*1.3)-.5)))*step(.08,m));
+    tint*=.94+.12*step(.5,vAt.y);
+  }else if(look==4.){                                       // skin: soft spots, darker along the back
+    tint=mix(tint,shade,.5*smoothstep(.55,.66,fbm(q*3.4)));
+    tint=mix(tint,vTip,.7*step(.80,noise(q*7.)));
+  }else if(look==5.){                                       // cap: pale warts above, gills below
+    if(n.y<-.15){float g=step(.5,fract(vAt.y*30.));tint=mix(vTip,vShade,.35+.35*g);shade=mix(vShade,vTip,.25);}
+    else{vec2 w=vec2(vAt.y*13.,vAt.x*9.);vec2 c=floor(w)+.5;float r=length(w-c-(vec2(hash(c),hash(c+3.))-.5)*.5);
+      tint=mix(vTint,vTip,step(r,.12+.2*hash(c+vData.x*50.))*step(.35,vAt.x));}
+  }else if(look==6.){                                       // land: turf where it is flat, rock where it is steep, beds where it is cut
+    vec2 g=vP.xz;float steep=1.-n.y,k=fbm(g*.9);
+    float side=1.-step(.99,vAt.x);
+    float bed=vP.y*2.6+.5*fbm(vec2(vP.x+vP.z,vP.y)*.6)+.35*side*fbm(vec2(vP.x+vP.z,2.)*.35)*4.;float layer=hash(vec2(floor(bed),3.));
+    vec3 rock=mix(vTip,c_slate,.70*layer);rock=mix(rock,c_wood,.55*step(.70,layer));rock=mix(rock,c_petal,.45*side*step(.40,layer)*step(layer,.55));rock=mix(rock,c_stain,.40*side*step(layer,.16));rock*=1.-.35*(1.-smoothstep(.03,.10,abs(fract(bed)-.5)*2.*.5));
+    vec3 turf=mix(vTint,c_turf,.34+.30*step(.50,k));float close=1.-smoothstep(9.,26.,length(eye-vP));turf=mix(turf,mix(turf,c_mint,.5),.42*step(.70,noise(g*3.1+5.))*close);turf=mix(turf,vShade,.42*step(.83,noise(g*vec2(7.,13.)))*close);
+    turf=mix(turf,vShade,.30*(1.-smoothstep(.02,.02+fwidth(vP.y*3.)*1.2,abs(fract(vP.y*3.+.4*k)-.5)))*step(.38,noise(g*1.7+20.)));
+    float bare=smoothstep(.20,.30,steep+.10*(k-.5));
+    float wet=vAt.y*(1.-side);bare=max(bare*(1.-.6*smoothstep(.3,.6,wet)),side);
+    turf=mix(turf,mix(c_mint,c_moss,.5),.75*smoothstep(.34,.60,wet));
+    tint=mix(turf,rock,bare);shade=mix(vShade,mix(c_ridge,c_slate,.35),bare);
+    float worn=clamp(vAt.x-1.,0.,1.)*(1.-side)+.20*(noise(g*2.3+9.)-.5)+.10*(noise(g*7.+4.)-.5),dust=smoothstep(.34,.52,worn)*(1.-smoothstep(.58,.62,wet));   // a trail: pale and trodden, with a dark rim
+    vec3 way=mix(c_wood,vTip,.30);way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn))*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);
+    river=smoothstep(.605,.64,wet);bank=smoothstep(.55,.60,wet)*(1.-smoothstep(.615,.65,wet));
+  }
+
+  else if(look==8.){                                       // agate: growth rings, one color after another
+    float k=vAt.x*46.*vData.y+1.8*fbm(vec2(vAt.y*6.,vAt.x*5.)+vData.x*30.),b=floor(k),h=hash(vec2(b,floor(vData.x*40.)));
+    vec3 ring=h<.30?vTint:h<.52?vTip:h<.70?c_petal:h<.86?c_foam:vShade;
+    tint=mix(ring,vShade,.65*(1.-smoothstep(.04,.13,abs(fract(k)-.0))));shade=mix(vShade,ring*.45,.4);
+  }
+  else if(look==10.||look==14.){                           // metal: plates and rivets, bleached above, rust that runs down from every seam, moss on top. iron: the same without plates
+    vec2 g=vec2(vAt.y*10.,vAt.x*6.)*vData.y,f=abs(fract(g)-.5),side=normalize(vec2(-n.z,n.x)+1e-4);float across=dot(vP.xz,side);
+    float seam=max(smoothstep(.465,.485,f.x),smoothstep(.460,.485,f.y)),wear=fbm(q*.9+5.)+(aged-.5)*(aged<.5?.66:.24),old=fbm(q*2.3+vData.x*20.);
+    if(look==14.)seam=0.;
+    float rivet=(look==14.?0.:1.)*(1.-smoothstep(.10,.16,length(fract(g*vec2(7.,5.))-.5)))*max(step(.40,f.x)*step(f.x,.455),step(.40,f.y)*step(f.y,.455));
+    float run=smoothstep(.50,.74,noise(vec2(across*6.,vP.y*.55+3.)))*smoothstep(.75,-.1,n.y)*smoothstep(.08,.5,aged);
+    float rust=clamp(smoothstep(.50,.58,wear)+.75*run*smoothstep(.30,.52,old),0.,1.);
+    vec3 red_=mix(mix(c_stain,c_red,.35),c_bark,.25*step(.55,old));
+    tint=mix(tint,mix(tint,c_stone,.55),smoothstep(-.1,.8,n.y)*step(.40,old)*smoothstep(.0,.5,aged));tint=mix(tint,red_,.82*rust);shade=mix(shade,mix(red_,c_ink,.55),.7*rust);
+    tint=mix(tint,shade,.75*seam);tint=mix(tint,mix(tint,vTip,.5),rivet*(1.-rust));tint=mix(tint,shade,.55*step(.80,noise(q*vec2(9.,21.)))*step(.45,wear));
+    float grow=smoothstep(.30,.85,n.y)*smoothstep(.40,.54,fbm(q*1.7+11.)+(aged-.5)*(aged<.5?.7:.3));tint=mix(tint,mix(c_moss,c_mint,.3*step(.6,grain)),.92*grow);shade=mix(shade,c_under,.85*grow);polish=(1.-rust)*(1.-grow);
+  }
+  else if(look==11.){                                      // veil: skin so thin that its veins show
+    vec2 g=vec2(vAt.y*7.,vAt.x*5.)*vData.y+vData.x*9.;g+=.55*vec2(fbm(g*1.3),fbm(g*1.3+9.));
+    float cell=abs(noise(g*1.6)-.5),fine=abs(noise(g*4.1+3.)-.5),vein=max(1.-smoothstep(.012,.05,cell),.55*(1.-smoothstep(.01,.05,fine)));
+    tint=mix(tint,vShade,.55*vein);tint=mix(tint,vTip,.35*smoothstep(.45,.7,fbm(g*.8+4.)));
+  }
+
+  // #region light
+  float facing=dot(n,sunDir)+.13*(grain-.5);
+  float sun=sunlit(vP,n);
+  float lit=smoothstep(.0,.09,facing)*sun;                  // in the sun or not, with a soft edge
+  float high=smoothstep(.56,.64,facing)*sun;                // the parts that face the sun most
+  float sky=.5+.5*n.y;                                      // blue light from above fills the shadow
+  vec3 c=mix(shade,tint,.10+.26*smoothstep(.35,.45,sky)+.12*smoothstep(.75,.85,sky));
+  c=mix(c,c*c_sky*1.6+shade*.12,.22);
+  c=mix(c,tint,.86*lit);
+  c=mix(c,tint*1.10+c_sun*.07,.75*high);
+  if(look==3.)c=mix(c,tint*vec3(1.05,1.12,.62)+c_sun*.10,.6*smoothstep(.0,.35,-dot(normalize(vN)*sign(dot(normalize(vN),v)),sunDir))*mix(.35,1.,sun)*pow(max(0.,dot(-v,sunDir)),.7));
+  if(look==11.){float through=smoothstep(-.05,.45,-dot(n,sunDir))*mix(.45,1.,sun);c=mix(c,tint*1.18+c_sun*.16,.80*through*(.55+.45*pow(max(0.,dot(-v,sunDir)),.6)));c=mix(c,tint,.30);}   // the sun behind it shines through
+  // Short strokes where the light turns to shadow, across the form, broken like a pen that skips.
+  if(look!=6.&&tone<2.5){
+    vec2 h=vec2(q.x*1.4+q.y*.5,q.y*17.+1.5*noise(q*3.));
+    float stroke=1.-smoothstep(.10,.20,abs(fract(h.y)-.5));stroke*=step(.40,noise(vec2(h.x*5.,floor(h.y)*3.7)));
+    float turn=smoothstep(-.42,-.05,facing)*(1.-smoothstep(.0,.34,facing));
+    c=mix(c,c*.42+shade*.12,stroke*turn*.62*(1.-smoothstep(14.,24.,length(eye-vP))));
+  }
+  if(look==7.||look==9.){                                   // opal and film: the color depends on where you look from
+    float w=dot(n,v)*1.9+.9*fbm(q*.9)+vData.x*1.3+(look==9.?time*.05:0.);w=fract(w)*4.;
+    vec3 o=w<1.?mix(c_mint,c_petal,w):w<2.?mix(c_petal,c_sun,w-1.):w<3.?mix(c_sun,c_sky,w-2.):mix(c_sky,c_mint,w-3.);
+    float edge=pow(1.-max(0.,dot(n,v)),1.6);
+    c=mix(c,o*(.55+.5*lit),look==9.?.35+.5*edge:.30+.55*edge);
+    c+=c_sun*.55*smoothstep(.93,.97,dot(n,normalize(v+sunDir)))*sun;
+  }
+  if(river+bank>0.){                                        // running water: sky, body color, and lines that drift
+    vec2 g=vP.xz;vec3 up=normalize(mix(n,vec3(0.,1.,0.),.8));
+    float a=noise(g*vec2(3.,3.)+vec2(time*.5,-time*.7)),b=noise(g*9.-vec2(time*1.1,time*.6));
+    vec3 w=mix(c_water,skyColor(reflect(-v,up)),.38+.35*pow(1.-max(0.,v.y),2.));w=mix(w,c_deep,.25*(1.-sun));
+    float fast=smoothstep(.02,.22,1.-normalize(vN).y);              // white water where it is steep, thin ripples where it is flat
+    w=mix(w,mix(c_foam,c_sun,.4),.80*fast*step(.56,a*.62+b*.46));
+    float rip=noise(vec2(g.x*2.2+time*.12,g.y*11.+time*.25));w=mix(w,mix(c_foam,c_sun,.3),.42*(1.-fast)*step(.80,rip));
+    c=mix(c,w,river);c=mix(c,mix(c_foam,c_haze,.6),.8*bank*step(.30,a+.2*b));
+  }
+  float rim=pow(1.-max(0.,dot(n,v)),3.);
+  c+=rim*mix(c_haze,c_sun,.5)*.20*(.3+.7*sky)*(look==6.?.25:1.);
+  // #endregion
+  float dark=1.-.72*smoothstep(.10,.42,dot(c_sky,vec3(.3,.59,.11)));vec3 lampSum=vec3(0.);
+  for(int i=0;i<12;i++){vec3 d=lamps[i].xyz-vP;float r=length(d);if(lamps[i].w<=0.||r>4.)continue;
+    float w=lamps[i].w*pow(1.-r/4.,2.)*(.35+.65*smoothstep(-.1,.5,dot(n,d/max(r,.01))));lampSum+=lampColor*w*1.5;}
+  vec3 lamps_=.9*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark,mine_=vec3(0.);
+  c+=(tint*.9+.03)*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark;
+  //OWN
+  vec3 lamp=mix(tint*.95,vTip*1.08,smoothstep(.35,.95,max(0.,dot(n,v))));lamp*=mix(1.,.80,smoothstep(.3,.9,fract(vAt.y*8.+.5)*step(.001,glow)));
+  c=mix(c,lamp*(1.+.25*glow),clamp(glow*1.2,0.,1.));
+  // #region hint
+  // For the printer: how shadows are drawn here, lines that follow the form, how deep in the shadow it is, and where a brush would go.
+  vec3 px=dFdx(vP),py=dFdy(vP);float way=tone,w=vAt.y;vec2 gu=vec2(dFdx(vAt.x),dFdy(vAt.x)),gw=vec2(dFdx(vAt.y),dFdy(vAt.y)),pace=vPace;
+  float own=paceOf(gw,px,py);if(pace.y>0.&&own>5.*pace.y){w=1.-w*pace.y/own;gw*=-pace.y/own;}      // where a tube closes, across runs from its last corner back to 0. Here it goes on to 1
+  float u=vAt.x+.03*sin(6.2832*w);gu+=.1885*cos(6.2832*w)*gw;      // the strokes sway a little. Where across changes fast, this brings them closer together
+  if(look==6.){                                              // land has layers in place of these two numbers
+    float steep=smoothstep(.20,.34,1.-n.y);way=tone>0.?tone:steep>.5?3.:9.;
+    vec3 up=normalize(vN),cu=vec3(.10,.55,.07),cw=vec3(.31,.06,.27);u=dot(vP,cu);w=dot(vP,cw);gu=vec2(dFdx(u),dFdy(u));gw=vec2(dFdx(w),dFdy(w));
+    pace=vec2(length(cu-dot(cu,up)*up),length(cw-dot(cw,up)*up));
+  }
+  float wide=-(viewMatrix*vec4(vP,1.)).z*perPixel,close_=look==6.?1.:.5,fu=inPixels(gu,pace.x,wide,close_,px,py),fw=inPixels(gw,pace.y,wide,close_,px,py);
+  float round_=ruled(u,fu,w,fw),along_=ruled(w,fw,u,fu),both=max(along_,round_-.42),lines=way==4.?along_:way==5.?both*min(1.,both+.42):round_;      // crossed strokes: the second direction begins where it is darker
+  float deep=mix(1.-.40*sky,clamp(.52-.95*facing,0.,1.),sun)*(1.-.8*glow);
+  //DEEP
+  outHint=vec4((way+16.*floor(code/512.))/255.,lines,clamp(deep,0.,1.),fract(atan(gw.x,-gw.y)/3.14159+1.));
+  // #endregion
+  outColor=vec4(air(c,vP),glow*(1.-airAmount(vP)));
+  outShape=vec4(pack(normalize((viewMatrix*vec4(n,0.)).xyz)),order>0.?order:vData.x,-(viewMatrix*vec4(vP,1.)).z);
+}`
+// #endregion
+
+// #region beam
+// A shaft of light. It stands where the light lands and always points at the sun. It adds light and hides nothing.
+const BEAM = ['in float along,across;out vec3 vP,vN;out vec2 vAt;out vec3 vC;in vec4 iA,iB,iC;in vec3 iTint;uniform vec3 sunDir;\nvoid main(){vec3 s=vec3(length(vec3(iA.x,iB.x,iC.x)),length(vec3(iA.y,iB.y,iC.y)),length(vec3(iA.z,iB.z,iC.z))),x=normalize(cross(sunDir,vec3(.31,0.,.95))),z=cross(x,sunDir),q=position*s;vP=vec3(iA.w,iB.w,iC.w)+x*q.x+sunDir*q.y+z*q.z;vN=normalize(x*normal.x+z*normal.z);vAt=vec2(along,across);vC=iTint;gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}',
+  SHARED + `layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;in vec3 vP,vN,vC;in vec2 vAt;
+void main(){
+  vec3 v=normalize(eye-vP);float soft=pow(abs(dot(normalize(vN),v)),1.7),ends=smoothstep(.0,.10,vAt.x)*smoothstep(1.,.45,vAt.x);
+  float dust=.55+.45*noise(vec2(vAt.y*8.+time*.03,vAt.x*3.-time*.04))+.5*step(.90,noise(vP.xy*5.+vP.z*3.+vec2(time*.1,-time*.13)))*step(.55,noise(vP.zy*7.-time*.1));
+  outColor=vec4(vC*soft*ends*dust*(1.-.6*airAmount(vP))*sunPower,1.);outShape=outHint=vec4(0.);
+}`]
+// #endregion
+
+// #region glass
+// Glass: the sky in it where one looks along the surface, a bright window on the side of the sun, and a line at its edge. What stands behind it shows through.
+const GLASS = SHARED + `
+layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw;flat in vec4 vData;
+void main(){
+  vec3 n=normalize(vN),v=normalize(eye-vP);if(dot(n,v)<0.)n=-n;
+  float f=dot(n,v),rim=pow(1.-f,2.4),day=.35+.65*smoothstep(.05,.45,dot(c_sky,vec3(.3,.59,.11)));
+  vec3 r=reflect(-v,n),c=mix(vTint,skyColor(normalize(vec3(r.x,abs(r.y)+.08,r.z))),.65);
+  float a=.05+.42*rim;
+  float side=dot(normalize(vec3(n.x,0.,n.z)+1e-4),normalize(cross(vec3(0.,1.,0.),v)))*sign(dot(sunDir,cross(vec3(0.,1.,0.),v))+1e-4);     // -1 to 1 across the glass, towards the sun
+  float shine=smoothstep(.52,.56,side)*(1.-smoothstep(.70,.74,side))+.6*smoothstep(.80,.83,side)*(1.-smoothstep(.86,.89,side));
+  shine*=smoothstep(.10,.16,vRaw.x)*(1.-smoothstep(.80,.88,vRaw.x))*(1.-smoothstep(.55,.95,abs(n.y)));
+  c=mix(c,mix(c_light,c_haze,.5),shine);a=max(a,.62*shine*day);
+  float line=1.-smoothstep(.13,.20,f);c=mix(c,mix(vShade,c_ink,.6),line);a=max(a,.75*line);
+  outColor=vec4(air(c,vP),a*(1.-.7*airAmount(vP)));outShape=outHint=vec4(0.);
+}`
+// The edge of the glass, half a pen stroke wide, is a solid thing, so that the printer draws its outline. Close to the edge, f grows with the
+// root of the distance, so f / (2 * how much it grows in a pixel) is the distance in pixels.
+const RIM = SHARED + `
+layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw;flat in vec4 vData;
+void main(){
+  vec3 n=normalize(vN);float f=abs(dot(n,normalize(eye-vP)));if(f>.5||f/(2.*max(fwidth(f),1e-5))>.5*gap)discard;
+  outColor=vec4(air(mix(vShade,c_ink,.6),vP),0.);outShape=vec4(pack(normalize((viewMatrix*vec4(n,0.)).xyz)),vData.x,-(viewMatrix*vec4(vP,1.)).z);outHint=vec4(8./255.,0.,0.,0.);
+}`
+// #endregion
+
+const SKY = SHARED + `
+//SKY
+layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;in vec3 ray;uniform float skyline,rise;
+float ridge(float a,float f,float s){float h=fbm(vec2(a*f+s,s));float spike=pow(noise(vec2(a*f*5.+s*3.,7.)),5.);return h*.75+spike*.55;}
+void main(){
+  vec3 d=normalize(ray),c=skyColor(d);float glow=0.;
+  if(far>.5){
+    float night=1.-smoothstep(.08,.25,dot(c_sky,vec3(.3,.6,.1)));
+    vec2 st=d.xz/max(d.y+.16,.03);
+    vec2 cell=floor(st*70.);float star=hash(cell);float tw=.6+.4*sin(time*2.+star*90.);
+    c+=night*c_sun*step(.985,star)*tw*(1.-smoothstep(.05,.22,length(fract(st*70.)-.5)))*smoothstep(.1,.3,d.y);
+    float r=acos(clamp(dot(d,sunDir),-1.,1.));
+    float disc=(1.-smoothstep(.074,.076,r))*sunPower;c=mix(c,c_sun*1.05,disc);glow=disc*.55;
+    c=mix(c,c_sun,.5*(1.-smoothstep(.001,.0028,abs(r-.094)))*(1.-night*.4)*sunPower);
+    if(planet.w>.0){                                         // a planet that hangs there by day and night
+      vec3 e=normalize(planet.xyz),rx=normalize(cross(e,vec3(0.,1.,0.))),uy=cross(rx,e);vec2 u=vec2(dot(d,rx),dot(d,uy))/planet.w;
+      if(dot(d,e)>0.){float c0=cos(.42),s0=sin(.42);u=mat2(c0,-s0,s0,c0)*u;float r0=length(u),ringR=length(vec2(u.x,u.y*4.2));
+        float body=1.-smoothstep(.99,1.01,r0);float band=fbm(vec2(u.y*5.+.5*sin(u.x*2.),3.));
+        vec3 pc=mix(mix(c_petal,c_haze,.45),mix(c_sky,c_petal,.45),step(.5,band));pc=mix(pc,c_flower,.28*step(.66,band));
+        float day=smoothstep(-.35,.45,dot(normalize(vec2(u.x,u.y)+1e-4)*min(r0,1.),normalize(vec2(-.7,.6))));pc=mix(mix(c_sky,pc,.25),pc,day);
+        float ring=ringed*step(1.35,ringR)*step(ringR,2.25)*(.55+.45*step(.35,noise(vec2(ringR*14.,2.))));ring*=(r0>1.||u.y<0.)?1.:0.;
+        c=mix(c,mix(c,pc,.93),body*(1.-disc));c=mix(c,mix(c_sun,c_petal,.45),ring*.80);
+        c=mix(c,mix(c,c_range,.5),(1.-smoothstep(.006,.022,abs(r0-1.)))*(1.-ring)*.6);}
+    }
+    float w=time*.006;                                       // clouds: long flat brush strokes
+    float b=fbm(st*vec2(.55,2.3)+vec2(w,0.))+.35*noise(st*vec2(3.,11.)+w*4.);
+    float cloud=smoothstep(.62,.66,b)*smoothstep(.03,.2,d.y);
+    c=mix(c,mix(c_haze,c_sun,.4),cloud*mix(.55,.13,night)*(1.-disc));
+    c=mix(c,mix(c_sky,c_far,.5),smoothstep(.76,.79,b)*.35*smoothstep(.05,.2,d.y)*(1.-disc));
+    float a=atan(d.x,-d.z),e=d.y;                            // three rows of far hills, each paler than the next
+    float back=a-sign(a)*6.28319,seam=.5*smoothstep(2.4,3.14159,abs(a));      // behind the usual camera the row closes: both ends go over into each other
+    for(int i=0;i<3;i++){float k=float(i);
+      float top=(.150-.045*k)*rise*mix(ridge(a,2.2+k*1.3,11.+k*5.+skySeed),ridge(back,2.2+k*1.3,11.+k*5.+skySeed),seam)+.012;
+      float some=step(.001,rise),in_=some*(1.-smoothstep(top-.0015,top+.0015,e));                     // hills: 0 leaves the horizon to the sea
+      vec3 h=mix(c_haze,mix(c_far,c_range,.15+.22*k),.40+.22*k);
+      h=mix(h,c_haze,.55*smoothstep(top,-.02,e));
+      float cells=7.+4.*k,ca=a*cells+k*3.7,id=floor(ca)+skySeed*7.,fx=fract(ca)-.5,g0=hash(vec2(id,k+2.))*step(abs(a),3.14159-1.5/cells);   // giant growths stand along each row
+      if(skyline>.5&&g0>.45){
+        float tall=(.10+.19*hash(vec2(id,k+9.)))*(1.-.22*k),lean=(hash(vec2(id,4.))-.5)*.5,y=e/tall,cx=(fx-lean*y*y*.5)/cells*6.2831/ .9,wide=tall*(.21+.15*hash(vec2(id,6.)));
+        float stem=step(abs(cx),wide*(.20+.30*pow(1.-clamp(y,0.,1.),3.)))*step(e,tall);
+        float kind=hash(vec2(id,8.)),top2;vec2 cp=vec2(cx,e-tall);
+        if(kind<.36)top2=step(length(cp/vec2(wide*1.9,wide*.62)),1.)*step(-wide*.10,cp.y);          // a cap
+        else if(kind<.50)top2=step(abs(length(cp-vec2(wide*.9,0.))-wide*.9),wide*.24)*step(-wide*.8,cp.y+cp.x*.2);   // a curl
+        else if(kind<.74){float b=length(cp/vec2(wide*1.1,wide*1.3));top2=step(b,1.);for(int j=0;j<2;j++){vec2 o2=cp-vec2((float(j)*2.-1.)*wide*1.5,-wide*(1.3+float(j)*.8));top2=max(top2,step(length(o2),wide*.72));}}   // bulbs
+        else {top2=0.;for(int j=0;j<6;j++){float jj=float(j);vec2 o3=vec2(cx,e-tall*(1.-.15*jj));top2=max(top2,step(length(o3/vec2(wide*(.45+.32*jj),wide*.17)),1.));}}   // discs
+        in_=max(in_,max(stem,top2));
+      }
+      c=mix(c,mix(h,h*.94+c_haze*.05,smoothstep(top,top+.2,e)),in_);glow*=1.-in_;c=mix(c,h*.72,some*.35*(1.-smoothstep(.0,.0018,abs(e-top))));
+    }
+  }else{float g=length(gl_FragCoord.xy*0.);c=mix(mix(c_haze,c_far,.30),mix(c_sky,c_haze,.45),smoothstep(-.3,.6,d.y))+g;}
+  //OWN
+  outColor=vec4(c,glow);outShape=vec4(0.,0.,0.,1000.);outHint=vec4(1./255.,0.,0.,.02);
+}`
+
+const WATER = SHARED + `
+layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;in vec3 vP;
+uniform highp sampler2D reflection,landMap;uniform mat4 mirrorView,viewMatrix;uniform float landSize,hasLand;uniform vec3 focus;uniform highp sampler2D under;
+in vec4 vSeen;
+//WATER
+void main(){
+  vec2 w=vP.xz;float t=time*.35;
+  float a=noise(vec2(w.x*1.1+t*.3,w.y*5.+t)),b=noise(w*vec2(2.7,14.)-vec2(t*.6,t*1.3));
+  vec2 bend=vec2(a+.4*b-.7,b-.5);
+  vec4 h=mirrorView*vec4(vP,1.);vec2 uv=h.xy/h.w*.5+.5;
+  vec3 refl=texture(reflection,clamp(uv+bend*vec2(.030,.012),.002,.998)).rgb;
+  vec2 lu=w/landSize+.5;float deep=6.;
+  if(hasLand>1.5){vec2 a=abs(w-focus.xz);if(max(a.x,a.y)<landSize*.5-17.)deep=waterY-texture(landMap,w/landSize).r;}      // an endless land: the map repeats, and its squares are filled again on the way
+  else if(hasLand>.5&&max(abs(lu.x-.5),abs(lu.y-.5))<.5)deep=waterY-texture(landMap,lu).r;
+  vec3 v=normalize(eye-vP);float f=pow(1.-max(0.,v.y),2.2);
+  vec3 body=mix(mix(c_foam,c_mint,.35),c_water,smoothstep(.0,.45,deep));body=mix(body,c_deep,smoothstep(.5,2.2,deep)*.7);
+  vec3 c=mix(body,refl,clamp(.22+.72*f,0.,.9));
+  float streak=smoothstep(.70,.74,a*.6+b*.5);c=mix(c,mix(c_foam,c_sun,.35),.30*streak*(.4+.6*f));
+  float s=max(0.,dot(normalize(vec3(bend.x*.25,1.,bend.y*.2)),normalize(v+sunDir)));c+=c_sun*.55*smoothstep(.988,.996,s)*sunPower;
+  float shore=deep+.05*sin(time*.9+w.x*1.3+w.y)+.10*(fbm(w*2.2+t*.4)-.5);
+  float foam=1.-smoothstep(.02,.045,abs(shore-.05));foam=max(foam,.7*(1.-smoothstep(.008,.022,abs(shore-.17)))*step(.42,noise(w*3.+t)));foam=max(foam,.45*(1.-smoothstep(.006,.016,abs(shore-.33)))*step(.55,noise(w*2.4-t)));
+  c=mix(c,mix(c_foam,c_haze,.7),.85*foam*hasLand);
+  //OWN
+  outColor=vec4(air(c,vP),0.);
+  outShape=vec4(pack(normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)),.013,-(viewMatrix*vec4(vP,1.)).z);
+  float flow_=gl_FragCoord.y/gap*.42+2.6*bend.x+1.4*bend.y;outHint=vec4(3./255.,clamp(1.-2.*abs(fract(flow_)-.5)-.45*noise(vec2(gl_FragCoord.x/(gap*9.),floor(flow_)*5.)),0.,1.),.45,.02);
+}`
+
+export const WORDS = { NOISE, SHARED, SURFACE, SKY }         // paths.js takes the marks and the sky from here
+const SCREEN = `out vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}`
+// Bright things only: what glows, and the sun.
+const BRIGHT = `precision highp float;in vec2 xy;out vec4 o;uniform highp sampler2D colors;uniform vec2 texel;uniform float amount;
+void main(){vec4 s=vec4(0.);for(int i=0;i<4;i++){vec4 c=texture(colors,xy+texel*(vec2(i&1,i>>1)*2.-1.));if(!(c.r>=0.&&c.g>=0.&&c.b>=0.&&c.a>=0.))continue;c=min(c,vec4(8.));s+=vec4(c.rgb*c.a,c.a);}o=s*.2*amount;}`
+const BLUR = `precision highp float;in vec2 xy;out vec4 o;uniform highp sampler2D colors;uniform vec2 dir;
+void main(){vec4 s=vec4(0.);float t=0.;for(int i=-7;i<=7;i++){float w=exp(-float(i*i)/22.);s+=w*texture(colors,xy+dir*float(i));t+=w;}o=s/t;}`
+// One of the hidden pictures for people. how: 1 for the map of the sun, 2 for the distances from the eye, then the range in meters.
+const SHOW = `precision highp float;in vec2 xy;out vec4 o;uniform highp sampler2D colors;uniform vec3 how;
+void main(){vec4 c=texture(colors,xy);float v=how.x>1.5?c.w:1.+89.*c.r;o=how.x>.5?vec4(vec3(pow(1.-clamp((v-how.y)/how.z,0.,1.),1.2)),1.):vec4(pow(max(c.rgb,0.),vec3(1./2.2)),1.);}`
+// One pixel of a picture, to be read back.
+// Another look at the hidden pictures: how 0 shows the colors, 1 the directions, 2 the distance, and 3 and 4 a color for every number.
+const PEEK = `precision highp float;in vec2 xy;out vec4 o;uniform highp sampler2D colors,shapes;uniform float how;
+vec3 unpack(vec2 e){vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);return normalize(n);}
+vec3 some(float n){return .52+.44*cos(6.28318*(fract(vec3(n*.61803,n*.61803+.33,n*.61803+.67))));}
+void main(){vec4 c=texture(colors,xy),s=texture(shapes,xy);bool sky=s.w>900.;vec3 n=sky?vec3(0.,0.,1.):unpack(s.xy),v=c.rgb;
+  if(how>.5)v=sky?vec3(.96,.95,.9):.5+.5*n;
+  if(how>1.5){float d=log2(max(s.w,.25));v=sky?vec3(1.):mix(vec3(.11,.09,.25),vec3(1.,.9,.7),clamp((d+1.)/9.,0.,1.))*(.84+.16*step(.5,fract(d*2.)));}
+  if(how>2.5)v=sky?vec3(.1,.08,.2):some(how>3.5?s.z:floor(s.z*7919.))*(.5+.5*max(0.,dot(n,normalize(vec3(-.3,.7,.6)))));
+  o=vec4(v,1.);}`
+const ONE = `precision highp float;out vec4 o;uniform highp sampler2D colors;uniform vec2 at;void main(){o=texture(colors,at);}`
+// Beams: every pixel walks to the sun and counts how much open sky there is on its way. What lies near the sun counts most, and narrow says how much more.
+// With most, the brightness of the beams has a limit.
+const SHAFTS = `precision highp float;in vec2 xy;out vec4 o;uniform highp sampler2D colors,shapes;uniform vec2 sun;uniform float amount,narrow,most;
+void main(){float s=0.;vec2 d=(sun-xy)/34.,p=xy;float w=1.;for(int i=0;i<34;i++){p+=d;if(p.x<0.||p.y<0.||p.x>1.||p.y>1.)break;float z=texture(shapes,p).w,r=length((p-sun)*vec2(1.6,1.));s+=w*step(500.,z)*exp(-r*narrow);w*=.965;}float v=s/34.*amount;o=vec4(most>0.?most*(1.-exp(-v/most)):v);}`
+// #region ink
+const INK = SHARED + `
+in vec2 xy;out vec4 o;uniform highp sampler2D colors,shapes,hints,bloom,shafts;uniform vec2 size,tanHalf;uniform float nib,corners,bright;
+//PEN
+${STROKE}
+vec3 where(vec2 u,float z){return vec3((u*2.-1.)*tanHalf*z,-z);}
+void main(){
+  vec4 base=texture(colors,xy),s=texture(shapes,xy);float z=s.w;
+  vec3 n=unpack(s.xy),p=where(xy,z);vec3 c=base.rgb;
+  bool sky=z>500.;
+  vec2 wob=(vec2(noise(gl_FragCoord.xy/19.),noise(gl_FragCoord.xy/19.+40.))-.5)*1.1;
+  float line=0.,crease=0.,shut=0.;
+  vec3 pen=penOf(s);                                          // from the press: how wide the pen is, how dark it draws, and how strong the strokes in the shadows are
+  float thick=nib*pen.x*(.75+.5*noise(gl_FragCoord.xy/47.));
+  for(int i=0;i<8;i++){
+    float a=float(i)*.7854;vec2 u=xy+(vec2(cos(a),sin(a))*thick+wob*.35)/size;
+    vec4 t=texture(shapes,u);float zt=t.w;
+    if(zt>z+.0001||t.z==s.z){                                 // draw on the nearer side only
+      float gap=sky?0.:abs(dot(n,where(u,min(zt,400.))-p))/(.02+z*.012);
+      line+=smoothstep(.8,2.2,gap)*step(z,zt);
+      if(t.z!=s.z&&zt<500.)line+=.8*step(z,zt);
+      if(t.z==s.z&&!sky)crease+=smoothstep(.10,.42,1.-dot(n,unpack(t.xy)));
+    }
+  }
+  if(!sky&&s.z!=.013){                                        // corners and contacts are darker: count what rises above the surface
+    float turn=hash(gl_FragCoord.xy)*6.283,reach=.55/(z*tanHalf.y*2.);
+    for(int i=0;i<12;i++){float r=(float(i)+.6)/12.,a=turn+float(i)*2.4;vec2 u=xy+vec2(cos(a),sin(a))*r*reach*vec2(size.y/size.x,1.);
+      vec3 q=where(u,texture(shapes,u).w)-p;float d2=dot(q,q);shut+=max(0.,dot(n,q)-.02-.004*z)/(d2+.03)*step(d2,.7);}
+    shut=1.-exp(-shut*.085);
+  }
+  float a=sky?0.:airAmount(eye-vec3(0.,0.,z));
+  vec3 dark=mix(c*c*.42,c*c_deep*1.5,.4);c=mix(c,dark,.72*corners*shut*(1.-a)*(1.-base.a));
+  vec4 hint=texture(hints,xy);
+  if(pen.z>.0){                                           // colored strokes in the shadow, the way that each surface asks for
+    float code=floor(hint.r*255.+.5),way=mod(code,16.),more=floor(code/16.);more=(more>7.5?more-16.:more)/7.;
+    float t=clamp(hint.b+.5*more+.5*shut,0.,1.),mark=0.;
+    if(way>2.5&&way<5.5)mark=stroked(.41*pow(t,1.7),xy,hint.g);
+    else if(way>5.5&&way<6.5||way>8.5)mark=loose(gl_FragCoord.xy,gap*.8,t*(way>8.5?.38:.55));
+    else if(way>6.5&&way<7.5)mark=1.3*smoothstep(.50,.62,t);
+    c=mix(c,mix(c*.38,c*c_ink*2.2,.35),min(1.,mark*.62*pen.z)*(1.-smoothstep(.0,.7,a))*(1.-base.a));
+  }
+  float w=clamp(max(line*.42,crease*.17),0.,1.)*pen.y*(1.-.80*smoothstep(.1,.9,a))*(1.-.6*base.a);
+  c=mix(c,mix(c*.16,c_ink,.55),w*.88);
+  c+=texture(bloom,xy).rgb*.95;
+  c+=mix(c_sun,c_haze,.3)*texture(shafts,xy).r;
+  o=vec4(pow(max(c*bright,0.),vec3(1./2.2)),clamp(line*.42,0.,1.)*(1.-.8*smoothstep(.1,.9,a)));
+}`
+// #endregion
+// How light the picture is on average, how much that varies, and how much it leans towards the spot color. The last level of this small texture's mipmaps is one pixel with all three.
+const METER = `precision highp float;in vec2 xy;out vec4 o;uniform highp sampler2D colors;uniform vec3 spot;
+void main(){vec3 s=vec3(0.),sp=normalize(spot-dot(spot,vec3(.3,.59,.11)));for(int i=0;i<16;i++){vec3 c=texture(colors,xy+(vec2(i&3,i>>2)-1.5)/128.).rgb;float l=dot(c,vec3(.3,.59,.11));s+=vec3(l,l*l,max(0.,dot(c-l,sp)));}o=vec4(s/16.,1.);}`
+export const STYLES = ['ink', 'paint', 'manga']
+// Each print has one slider, from 0 to 1: how heavy the lines are, how large the brush is, how early the dots begin.
+export const AMOUNTS = Object.fromEntries(STYLES.map(n => [n, prints[n].state.slider]))
+
+// ---------------------------------------------------------------- one renderer for the page
+
+let gl, quad, flatCamera, sunMap, sunOwner, targets = {}
+const uni = value => ({ value })
+function renderer() {
+  if (gl) return gl
+  gl = new T.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' })
+  gl.outputColorSpace = T.LinearSRGBColorSpace
+  gl.autoClear = false
+  flatCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  quad = new T.Mesh(new T.PlaneGeometry(2, 2))
+  quad.frustumCulled = false
+  sunMap = new T.WebGLRenderTarget(2048, 2048, { format: T.RedFormat, depthTexture: new T.DepthTexture(2048, 2048, T.UnsignedIntType) })
+  return gl
+}
+const half = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false }
+function buffers(w, h) {
+  const key = w + 'x' + h
+  if (targets[key]) return targets[key]
+  for (const k in targets) if (Object.keys(targets).length > 2) { for (const n of ['main', 'mirror', 'under_', 'a', 'b', 'shafts', 'print', 'meter']) targets[k][n]?.dispose(); delete targets[k] }
+  const main = new T.WebGLMultipleRenderTargets(w, h, 3, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false })
+  main.texture[1].type = T.FloatType; main.texture[2].type = T.UnsignedByteType; main.texture[0].minFilter = main.texture[0].magFilter = T.LinearFilter
+  const q = [Math.ceil(w / 4), Math.ceil(h / 4)]
+  return targets[key] = {
+    main, mirror: new T.WebGLRenderTarget(Math.ceil(w / 2), Math.ceil(h / 2), { ...half, depthBuffer: true }),
+    get under() { return this.under_ ??= new T.WebGLRenderTarget(Math.ceil(w / 2), Math.ceil(h / 2), { ...half, depthBuffer: true }) },          // what lies below the surface, only for a water that asks for it
+    a: new T.WebGLRenderTarget(...q, half), b: new T.WebGLRenderTarget(...q, half), shafts: new T.WebGLRenderTarget(...q, half),
+    print: new T.WebGLRenderTarget(w, h, { ...half, type: T.UnsignedByteType }),
+    meter: new T.WebGLRenderTarget(32, 32, { minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: true }),
+  }
+}
+// A map of heights in which the card finds a height between two points. Many phones can do this only with numbers of 16 bits, so there each height is rounded.
+const heightMap = (N, data, wrap) => {
+  const exact = gl.extensions.get('OES_texture_float_linear'), round = exact ? y => y : T.DataUtils.toHalfFloat
+  const map = new T.DataTexture(exact ? data : Uint16Array.from(data, round), N, N, T.RedFormat, exact ? T.FloatType : T.HalfFloatType, undefined, wrap, wrap)
+  map.minFilter = map.magFilter = T.LinearFilter; return Object.assign(map, { round })
+}
+// What is transparent changes only the colors, never the second and the third hidden picture. So these are closed while it is drawn: the second holds numbers
+// so exact that most phones cannot mix into it, and they would leave out every beam, every glass and all motes.
+const narrow = (r, scene, camera, geometry, material) => { if (material.transparent && r.getRenderTarget()?.isWebGLMultipleRenderTargets) { const c = r.getContext(); c.drawBuffers([c.COLOR_ATTACHMENT0, c.NONE, c.NONE]); narrow.on = true } }
+const widen = r => { if (narrow.on) { const c = r.getContext(); c.drawBuffers([c.COLOR_ATTACHMENT0, c.COLOR_ATTACHMENT1, c.COLOR_ATTACHMENT2]); narrow.on = false } }
+const sheer = mesh => Object.assign(mesh, { onBeforeRender: narrow, onAfterRender: widen })
+// Fill a picture with a program. Lists are copied into the vectors that the program already has.
+const pass = (material, target, values) => { for (const k in values) { const v = material.uniforms[k]; if (!v) continue; v.value?.set && Array.isArray(values[k]) ? v.value.set(...values[k]) : v.value = values[k] } quad.material = material; gl.setRenderTarget(target); gl.render(quad, flatCamera) }
+const sheets = new Map()                                      // the programs that presses have written
+const screenPass = (fragmentShader, uniforms) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SCREEN, fragmentShader, uniforms, depthTest: false, depthWrite: false })
+
+export { renderer, buffers, pass, screenPass, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
+
+// ---------------------------------------------------------------- the stage
+
+export class Stage {
+  static sieves = true                                        // false: every copy is drawn, whether somebody can see it or not
+  static skip = new Set()                                     // for stats.js: parts of a picture that are left out, 'shadows', 'mirror' or 'glow', to see how long they take
+  static peek = null                                          // for stats.js: another look at the hidden pictures, such as 'triangles' or 'orders'
+  static get card() { renderer(); return gl }                 // the renderer that all stages share
+  constructor(settings) {
+    renderer()
+    this.scene = new T.Scene()
+    this.land = new T.Group(); this.copies = new T.Group(); this.scene.add(this.land, this.copies)
+    this.camera = new T.PerspectiveCamera(40, 1.6, .08, 220)
+    this.mirrorCamera = new T.PerspectiveCamera()
+    this.sunCamera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 90)
+    this.meshes = new Map(); this.time = 0; this.dirtyShadow = true
+    const U = this.U = {
+      ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
+      time: uni(0), mist: uni(1), wind: uni(1), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+    }
+    const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
+    this.surface = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: SURFACE.replace('uniform mat4 sunView,viewMatrix;', 'uniform mat4 sunView;') })
+    this.beam = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: BEAM[0], fragmentShader: BEAM[1], transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
+    this.glass = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: GLASS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
+    this.rim = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: RIM })
+    for (const m of [this.surface, this.glass, this.rim]) m.defaultAttributeValues = { hue: [0, 0, 0] }          // what a mesh without such colors gives
+    this.depth = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: `in float along;${PLACE}void main(){gl_Position=projectionMatrix*viewMatrix*vec4(placed(position,along),1.);}`, fragmentShader: 'precision highp float;out vec4 o;void main(){o=vec4(1.);}', colorWrite: false })
+    const sky = this.heaven = new T.Mesh(new T.SphereGeometry(100, 32, 20), new T.ShaderMaterial({ ...common, uniforms: U, depthWrite: false, depthTest: false, fragmentShader: SKY, vertexShader: 'out vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}' }))
+    sky.frustumCulled = false; sky.renderOrder = -10; this.scene.add(sky)
+    this.waterU = { ...U, reflection: uni(null), mirrorView: uni(new T.Matrix4()), landMap: uni(null), landSize: uni(40), hasLand: uni(0), under: uni(null) }
+    this.water = new T.Mesh(new T.CircleGeometry(95, 64).rotateX(-Math.PI / 2), new T.ShaderMaterial({ ...common, uniforms: this.waterU, fragmentShader: WATER.replace('uniform mat4 mirrorView,viewMatrix;', 'uniform mat4 mirrorView;'), vertexShader: 'out vec3 vP;out vec4 vSeen;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=vSeen=projectionMatrix*viewMatrix*p;}' }))
+    this.water.frustumCulled = false; this.water.visible = false; this.scene.add(this.water)
+    this.motes = this.makeMotes(); this.scene.add(this.motes)
+    this.passes = {
+      bright: screenPass(BRIGHT, { colors: uni(null), texel: uni(new T.Vector2()), amount: uni(1) }),
+      blur: screenPass(BLUR, { colors: uni(null), dir: uni(new T.Vector2()) }),
+      shafts: screenPass(SHAFTS, { colors: uni(null), shapes: uni(null), sun: uni(new T.Vector2()), amount: uni(0), narrow: uni(3.4), most: uni(0) }),
+      meter: screenPass(METER, { colors: uni(null), spot: uni(new T.Vector3()) }), show: screenPass(SHOW, { colors: uni(null), how: uni(new T.Vector3()) }), one: screenPass(ONE, { colors: uni(null), at: uni(new T.Vector2()) }),
+    }
+    this.pens = new Map()                                      // one for each program that a press has written
+    this.usual = { surface: this.surface, beam: this.beam, glass: this.glass, rim: this.rim, water: this.water.material, sky: sky.material }; this.words = ''; this.rework = t => t; this.mine = {}
+    this.orbit = { turn: 0, tilt: 0, zoom: 1 }; this.eyes = null          // eyes: { from, look, lens } of a visitor, or null
+    this.set(settings)
+  }
+
+  // The session tells the stage which copies come and go.
+  get session() { return this.running }
+  set session(s) { this.running = s; if (s) { s.audience = this; s.budget = this.settings.budget } }
+
+  // source is the place as it was written, with its lambdas. settings is what it is at this moment.
+  set(settings) {
+    this.view = null
+    if (kindOf(settings.state.style) === 'press') engrave(settings.state.style)          // a mistake in a press is reported before anything is drawn
+    const source = this.source = settings.state, s = this.settings = early(source), U = this.U, name = typeof source.palette === 'string' ? source.palette : 'a day'
+    this.turning = changes(source)
+    this.own(); this.weather('soon')
+    const [slack, soft, cells] = s.shadows; U.shadowing.value.set(slack / .14, soft === null ? 1 : soft / (.0022 * s.extent), cells >= 2048 ? 0 : cells); U.far.value = s.far ? 1 : 0; U.skyline.value = s.skyline ? 1 : 0; U.rise.value = s.hills
+    U.skySeed.value = (hashId(name + s.seed + s.from.join()) * 60) | 0
+    if (this.ground !== s.ground || this.trail !== s.trail || this.groundTint !== s.tint.join() + source.palette) { this.ground = s.ground; this.trail = s.trail; this.groundTint = s.tint.join() + source.palette; this.layLand(s) }
+    this.dirtyShadow = true
+  }
+
+  // #region weather
+  // What can change: the sun, the colors, the air, the wind, the water, the motes and the planet. They can be lambdas that read the sliders and the time,
+  // and the place can be on its way to another one. All of it is asked once for every picture. when: 'soon' is before a part is shown, when no slider
+  // has a value yet, and 'now' is its first picture.
+  weather(when) {
+    const U = this.U, s = when === 'soon' ? this.settings : this.settings = placed(this.source, { t: this.time, p: slidersOf(this.graph?.values) }), palette = s.palette
+    U.mist.value = s.without.includes('air') ? 0 : s.mist; U.wind.value = s.wind; U.waterY.value = s.water ?? -99
+    this.water.visible = s.water !== null; this.water.position.y = s.water ?? 0
+    this.motes.visible = s.motes > 0; this.motes.geometry.setDrawRange(0, s.motes)
+    const [pt, ph, ps, ring] = s.planet ?? [0, 0, 0, 1], pa = pt * Math.PI / 180, pe = ph * Math.PI / 180
+    U.planet.value.set(Math.sin(pa) * Math.cos(pe), Math.sin(pe), -Math.cos(pa) * Math.cos(pe), ps); U.ringed.value = ring
+    if (when || s.sun.join() !== this.sunKey) {
+      const [a, h] = s.sun.map(d => d * Math.PI / 180)
+      U.sunDir.value.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h)).normalize(); U.sunPower.value = s.sun[2] ?? 1
+      this.sunKey = s.sun.join(); this.dirtyShadow = true
+    }
+    const colors = typeof palette === 'string' ? palette : JSON.stringify(palette)          // a mixture is a new object every time, although its colors may be the same
+    if (when || colors !== this.shown) {
+      this.shown = colors; this.palette = typeof palette === 'string' ? palettes[palette] ?? palettes['Spore Reach'] : palette
+      for (const n of NAMES) U['c_' + n].value.set(...color(n, this.palette))
+      if (when !== 'soon') this.recolor(when === 'now')
+    }
+    if (!when && (this.beats = (this.beats ?? 0) + 1) % 12 === 0) { this.bright = new Set(); for (const m of this.meshes.values()) for (const n of m.nodes) if (n.paint.glow > .02) this.bright.add(n); this.light() }      // some lamps are lit at dusk
+  }
+  // Another palette: everybody gets the new colors, and nobody has to be placed again. land: only the land, because the copies come next.
+  recolor(land) {
+    const s = this.settings
+    for (const m of this.land.children) this.paint(m.geometry, 0, { tint: color(s.tint[0], this.palette), shade: color(s.tint[1], this.palette), tip: color(s.tint[2], this.palette) }, true)
+    if (!land) for (const [shape, mesh] of this.meshes) { mesh.nodes.forEach((n, i) => this.paint(mesh.geometry, i, this.dress(n))); if (mesh.nodes.length) this.changed(mesh, 0, mesh.nodes.length - 1); const own = ownColors(shape); if (own) this.stain(mesh, own) }
+  }
+  paint(g, i, d, whole) { const a = g.attributes; a.iTint.array.set(d.tint, i * 3); a.iShade.array.set(d.shade, i * 3); a.iTip.array.set(d.tip, i * 3); if (whole) a.iTint.needsUpdate = a.iShade.needsUpdate = a.iTip.needsUpdate = true }
+  // #endregion
+
+  // #region own
+  // A place can bring lambdas for light, air, water and sky. light.js writes them as functions, and here they are put into the programs.
+  own() {
+    const { own, without } = this.settings, bare = k => without.includes(k) ? BARE[k] : own[k], made = (kind, value) => value === undefined || value === null ? null : written(kind, value)
+    const mine = this.mine = { light: made('light', bare('light')), air: made('air', own.air), haze: made('haze', own.haze), water: made('water', bare('water')), sky: made('sky', bare('sky')) }
+    const key = Object.values(mine).map(m => m?.text ?? '').join('\n')
+    for (const m of Object.values(mine)) if (m) this.U[LISTS[m.kind]] ??= this.waterU[LISTS[m.kind]] = uni([])
+    if (key === this.words) return
+    this.words = key
+    // Every program shares the air. The functions band, below and so on are written before it, once.
+    const air = mine.air || mine.haze ? `${mine.air?.text ?? ''}\n${mine.haze?.text ?? ''}
+float airAmount(vec3 p){return clamp(${mine.air ? 'airOf(p,usualAir(p))' : 'usualAir(p)'},0.,1.)*far;}
+vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(p,a,usualHaze(p,a))' : 'usualHaze(p,a)'},a);}` : null
+    const tools = `${BASE}float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}\nfloat lum(float c){return c;}\n${DIRECTIONS}\n`
+    // The pen fades with the air as well. For air of its own it has to know the whole point, and lines end where the air hides everything.
+    const lines = text => mine.air ? text.replace('airAmount(eye-vec3(0.,0.,z))', 'airAmount(pointOf(s,xy))').replace('(1.-.80*smoothstep(.1,.9,a))', '(1.-smoothstep(.1,.95,a))').replace('(1.-.8*smoothstep(.1,.9,a))', '(1.-smoothstep(.1,.95,a))') : text
+    this.rework = text => lines(text.replace(/\/\/AIR\n([\s\S]*?)\/\/END/, (_, usual) => tools + (air ?? usual)))
+    const make = (old, change, uniforms = this.U) => { if (!key) return old; const m = new T.ShaderMaterial({ ...this.common, uniforms, vertexShader: old.vertexShader, fragmentShader: change(this.rework(old.fragmentShader)) }); for (const k of ['transparent', 'depthWrite', 'depthTest', 'blending', 'blendSrc', 'blendDst', 'blendSrcAlpha', 'blendDstAlpha']) m[k] = old[k]; return m }
+    const before = [this.surface, this.beam, this.glass, this.rim, this.water.material, this.heaven.material], U = this.usual
+    this.surface = make(U.surface, t => mine.light ? t.replace('//LIGHT', () => `float reached(vec3 p,vec3 n){return sunlit(p,n);}\n${mine.light.text}`).replace('//OWN', 'mine_=lightOf(vP,n,v,tint,shade,lamps_,2.*grain-1.,c);c=mix(mine_,c,river);')
+      .replace('//DEEP', 'vec3 apart_=tint-shade;deep=mix(.8*clamp(dot(tint-mine_,apart_)/max(dot(apart_,apart_),1e-4),0.,1.),deep,river)*(1.-.8*glow);') : t)      // strokes are drawn where the color has come close to the shade
+    this.beam = make(U.beam, t => t); this.glass = make(U.glass, t => t); this.rim = make(U.rim, t => t)
+    this.water.material = make(U.water, t => mine.water ? t.replace('//WATER', () => mine.water.text).replace('//OWN', 'c=waterOf(vP,v,uv,vSeen.xy/vSeen.w*.5+.5,deep,c);') : t, this.waterU)
+    // The ground ends at some distance, and below the horizon the sky goes on. With air of its own, a place has the same air there, as if the ground went on for 300 meters.
+    const beyond = mine.air || mine.haze ? 'c=mix(c,air(c,eye+d*300.),1.-smoothstep(-.03,.01,d.y));' : ''
+    this.heaven.material = make(U.sky, t => (mine.sky ? t.replace('//SKY', () => mine.sky.text).replace('//OWN', `c=skyOf(d,c);${without.includes('sky') ? 'glow=0.;' : ''}\n  //OWN`) : t).replace('//OWN', beyond))
+    for (const m of before) if (!Object.values(U).includes(m)) m.dispose()
+    for (const mesh of this.meshes.values()) mesh.material = this.materialOf(mesh.nodes[0])
+    this.land.children.forEach(m => { m.material = this.tide ? this.rolling(this.surface) : this.surface })
+    this.pens.forEach(m => m.dispose()); this.pens.clear()
+  }
+  // The numbers of these lambdas, as they are at this moment.
+  numbers() { for (const m of Object.values(this.mine)) if (m) this.U[LISTS[m.kind]].value = listOf(m.numbers, { values: this.graph?.values, t: this.time }) }
+  // #endregion
+
+  // #region tide
+  // A ground that moves with the time. Its kernel is written into the program that places the corners, so the card works out the height of all
+  // 33,000 of them for every picture, and the slopes give the way that the ground faces. The same kernel, in JavaScript, carries whoever stands on it.
+  rolling(like) {
+    const { values, text } = this.tide, bend = 'float far_=1.-.85*clamp((length(position.xz)-26.)/30.,0.,1.);vec4 rise_=ground_(vec3(position.x,0.,position.z));vec3 '          // far away it lies flat, as every ground does
+    return this.tide.made ??= new T.ShaderMaterial({ ...this.common, uniforms: { ...this.U, tide: values }, fragmentShader: like.fragmentShader, vertexShader: like.vertexShader.replace('void main(){', () => `uniform float tide[16];\n${CARD}\n${text}\nvoid main(){`)
+      .replace('vec3 p=placed(position,along);', bend + 'p=vec3(position.x,rise_.x*far_,position.z);').replace('vec3 n=normal/s2;', 'vec3 n=vec3(-rise_.y*far_,1.,-rise_.w*far_);').replace('vLocal=position*', 'vLocal=p*') })
+  }
+  // The same corners, as the sun sees them.
+  get shade() { const { values, text } = this.tide; return this.tide.dark ??= new T.ShaderMaterial({ ...this.common, uniforms: { ...this.U, tide: values }, fragmentShader: this.depth.fragmentShader, colorWrite: false, vertexShader: `uniform float time,tide[16];\n${CARD}\n${text}\nvoid main(){float far_=1.-.85*clamp((length(position.xz)-26.)/30.,0.,1.);gl_Position=projectionMatrix*viewMatrix*vec4(position.x,ground_(vec3(position.x,0.,position.z)).x*far_,position.z,1.);}` }) }
+  // Does this ground move? Sliders that it reads become numbers in a list, and everything else is built in.
+  tideOf(ground) {
+    this.tide?.made?.dispose(); this.tide?.dark?.dispose(); this.tide = null
+    const me = kernelOf(ground); if (!me || !compilerReady() || !me.needs().includes('t')) return
+    const graph = ground.slopesGraph, sliders = inputsOf(graph).filter(n => n.startsWith('p.')), other = inputsOf(graph).find(n => !n.startsWith('at.') && n !== 't' && !n.startsWith('p.')); if (other) fail('E322', `the ground asks for ${other}, and nobody can say what it is`, 'A ground can read at, noise, t, and sliders as p.name.')
+    this.tide = { sliders, values: uni(Array(16).fill(0)), text: cardOf(graph, 'ground_', { values: { t: 'time', ...Object.fromEntries(sliders.map((n, i) => [n, `tide[${i}]`])) } }) }
+  }
+  // #endregion
+
+  // Ground out to the horizon: rings of corners, close together near the middle.
+  layLand(s) {
+    this.land.children.forEach(m => m.geometry.dispose()); this.land.clear()
+    this.waterU.hasLand.value = 0
+    this.map = null
+    this.tideOf(s.ground)
+    if (s.ground === null) return
+    const f = reader(s.ground), wet = reader(s.wet), trail = reader(s.trail ?? 0), across = [], rings = 150, n = 220, sheet = kindOf(s.ground) === 'ground' ? s.ground.sheet : null, position = sheet?.position ?? [], index = sheet?.index ?? [], along = []
+    if (!sheet) for (let j = 0; j <= rings; j++) { const u = j / rings, r = 26 * u * .75 + 70 * u ** 5; for (let i = 0; i < n; i++) { const a = (i + (j & 1) * .5) / n * Math.PI * 2, x = r * Math.cos(a), z = r * Math.sin(a), fade = 1 - .85 * clamp((r - 26) / 30); position.push(x, f(x, z) * fade, z) } }
+    if (!sheet) for (let j = 0; j < rings; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n, c = a + n, d = b + n; index.push(a, b, c, b, d, c) }
+    for (let i = 0; i < position.length; i += 3) { const x = position[i], z = position[i + 2]; along.push(1 + clamp(trail(x, z))); across.push(wet(x, z)) }      // a ground is drawn with its own triangles, so that feet can touch them
+    const g = new T.InstancedBufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(position, 3)); g.setIndex(index); g.computeVertexNormals()
+    g.setAttribute('along', new T.Float32BufferAttribute(along, 1)); g.setAttribute('across', new T.Float32BufferAttribute(across, 1))
+    this.instance(g, [{ m: [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], tint: color(s.tint[0], this.palette), shade: color(s.tint[1], this.palette), tip: color(s.tint[2], this.palette), id: .021, glow: 0, look: MARKS.land, sway: [0, 0] }])
+    const mesh = new T.Mesh(g, this.tide ? this.rolling(this.surface) : this.surface); mesh.frustumCulled = false; this.land.add(mesh)
+    const N = 256, size = 44, data = new Float32Array(N * N)
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) data[j * N + i] = f(((i + .5) / N - .5) * size, ((j + .5) / N - .5) * size)
+    const map = heightMap(N, data, T.ClampToEdgeWrapping); map.needsUpdate = true; this.waterU.landMap.value?.dispose(); this.waterU.landMap.value = map; this.waterU.landSize.value = size; this.waterU.hasLand.value = 1
+  }
+
+  // #region survey
+  // The water has to know how deep it is. For an endless land, the depth is kept in a map that repeats every 128 meters.
+  // It is cut into squares of 16 meters, and a square is read again when another part of the world has come near.
+  survey() {
+    const s = this.settings, land = s.ground ?? s.base, W = this.waterU, N = 256, wide = 128, side = 16, k = N * side / wide
+    if (s.water === null || land === null || land === undefined) return
+    if (this.map?.land !== land) {
+      const texture = heightMap(N, new Float32Array(N * N).fill(-9), T.RepeatWrapping)
+      W.landMap.value?.dispose(); W.landMap.value = texture; W.landSize.value = wide; W.hasLand.value = 2
+      this.map = { land, texture, holds: new Map() }
+    }
+    const { texture, holds } = this.map, f = reader(land), { x, z } = this.U.focus.value, first = !holds.size
+    let read = 0
+    for (let j = Math.floor((z - 56) / side); j * side < z + 56; j++) for (let i = Math.floor((x - 56) / side); i * side < x + 56; i++) {
+      const slot = ((i % 8) + 8) % 8 + 8 * (((j % 8) + 8) % 8), name = i + ',' + j
+      if (holds.get(slot) === name || !first && read > 0) continue            // after the start, one square for each picture
+      holds.set(slot, name); read++
+      for (let v = 0; v < k; v++) for (let u = 0; u < k; u++) { const q = i * k + u, r = j * k + v; texture.image.data[((r % N) + N) % N * N + ((q % N) + N) % N] = texture.round(f((q + .5) * wide / N, (r + .5) * wide / N)) }
+    }
+    if (read) texture.needsUpdate = true
+  }
+  // #endregion
+
+  makeMotes() {
+    const n = 400, p = new Float32Array(n * 3), k = new Float32Array(n)
+    for (let i = 0; i < n; i++) { p[i * 3] = (noise(i * 3.7, 1.5) - .5) * 26; p[i * 3 + 1] = noise(i * 5.1, 9.5) * 6; p[i * 3 + 2] = (noise(i * 2.3, 4.5) - .5) * 22; k[i] = noise(i * 9.7, 2.5) }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('kind', new T.BufferAttribute(k, 1))
+    const m = sheer(new T.Points(g, new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...this.U, pixel: this.pixel = uni(900) }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: 'in float kind;out float k;uniform float time,pixel;uniform vec3 focus;void main(){k=kind;vec2 box=vec2(26.,22.);vec3 p=position;p.xz=focus.xz+mod(p.xz-focus.xz+.5*box,box)-.5*box;p.y+=focus.y;float t=time*(.12+.2*kind)+kind*50.;p+=vec3(sin(t)*1.3,sin(t*1.7+kind*9.)*.5+.2,cos(t*.8)*1.2);vec4 q=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(pixel*(.018+.03*kind)/-q.z,1.,14.)*(.55+.45*sin(time*1.6+kind*60.));}',
+      fragmentShader: SHARED + 'layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;in float k;void main(){float r=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,.1,r);outColor=vec4(mix(c_light,c_sun,k)*a*.8,a*.5);outShape=outHint=vec4(0.);}' })))
+    m.frustumCulled = false; m.renderOrder = 5
+    return m
+  }
+
+  // Write one row of numbers per copy. room is the number of rows, so that copies can join later.
+  instance(g, list, room = list.length) {
+    for (const [name, size] of ROWS) g.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(room * size), size).setUsage(T.DynamicDrawUsage))
+    list.forEach((c, i) => this.row(g, i, c))
+    g.instanceCount = list.length
+  }
+  row(g, i, c) {
+    const a = g.attributes, m = c.m
+    a.iA.array.set([m[0], m[4], m[8], m[12]], i * 4); a.iB.array.set([m[1], m[5], m[9], m[13]], i * 4); a.iC.array.set([m[2], m[6], m[10], m[14]], i * 4)
+    a.iTint.array.set(c.tint, i * 3); a.iShade.array.set(c.shade, i * 3); a.iTip.array.set(c.tip, i * 3); a.iData.array.set([c.id, c.grain ?? 1, c.glow, c.look], i * 4); a.iSway.array.set(c.sway, i * 2)
+    if (c.rise) a.iRise.array.set(c.rise, i * 4)
+  }
+
+  // Copies that share a shape are drawn together, in one call.
+  show(graph) {
+    this.graph = graph; this.moving = []; this.acting = []; this.bright = new Set(); this.fresh = true; this.growing = false      // copies with live settings, copies that act, and copies that glow
+    this.weather('now')
+    const groups = new Map()
+    graph.each(node => { const shape = this.prepare(node); if (!shape) return; if (!groups.has(shape)) groups.set(shape, []); groups.get(shape).push(node) })
+    for (const shape of [...this.meshes.keys()]) if (!groups.has(shape)) this.discard(shape)
+    for (const [shape, nodes] of groups) this.fill(shape, nodes)
+    const { from, look, skyline } = this.settings, endless = !!graph.roaming?.size || !skyline || Math.hypot(...from.map((v, k) => v - look[k])) > 60          // in an endless land, from far above, and where nothing stands on the horizon, one sees farther, on wider water
+    this.camera.far = endless ? 460 : 220; this.water.scale.setScalar(endless ? 4 : 1)
+    this.light(); this.flush()
+    this.dirtyShadow = true
+  }
+  // What the stage has to know about a copy before it is drawn. Gives the shape, if it has one.
+  prepare(node) {
+    const host = node.up
+    node.bend = host ? host.bend + (host.paintSway ?? 0) * node.u ** 1.5 : 0
+    node.paintSway = node.paint.sway ?? 0
+    node.root = host?.root ?? (isTile(node) ? node.shape ? node : null : isTile(host) ? node : null)      // the plant that this leaf belongs to
+    if (node.live.length || host?.stirs) node.stirs = true
+    if (node.live.length) this.moving.push(node)
+    if (node.pose) this.growing = true
+    if (node.part.acts.length || node.part.keeps.length) this.acting.push(node)
+    if (!node.shape && !node.live.includes('shape')) return null
+    if (node.paint.glow > 0 || node.live.includes('glow')) this.bright.add(node)          // a light that is out now may go on later
+    return node.shape
+  }
+  // Glass is drawn twice: its edge, which is solid, and then the pane.
+  materialOf(node) { return { beam: this.beam, glass: [this.rim, this.glass] }[node?.paint.marks] ?? this.surface }
+  // Draw these copies of a shape, and nothing else of it.
+  fill(shape, nodes) {
+    let mesh = this.meshes.get(shape)
+    if (!mesh) {
+      const g = new T.InstancedBufferGeometry()
+      if (bends(shape)) this.mold(shape, { geometry: g }); else {
+        const was = lap('surface of ' + nodes[0].name), data = shape.mesh(); lap(was)
+        g.setAttribute('position', new T.BufferAttribute(data.position, 3)); g.setAttribute('normal', new T.BufferAttribute(data.normal, 3))
+        g.setAttribute('along', new T.BufferAttribute(data.along, 1)); g.setAttribute('across', new T.BufferAttribute(data.across, 1)); g.setIndex(new T.BufferAttribute(data.index, 1))
+        if (shape.label !== 'patch') g.setAttribute('pace', new T.BufferAttribute(paces(data), 2))
+      }
+      mesh = sheer(new T.Mesh(g, this.surface)); mesh.frustumCulled = false; this.meshes.set(shape, mesh); this.copies.add(mesh)
+      if (shape.label === 'patch') { const m = nodes[0].matrix, { radius, middle } = shape.bounds; g.boundingSphere = new T.Sphere(new T.Vector3(m[12], m[13] + middle, m[14]), radius); mesh.frustumCulled = true }      // land that is out of sight is not drawn
+    }
+    mesh.material = this.materialOf(nodes[0])
+    if (Array.isArray(mesh.material)) { const g = mesh.geometry; g.clearGroups(); mesh.material.forEach((_, i) => g.addGroup(0, g.index.count, i)) }
+    if (mesh.palette !== this.palette) { const own = ownColors(shape); if (own) this.stain(mesh, own) }
+    mesh.from = mesh.to = undefined
+    mesh.news = (mesh.news ?? 0) + 1; mesh.nodes = nodes; mesh.room = this.graph.roaming?.size && nodes.length > 1 ? Math.ceil(nodes.length * 1.5) + 8 : nodes.length
+    nodes.forEach((node, i) => { node.slot = [shape, i] })
+    this.instance(mesh.geometry, nodes.map(n => this.dress(n)), mesh.room)
+  }
+  // #region mold
+  // A skin that bends is written into the same buffers again, whenever it has changed. A skin that is found anew for every
+  // picture can have more corners than the one before, so its buffers have some room left. Finding it may take half of the time.
+  mold(shape, mesh) {
+    const begun = performance.now()
+    if (mesh.seen?.spent && begun - mesh.seen.when < mesh.seen.spent) return false
+    const data = shape.mesh(), anew = data.version === undefined, g = mesh.geometry
+    if (mesh.seen?.data === data && mesh.seen.version === data.version) return false
+    const n = data.position.length / 3, fits = g.index && g.attributes.position.count >= n && g.index.count >= data.index.length, room = anew ? 1.6 : 1
+    for (const [name, size] of [['position', 3], ['normal', 3], ['along', 1], ['across', 1]]) {
+      if (!fits) g.setAttribute(name, new T.BufferAttribute(new Float32Array(Math.ceil(n * room) * size), size).setUsage(T.DynamicDrawUsage))
+      g.attributes[name].array.set(data[name]); g.attributes[name].needsUpdate = true
+    }
+    if (!fits) g.setIndex(new T.BufferAttribute(new Uint32Array(Math.ceil(data.index.length * room)), 1).setUsage(T.DynamicDrawUsage))
+    if (!fits || anew) { g.index.array.set(data.index); g.index.needsUpdate = true }
+    if (!fits && !anew) g.setAttribute('pace', new T.BufferAttribute(paces(data), 2))          // the strokes of a skin that bends move along with it
+    g.setDrawRange(0, data.index.length)
+    if (anew && data.hue) this.stain(mesh, data.hue)
+    mesh.seen = { data, version: data.version, when: performance.now(), spent: anew ? performance.now() - begun : 0 }
+    return true
+  }
+  // #endregion
+  // A lump that is made of pieces with different tints. Every corner has a light and a dark color, and says how much of them it takes.
+  // The rest is the tint of the part. A graphics card takes only 16 different things for a corner, and there are not many left.
+  // So each color is one number, with 256 steps for red, green and blue. The root gives dark colors more of these steps.
+  stain(mesh, hue) {
+    mesh.palette = this.palette
+    if (!hue) return
+    const { list, share } = hue, m = list.length, n = share.length / m, g = mesh.geometry, all = g.attributes.position.count, old = g.attributes.hue, out = old?.count === all ? old.array.fill(0) : new Float32Array(3 * all)
+    const C = list.map(c => color(c, this.palette)), D = list.map(c => shadowOf(c, this.palette)), step = v => Math.round(255 * Math.sqrt(clamp(v)))
+    const mixed = (colors, i, sum) => { let all = 0; for (let k = 0; k < 3; k++) { let v = 0; for (let j = 0; j < m; j++) v += share[i * m + j] * colors[j][k]; all = 256 * all + step(v / sum) } return all }
+    for (let i = 0; i < n; i++) {
+      let sum = 0; for (let j = 0; j < m; j++) sum += share[i * m + j]
+      if (sum > 0) { out[3 * i] = mixed(C, i, sum); out[3 * i + 1] = mixed(D, i, sum); out[3 * i + 2] = Math.min(1, sum) }
+    }
+    if (out === old?.array) old.needsUpdate = true; else g.setAttribute('hue', new T.BufferAttribute(out, 3))
+  }
+  discard(shape) { const mesh = this.meshes.get(shape); mesh.geometry.dispose(); for (const k in mesh.sets) mesh.sets[k].g.dispose(); this.copies.remove(mesh); this.meshes.delete(shape) }
+  get triangles() { let t = 0; for (const m of this.meshes.values()) t += Math.min(m.geometry.index.count, m.geometry.drawRange.count) / 3 * m.nodes.length; return t }
+
+  // #region enter
+  // Some copies join the picture, and others leave it, while the rest stay where they are in the list.
+  // The gap that a copy leaves is closed with the last one, so only a few rows have to be sent again.
+  enter(kids) {
+    if (!this.graph) return                                 // nothing is shown yet
+    const fresh = new Map()
+    for (const kid of kids) walk(kid, n => { const shape = this.prepare(n); if (!shape) return; if (!fresh.has(shape)) fresh.set(shape, []); fresh.get(shape).push(n) })
+    for (const [shape, nodes] of fresh) {
+      const mesh = this.meshes.get(shape), n = mesh?.nodes.length ?? 0
+      if (!mesh || n + nodes.length > mesh.room) { this.fill(shape, [...mesh?.nodes ?? [], ...nodes]); continue }
+      nodes.forEach((node, k) => { node.slot = [shape, n + k]; mesh.nodes.push(node); this.row(mesh.geometry, n + k, this.dress(node)); this.changed(mesh, n + k) })
+    }
+    this.dirtyShadow = this.dim = true
+  }
+  leave(kids) {
+    if (!this.graph) return
+    const left = new Set()
+    for (const kid of kids) walk(kid, n => {
+      left.add(n); this.bright.delete(n)
+      if (!n.slot) return
+      const [shape, i] = n.slot, mesh = this.meshes.get(shape), last = mesh.nodes.pop(), end = mesh.nodes.length
+      n.slot = null
+      if (last === n) return
+      mesh.nodes[i] = last; last.slot = [shape, i]
+      for (const [name, size] of ROWS) { const a = mesh.geometry.attributes[name].array; a.copyWithin(i * size, end * size, (end + 1) * size) }
+      this.changed(mesh, i)
+    })
+    this.moving = this.moving.filter(n => !left.has(n)); this.acting = this.acting.filter(n => !left.has(n))
+    this.dirtyShadow = this.dim = true
+  }
+  // #endregion
+  // names: which rows of numbers have changed, if it is not all of them.
+  changed(mesh, i, j = i, names = null) { mesh.which = mesh.from === undefined ? names : names && mesh.which && [...new Set([...mesh.which, ...names])]; mesh.from = Math.min(mesh.from ?? i, i); mesh.to = Math.max(mesh.to ?? j, j) }
+  // Send the rows that have changed to the graphics card.
+  flush() {
+    for (const [shape, mesh] of this.meshes) {
+      const n = mesh.nodes.length, g = mesh.geometry
+      if (!n) { this.discard(shape); continue }
+      g.instanceCount = n
+      if (mesh.from === undefined) continue
+      mesh.news = (mesh.news ?? 0) + 1
+      const from = mesh.from, count = Math.min(n - 1, mesh.to) - from + 1
+      if (count > 0) for (const [name, size] of ROWS) { if (mesh.which && !mesh.which.includes(name)) continue; const a = g.attributes[name]; a.clearUpdateRanges(); a.addUpdateRange(from * size, count * size); a.needsUpdate = true }
+      mesh.from = mesh.to = undefined
+    }
+  }
+
+  // #region sift
+  // What a camera cannot see is left out. For every copy: does the ball around it touch the space in front of the camera?
+  // The rows of those that do are written one after another into a second set of buffers, and only these are drawn. name is 'eye', 'mirror' or 'sun'.
+  sift(camera, name) {
+    const was = lap('sieve')
+    const v = SIEVE.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, look = v.join()
+    // The six sides of the space that the camera sees. A point lies inside if a * x + b * y + c * z + d is not below 0 for any of them.
+    const sides = [[1, 0], [-1, 0], [1, 1], [-1, 1], [1, 2], [-1, 2]].map(([k, r]) => { const q = [0, 1, 2, 3].map(c => v[4 * c + 3] + k * v[4 * c + r]), l = Math.hypot(q[0], q[1], q[2]); return q.map(n => n / l) })
+    this.sent = this.orders = 0
+    for (const [shape, mesh] of this.meshes) {
+      const n = mesh.nodes.length, g = mesh.geometry, each = g.index.count / 3
+      if (!mesh.visible) continue
+      if (!Stage.sieves || bends(shape)) { this.sent += n * Math.min(g.index.count, g.drawRange.count) / 3; this.orders++; continue }
+      if (mesh.frustumCulled) { const { center: q, radius: r } = g.boundingSphere; if (sides.every(p => p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] >= -r)) { this.sent += each; this.orders++ } continue }          // a tile of land knows where it lies, and three.js leaves it out
+      const a = g.attributes, A = a.iA.array, B = a.iB.array, C = a.iC.array, W = a.iSway.array, { center: { x, y, z }, radius } = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere)
+      const seen = i => {
+        const o = 4 * i, X = A[o] * x + A[o + 1] * y + A[o + 2] * z + A[o + 3], Y = B[o] * x + B[o + 1] * y + B[o + 2] * z + B[o + 3], Z = C[o] * x + C[o + 1] * y + C[o + 2] * z + C[o + 3]
+        const large = Math.sqrt(Math.max(A[o] ** 2 + B[o] ** 2 + C[o] ** 2, A[o + 1] ** 2 + B[o + 1] ** 2 + C[o + 1] ** 2, A[o + 2] ** 2 + B[o + 2] ** 2 + C[o + 2] ** 2)), r = radius * large + .3 + W[2 * i] + W[2 * i + 1]          // the wind moves it a little
+        for (let s = 0; s < 6; s++) { const q = sides[s]; if (q[0] * X + q[1] * Y + q[2] * Z + q[3] < -r) return false }
+        return true
+      }
+      // A few triangles are not worth a set of their own. All of them are drawn, or none, if nobody is in the view.
+      if (!((this.settings.through || this.held) && n > 1) && (each < 16 || n < 3 || n * each < 3000) || Array.isArray(mesh.material)) { let some = false; for (let i = 0; i < n && !some; i++) some = seen(i); if (some) { this.sent += n * each; this.orders++ } else { mesh.whole = g; mesh.visible = false } continue }
+      const set = (mesh.sets ??= {})[name] ??= { g: new T.InstancedBufferGeometry() }
+      if (set.of !== g || set.room !== mesh.room) { set.g.setIndex(g.index); this.instance(set.g, [], mesh.room); set.look = null; set.of = g; set.room = mesh.room }
+      for (const k in a) if (set.g.attributes[k] !== a[k] && !ROWS.some(([row]) => row === k)) set.g.setAttribute(k, a[k])          // the surface itself is the same, and it is on the card only once
+      if (set.look !== look || set.news !== mesh.news || set.n !== n) {
+        let k = 0
+        for (let i = 0; i < n; i++) if (seen(i)) { for (const [row, size] of ROWS) { const from = a[row].array, to = set.g.attributes[row].array; for (let c = 0; c < size; c++) to[k * size + c] = from[i * size + c] } k++ }
+        for (const [row, size] of ROWS) { const q = set.g.attributes[row]; q.clearUpdateRanges(); q.addUpdateRange(0, k * size); q.needsUpdate = true }
+        set.g.instanceCount = k; set.look = look; set.news = mesh.news; set.n = n
+      }
+      this.sent += set.g.instanceCount * each; this.orders += set.g.instanceCount > 0; mesh.whole = g; mesh.geometry = set.g; mesh.visible = set.g.instanceCount > 0
+    }
+    watch.clock?.sifted(name, this.sent, this.orders); lap(was)
+  }
+  // place().sieve(…) leaves out what another camera would not see.
+  other() {
+    const { through } = this.settings; if (!through) return null
+    const { from, look, lens = 40, wide = 1.6, reach = 60 } = resolve(through, { p: slidersOf(this.graph.values), t: this.time }), c = this.through ??= new T.PerspectiveCamera()
+    Object.assign(c, { fov: lens, aspect: wide, near: .1, far: reach }); c.position.set(...from); c.lookAt(...look); c.updateMatrixWorld(); c.updateProjectionMatrix(); return c
+  }
+  // Everything is there again.
+  whole() { for (const mesh of this.meshes.values()) if (mesh.whole) { mesh.geometry = mesh.whole; mesh.whole = null; mesh.visible = true } }
+  // #endregion
+
+  // Glowing copies light what is near them. Twelve lamps are enough if they are spread out.
+  // In an endless land they are the nearest ones, and they grow brighter as somebody comes.
+  light() {
+    const names = this.settings.lamps, within = n => { for (let a = n; a; a = a.up) if (names.includes(a.name)) return true; return false }
+    const bright = [...this.bright].filter(n => (!names || within(n)) && (!this.growing || Math.hypot(n.matrix[4], n.matrix[5], n.matrix[6]) > .004)), lamps = this.U.lamps.value, sum = [0, 0, 0], where = n => [n.matrix[12], n.matrix[13], n.matrix[14]]
+    let chosen = [], strength = () => Math.min(1.6, bright.length / chosen.length * .5 + .5)
+    if (this.graph.roaming?.size) {
+      const f = this.U.focus.value, far = new Map(bright.map(n => [n, Math.hypot(n.matrix[12] - f.x, n.matrix[14] - f.z)]))
+      chosen = bright.filter(n => far.get(n) < 26).sort((a, b) => far.get(a) - far.get(b))
+      chosen = chosen.filter((n, i) => !chosen.slice(0, i).some(o => Math.hypot(o.matrix[12] - n.matrix[12], o.matrix[13] - n.matrix[13], o.matrix[14] - n.matrix[14]) < .9)).slice(0, 12)      // not two in one lantern
+      strength = n => 1.3 * clamp((26 - far.get(n)) / 9)
+    } else {
+      const many = {}, carried = n => { for (let a = n; a; a = a.up) if (a.live.length || a.part.acts.length) return true; return false }
+      for (const n of bright) many[n.name] = (many[n.name] ?? 0) + 1
+      chosen = bright.filter(n => many[n.name] < 4 && carried(n)).slice(0, 6)      // a single light that moves or blinks always counts
+      while (chosen.length < Math.min(12, bright.length)) {     // always take the one farthest from those chosen
+        let best = bright[0], far = -1
+        for (const n of chosen.length ? bright.filter((_, i) => bright.length < 300 || i % 3 === 0) : bright.slice(0, 1)) { const p = where(n), d = Math.min(99, ...chosen.map(c => Math.hypot(...where(c).map((v, i) => v - p[i])))); if (d > far) { far = d; best = n } }
+        chosen.push(best)
+      }
+    }
+    this.lit = chosen.map(node => ({ node, strength: strength(node) }))
+    lamps.forEach((l, i) => { const n = chosen[i]; if (n) color(n.paint.tint ?? 'light', this.palette).forEach((v, k) => sum[k] += v / chosen.length); else l.set(0, 0, 0, 0) })
+    this.shine()
+    if (chosen.length) this.U.lampColor.value.set(...sum)
+    this.dim = false
+  }
+
+  // Light goes along with what carries it.
+  shine() { const off = this.settings.without.includes('lamps'); this.lit.forEach(({ node: n, strength }, i) => this.U.lamps.value[i].set(n.matrix[12], n.matrix[13], n.matrix[14], off ? 0 : n.paint.glow * strength)) }
+
+  dress(node) {
+    const p = node.paint, tint = p.tint ?? 'stone', pal = this.palette
+    if (p.marks !== undefined && !(p.marks in MARKS)) throw Object.assign(new Error(`there are no marks called '${p.marks}'`), { code: 'E162', hint: `The marks are ${Object.keys(MARKS).join(', ')}.` })
+    return {
+      m: node.matrix, tint: color(tint, pal), shade: p.shade !== undefined ? color(p.shade, pal) : shadowOf(tint, pal), tip: color(p.fade ?? tint, pal),
+      id: node.shape?.plain ? .021 : .05 + .9 * ((node.key ??= hashId(node.path))), glow: p.glow ?? 0, grain: p.grain ?? 1, look: MARKS[p.marks ?? 'plain'] + 32 * toneOf(node.wish?.tone ?? p.tone) + 512 * ((Math.round(clamp((p.darker ?? 0) + (node.wish?.darker ?? 0), -1, 1) * 7) + 16) % 16) + .499 * clamp(p.wear ?? .5), sway: [node.bend * .1, node.paintSway * .1],
+      rise: node.root?.context.tile.emerge && node.shape?.label !== 'patch' ? [node.root.matrix[12], node.root.matrix[14], node.root.context.tile.near, node.root.context.tile.emerge] : null,
+    }
+  }
+
+  // #region tick
+  // Live settings are worked out again for this frame. Everything below a moving copy moves with it.
+  tick(t, dt, pointer) {
+    this.time = instant.t = t; this.U.time.value = t
+    if (!this.graph) return
+    if (this.tide) { this.tide.sliders.forEach((n, i) => { this.tide.values.value[i] = this.graph.values[n.slice(2)] ?? 0 }); this.dirtyShadow = true }
+    if (this.turning) this.weather()
+    lap('step'); this.session?.tick(dt, pointer); this.session?.adopt?.(this); lap('live')
+    if (this.session?.marked) this.retread(dt)
+    if (this.settings.follow) this.chase(dt)
+    lap('lamps'); this.settle(dt); lap('live')
+    const moved = new Set(this.fresh ? this.acting : this.acting.filter(n => !n.still))
+    this.fresh = false
+    for (const node of this.moving) {
+      const c = node.context; c.t = t; c.since = Stage.calm ? 1e6 : t - (node.start ??= t); if (node.self) c.self = node.self; c.player = pointer; c.near = (name, within) => this.session?.near({ at: { x: node.matrix[12], y: node.matrix[13], z: node.matrix[14] } }, name, within) ?? []
+      let same = true
+      for (const name of node.live) { c.setting = name; const box = name in MOVES ? node.move : node.paint, value = resolve(node.part.set[name], c); if (box[name] !== value) { box[name] = value; same = false } }
+      if (!same) moved.add(node)
+    }
+    const refresh = (node, from) => {
+      if (from) node.from = from(node)
+      const before = node.matrix
+      node.matrix = this.graph.settle(node)
+      if (node.slot) this.rewrite(node)
+      for (const line of node.lines) for (const kid of line.kids) { if (!kid.pose) kid.local ??= relative(before, kid.from); refresh(kid, k => times(node.matrix, k.pose ? k.pose() : k.local)) }      // a growing piece knows its own frame
+      moved.delete(node)
+    }
+    if (moved.size) this.dirtyShadow = true
+    if (this.session?.draw) { this.session.draw(this, t); this.dirtyShadow = true }                    // whoever lives in a table is written by its own program (tables.js)
+    lap('rows'); for (const node of [...this.acting, ...this.moving]) if (moved.has(node) && !above(node, moved)) refresh(node)
+    lap('skins'); for (const [shape, mesh] of this.meshes) if (bends(shape) && this.mold(shape, mesh)) this.dirtyShadow = true
+    lap('lamps'); this.shine()
+    if (this.growing && (this.beat = (this.beat ?? 0) + 1) % 24 === 0) this.light()           // the lamps of a growing plant move with it
+    lap('send'); this.flush(); lap('page')
+  }
+  // #endregion
+
+  // #region retread
+  // Where animals write on the ground, the trodden places are read again three times in a second. Farther away than 24 meters nobody would see it.
+  retread(dt) {
+    const land = this.land.children[0]?.geometry.attributes, s = this.settings
+    if (!land || !s.trail || this.trodden === this.session && (this.sinceRead += dt) < .3) return
+    this.trodden = this.session; this.sinceRead = 0
+    const trail = reader(s.trail), p = land.position.array, along = land.along.array
+    for (let i = 0; i < along.length; i++) { const x = p[3 * i], z = p[3 * i + 2]; if (x * x + z * z < 576) along[i] = 1 + clamp(trail(x, z)) }
+    land.along.needsUpdate = true
+  }
+  // #endregion
+
+  // Things that go along with whoever the camera follows: motes, the map of the shore, and the lamps.
+  settle(dt) {
+    const f = this.U.focus.value, look = this.seen?.look
+    if (look) f.set(look[0], look[1] - 1, look[2])
+    if (!this.graph.roaming?.size) return
+    if (!look) f.set(this.settings.look[0], 0, this.settings.look[2])
+    this.survey()
+    if (this.dim || (this.since = (this.since ?? 0) + dt) > .25) { this.light(); this.since = 0 }
+  }
+
+  rewrite(node) {
+    const [shape, i] = node.slot, mesh = this.meshes.get(shape), a = mesh.geometry.attributes, m = node.matrix
+    this.changed(mesh, i)
+    a.iA.array.set([m[0], m[4], m[8], m[12]], i * 4); a.iB.array.set([m[1], m[5], m[9], m[13]], i * 4); a.iC.array.set([m[2], m[6], m[10], m[14]], i * 4)
+    if (node.live.some(n => n === 'tint' || n === 'glow' || n === 'fade' || n === 'shade')) { const d = this.dress(node); a.iTint.array.set(d.tint, i * 3); a.iShade.array.set(d.shade, i * 3); a.iTip.array.set(d.tip, i * 3); a.iData.array[i * 4 + 2] = d.glow }
+  }
+
+  // #region chase
+  // The camera follows somebody: behind and above, a little late, and never with a hill in between.
+  chase(dt) {
+    const { name, behind, above, height, rate, turn } = this.settings.follow
+    const who = this.session?.led?.(name) ?? this.graph.find(name)[0], m = who?.matrix
+    if (!who) return
+    const at = who.self?.at ?? { x: m[12], y: m[13], z: m[14] }            // where it stands
+    const heading = who.self?.heading ?? Math.atan2(m[8], m[10])           // which way it faces
+    const head = [at.x, at.y + height, at.z]
+    const v = this.view ??= { look: head, turn: heading, far: 1 }          // what the camera remembers
+
+    // Close a share of the way. It depends on the time that has passed.
+    const share = rate => 1 - Math.exp(-rate * dt)
+    v.look = v.look.map((q, i) => q + (head[i] - q) * share(rate))
+    // shortWay turns to the left or to the right, whichever is shorter.
+    // Stage.calm: this reader has asked for less motion.
+    if (!Stage.calm) v.turn += shortWay(heading - v.turn) * share(turn)
+
+    // Send a ray from the head to the point behind it where the camera wants to be.
+    const long = Math.hypot(behind, above), side = -behind / long
+    const back = [side * Math.sin(v.turn), above / long, side * Math.cos(v.turn)]
+    const land = this.settings.ground ?? this.settings.base ?? -99
+    const hill = hit(land, v.look, back, { reach: long })
+    // A hill in between ends the ray. Stay in front of it: come closer at once, and go back slowly.
+    const free = hill ? Math.max(.25, (hill.far - .3) / long) : 1          // the free share of the way
+    v.far = free < v.far ? free : v.far + (free - v.far) * share(1)
+    v.from = v.look.map((q, i) => q + back[i] * long * v.far)
+  }
+  // #endregion
+
+  // Who looks at the scene? A visitor who walks through it (theater.js), or else the camera of the place, which may follow somebody.
+  get seen() { return this.eyes ?? this.view }
+  // How high is the ground that is drawn? A land that is not endless lies flatter from 26 meters on (see layLand). null: there is none.
+  footing(x, z) {
+    const s = this.settings, land = s.ground ?? s.base ?? null; if (land === null) return null
+    const y = reader(land)(x, z); return s.ground !== null && kindOf(s.ground) !== 'ground' ? y * (1 - .85 * clamp((Math.hypot(x, z) - 26) / 30)) : y
+  }
+  aim(w, h) {
+    const v = this.seen, s = v?.from ? { ...this.settings, ...v } : this.settings, o = this.eyes ? STILL : this.orbit, c = this.camera, d = s.from.map((v, i) => v - s.look[i]), r = Math.hypot(...d) * o.zoom
+    const turn = Math.atan2(d[0], d[2]) + o.turn, own = Math.asin(d[1] / Math.hypot(...d)), tilt = clamp(own + o.tilt, s.exact ? Math.min(-.12, own) : -.12, 1.5)      // a camera that .view() has set may look up more steeply
+    c.fov = s.lens; c.aspect = w / h
+    if (c.aspect < 1.25) c.fov = Math.min(75, s.lens * Math.sqrt(1.5 / c.aspect))      // keep the subject in frame on tall screens
+    c.position.set(s.look[0] + r * Math.sin(turn) * Math.cos(tilt), s.look[1] + r * Math.sin(tilt), s.look[2] + r * Math.cos(turn) * Math.cos(tilt))
+    const floor = s.ground ?? (v ? s.base : null)
+    if (floor !== null) c.position.y = Math.max(c.position.y, (this.eyes ? this.footing(c.position.x, c.position.z) : reader(floor)(c.position.x, c.position.z)) + .35)
+    if (s.water !== null) c.position.y = Math.max(c.position.y, s.water + .25)
+    c.lookAt(...s.look); c.updateMatrixWorld(); c.updateProjectionMatrix()
+    this.U.eye.value.copy(c.position)
+    if (v || this.graph?.roaming?.size) { this.water.position.x = c.position.x; this.water.position.z = c.position.z }
+  }
+
+  castShadow() {
+    if (this.settings.without.includes('shadows') || Stage.skip.has('shadows')) { this.U.sunView.value.set(0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 1); this.dirtyShadow = false; return }          // every point lies outside of the map, where nothing throws a shadow
+    const s = this.settings, c = this.sunCamera, r = s.extent, d = this.U.sunDir.value, look = new T.Vector3(...(this.seen?.look ?? s.look))
+    look.y = Math.max(0, look.y * .5)
+    c.left = c.bottom = -r; c.right = c.top = r; c.position.copy(look).addScaledVector(d, 45); c.lookAt(look); c.updateMatrixWorld()
+    if (this.seen) {                                        // move the map of shadows by whole cells, or the edges of all shadows would crawl
+      const cell = 2 * r / 2048, [x, y] = [0, 1].map(k => new T.Vector3().setFromMatrixColumn(c.matrixWorld, k)), off = v => { const q = look.dot(v); return Math.round(q / cell) * cell - q }
+      c.position.addScaledVector(x, off(x)).addScaledVector(y, off(y)); c.updateMatrixWorld()
+    }
+    c.updateProjectionMatrix()
+    this.U.sunView.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)
+    const hidden = this.scene.children.filter(o => (o !== this.land || this.tide) && o !== this.copies && o.visible)
+    hidden.push(...this.copies.children.filter(m => m.material === this.beam || Array.isArray(m.material)))          // light and glass cast no shadow
+    hidden.forEach(o => o.visible = false)
+    this.scene.overrideMaterial = this.depth
+    this.sift(c, 'sun'); gl.setRenderTarget(sunMap); gl.clear(true, true, false); gl.render(this.scene, c); this.whole()
+    if (this.tide && this.land.children[0]) { this.land.visible = true; this.copies.visible = false; this.scene.overrideMaterial = this.shade; gl.render(this.scene, c); this.copies.visible = true }
+    this.scene.overrideMaterial = null; hidden.forEach(o => o.visible = true)
+    this.dirtyShadow = false; sunOwner = this           // one shadow map serves every stage on the page
+  }
+
+  draw(canvas, w, h) {
+    const u = this.U, B = buffers(w, h), P = this.passes, { gap, usual } = strokesOf(this.sheet, w, h), tall = tallOf(w, h); instant.t = this.time
+    if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false)
+    this.aim(w, h)
+    if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return false        // a test without a graphics card asks for few pictures, and everything else goes on
+    lap('camera'); this.numbers(); this.pixel.value = h * 1.3; u.gap.value = gap; u.perPixel.value = 2 * Math.tan(this.camera.fov * Math.PI / 360) / h; u.usual.value = usual
+    if (this.dirtyShadow || sunOwner !== this || (this.frame = (this.frame ?? 0) + 1) % 4 === 0) { lap('sun'); this.castShadow() }
+    const wants = this.mine.water?.asks
+    if (this.water.visible && wants?.has('bottom')) { lap('under'); this.lookUnder(B) }
+    if (Stage.skip.has('mirror') && this.water.visible) { gl.setRenderTarget(B.mirror); gl.clear(true, true, false) } else
+    if (this.water.visible && (!wants || wants.has('mirror') || wants.has('usual'))) {      // the reflection: the same world, seen from below the water
+      lap('mirror'); const c = this.camera, m = this.mirrorCamera, y = this.settings.water
+      m.copy(c); m.position.y = 2 * y - c.position.y
+      m.up.set(0, 1, 0); const look = this.seen?.look ?? this.settings.look; m.lookAt(look[0], 2 * y - look[1], look[2]); m.updateMatrixWorld()
+      const eye = u.eye.value.clone(); u.eye.value.copy(m.position)
+      this.water.visible = this.motes.visible = false; u.mirror.value = 1
+      this.sift(m, 'mirror'); gl.setRenderTarget(B.mirror); gl.clear(true, true, false); gl.render(this.scene, m); this.whole()
+      this.water.visible = true; this.motes.visible = this.settings.motes > 0; u.mirror.value = 0; u.eye.value.copy(eye)
+      this.waterU.reflection.value = B.mirror.texture; this.waterU.mirrorView.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse)
+    }
+    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); gl.render(this.scene, this.camera); this.whole()
+
+    const [colors, shapes, hints] = B.main.texture, q = [1 / B.a.width, 1 / B.a.height], [spread, beams] = this.settings.without.includes('shine') ? [0, 0] : this.settings.shine
+    lap('glow'); const glows = !Stage.skip.has('glow'); if (!glows) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
+    if (glows) pass(P.bright, B.a, { colors, texel: [1 / w, 1 / h], amount: Math.min(1, spread) })
+    if (glows) for (const k of [1, 2.2].map(k => k * Math.max(1, spread))) { pass(P.blur, B.b, { colors: B.a.texture, dir: [q[0] * k, 0] }); pass(P.blur, B.a, { colors: B.b.texture, dir: [0, q[1] * k] }) }
+    const sun = u.sunDir.value.clone().multiplyScalar(80).add(this.camera.position), ahead = sun.clone().sub(this.camera.position).dot(this.camera.getWorldDirection(new T.Vector3())) > 0
+    sun.project(this.camera)
+    if (glows) pass(P.shafts, B.shafts, { colors, shapes, sun: [sun.x * .5 + .5, sun.y * .5 + .5], amount: ahead && this.settings.far ? .62 * clamp(u.mist.value, 0, 1.3) * beams * Math.max(1, beams) * u.sunPower.value : 0, narrow: 3.4 * Math.max(1, beams), most: beams > 1 ? .6 : 0 })
+    if (glows) { pass(P.blur, B.b, { colors: B.shafts.texture, dir: [q[0] * .6, 0] }); pass(P.blur, B.shafts, { colors: B.b.texture, dir: [0, q[1] * .6] }) }
+    this.drawn = { w, h, B, tall }
+    if (Stage.peek) this.peep(canvas); else this.print(canvas, this.sheet)
+    this.done = performance.now(); lap('page')
+  }
+
+  // A very large picture was taken, and its hidden pictures fill the memory of the card. Let go of them, unless this canvas still needs that size.
+  static forget(w, h, canvas) {
+    const key = w + 'x' + h, b = targets[key]; if (!b || canvas?.width === w && canvas.height === h) return
+    for (const n of ['main', 'mirror', 'under_', 'a', 'b', 'shafts', 'print', 'meter']) b[n]?.dispose(); delete targets[key]
+  }
+
+  // What lies below the surface of the water, as it is seen from above, without the air in between.
+  lookUnder(B) {
+    const u = this.U, far = u.far.value, hide = [this.water, this.motes, this.heaven], were = hide.map(o => o.visible), back = gl.getClearColor(new T.Color())
+    hide.forEach(o => { o.visible = false }); u.mirror.value = 2; u.far.value = 0
+    gl.setClearColor(new T.Color(...color('deep', this.palette))); gl.setRenderTarget(B.under); gl.clear(true, true, false); gl.render(this.scene, this.camera)
+    gl.setClearColor(back); hide.forEach((o, i) => { o.visible = were[i] }); u.mirror.value = 0; u.far.value = far; this.waterU.under.value = B.under.texture
+  }
+
+  // One picture from another camera, on another canvas, such as a page of a journal. Afterwards everything is as it was.
+  still(canvas, w, h, { from, look, lens }) {
+    const { view, orbit, eyes } = this, focus = this.U.focus.value, at = focus.clone()
+    this.eyes = null; this.view = { ...view, from, look, lens, exact: true }; this.orbit = { turn: 0, tilt: 0, zoom: 1 }; focus.set(look[0], look[1] - 1, look[2]); this.dirtyShadow = true
+    this.done = -1e9; this.draw(canvas, w, h)                 // this one is never left out
+    this.view = view; this.orbit = orbit; this.eyes = eyes; focus.copy(at); this.dirtyShadow = true
+  }
+
+  // A press of the place itself wins, unless the reader wants the same print everywhere (Stage.always). Otherwise the reader's choice at the top of the page decides.
+  get sheet() { const own = this.settings.style; return kindOf(own) === 'press' && !(Stage.always && Stage.style) ? own : sheetOf(Stage.style ?? own) }
+  // #region print
+  // Print the scene that was drawn last: the lines first, then paper and plates. The hidden pictures stay where they are, so that
+  // one scene can be printed several times. part is the piece of the paper that is wanted, and wide and high are its size in pixels.
+  print(canvas, press, options) { lap('lines'); this.outline(press); lap('print'); this.put(canvas, engrave(press), press, options) }
+  outline(press) {
+    const { w, h, B } = this.drawn, { pen, meter, spot } = engrave(press), [colors, shapes, hints] = B.main.texture
+    if (!this.pens.has(pen.text)) this.pens.set(pen.text, screenPass(this.rework(INK).replace('//PEN', () => (this.words ? SMALL.replace(BASE, '') : SMALL) + pen.text), { ...this.U, colors: uni(null), shapes: uni(null), hints: uni(null), bloom: uni(null), shafts: uni(null), size: uni(new T.Vector2()), tanHalf: uni(new T.Vector2()), nib: uni(1), corners: uni(1), bright: uni(1), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), k: uni([]) }))
+    pass(this.pens.get(pen.text), B.print, { corners: this.traced || this.settings.without.includes('light') ? 0 : 1, colors, shapes, hints, bloom: B.a.texture, shafts: B.shafts.texture, size: [w, h], nib: Math.max(.8, this.drawn.tall / 620) * turnedOf(press).lines, bright: 2 ** (.8 * turnedOf(press).light), ...this.given(press, pen.numbers) })
+    if (meter) pass(this.passes.meter, B.meter, { colors: B.print.texture, spot: this.inkOf(spot) })
+  }
+  put(canvas, made, press, { part = [0, 0, 1, 1], wide = this.drawn.w, high = this.drawn.h, which = 0 } = {}) {
+    const { w, h, B } = this.drawn, [, shapes, hints] = B.main.texture, inks = Object.fromEntries(made.inks.map(n => ['ink_' + n, this.inkOf(n)]))
+    if (!sheets.has(made.text)) {
+      if (sheets.size > 40) { const [old, m] = sheets.entries().next().value; m.dispose(); sheets.delete(old) }
+      sheets.set(made.text, screenPass(made.text, { colors: uni(null), shapes: uni(null), hints: uni(null), meter: uni(null), size: uni(new T.Vector2()), part: uni(new T.Vector4()), turned: uni(new T.Vector4(0, 1, 1, 1)), spot: uni(new T.Vector3()), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), eye: uni(new T.Vector3()), tanHalf: uni(new T.Vector2()), k: uni([]), which: uni(0), ...Object.fromEntries(made.inks.map(n => ['ink_' + n, uni(new T.Vector3())])) }))
+    }
+    if (gl.domElement.width < wide || gl.domElement.height < high) gl.setSize(Math.max(w, wide), Math.max(h, high), false)
+    gl.setViewport(0, 0, wide, high)
+    pass(sheets.get(made.text), null, { colors: B.print.texture, shapes, hints, meter: B.meter.texture, size: [w, h], part, spot: this.inkOf(made.spot), which, ...inks, ...this.given(press, made.numbers) })
+    this.hand(canvas, wide, high)
+  }
+  // What the card has drawn goes onto the canvas in the page.
+  hand(canvas, wide, high) {
+    lap('copy'); const c2 = canvas.getContext('2d')
+    if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high }
+    c2.drawImage(gl.domElement, 0, gl.domElement.height - high, wide, high, 0, 0, wide, high)
+  }
+  // ---- for whoever wants to see the inside (stats.js)
+  // One of the hidden pictures in place of the print: only the colors, the directions of the surfaces, how far away everything is, or a color of its own for every copy or every order.
+  peep(canvas) {
+    const { w, h, B } = this.drawn, [colors, shapes] = B.main.texture; lap('print'); gl.setViewport(0, 0, w, h)
+    pass(this.passes.peek ??= screenPass(PEEK, { colors: uni(null), shapes: uni(null), how: uni(0) }), null, { colors, shapes, how: { triangles: 0, colors: 0, directions: 1, distance: 2, copies: 3, orders: 4 }[Stage.peek] ?? 0 }); this.hand(canvas, w, h)
+  }
+  // Each order gets a number, which is told to the surface just before it is drawn. And with 'triangles', only the edges of the triangles are drawn.
+  number(on) {
+    const edges = Stage.peek === 'triangles'; if (this.numbered === on && this.edged === edges && !on) return
+    this.numbered = on; this.edged = edges; for (const m of new Set([this.surface, this.beam, this.rim, this.glass, ...this.land.children.map(m => m.material)])) m.wireframe = edges
+    let k = 0; for (const mesh of this.meshes.values()) { const n = ++k; mesh.onBeforeRender = on ? (r, s, c, g, m) => { this.U.order.value = n; m.uniformsNeedUpdate = true } : () => {} }
+    for (const mesh of this.land.children) mesh.onBeforeRender = on ? (r, s, c, g, m) => { this.U.order.value = .5; m.uniformsNeedUpdate = true } : () => {}
+    this.U.order.value = 0
+  }
+  // Many points at once, on the graphics card: the third machine for a kernel. The points go there as a picture, a small program looks at each of them,
+  // and the results come back as a second picture. For a single list this takes longer than on the processor, because of the way there and back.
+  static compute(kernel, points, values = {}) {
+    renderer(); const n = points.length / 3, wide = Math.min(n, 1024), high = Math.ceil(n / wide), data = new Float32Array(4 * wide * high); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) data[4 * i + k] = points[3 * i + k]
+    const from = new T.DataTexture(data, wide, high, T.RGBAFormat, T.FloatType), to = new T.WebGLRenderTarget(wide, high, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }); from.needsUpdate = true
+    const text = cardOf(kernel.slopesGraph, 'kernel_', { values: Object.fromEntries(Object.entries(values).map(([n, v]) => [n, `(${v.toFixed(7)})`])) }), m = screenPass(`precision highp float;precision highp int;uniform highp sampler2D points;out vec4 o;\n${CARD}\n${text}\nvoid main(){vec3 at=texelFetch(points,ivec2(gl_FragCoord.xy),0).xyz;o=kernel_(at);}`, { points: uni(from) })
+    pass(m, to, {}); const got = new Float32Array(4 * wide * high); gl.readRenderTargetPixels(to, 0, 0, wide, high, got); gl.setRenderTarget(null); m.dispose(); to.dispose(); from.dispose()
+    return got.subarray(0, 4 * n)          // for every point the value, and its slopes along x, y and z
+  }
+  // Does the card accept this program? If not, its answer says what is wrong.
+  static fault(text) {
+    const c = renderer().getContext(), s = c.createShader(c.FRAGMENT_SHADER); c.shaderSource(s, '#version 300 es\n' + text); c.compileShader(s)
+    const said = c.getShaderParameter(s, c.COMPILE_STATUS) ? null : c.getShaderInfoLog(s) || 'The card does not accept this program.'; c.deleteShader(s); return said
+  }
+  // Show one box of a graph as a picture. Without a number it is the last one, the result.
+  peek(canvas, picture, which = picture.steps.length - 1, options) { this.put(canvas, proof(picture), this.sheet, { ...options, which }) }
+  // #endregion
+  // #region reveal
+  // Draw one of the hidden pictures of this scene on a canvas. sun: the view from the sun, near things light and far things dark. mirror: the view from below the water.
+  // under: what lies in the water. colors: light and air, before any line is drawn. far: how far away everything is. bright: only what shines. glow: the same, blurred. beams: the rays around the sun.
+  reveal(canvas, name, wide, high) {
+    const { w, h, B } = this.drawn, r = this.settings.extent, q = this.passes, [colors, shapes] = B.main.texture
+    if (name === 'sun' && sunOwner !== this) this.castShadow()
+    if (name === 'bright') pass(q.bright, B.b, { colors, texel: [1 / w, 1 / h], amount: 5 })
+    const wide_ = Math.min(43, Math.max(r * .6, r / Math.max(.1, Math.tan(Math.asin(this.U.sunDir.value.y)))))          // level ground runs from this much nearer to this much farther away
+    const what = { sun: [sunMap.depthTexture, 1, 45 - wide_, 2 * wide_], mirror: [B.mirror.texture], under: [B.under.texture], colors: [colors], far: [shapes, 2, 2, 45], bright: [B.b.texture], glow: [B.a.texture], beams: [B.shafts.texture] }[name]
+    if (gl.domElement.width < wide || gl.domElement.height < high) gl.setSize(Math.max(w, wide), Math.max(h, high), false)
+    gl.setViewport(0, 0, wide, high); pass(q.show, null, { colors: what[0], how: [what[1] ?? 0, what[2] ?? 0, what[3] ?? 1] })
+    if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high }
+    canvas.getContext('2d').drawImage(gl.domElement, 0, gl.domElement.height - high, wide, high, 0, 0, wide, high)
+  }
+  // What the map of the sun says about a point: its place on the map, from 0 to 1, how far it is from the sun's camera, and the distance that the map holds there. In meters.
+  fromSun(point) {
+    if (sunOwner !== this || this.dirtyShadow) this.castShadow()
+    const p = new T.Vector3(...point).applyMatrix4(this.U.sunView.value).multiplyScalar(.5).addScalar(.5), one = this.one ??= new T.WebGLRenderTarget(1, 1, { type: T.FloatType, depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), got = new Float32Array(4)
+    pass(this.passes.one, one, { colors: sunMap.depthTexture, at: [p.x, p.y] }); gl.readRenderTargetPixels(one, 0, 0, 1, 1, got)
+    return { x: p.x, y: p.y, own: 1 + 89 * p.z, map: 1 + 89 * got[0], way: this.U.sunDir.value.toArray() }
+  }
+  // #endregion
+  given(press, numbers) { const s = press.state; return { k: listOf(numbers, { values: this.graph?.values, t: this.time }), amount: Stage.amounts?.[Object.keys(prints).find(n => prints[n] === press)] ?? s.slider?.[1] ?? .5, unit: this.drawn.tall / 625 * turnedOf(press).size, turned: (({ light, colors, grain, corners }) => [light, colors, grain, corners])(turnedOf(press)), world: new T.Matrix3().setFromMatrix4(this.camera.matrixWorld), eye: this.camera.position.toArray(), tanHalf: [Math.tan(this.camera.fov * Math.PI / 360) * this.drawn.w / this.drawn.h, Math.tan(this.camera.fov * Math.PI / 360)] } }
+  inkOf(ink) { return color(ink?.op ? ink.name ?? ink.hex : ink, this.palette).map(v => v ** (1 / 2.2)) }
+
+  // Which copy is under this point of the canvas? Used for clicks.
+  ray(x, y) { const v = new T.Vector3(x * 2 - 1, 1 - y * 2, .5).unproject(this.camera), d = v.sub(this.camera.position).normalize(); return { from: this.camera.position.toArray(), to: d.toArray() } }
+  // Where does the line from the eye through a place of the picture meet the ground, or the water? x and y are from 0 to 1.
+  spot(x, y) {
+    const { from, to } = this.ray(x, y), s = this.settings, ground = reader(s.ground ?? s.base ?? 0)
+    for (let d = .5; d < 60; d += .08 + d * .008) { const p = from.map((v, k) => v + to[k] * d); if (p[1] <= Math.max(ground(p[0], p[2]), s.water ?? -99)) return { x: p[0], y: p[1], z: p[2] } }
+    return null
+  }
+  // Where on the picture does a point of the world appear? From 0 to 1 across and down. The third number is its distance, negative behind the camera.
+  onPaper([x, y, z]) {
+    const v = this.camera.matrixWorldInverse.elements, p = this.camera.projectionMatrix.elements
+    const a = v[0] * x + v[4] * y + v[8] * z + v[12], b = v[1] * x + v[5] * y + v[9] * z + v[13], c = v[2] * x + v[6] * y + v[10] * z + v[14]
+    return [p[0] * a / -c * .5 + .5, .5 - p[5] * b / -c * .5, -c]
+  }
+  // While nobody sees this stage, the graphics card does not have to hold its meshes. They are sent there again with the next picture.
+  rest() { this.scene.traverse(m => m.geometry?.dispose()); for (const m of this.meshes.values()) { for (const k in m.sets) m.sets[k].g.dispose(); m.sets = {} } }
+  dispose() {
+    for (const m of this.meshes.values()) for (const k in m.sets) m.sets[k].g.dispose()
+    this.scene.traverse(m => { m.geometry?.dispose(); m.dispose?.(); [m.material].flat().forEach(q => q?.dispose()) }); this.waterU.landMap.value?.dispose()
+    for (const m of [this.surface, this.beam, this.glass, this.rim, this.depth, ...Object.values(this.passes), ...this.pens.values()]) m?.dispose?.()
+  }
+}
+
+// How fast along and across grow on the surface, in one meter: for every corner the average of the triangles around it. The strokes of the printer need it.
+// Where a tube closes, across jumps from its last corner to 0. There we count on past 1.
+export function paces({ position: P, along, across, index: I }) {
+  const n = along.length, out = new Float32Array(n * 2), weight = new Float32Array(n)
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2], x = P[3 * b] - P[3 * a], y = P[3 * b + 1] - P[3 * a + 1], z = P[3 * b + 2] - P[3 * a + 2], X = P[3 * c] - P[3 * a], Y = P[3 * c + 1] - P[3 * a + 1], Z = P[3 * c + 2] - P[3 * a + 2]
+    const aa = x * x + y * y + z * z, bb = X * X + Y * Y + Z * Z, ab = x * X + y * Y + z * Z, square = aa * bb - ab * ab
+    if (square < 1e-18) continue
+    const area = Math.sqrt(square), slope = v => { let [g, h] = [v[b] - v[a], v[c] - v[a]]; if (Math.max(0, g, h) - Math.min(0, g, h) > .6) { const on = q => q < .5 ? q + 1 : q; g = on(v[b]) - on(v[a]); h = on(v[c]) - on(v[a]) } return Math.sqrt(Math.max(0, g * g * bb - 2 * g * h * ab + h * h * aa) / square) }, u = slope(along) * area, w = slope(across) * area
+    for (const k of [a, b, c]) { out[2 * k] += u; out[2 * k + 1] += w; weight[k] += area }
+  }
+  for (let k = 0; k < n; k++) if (weight[k]) { out[2 * k] /= weight[k]; out[2 * k + 1] /= weight[k] }
+  return out
+}
+const isTile = node => !!node && !!tileOf(node.context) && !tileOf(node.up?.context)
+export const ROWS = [['iA', 4], ['iB', 4], ['iC', 4], ['iTint', 3], ['iShade', 3], ['iTip', 3], ['iData', 4], ['iSway', 2], ['iRise', 4]]      // what is stored for each copy, and how many numbers it takes
+// Some surfaces have a color of their own at every corner: a lump of several tints, and plants that were melted with their colors.
+const ownColors = shape => shape.label === 'lump' || !bends(shape) ? shape.mesh().hue : null
+const MOVES = { turn: 1, tilt: 1, roll: 1, lift: 1, push: 1, size: 1, follow: 1 }
+const hashId = path => { let h = 7; for (let i = 0; i < path.length; i++) h = Math.imul(h ^ path.charCodeAt(i), 16777619); h ^= h >>> 15; return ((Math.imul(h, 2246822507) ^ h >>> 13) >>> 0) / 4294967296 }
+const M = () => new T.Matrix4(), SIEVE = M()
+const relative = (a, b) => M().fromArray(a).invert().multiply(M().fromArray(b)).toArray()
+const times = (a, b) => M().fromArray(a).multiply(M().fromArray(b)).toArray()
+const above = (node, set) => { for (let a = node.up; a; a = a.up) if (set.has(a)) return true; return false }
