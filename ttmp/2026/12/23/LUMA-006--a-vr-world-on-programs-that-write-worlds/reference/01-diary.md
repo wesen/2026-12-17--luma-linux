@@ -419,3 +419,137 @@ The renderer had changed since the big comparison, so I repeated it. One scene d
 ### Technical details
 
 - `OK: uploaded LUMA-006 Worlds on the Luma Ultra.pdf -> /ai/2026/12/23/LUMA-006`
+
+## Step 8: The first wearing, and a horizon that tilts
+
+The user connected the glasses and saw nothing. Two separate things were wrong: the laptop had accepted only a 640x480 picture connection, and no program was drawing to the glasses. After a replug and a start of `./luma.sh`, tracking and stereo worked at once.
+
+The user then reported a tilting horizon and a canvas that floated in front of everything. Both were errors in my code. One of my own tests had asserted the wrong behavior for the horizon, which is why it had passed.
+
+### Prompt Context
+
+**User prompts (verbatim):** "I connected the glasses but I don't see anything appear" / "i replugged it" / "cool it works. what are the keys?" / "ok, so when i turn  my head the horizon tilts, even though my head is level." / "in paint mode, can we remove that "fake canvas texture" that is in front of everything and follows the glasses? makes it unrealistic since it seems to float over things. that only works for stills."
+
+**Assistant interpretation:** Find out why the glasses are dark, start the game, then fix the two faults the wearer sees.
+
+**Inferred user intent:** A world that stays still and looks solid, whatever the head does.
+
+**Commit (code):** 59d4e14 — "Keep the horizon level after leveling, and take the canvas out of the paint look"
+
+### What I did
+
+- `reverie/luma/pilot.ts`: Shift+R stores `trim`, a rotation around the viewing direction, and multiplies it on the right of the head's rotation. The world itself is no longer rotated.
+- `reverie/luma/test/pilot.test.ts`: the horizon is level in all directions after leveling with the head pitched down.
+- `worlds/lib/press.js`: hairs, canvas and tremble of the brush are scaled by `grain`, which clean papers set to 0.
+- `worlds/luma/looks.js`: woodcut and papercut no longer have skies that depend on the place on the display.
+- `worlds/test/eyes.mjs` prints for each look what slides over the world when the head turns.
+
+### Why
+
+- Pitch and roll of the tracker come from gravity. Only position and yaw have an arbitrary origin. A correction of the world's tilt can therefore only do harm.
+
+### What worked
+
+- The fault was reproduced in numbers: leveling at 10 degrees of pitch gave 10 degrees of tilt after a turn of 90 degrees, and 25 gave 25. Afterwards both give 0.
+- Difference between a turned and a fresh picture in paint: 2.72 before, 0.50 after (of 255).
+
+### What didn't work
+
+- The first video connection offered only 640x480, and the kernel marked the link as "Bad". Unplugging and plugging in again fixed it.
+- The window was one pixel short of full screen on every edge. The launcher now asks for full screen a second time after two seconds.
+
+### What I learned
+
+- A test written by the person who made the mistake can contain the same mistake. The numbers of the wearer were the better test.
+
+### What was tricky to build
+
+- `R` and `Shift+R` share one path. `R` changes yaw and position only. `trim` has to survive `R`, or the tilt of the glasses on the nose comes back.
+
+### What warrants a second pair of eyes
+
+- `trim` assumes that the glasses sit on the head at a constant angle.
+
+### What should be done in the future
+
+- Manga, night and woodcut still change when the head moves (12.1, 6.4 and 12.8 of 255), because the distance between strokes is measured on the display.
+
+### Code review instructions
+
+- Read `recenter` and `head` in `reverie/luma/pilot.ts`, then run its unit tests.
+
+### Technical details
+
+- The glasses run at 3840x1200 with 60 refreshes per second (`sbs60`), and tracking gives 120 poses per second.
+
+## Step 9: Six lands in place of six lamps
+
+After wearing it, the user described the game they want: wandering through varied nature, seeing landmarks and animals, taking photos and notes. I removed the puzzle and built six finite lands joined by arches, a field guide, a camera, notes and a journal that is kept as files.
+
+The large lands were too slow at first. The cost had moved: moving the animals and handing over the drawing orders now took more time than the shaders. Two savings, leaving out what is too small to see and moving distant animals less often, brought it back into a refresh.
+
+### Prompt Context
+
+**User prompts (verbatim):** "also, in the game, i kind of just want to run around biomes and take photos and notes or so. not really solve puzzles. I want to see landmarks and interesting places and wander through varied interesting nature and animals, see interesting things." / "restart it when done, and  write a detailed project report for the obsidian vault as a deep dive technical analysis blog post using a textbook writing style (no analogies, see skill).       Commit and push the bsidian vault when done (go-go-parc vault)." / "is it still shader time? we don't have a gpu, do we?" / "also is it running in chrome or in firefox?"
+
+**Assistant interpretation:** Replace the game, keep the engine, restart it on the glasses, then write and push a report.
+
+**Inferred user intent:** A calm place to explore, with something to bring back from it.
+
+**Commit (code):** e5c7d40 — "Turn the night island into six lands to wander through, with a camera, notes and a journal"
+
+### What I did
+
+- `worlds/luma/regions.js`: pasture, forest, bay, basin, night, tundra. Each has its own land, light, plants, animals and landmark, and two arches.
+- `worlds/luma/guide.js`, `wander.ts`, `journal.ts`, `text.ts`, and a rewritten `world.ts` with the modes walk, menu, camera, write and journal.
+- `viture-web3d/bridge/viture_bridge.py`: `--keep FOLDER` stores photos and `journal.json`, only from its own page and only under plain names.
+- `worlds/lib/stage.js`: `tiny` and the hook `rests`. Both do nothing unless a subclass sets them.
+- Removed `game.ts`, `island.js` and their tests. They remain in git at 59d4e14.
+- `worlds/luma.sh` waits until the laptop has a usable picture connection.
+
+### Why
+
+- Finite lands, because growing land during a walk cost single steps of up to 101 ms.
+- A photo is a new drawing with one camera and the paper print, because paper belongs to a still picture.
+
+### What worked
+
+- `test/page.mjs` with a simulated head: reading, photo, note, all six arches, and the journal after a new start. 56 to 61 refreshes per second, 99th percentile 16.8 to 33.4 ms, with a load of 3.4.
+- `test/pixels.mjs`: 16 the same, 0 different. `test/eyes.mjs` passes. 12 of 12 unit tests.
+- With and without the two savings, one after the other: pasture from the arch 889k and 292k triangles, one step 22.5 and 4.4 ms, one eye 12.0 and 5.4 ms.
+
+### What didn't work
+
+- `makeRoom()` wants `[x, z]` and got three numbers.
+- Typing "c" in a note opened the alignment of the pictures, because that code listens to the keyboard by itself. Notes now take the keys first, in a capturing listener.
+- `AssertionError: the sieve took away something that one eye sees`, `1.768 !== 0`. The new limit for small things leaves things out on purpose. The test now switches it off for this comparison and reports its effect separately.
+- `No VITURE display found.` at the restart: USB worked, but none of the DisplayPort outputs reported a display. That is why the launcher now waits.
+- The menu and the journal were as tall as the view. They now stand 2.4 and 2.6 m away.
+
+### What I learned
+
+- The bottleneck moves. In the book's forest it was the main shader. In these lands it is just as much the processor.
+
+### What was tricky to build
+
+- Small things must not all vanish at one distance, or a visible edge crosses the meadow. Each copy has its own limit between 60% and 140% of the common one.
+
+### What warrants a second pair of eyes
+
+- The file keeping in the bridge: names, size, origin, and the header it asks for.
+- Animals that rest move in larger steps. Whether that is visible at the edge of the view is for the wearer to say.
+
+### What should be done in the future
+
+- Wear it. The six lands have been seen only on a screen.
+- Build the next land ahead of time, so that an arch does not need a second of darkness.
+
+### Code review instructions
+
+- Start with `region()` in `worlds/luma/regions.js`, then `act` and `refresh` in `worlds/luma/world.ts`.
+- `pnpm test`, `node test/regions.mjs /tmp/lands`, `node build.mjs && node test/page.mjs /tmp/page` in `worlds/`.
+
+### Technical details
+
+- Graphics chip: Intel Iris Xe in the i7-1165G7, at most 1300 MHz, sharing memory and power with the processor. Browser: Chrome in an app window with its own profile.
+- `PLAIN=1 TIME=1 node test/regions.mjs folder pasture forest` measures without the two savings.

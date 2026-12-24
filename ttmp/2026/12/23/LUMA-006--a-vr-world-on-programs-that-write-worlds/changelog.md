@@ -16,3 +16,12 @@ Imported the library, fixed its drawing order (scene pass 38.9 to 16.7 ms, no pi
 ## 2026-12-23
 
 Intern guide finished and uploaded to reMarkable at /ai/2026/12/23/LUMA-006.
+
+## 2026-12-23
+
+First wearing: fixed the tilting horizon and the canvas stuck to the display. Replaced the lamp game with six lands, a camera, notes and a journal (59d4e14, e5c7d40).
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-12-17--luma-linux/worlds/luma/regions.js — The six lands
+- /home/manuel/code/wesen/2026-12-17--luma-linux/worlds/luma/wander.ts — The rules of wandering

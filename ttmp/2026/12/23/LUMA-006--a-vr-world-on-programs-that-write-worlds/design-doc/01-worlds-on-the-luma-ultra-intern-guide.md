@@ -13,18 +13,18 @@ RelatedFiles:
       Note: The renderer, with the new drawing order
     - Path: repo://worlds/luma/eyes.js
       Note: Two eyes and the late turn
-    - Path: repo://worlds/luma/game.ts
-      Note: The rules
+    - Path: repo://worlds/luma/regions.js
+      Note: The six lands
+    - Path: repo://worlds/luma/wander.ts
+      Note: The rules of wandering
     - Path: repo://worlds/luma/input.ts
       Note: Wishes in place of keys
-    - Path: repo://worlds/luma/island.js
-      Note: The scene
     - Path: repo://worlds/luma/looks.js
       Note: Looks for two eyes
     - Path: repo://worlds/luma/world.ts
       Note: The page and its loop
 ExternalSources: []
-Summary: "How the Programs that write worlds library, the Luma Ultra and the night island work together: drawing order, two eyes, late rotation, the loop, input as wishes, looks, tests and next phases."
+Summary: "How the Programs that write worlds library, the Luma Ultra and the six lands work together: drawing order, two eyes, late rotation, the loop, input as wishes, looks, tests and next phases."
 LastUpdated: 2026-12-23T21:38:36.433137544-05:00
 WhatFor: "Onboarding an engineer who will continue the VR world."
 WhenToUse: "Before changing worlds/luma or worlds/lib/stage.js."
@@ -36,15 +36,17 @@ An intern guide to the system, the design and the work
 
 ## 1. What we are building
 
-You put on a pair of VITURE Luma Ultra glasses, and you stand on a small island at night. An old tree rises in front of you, with dark lanterns hanging from its branches. Six small lights have strayed over the island, and six lamps beside the shore are dark. You walk with the keyboard and look around with your head. When you look at a light and press E, it comes along with you and lights the ground at your feet. When you look at a dark lamp and press E, the light flies to it and the lamp burns. When all six burn, the lanterns in the tree wake up.
+You put on a pair of VITURE Luma Ultra glasses, and you stand under an arch at the edge of a pasture. Large animals graze there, a wheel with houses in it turns between two trees, and a path leads towards it. You walk with the keyboard and look around with your head. When your gaze rests on something, its name appears, and E opens a page about it. P raises a camera, N writes a note that stays where you wrote it, and J opens the journal with your photos and notes. Six lands lie in a ring, and at the edge of each stand two arches that lead to its neighbors.
 
-That is the whole game for now. It is a first small loop that proves the parts work together. The lantern idea is a proposal, not a requirement: the owner of the project asked for "a new VR game" on this library and has not chosen a theme. Everything below the rules of the game is independent of it.
+There is nothing to solve and nothing to win. The first version was a small game about six lamps on a night island. The owner of the project wore it and said what they wanted: "i kind of just want to run around biomes and take photos and notes or so. not really solve puzzles." So the lamps went, and everything below the rules stayed. Git still has the island at commit `59d4e14`.
 
 The world is drawn by a library called *Programs that write worlds*. It is the successor of our earlier prototype Reverie. In this library a scene is a short program: "a trunk, with limbs, with lanterns hanging from the limbs". The library was written for a book that is read on a laptop, with one camera and one picture at a time. This ticket makes it work for two eyes and a moving head, at the speed the glasses need.
 
-This guide is for somebody who can program but does not know this project, stereo displays or graphics programming. It explains the parts in the order in which you need them. Unless a passage says "proposed" or "later", it describes code that exists on the branch `luma-006-worlds-vr`. Nobody has worn the glasses with this version yet. All tests so far used a simulated head.
+This guide is for somebody who can program but does not know this project, stereo displays or graphics programming. It explains the parts in the order in which you need them. Unless a passage says "proposed" or "later", it describes code that exists on the branch `luma-006-worlds-vr`. The owner has worn the night island (section 14). The six lands have been tested only with a simulated head so far.
 
-![The page as it is sent to the glasses, left eye and right eye. From top: the start, a light with the ring around it, a lamp with a note, the tree awake, and the menu in the look called paint.](_assets/the-page-start-light-lamp-awake-menu.jpg)
+![The six lands: the pasture, the forest, the shallows, the basin, the night and the tundra.](_assets/six-lands.jpg)
+
+![A name, a page about an animal, a photo, and a note being written.](_assets/reading-photo-note.jpg)
 
 ### Six ideas you need first
 
@@ -68,9 +70,9 @@ This guide is for somebody who can program but does not know this project, stere
                                                                  |
       +--------------+--------------+--------------+-------------+-----+
       v              v              v              v                   v
-  pilot.ts       input.ts       game.ts        island.js            eyes.js
-  head and body  keys become    the rules      the scene as         two pictures of
-  in the world   wishes                        a program            one moment
+  pilot.ts       input.ts       wander.ts      regions.js           eyes.js
+  head and body  keys become    the rules      each land as         two pictures of
+  in the world   wishes         journal.ts     a program            one moment
                                                    |                   |
                                                    v                   v
                                                worlds/lib: the library, on Three.js
@@ -78,7 +80,7 @@ This guide is for somebody who can program but does not know this project, stere
  glasses <------- DisplayPort, 3840 x 1200, left | right --------------+
 ~~~
 
-- **The bridge** (`viture-web3d/bridge/viture_bridge.py`) is the only process that may talk to the glasses. It sends each pose to the page as JSON. With `--sim` it invents a slowly moving head, so you can work without glasses.
+- **The bridge** (`viture-web3d/bridge/viture_bridge.py`) is the only process that may talk to the glasses. It sends each pose to the page as JSON. With `--sim` it invents a slowly moving head, so you can work without glasses. With `--keep FOLDER` it also keeps files that the page sends, such as photos.
 - **The page** is one web page in Chrome, in full screen on the display of the glasses. To Linux the glasses are an ordinary monitor that is 3840 pixels wide. The left half goes to the left eye.
 - **The library** lives in `worlds/lib`. We changed one of its files, `stage.js`. `worlds/SOURCE.md` says where it came from, and `git diff b84a28a -- worlds/lib` shows every change.
 - **Three.js** (`worlds/vendor/three.module.min.js`) is a common library that wraps WebGL, the browser's interface to the graphics chip.
@@ -99,7 +101,7 @@ pnpm install --frozen-lockfile
 ./luma.sh                # the glasses
 ~~~
 
-WASD walks, Shift runs, the left and right arrow keys turn you by 30 degrees, E uses what you look at, M opens the menu, L changes the look, R makes the present direction "forward", and Shift+R also makes it "level". C opens the alignment of the two pictures, which is shared with our other programs for the glasses.
+WASD walks, Shift runs, the left and right arrow keys turn you by 30 degrees, E tells about what you look at, P raises the camera, N writes a note, J opens the journal, M the menu, L changes the look, R makes the present direction "forward", and Shift+R also takes away a sideways tilt of the glasses. C opens the alignment of the two pictures, which is shared with our other programs for the glasses.
 
 ## 3. How the library describes a world
 
@@ -128,9 +130,9 @@ Every method returns a new part and leaves the old one alone. So `kit.lantern().
 
 ### Compiling: from a description to copies
 
-`compile(part, { seed, ground })` walks through the description and makes a tree of *nodes*. A node is one copy: its place in the world as a 4 by 4 matrix (`node.matrix`), its colors (`node.paint`) and the part it came from. Our island has about 6,000 nodes, but only 225 different shapes. The library draws all copies of one shape with a single order to the graphics chip. This is called *instancing*, and it is why thousands of leaves are cheap. The cost for the processor follows the number of orders, not the number of leaves.
+`compile(part, { seed, ground })` walks through the description and makes a tree of *nodes*. A node is one copy: its place in the world as a 4 by 4 matrix (`node.matrix`), its colors (`node.paint`) and the part it came from. The pasture has about 24,600 nodes, and the picture with the most to draw needs 97 orders. The library draws all copies of one shape with a single order to the graphics chip. This is called *instancing*, and it is why thousands of leaves are cheap. The cost for the processor follows the number of orders, not the number of leaves.
 
-The same seed always gives the same island.
+The same seed always gives the same land.
 
 ### Settings that move
 
@@ -139,11 +141,13 @@ A setting can be a function. An ordinary function is asked once, while the world
 ~~~js
 part('light').shape(orb({ size: .17 }))
   .size(({ rng }) => rng(.8, 1.2))                    // once: a random size
-  .glow(live(({ i }) => told().glowOf(i)))            // always: copy number i asks the game
-  .follow(live(({ i }) => told().lights[i].at))       // (simplified: island.js subtracts the ground height)
+  .glow(live(({ t, i }) => .6 + .1 * Math.sin(t + i)))  // always: it breathes
+  .follow(live(({ i }) => told.pins[i] ?? [0, -60, 0]))  // copy number i stands where note number i was written
 ~~~
 
-Here `told` is a function of ours that returns the present game. This is the only connection from the game to the picture: the island asks, and the game knows nothing about the library. Beginning the evening again just means putting a new `Game` behind `told`.
+Here `told` is an object of ours that the page fills. This is the only connection from the rules to the picture: the land asks where the notes are, and the rules know nothing about the library.
+
+Things can also *act*. `.act(graze({ range: 7 }))` gives a copy a `self` with a place and a speed, and a rule that pushes it at every step. The library's `Session` runs these rules. An animal with `shy('traveler')` keeps away from any part named `traveler`. The page puts an invisible part of that name where the wearer stands, and that is all it takes for the small ones to run from you.
 
 ### Place and print
 
@@ -190,7 +194,7 @@ This question comes up at once, so here is the answer with numbers.
 
 - **The shaders are compiled already.** The graphics driver turns them into machine code for the chip. We also tried a separate, smaller shader for each kind of surface, which is what a smarter compiler would produce. In the old order it saved about 10%. In the new order it saved nothing (17.2 against 16.9 ms).
 - **A native program would run the same shaders on the same chip.** Its advantage would be elsewhere: it could interrupt a long drawing job to show a fresh head position. A web page cannot do that, and section 6 shows how we live with it.
-- **WebAssembly can speed up the processor's share.** That share is real: about 40% of processor time in the forest was Three.js and its calls, and the rest was the library's movement and drawing code. The library already contains a compiler for this, `vendor/ctk.min.js`, used through `lib/kernel.js` for skins, crowds and moving ground. For our island the processor needs only 0.2 ms per step and about 4 ms per eye, so this is not the next problem to solve.
+- **WebAssembly can speed up the processor's share.** That share is real: about 40% of processor time in the forest was Three.js and its calls, and the rest was the library's movement and drawing code. The library already contains a compiler for this, `vendor/ctk.min.js`, used through `lib/kernel.js` for skins, crowds and moving ground. On the small night island the processor needed only 0.2 ms per step. In the large lands moving the animals became a cost of its own, and section 10 shows what we did about it.
 - **What helps the chip is fewer pixels and less work per pixel.** That means the drawing order (done), a smaller picture (automatic, section 6), cheaper pen strokes, and shadows drawn less often (every second moment).
 
 ## 5. Two eyes
@@ -276,7 +280,7 @@ The head has to be predicted. Look at pair 2 in the diagram: the left eye fixes 
 
 If a job takes longer than a refresh in spite of all this, the display repeats its last picture, and a turning wearer sees the world jerk once. `Budget` reacts within a second or two by drawing smaller pictures. The world becomes softer, and the motion smooth again.
 
-### Measured
+### Measured on the night island
 
 The page test runs the page at 3840 by 1200 with a simulated head, on this laptop (Intel Iris Xe) and a display with 60 refreshes per second.
 
@@ -288,7 +292,9 @@ The page test runs the page at 3840 by 1200 with a simulated head, on this lapto
 
 The first number in a range is standing, the second is walking. A single refresh was missed now and then: the longest gap in each run was two refreshes long.
 
-The glasses can do 90 refreshes per second. Then a refresh has only 11.1 ms, and the budget allows 8.9 ms of it for one eye and the showing. By these numbers ink and paint just fit at 50% size. That is an estimate. It has to be measured with the glasses.
+`./luma.sh` runs the glasses in their mode with 60 refreshes per second, which we confirmed while they were worn. They can also do 90. Then a refresh has only 11.1 ms, and by these numbers ink and paint would just fit at 50% size. That has not been tried.
+
+In the six lands the page test shows 56 to 61 refreshes per second, with an eye at 7.0 to 9.5 ms and 50 to 60% size. The 99th percentile of the time between two refreshes is 16.8 to 33.4 ms, so in some lands a refresh is missed now and then. Another program kept the computer busy during that run (load 3.4).
 
 ## 7. Input: from devices to wishes
 
@@ -305,7 +311,8 @@ The game never sees a key. It knows only *wishes*, and any device can express th
 ~~~
 
 ~~~ts
-type Act = 'use' | 'left' | 'right' | 'up' | 'down' | 'menu' | 'back' | 'recenter' | 'level' | 'look'
+type Act = 'use' | 'left' | 'right' | 'up' | 'down' | 'menu' | 'back'
+         | 'recenter' | 'level' | 'look' | 'camera' | 'note' | 'journal'
 interface Device {
   walk(): Walk       // where to walk at this moment
   acts(): Act[]      // what was asked for since the last time, in order
@@ -322,40 +329,34 @@ interface Device {
 | menu, back | M, Esc | Menu, B | look at a button, pinch |
 | recenter | R | Y | look at a button, pinch |
 
-`left` turns the body in the world and changes a value in the menu. The page decides which one, in the function `act`: the menu is asked first, and what it does not use goes to the world.
+What a wish does depends on the *mode*: walking, menu, camera, writing or journal. While you walk, `left` turns your body. In the menu it changes a value, and in the journal it turns a page. The function `act` in `world.ts` decides.
+
+Writing is special, because then the keys are letters. The keyboard first offers every key to the note, before anybody else sees it. That order matters: the alignment of the two pictures listens for the letter C by itself, and in the first test it opened in the middle of the word "calf".
 
 ### Rules for pointing
 
-- **A target is large.** Anything within 6 degrees of the middle of the view, or within 30 cm, can be meant. The nearest to the middle wins.
-- **A target answers.** What you look at glows more and gets a ring around it, at its true distance.
-- **A wish waits.** After E, the game waits a quarter of a second for a target, because a gaze slips off small things for a moment. The page test with its nodding head showed that this is needed.
-- **Nothing is taken through the trunk.** `sees(eye, at)` in `island.js` checks for the tree.
+- **A small thing is a large target.** Anything within 5 degrees of the middle of the view can be meant, and large things as far as they reach.
+- **A small thing wins against a large one behind it.** `lookedAt()` compares how far the gaze is from the middle of each thing, measured by its size, and adds a little for large things. So you can point at a shell in front of a tree.
+- **You know large things from afar.** A thing with the radius `r` has a name up to `5 + 11 r` meters away.
+- **The name comes after a third of a second**, or names would flicker while you look around.
 
-## 8. The game
+## 8. Wandering
 
-`luma/game.ts` contains the rules and nothing else: no graphics, no keys, no clock. `step(gaze, use)` moves everything by exactly 1/60 s. The same steps with the same gazes always give the same evening, so the rules are tested in milliseconds with plain Node.
-
-~~~text
- a light:   free --(look, use)--> carried --(look at a dark lamp, use)--> flying --> given
-                                                                                      |
- a lamp:    dark -------------------------------- promised --------------------> burning
-                                                                                      |
- the tree:  asleep -------------------- when all six lamps burn, over 8 seconds --> awake
-~~~
-
-`step` returns *news*, a list such as `['taken']` or `['lit']`. The page turns news into notes, and could turn it into sounds. A lamp is `promised` as soon as a light flies to it. Without that state, two lights could be sent to one lamp.
+`luma/wander.ts` contains the rules and nothing else: no graphics, no keys, no clock. So they are tested in milliseconds with plain Node.
 
 ~~~ts
-class Game {
-  constructor(lights: Vec[], lamps: Vec[], floor: (x, z) => number, sees?: (eye, at) => boolean)
-  lights: Light[]      // { home, at, state, lamp, seen }
-  lamps: Lamp[]        // { at, promised, lit, seen }
-  awake: number        // 0 to 1
-  target: Target | null
-  step(gaze: Gaze, use: boolean): News[]
-  glowOf(i): number
-}
+lookedAt(gaze, things): Thing | null          // what the gaze rests on
+inFrame(gaze, wide, things): string[]         // who is in a photo, the most important first
+through(doors, from, to): number              // the arch that this step leads through, or -1
+beyond(order, here, door): { region, door }   // where that arch leads, and through which one you come out
+footing(high, solid, reach, water): Ground    // where one can stand
 ~~~
+
+**Things** come from the scene itself. `things(graph, boundsOf)` in `luma/guide.js` goes through all copies and keeps those whose name has a page: 31 specimens with the library's own field notes, the six landmarks, and seven more that we described. A new animal in a land needs no other entry anywhere. Its name is enough.
+
+**A photo** is not a copy of the display. `TwoEyes.photo()` draws the world once more, with one camera, the lens you chose, 1280 by 800 pixels, and the library's own print, with paper and canvas. What disturbs in a world you look around in is right for a still picture. This takes about 150 ms, and the display stands still for that long.
+
+**The journal** (`luma/journal.ts`) sends each photo to the bridge as a file and rewrites `journal.json`. The bridge puts them into `worlds/journal/`, where any program can open them. It accepts them only from its own page, only with plain names, and it writes beside the old file first and then moves the new one over it. If the page was started without such a bridge, the journal says that it is not saved. If `journal.json` cannot be read, nothing is written over it.
 
 ## 9. The looks
 
@@ -398,25 +399,48 @@ The numbers belong to the night forest. My recommendation is **ink** or **paint*
 
 ![The island: dark, in paint, awake, and in night.](_assets/island-dark-paint-lit-night.jpg)
 
-## 10. The island
+## 10. The lands
 
-`luma/island.js` describes the scene in about 60 lines. It follows a few rules that come from measurements.
+`luma/regions.js` describes the six lands. The function `region()` does what they share, and each land adds its own `life`:
 
-- **Everything is built before the first picture.** The library can also grow an endless land around a walker. We measured it: 348 of 813 steps took longer than 16 ms, and the worst took 101 ms. A finite island has no such steps, and it opens in under two seconds.
-- **The water has no reflection.** A reflection is the whole island drawn once more, for each eye. A `.water()` function that does not ask for `mirror` switches that pass off.
-- **Few shapes, many copies.** The island needs about 200 orders per picture, and the forest from the book needs 329.
-- **Twelve lights, no more.** The shader knows twelve lamps. Six strayed lights and six lamps are exactly twelve, and `.lamps('light', 'bell')` makes sure that nothing else takes a place. The lanterns in the tree glow, but do not light the ground.
-- **Large plants keep away from the lamps**, or a fern hides what you are looking for.
+~~~text
+region(told, { palette, land, water, wonder, at, gates, light, life }):
+    land   = heights, sinking to 0 at the edge, with a flat place for the landmark
+    paths  = from each arch towards the landmark
+    free   = not on a path, not in an arch, not in the landmark, not in deep water
+    part   = landmark + two arches + places for notes + the invisible traveler
+             + life({ free, shore, high, ... })        # the plants and animals of this land
+~~~
 
-The file also exports what the rest needs to know: `ground` (its height, and `constrain`, which keeps you on dry land and out of the trunk), `bells(graph)` (where the lamps ended up) and `START`.
+- **A land is finite and complete before you see it.** The library can also grow an endless land around a walker. We measured it: 348 of 813 steps took longer than 16 ms, and the worst took 101 ms. A finite land has no such steps. Each is 90 m across, about a minute's walk.
+- **You go from land to land through a dark moment.** When a step leads through an arch, the view goes dark, the next land is built, and you come out of its arch. That takes about a second on an idle computer. The land you came from is kept, so going back takes no time.
+- **The water has no reflection.** A reflection is the whole land drawn once more, for each eye.
+- **Trunks are solid.** `solids()` marks every square of 30 cm in which a corner of a trunk, a rib or a wreck lies between knee and head. It needs no list of obstacles, and it knows the legs of an arch.
+
+### Two savings that made the lands possible
+
+The first pasture sent 889,000 triangles to each eye, and one step of its animals took longer than a refresh. Two rules in `eyes.js` changed that.
+
+**What is too small to see is not drawn.** The visibility check `sift()` already looks at every copy. Now it also compares the copy's size with its distance, and leaves it out below 0.011 radians, about 20 display pixels across. Every copy has a limit of its own between 60% and 140% of that. So a meadow grows thinner with the distance and has no visible edge.
+
+**Animals that are far away or behind you move less often.** Moving an animal means placing each of its hundreds of parts anew. `rests(node)` lets it wait: near and in view it moves at every step, farther away at every second or fourth, and behind the wearer at every sixth. They take turns, so the work is spread evenly.
+
+| Measured one after the other, load about 6 | Pasture, before | after | Forest, before | after |
+|---|---:|---:|---:|---:|
+| Triangles, seen from the arch | 889,000 | 292,000 | 998,000 | 587,000 |
+| One eye on the graphics chip, at 55% size | 12.0 ms | 5.4 ms | 17.1 ms | 6.3 ms |
+| One step of the world, processor | 22.5 ms | 4.4 ms | 5.8 ms | 3.0 ms |
+| Handing over one eye, processor | 15.1 ms | 6.9 ms | 13.4 ms | 9.5 ms |
 
 ## 11. Menus and notes
 
 The view of the glasses is only about 45 by 29 degrees, and text at the edge of it is tiring. So there is no fixed frame of numbers and buttons. Whatever has to be read stands *in the world*, at its true distance.
 
-- **The menu** is a board, 1.3 m wide and 2 m away. It appears where you look, and then stays there. Each row is 10.8 cm tall, which is 3 degrees.
-- **A note** is a small sheet below the middle of the view. It stays in place while you look around a little, and follows when you turn away.
-- **The ring** shows what E would use.
+- **The menu and the journal** are boards, 2.4 and 2.6 m away. They appear where you look, and then stay there. A row of the menu is 10.8 cm tall, which is 2.6 degrees.
+- **The page about a thing** stands 1.9 m away until you press E again or walk 3 m.
+- **A name** stands in front of its thing and keeps its size for the eye.
+- **The frame of the camera** follows the head a little later, as if it were held in the hands.
+- **A message** is a small sheet below the middle of the view. It stays in place while you look around a little, and follows when you turn away.
 
 They are drawn by `present()` at every refresh, after the world, with the newest head pose. So they are always sharp and steady, even when the world is drawn at half size.
 
@@ -430,7 +454,7 @@ Considered: Unity or Godot, or our own Vulkan program. The library, the tracking
 **D2. The library is copied into this repository, and changed as little as possible.**
 Considered: a package that we depend on. We need changes in the middle of its renderer. The first commit is an exact copy. Our changes are the drawing order and four small openings (`paper`, `both`, `metered`, `darkens()`). *Status: accepted. The drawing order would also help the book and should be offered to it.*
 
-**D3. A finite island, not an endless land.** See section 10. *Status: accepted.*
+**D3. Finite lands joined by arches, not one endless land.** See section 10. *Status: accepted.*
 
 **D4. Symmetric cameras, and the shift at the end.** See section 5. It costs about 2% more pixels. *Status: accepted, tested.*
 
@@ -442,12 +466,13 @@ Considered: a package that we depend on. We need changes in the middle of its re
 
 | Command, in `worlds/` | What it proves |
 |---|---|
-| `pnpm test` | types, and the rules, the menu, the input and the order of jobs, without a browser |
+| `pnpm test` | types, and the rules, the menu, the input, the journal and the order of jobs, without a browser |
 | `node test/pixels.mjs` | the drawing order changes no pixel (4 scenes, 4 prints) |
 | `node test/pixels.mjs --old DIR a.js ...` | the same against the original library, for any scene of the book |
-| `node test/eyes.mjs [folder]` | disparity, late rotation, tilted head, nothing missing, the wearer's shift |
-| `node build.mjs && node test/page.mjs [folder] [look]` | the real page with a simulated head: speed, and the whole evening played with the keyboard |
-| `node test/island.mjs folder [look...]` | pictures of the island, number of orders, processor time |
+| `node test/eyes.mjs [folder]` | disparity, late rotation, tilted head, nothing missing, the wearer's shift, and for each look what slides over the world when the head turns |
+| `node build.mjs && node test/page.mjs [folder] [look]` | the real page with a simulated head: reading, a photo, a note, all six arches, and the journal after a new start |
+| `node test/regions.mjs folder [land...]` | pictures of each land from four places, triangles, orders, times (`TIME=1`), and all that without the two savings (`PLAIN=1`) |
+| `node test/poses.mjs [seconds] [file]` | what the tracker really says about pitch and roll in each direction, while the glasses are worn |
 | `node test/profile.mjs [scene] [lens] [w] [h] [print]` | time of every pass on the graphics chip |
 | `node test/looks.mjs [--glasses] scene lens folder [print...]` | pictures and numbers for looks |
 
@@ -463,11 +488,19 @@ Five traps cost us time, and will cost you time too:
 
 ### Your first change
 
-Add a look. Open `luma/looks.js`, copy `gold`, give it a new name and other colors, and run `node test/looks.mjs --glasses garden-3 29 /tmp/looks yourname`. Look at the picture and at the disagreement of the eyes. Then run `./luma.sh --sim` and press L until you see it on the island.
+Add a look. Open `luma/looks.js`, copy `gold`, give it a new name and other colors, and run `node test/looks.mjs --glasses garden-3 29 /tmp/looks yourname`. Look at the picture and at the disagreement of the eyes. Then run `./luma.sh --sim` and press L until you see it.
 
 ## 14. What comes next
 
-**Phase 1: wear it.** Nothing here has been judged with the glasses. Check, in this order: does the world stand still when you turn your head, is walking comfortable, is the menu readable, which look is best, and how many pictures per second does the menu show at 90 refreshes. Adjust sizes and brightness before adding anything.
+**Phase 1: wear it.** This has begun. The owner wore the night island on 23 December 2026. Tracking and stereo worked at once. What they reported changed three things:
+
+- *"when i turn my head the horizon tilts, even though my head is level."* Shift+R used to rotate the world until the present view was level. Pressed while looking 25 degrees down, that tilted the horizon by 25 degrees after a quarter turn. The tracker knows from gravity where up is, so the world must never be leaned. Shift+R now takes away only the sideways tilt of the glasses on the head, by a rotation around the direction of the gaze (`trim` in `pilot.ts`, multiplied on the right).
+- *"can we remove that fake canvas texture"*. The paint shader had a canvas of its own inside the brush, which our clean versions did not switch off. The rule is now written at the top of `looks.js`: nothing may depend on the place on the paper. `test/eyes.mjs` measures it for every look.
+- *"i kind of just want to run around biomes"*. That is this version.
+
+Still open: is walking comfortable, are the boards readable, which look is best, and are the six lands as smooth in the glasses as in the test.
+
+If the glasses stay dark, the laptop often gets no usable picture connection: `/sys/class/drm/card*-DP-*/modes` is empty or offers only 640x480. Unplug them and plug them in again. `./luma.sh` waits for that.
 
 **Phase 2: a gamepad.** Write `class Gamepad implements Device` in `luma/input.ts`. The browser offers `navigator.getGamepads()`, which must be asked at every refresh:
 
@@ -479,16 +512,16 @@ acts():  for each button that is down now and was up before: its Act
          right stick beyond 0.6, and it was below 0.3 since the last turn: 'left' or 'right'
 ~~~
 
-Add it to the list in `new Input([...])`. Nothing else has to change. Test it with a made-up gamepad object, as `game.test.ts` does for keys.
+Add it to the list in `new Input([...])`. Nothing else has to change. Test it with a made-up gamepad object, as `input.test.ts` does for keys.
 
 **Phase 3: hands.** Our Sensor Lab program finds hands in the camera pictures of the glasses, 25 pictures per second, 30 to 60 ms per picture. That is good enough for a pinch and too slow for throwing. Start with one wish: a pinch becomes `use`, and the head still points. The open work is to run the detection beside the tracking on this laptop, and to line up the hand's position with the display before the hand itself may point.
 
-**Phase 4: more world.** Sounds for the news. More islands, one loaded at a time while the view is dark. Another game, if the lanterns are not the one.
+**Phase 4: more world.** Sounds for each land. The four landmarks of the library that no land uses yet. Weather, and hours of the day. A page for the laptop that shows the journal.
 
 ### Open questions
 
-- Which refresh rate do the glasses run at with `./luma.sh`, and does one eye fit into it at a pleasant size?
-- Is the moon too bright? It stands to the side of the start for that reason.
+- In manga, night and woodcut, strokes and black areas change when the head moves, because the distance between strokes is measured on the display. Can they be tied to the surface alone?
+- Building a land blocks the page for about a second. Could it happen beforehand, while one walks towards an arch?
 - Both shaders of the scene pass must compute exactly the same depth. They do on this chip. Another chip might need `invariant gl_Position`.
 - Is moving by stick or keys comfortable while the head is tracked? If not, try a darker edge of the view while walking.
 
@@ -498,10 +531,12 @@ Add it to the list in `new Input([...])`. Nothing else has to change. Test it wi
 
 | File | Responsibility |
 |---|---|
-| `worlds/luma/world.ts` | the page: builds everything, runs the loop, menu rows, notes, status |
-| `worlds/luma/eyes.js` | `TwoEyes`: `hold`, `sun`, `world`, `present` |
-| `worlds/luma/island.js` | the scene, the ground to walk on |
-| `worlds/luma/game.ts` | the rules |
+| `worlds/luma/world.ts` | the page: builds the lands, runs the loop, modes, boards, photos |
+| `worlds/luma/eyes.js` | `TwoEyes`: `hold`, `sun`, `world`, `present`, `photo`, `rests` |
+| `worlds/luma/regions.js` | the six lands, and `solids` |
+| `worlds/luma/guide.js` | the pages about things, and `things` |
+| `worlds/luma/wander.ts` | the rules |
+| `worlds/luma/journal.ts` | photos and notes |
 | `worlds/luma/input.ts` | wishes, and the keyboard |
 | `worlds/luma/menu.ts`, `board.ts` | what the menu offers, and sheets that stand in the world |
 | `worlds/luma/turns.ts` | the order of jobs |
@@ -525,6 +560,8 @@ class TwoEyes extends Stage {
   world(eye: 0 | 1): void           // draws one eye. 0 comes first, 1 finishes the pair
   present(head, view, both = true): void   // shows the last pair, turned to this head
   readonly ready: boolean           // is there a finished pair?
+  photo(head, wide, w, h, style): HTMLCanvasElement   // one still picture, `wide` radians across
+  tiny: number                      // copies that look smaller than this, in radians, are left out
   front: THREE.Scene                // things drawn over the world at every refresh
 }
 type View = { width, height,        // of one eye, in pixels

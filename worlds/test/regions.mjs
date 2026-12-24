@@ -1,10 +1,11 @@
 // Draws every region from several places, and counts what each eye is sent. Needs Chrome.
 //   node test/regions.mjs folder [region…]      LOOK=paint TIME=1 (times on the graphics chip, for a quiet computer)
+//   PLAIN=1 (draw every small thing, and move every animal in every step: what the two savings in luma/eyes.js are worth)
 import {mkdir, writeFile} from 'node:fs/promises'
 import {open} from './browser.mjs'
 const [out, ...names] = process.argv.slice(2), bench = await open({width: 1920, height: 600})
 try {
-  const got = await bench.page.evaluate(async ([names, look, time]) => {
+  const got = await bench.page.evaluate(async ([names, look, time, plain]) => {
     await import('/lib/even.js'); const R = await import('/lib/reverie.js'), T = await import('/vendor/three.module.min.js'), {TwoEyes} = await import('/luma/eyes.js'), {REGIONS, ORDER, EYES} = await import('/luma/regions.js'), {LOOKS} = await import('/luma/looks.js')
     const {middle} = await import('/test/bench.js'); await R.compiler()
     const view = {width: 960, height: 600, ipd: .063, x: 0, y: 0}, all = {}, pictures = {}, away = {at: {x: 99, y: 0, z: 99}, on: false}, gl = R.Stage.card.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2')
@@ -12,7 +13,7 @@ try {
     for (const name of names.length ? names : ORDER) {
       let t = performance.now(); const lap = () => { const d = Math.round(performance.now() - t); t = performance.now(); return d }
       const r = REGIONS[name]({pins: []}), s = r.where.state, graph = R.compile(r.part, {seed: s.seed, ground: s.ground, habitat: s.habitat}), compiled = lap(), stage = new TwoEyes(r.where)
-      const session = stage.session = R.sessionFor(null, graph, {height: r.high, land: s.ground, water: s.water ?? -Infinity}); session.warm(1); const warm = lap(); stage.show(graph); stage.settings.style = LOOKS[look]; const shown = lap()
+      const session = stage.session = R.sessionFor(null, graph, {height: r.high, land: s.ground, water: s.water ?? -Infinity}); session.warm(1); const warm = lap(); stage.show(graph); stage.settings.style = LOOKS[look]; if (plain) { stage.tiny = 0; stage.rests = null } const shown = lap()
       const row = all[name] = {compiled, warm, shown, nodes: graph.total, agents: session.agents.length}
       const [a, b] = r.doors, W = r.wonder.at, spots = {gate: [a.x * .92, a.z * .92, Math.atan2(a.x - W[0], a.z - W[1])], half: [a.x * .5, a.z * .5, Math.atan2(a.x * .5 - W[0], a.z * .5 - W[1]) + .5], middle: [0, 3, -1.9], back: [b.x * .55, b.z * .55, Math.atan2(-b.x, -b.z)]}
       for (const [spot, [x, z, turn]] of Object.entries(spots)) {
@@ -31,7 +32,7 @@ try {
       stage.dispose()
     }
     return {all, pictures}
-  }, [names, process.env.LOOK ?? 'ink', !!process.env.TIME])
+  }, [names, process.env.LOOK ?? 'ink', !!process.env.TIME, !!process.env.PLAIN])
   await mkdir(out, {recursive: true}); for (const [n, u] of Object.entries(got.pictures)) await writeFile(`${out}/${n}.jpg`, Buffer.from(u.split(',')[1], 'base64'))
   for (const [n, {gate, half, middle, back, ...r}] of Object.entries(got.all)) console.log(n, JSON.stringify(r), ...Object.entries({gate, half, middle, back}).map(([k, v]) => '\n   ' + k.padEnd(7) + JSON.stringify(v)))
   if (bench.wrong.length) console.log([...new Set(bench.wrong)].slice(0, 5))
