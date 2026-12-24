@@ -15,6 +15,8 @@ topics:
       description: Time per picture on the processor and the graphics chip
     - slug: webgl
       description: Drawing with the graphics chip from a web page
+    - slug: web
+      description: Pages for an ordinary browser
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

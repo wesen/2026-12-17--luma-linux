@@ -290,7 +290,7 @@ function hear(land:LongLand, dt:number) {
   for (const h of news) if ((h.title || h.text) && h.at) { const {x, z, heading} = h.at; signs.say({title: h.title ?? '', text: h.text ?? '', at: [x, Math.max(land.high(x, z), pilot.head().position[1] - 1.9) + 3.5, z], turn: heading}) }
 }
 // Where the head will be while the pair is in front of the eyes.
-const aim = () => { const {stage} = land; stage.single = WINDOW; stage.lends = mine.lends && !WINDOW; stage.hold(asHead(pilot.head((budget.jobs === 2 ? AHEAD / 2 : turns.ahead) * (period || 16.7) / 1000)), view(), budget.scale, pilot.body.turn) }
+const aim = () => { const {stage} = land; stage.single = WINDOW; stage.lends = mine.lends && !WINDOW; stage.hold(asHead(pilot.head((budget.jobs === 2 ? WINDOW ? 0 : AHEAD / 2 : turns.ahead) * (period || 16.7) / 1000)), view(), budget.scale, pilot.body.turn) }
 // The last finished pair, from where the head is now. After a turn of the body, the old pair is shown as if nothing had happened, until the first new one is ready.
 const show = (dim:number) => { const {stage} = land; stage.moves = mine.smooth; stage.present(asHead(pilot.head(0, stage.ready ? stage.turn : undefined)), view(), state.stereo, dim) }
 const REST = {ahead: 0, aside: 0, rise: 0, fast: false}

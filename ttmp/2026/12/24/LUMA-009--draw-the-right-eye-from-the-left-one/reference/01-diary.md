@@ -144,7 +144,7 @@ The left picture is now taken after its outlines are drawn, by one pass over the
 
 ### Technical details
 
-- Additional memory at this size: about 65 MB of pictures.
+- Additional memory at this size: about 55 MB of pictures (52 bytes for each pixel).
 
 ## Step 3: Use the time that was saved
 
