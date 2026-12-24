@@ -61,3 +61,30 @@ export async function frames({ R, stage, canvas }, n, ordered = true) {
   for (let i = 0; i < n; i++) { const a = performance.now(); stage.tick(9 + i / 60, 1 / 60, far); const b = performance.now(); stage.draw(canvas, 192, 120); steps.push(b - a); draws.push(performance.now() - b); if (i % 8 === 7) await new Promise(r => setTimeout(r, 4)) }
   R.Stage.ordered = true; return { step: middle(steps), draw: middle(draws), orders: stage.told.orders }
 }
+
+const light = (d, i) => (.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]) / 255
+/**
+ * Draws the scene for a left and a right eye, 63 mm apart, in one print. Then it follows every visible point of the left picture into the
+ * right one: both should show the same there. What differs is what the two eyes would argue about. The numbers are in percent of full light.
+ */
+export function eyes(one, print, w, h, apart = .063) {
+  const { R, stage, canvas } = one, gl = R.Stage.card.getContext(), s = stage.settings, was = { style: s.style, eyes: stage.eyes }
+  const d = s.look.map((v, i) => v - s.from[i]), far_ = Math.hypot(...d), right = [-d[2], 0, d[0]].map(v => v / Math.hypot(d[0], d[2]) * apart / 2)
+  s.style = print
+  const shot = side => {
+    const move = p => p.map((v, i) => v + side * right[i]); stage.eyes = { from: move(s.from), look: move(s.look), lens: s.lens, exact: true }
+    const data = picture(one, w, h).slice(), dist = new Float32Array(4 * w * h), { B } = stage.drawn
+    R.Stage.card.setRenderTarget(B.main); gl.readBuffer(gl.COLOR_ATTACHMENT1); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, dist); gl.readBuffer(gl.COLOR_ATTACHMENT0); R.Stage.card.setRenderTarget(null)
+    return { data, dist, url: canvas.toDataURL('image/jpeg', .9) }
+  }
+  const L = shot(-1), Q = shot(1), focal = h / 2 / Math.tan(s.lens * Math.PI / 360); let argue = 0, seen = 0, lit = 0, dark = 0
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = 4 * (y * w + x), l = light(L.data, i); lit += l; if (l < .06) dark++
+    const z = L.dist[4 * ((h - 1 - y) * w + x) + 3]; if (z > 500) continue
+    const X = x - focal * apart / z, x0 = Math.floor(X), k = X - x0; if (x0 < 0 || x0 > w - 2) continue
+    if (Math.abs(Q.dist[4 * ((h - 1 - y) * w + x0) + 3] - z) > .02 * z || Math.abs(Q.dist[4 * ((h - 1 - y) * w + x0 + 1) + 3] - z) > .02 * z) continue          // hidden from the right eye
+    const j = 4 * (y * w + x0); argue += Math.abs(l - (light(Q.data, j) * (1 - k) + light(Q.data, j + 4) * k)); seen++
+  }
+  Object.assign(stage, { eyes: was.eyes }); s.style = was.style
+  return { url: L.url, argue: +(100 * argue / seen).toFixed(1), light: +(100 * lit / w / h).toFixed(0), clear: +(100 * dark / w / h).toFixed(0) }
+}
