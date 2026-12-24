@@ -375,6 +375,7 @@ The renderer had changed since the big comparison, so I repeated it. One scene d
 **User prompt (verbatim):** see Step 1
 **Assistant interpretation:** Deliver a guide whose claims have been checked.
 **Inferred user intent:** Somebody new can continue from here.
+**Commit (code):** 562322f, "Write the intern guide, measure the page, and compare every scene again"
 
 ### What I did
 
@@ -414,3 +415,7 @@ The renderer had changed since the big comparison, so I repeated it. One scene d
 ### Code review instructions
 
 - Read the guide, sections 4 to 6, beside `worlds/luma/eyes.js` and `world.ts`.
+
+### Technical details
+
+- `OK: uploaded LUMA-006 Worlds on the Luma Ultra.pdf -> /ai/2026/12/23/LUMA-006`

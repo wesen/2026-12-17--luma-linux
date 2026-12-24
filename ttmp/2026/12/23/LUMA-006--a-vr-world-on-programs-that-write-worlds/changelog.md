@@ -12,3 +12,7 @@ Imported the library, fixed its drawing order (scene pass 38.9 to 16.7 ms, no pi
 
 - /home/manuel/code/wesen/2026-12-17--luma-linux/worlds/lib/stage.js — Drawing order and openings for two eyes
 - /home/manuel/code/wesen/2026-12-17--luma-linux/worlds/luma/world.ts — The page
+
+## 2026-12-23
+
+Intern guide finished and uploaded to reMarkable at /ai/2026/12/23/LUMA-006.
