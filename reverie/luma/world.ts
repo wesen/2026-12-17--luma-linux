@@ -2,9 +2,10 @@
 import * as T from 'three'
 import {createReverieEngine, invent, lands, recipe, type Frame, type Settings, type View} from 'engine'
 import {BridgeGlasses, stereoControls} from '../../viture-web3d/web/xr.js'
-import {EYE, Pilot} from './pilot.ts'
+import {EYE, Pilot, walkOf} from './pilot.ts'
 import {Menu} from './menu.ts'
 import {Budget, Schedule} from './schedule.ts'
+import {Stopwatch} from './stopwatch.ts'
 import {channel, type Status, type ToWorld} from './talk.ts'
 import {LOOKS, ROWS, allowed, rowOf, type Key, type Values} from './tune.ts'
 import './world.css'
@@ -153,32 +154,7 @@ air.onmessage = ({data}:MessageEvent<ToWorld>) => {
   }
 }
 
-/** Times a piece of drawing on the processor and, some refreshes later, on the graphics chip. */
-class Stopwatch {
-  private ext = gl.getExtension('EXT_disjoint_timer_query_webgl2')
-  private open:WebGLQuery[] = []
-  private cpu:number[] = []
-  private gpu:number[] = []
-  run(work:() => void) {
-    const query = this.ext && this.open.length < 8 ? gl.createQuery() : null, began = performance.now()
-    if (query) gl.beginQuery(this.ext!.TIME_ELAPSED_EXT, query)
-    work()
-    if (query) { gl.endQuery(this.ext!.TIME_ELAPSED_EXT); this.open.push(query) }
-    this.cpu.push(performance.now() - began)
-  }
-  /** The median of the slower of the two since the last time it was asked. */
-  read() {
-    while (this.open.length && gl.getQueryParameter(this.open[0], gl.QUERY_RESULT_AVAILABLE)) {
-      const query = this.open.shift()!
-      if (!gl.getParameter(this.ext!.GPU_DISJOINT_EXT)) this.gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6)
-      gl.deleteQuery(query)
-    }
-    const middle = (v:number[]) => v.sort((a, b) => a - b)[v.length >> 1] ?? 0, cost = Math.max(middle(this.cpu), middle(this.gpu))
-    this.cpu = []; this.gpu = []
-    return cost
-  }
-}
-const drawing = new Stopwatch(), showing = new Stopwatch()
+const drawing = new Stopwatch(gl), showing = new Stopwatch(gl)
 
 // The refresh interval, learned while nothing else is going on.
 let period = 0, quiet:number[] = []
@@ -216,7 +192,7 @@ function refresh(now:number) {
     quiet.push(gap)
     if (quiet.length > 24) period = quiet.sort((a, b) => a - b)[quiet.length >> 1]
   } else {
-    pilot.walk(dt, held, engine, value('pace'))
+    pilot.walk(dt, walkOf(held), engine, value('pace'))
     if (!paused) clock += dt
     for (let i = 0; i < budget.jobs; i++) {
       const job = schedule.next(eyes.waiting > 0)

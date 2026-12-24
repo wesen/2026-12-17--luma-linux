@@ -1,0 +1,343 @@
+// The page in the glasses: a world for two eyes, following the head. One wanders, looks, takes photos and writes notes.
+// Which world it is, the html says: data-world="six" for the six small lands, and "long" for the long one.
+import '../lib/even.js'
+import * as T from 'three'
+import {compiler} from '../lib/reverie.js'
+import {prints} from '../lib/prints.js'
+import {BridgeGlasses, stereoControls} from '../../viture-web3d/web/xr.js'
+import {Pilot, rotate, yawOf, type Quat, type Vec} from '../../reverie/luma/pilot.ts'
+import {Budget, SIZES} from '../../reverie/luma/schedule.ts'
+import {Stopwatch} from '../../reverie/luma/stopwatch.ts'
+import {BACK, Board, INK, QUIET, WARM, letters, lines, panel, px} from './board.ts'
+import {TwoEyes, type Head, type View} from './eyes.js'
+import {Input, Keyboard, type Act} from './input.ts'
+import {Journal, now as today} from './journal.ts'
+import {Lettering} from './lettering.ts'
+import type {LongLand} from './long.ts'
+import {LOOKS} from './looks.js'
+import {Menu, next, type Row} from './menu.ts'
+import type {Land, Realm, Spot} from './realm.ts'
+import {Sound} from './sound.ts'
+import {EYES, PINS} from './regions.js'
+import {AHEAD, Turns} from './turns.ts'
+import {beyond, inFrame, lookedAt, through, type Entry, type Thing} from './wander.ts'
+
+const params = new URLSearchParams(location.search), LONG = document.documentElement.dataset.world === 'long'
+const gl = TwoEyes.card, canvas = gl.domElement
+canvas.setAttribute('aria-label', LONG ? 'A long world to walk through' : 'Six lands to wander through'); document.body.prepend(canvas)
+
+// Every 3D mode of the glasses is two pictures side by side. The alignment is the one that the other programs for the glasses save.
+const wide = () => innerWidth > innerHeight * 3
+const state = {stereo: wide(), ipdMm: Number(params.get('ipd')) || 63}, optics = stereoControls(state)
+const view = ():View => ({
+  width: Math.round(innerWidth * devicePixelRatio / (state.stereo ? 2 : 1)), height: Math.round(innerHeight * devicePixelRatio),
+  ipd: state.stereo ? optics.separation : 0, x: state.stereo ? optics.x * devicePixelRatio : 0, y: state.stereo ? optics.y * devicePixelRatio : 0,
+})
+const bridge = new BridgeGlasses(`ws://${location.hostname}:${params.get('ws') || 8765}`, () => {}, () => {}); bridge.start()
+
+// What the wearer chose and wants to keep.
+const KEPT = 'worlds.luma', names = Object.keys(LOOKS), TURNS = [15, 30, 45], PACES = [.7, 1, 1.4], PACE = ['slow', 'normal', 'fast']
+const mine = {look: 'ink', size: 0, turn: 30, pace: 1, region: '', sound: 80}
+try {
+  const kept = JSON.parse(localStorage.getItem(KEPT) ?? '{}')
+  if (names.includes(kept.look)) mine.look = kept.look
+  if ([0, ...SIZES].includes(kept.size)) mine.size = kept.size
+  if (TURNS.includes(kept.turn)) mine.turn = kept.turn
+  if (PACES.includes(kept.pace)) mine.pace = kept.pace
+  if (Number.isFinite(kept.sound)) mine.sound = Math.max(0, Math.min(100, kept.sound))
+  if (typeof kept.region === 'string') mine.region = kept.region
+} catch { /* A blocked or damaged store must not keep the world from opening. */ }
+if (names.includes(params.get('look') ?? '')) mine.look = params.get('look')!
+const store = (key:string, what:unknown) => { try { localStorage.setItem(key, JSON.stringify(what)) } catch { /* It still works until the page closes. */ } }
+const keep = () => { budget.pinned = mine.size; store(KEPT, mine) }
+
+// What the keys mean depends on what the wearer is doing.
+type Mode = 'walk' | 'menu' | 'camera' | 'write' | 'journal'
+let mode:Mode = 'walk'
+const pilot = new Pilot(EYES), turns = new Turns(), budget = new Budget()
+const input = new Input([new Keyboard(window, () => optics.calibrating, key => { if (mode !== 'write') return false; type(key); return true })])
+budget.pinned = mine.size
+const asHead = (h:{position:Vec, quaternion:number[]}):Head => ({position: new T.Vector3(...h.position), quaternion: new T.Quaternion(...h.quaternion as [number, number, number, number]).normalize()})
+
+// ---------------------------------------------------------------- the lands
+
+const front = new T.Scene()                                   // what stands in front of any land: boards, labels, letters, the frame of the camera
+const journal = await new Journal().open()
+await compiler()
+const long = LONG ? await import('./long.ts') : null, realm:Realm = long ? long.long(front) : (await import('./six.ts')).six(front), ORDER = realm.names
+const TITLES = {...(await import('./six.ts')).TITLES, ...(await import('./long.ts')).TITLES}
+let land:Land
+const watch = {step: new Stopwatch(gl.getContext() as WebGL2RenderingContext), eye: new Stopwatch(gl.getContext() as WebGL2RenderingContext), show: new Stopwatch(gl.getContext() as WebGL2RenderingContext)}
+
+// How bright the world is shown, from 0 to 1. One arrives in the dark, and then it gets light.
+const light = {now: 0, quick: 1.2}
+let coming:{name:string, to:{door:number} | Spot} | null = null, loaded = 0
+/** Goes to a land: through one of its arches, or to a place in it. A land that needs time to get ready is entered as soon as it is. */
+function enter(name:string, to:{door:number} | Spot = {door: 0}) {
+  land = realm.open(name); if (land.load && loaded < 1) { coming = {name, to}; return }
+  pinNotes(); const p = 'door' in to ? realm.start(name, to.door) : to, [x, z] = land.ground.constrain(p.x, p.z)
+  land.arrive?.({x, z, turn: p.turn}); land.clock ||= 1; pilot.place(x, z, p.turn, land.ground); pilot.recenter(); was = [x, z]
+  land.stage.forget(); turns.restart(); owed = 0; reading = null; mine.region = name; keep(); light.now = 0; light.quick = LONG ? .4 : 1.6; signs.clear()
+  if (land.saying) note(land.title, land.saying, 6)
+}
+
+// ---------------------------------------------------------------- what stands in front of the world
+
+const WIDE = 1.3, ROW = .108, TOP = .13
+let chosenLand = 0
+const menu = new Menu([
+  {label: 'Look', value: () => mine.look, change: way => { mine.look = next(names, mine.look, way); keep() }},
+  {label: LONG ? 'Go on from' : 'Go to', value: () => TITLES[ORDER[chosenLand]], change: way => { chosenLand = (chosenLand + way + ORDER.length) % ORDER.length }, use: () => { set('walk'); enter(ORDER[chosenLand]) }},
+  {label: 'Sharpness', value: () => mine.size ? Math.round(mine.size * 100) + '%' : 'automatic', change: way => { mine.size = next([0, ...SIZES], mine.size, way); keep() }},
+  {label: 'Depth', value: () => optics.depth + '%', change: way => { optics.depth += 10 * way }},
+  {label: 'Turning', value: () => mine.turn + '°', change: way => { mine.turn = next(TURNS, mine.turn, way); keep() }},
+  {label: 'Walking', value: () => PACE[PACES.indexOf(mine.pace)], change: way => { mine.pace = next(PACES, mine.pace, way); keep() }},
+  ...(LONG ? [{label: 'Sound', value: () => mine.sound ? mine.sound + '%' : 'off', change: (way:1 | -1) => { mine.sound = Math.max(0, Math.min(100, mine.sound + 20 * way)); if (sound) sound.volume = mine.sound / 100; keep() }}] as Row[] : []),
+  {label: 'Look straight ahead from here', use: () => { pilot.recenter(); set('menu') }},
+  {label: LONG ? 'Leave for the six small lands' : 'Leave for the long world', use: () => { location.href = (LONG ? 'index.html' : 'long.html') + location.search }},
+])
+const KEYS_LINE = 'E about it   P camera   N note   J journal   L look   R straight ahead'
+const board = new Board(WIDE, TOP + menu.rows.length * ROW + .15), slip = new Board(1.1, .2), tag = new Board(.9, .1), card = new Board(1.05, .74), paper = new Board(1.1, .42), album = new Board(1.5, 1.1), print = new Board(.74, .53), signs = new Lettering()
+const edge = new T.MeshBasicMaterial({color: new T.Color().setHex(0xffe2b0, T.LinearSRGBColorSpace), transparent: true, depthTest: false, toneMapped: false}), frame = new T.Group()
+for (const [x, y, w, h] of [[0, .5, 1, .006], [0, -.5, 1, .006], [-.5, 0, .004, 1], [.5, 0, .004, 1], [0, 0, .03, .003], [0, 0, .002, .045]]) { const bar = new T.Mesh(new T.PlaneGeometry(w, h), edge); bar.position.set(x, y, 0); frame.add(bar) }
+frame.visible = false
+front.add(signs.board.mesh, frame, tag.mesh, slip.mesh, card.mesh, print.mesh, paper.mesh, album.mesh, board.mesh)
+const status = {fps: 0, worlds: 0, scale: 0, cost: {step: 0, eye: 0, show: 0}, busy: {} as Record<string, [number, number]>, tracking: 'missing' as 'missing' | 'unsteady' | 'steady'}
+
+const ASPECT = .625, SHARP = 1280, shooter = {wide: .5, q: new T.Quaternion(), taken: 0}
+let target:Thing | null = null, resting = 0, reading:{thing:Thing, at:Vec} | null = null, draft = '', leaf = 0
+
+function set(to:Mode) {
+  if (mode === 'menu' || to === 'menu') menu.toggle(to === 'menu')
+  mode = to; const {position, quaternion} = pilot.head(), turn = yawOf(quaternion)
+  if (to === 'menu') { chosenLand = Math.max(0, ORDER.indexOf(LONG ? land.region(position[0], position[2]) : mine.region)); board.stand(position, turn, 2.4, .01) }
+  if (to === 'journal') { leaf = 0; album.stand(position, turn, 2.6, .01) }
+  if (to === 'write') { draft = ''; paper.stand(position, turn, 1.8, .1) }
+  if (to === 'camera') { shooter.q.set(...quaternion as [number, number, number, number]); note('E takes the photo', '↑ ↓ closer and wider   P puts the camera away', 5) }
+  if (to !== 'walk') reading = null
+}
+const foot = (c:CanvasRenderingContext2D, on:Board, text:string) => { c.font = letters(.026); c.fillStyle = QUIET; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(text, px(.06), px(on.tall - .05)) }
+function drawBoard() {
+  const rate = `${status.fps} pictures a second, world ${status.worlds}, at ${Math.round(status.scale * 100)}%`
+  board.draw(JSON.stringify([menu.chosen, menu.rows.map(r => r.value?.()), rate]), c => {
+    panel(c, .004, .004, WIDE - .008, board.tall - .008, BACK, '#35527a'); c.textBaseline = 'middle'
+    c.font = letters(.044, 600); c.fillStyle = INK; c.textAlign = 'left'; c.fillText(land.title, px(.06), px(TOP / 2 + .008))
+    c.font = letters(.026); c.fillStyle = QUIET; c.textAlign = 'right'; c.fillText('↑ ↓ choose   ← → change   E use   M close', px(WIDE - .06), px(TOP / 2 + .01))
+    menu.rows.forEach((row, i) => {
+      const y = TOP + i * ROW, on = i === menu.chosen
+      if (on) panel(c, .03, y + .006, WIDE - .06, ROW - .012, '#24405f', WARM)
+      c.font = letters(.040); c.fillStyle = INK; c.textAlign = 'left'; c.fillText(row.label, px(.06), px(y + ROW / 2))
+      if (row.value) { c.fillStyle = on ? WARM : QUIET; c.textAlign = 'right'; c.fillText(on ? `‹  ${row.value()}  ›` : row.value(), px(WIDE - .06), px(y + ROW / 2)) }
+    })
+    c.font = letters(.026); c.fillStyle = INK; c.textAlign = 'left'; c.fillText(KEYS_LINE, px(.06), px(board.tall - .1)); foot(c, board, rate)
+  })
+}
+function drawCard({page}:Thing) {
+  card.draw(page.id + page.text, c => {
+    panel(c, .004, .004, card.wide - .008, card.tall - .008, BACK, '#35527a'); c.textAlign = 'left'; c.textBaseline = 'middle'
+    c.font = letters(.052, 600); c.fillStyle = INK; c.fillText(page.title, px(.06), px(.075)); c.font = letters(.028); c.fillStyle = WARM; c.fillText(page.group, px(.06), px(.13))
+    c.font = letters(.03); c.fillStyle = QUIET; let y = .185; for (const l of lines(c, page.lives, card.wide - .12)) { c.fillText(l, px(.06), px(y)); y += .042 }
+    c.fillStyle = INK; c.font = letters(.031); y += .018; for (const l of lines(c, page.text, card.wide - .12)) { c.fillText(l, px(.06), px(y)); y += .044 }
+  })
+}
+function drawPaper() {
+  paper.draw(draft, c => {
+    panel(c, .004, .004, paper.wide - .008, paper.tall - .008, BACK, WARM); c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = letters(.036); c.fillStyle = INK
+    let y = .075; for (const l of lines(c, draft + '▏', paper.wide - .12).slice(-6)) { c.fillText(l, px(.06), px(y)); y += .05 }
+    foot(c, paper, 'Write.   Enter leaves the note here   Esc throws it away')
+  })
+}
+const pictures = new Map<string, HTMLImageElement>()
+function drawAlbum() {
+  const pages = journal.pages; leaf = Math.max(0, Math.min(pages.length - 1, leaf)); const e = pages[leaf], at = e && journal.pictureOf(e)
+  let image = at ? pictures.get(at) : undefined
+  if (at && !image) { image = new Image(); image.src = at; pictures.set(at, image); if (pictures.size > 12) pictures.delete(pictures.keys().next().value!) }
+  const ready = !!image?.complete && image.naturalWidth > 0
+  album.draw(JSON.stringify([leaf, pages.length, e, ready]), c => {
+    panel(c, .004, .004, album.wide - .008, album.tall - .008, BACK, '#35527a'); c.textBaseline = 'middle'; c.textAlign = 'left'
+    if (!e) { c.font = letters(.044, 600); c.fillStyle = INK; c.fillText('The journal is empty.', px(.08), px(.12)); c.font = letters(.034); c.fillStyle = QUIET; c.fillText('P raises the camera, N writes a note, E tells about what you look at.', px(.08), px(.2)); return foot(c, album, 'J close') }
+    if (e.kind === 'photo') { if (ready) c.drawImage(image!, px(.06), px(.06), px(1.38), px(1.38 * ASPECT)) } else { c.font = letters(.046); c.fillStyle = INK; let y = .14; for (const l of lines(c, e.text ?? '', album.wide - .2)) { c.fillText(l, px(.1), px(y)); y += .064 } }
+    c.font = letters(.034); c.fillStyle = WARM; c.fillText(e.kind === 'photo' ? e.subjects?.join(', ') || TITLES[e.region] : 'Note', px(.06), px(.965))
+    c.fillStyle = QUIET; c.textAlign = 'right'; c.fillText(`${TITLES[e.region] ?? ''}   ${e.when.slice(0, 16).replace('T', ' ')}`, px(album.wide - .06), px(.965))
+    foot(c, album, `${leaf + 1} of ${pages.length}   ← → leaf through   E go there   J close${journal.kept ? '' : '   (not saved: start with luma.sh)'}`)
+  })
+}
+let until = 0, noteTurn = 0
+function note(title:string, text = '', seconds = 4) {
+  slip.draw(title + '\n' + text, c => {
+    panel(c, .004, .004, 1.092, .192, BACK, '#35527a'); c.textAlign = 'center'; c.textBaseline = 'middle'
+    c.font = letters(.042, 600); c.fillStyle = INK; c.fillText(title, px(.55), px(text ? .068 : .1)); c.font = letters(.034); c.fillStyle = QUIET; c.fillText(text, px(.55), px(.134), px(1.02))
+  })
+  if (performance.now() > until) noteTurn = yawOf(pilot.head().quaternion)
+  until = performance.now() + seconds * 1000
+}
+const shortWay = (a:number) => Math.atan2(Math.sin(a), Math.cos(a)), gazeOf = (position:Vec, q:Quat) => ({eye: position, way: rotate(q, [0, 0, -1])})
+function arrange(now:number, dt:number) {
+  const {position, quaternion} = pilot.head(), looking = yawOf(quaternion), gaze = gazeOf(position, quaternion)
+  board.mesh.visible = mode === 'menu'; album.mesh.visible = mode === 'journal'; paper.mesh.visible = mode === 'write'; frame.visible = mode === 'camera'
+  if (mode === 'menu') { const at = board.hit(position, quaternion), row = at ? Math.floor((at[1] - TOP) / ROW) : -1; menu.point(row >= 0 && row < menu.rows.length ? row : -1); drawBoard() }
+  if (mode === 'journal') drawAlbum()
+  if (mode === 'write') drawPaper()
+  // The name of what the gaze rests on, after a moment, just in front of the thing.
+  const seen = mode === 'walk' && !reading ? lookedAt(gaze, land.things) : null
+  if (seen !== target) { target = seen; resting = 0 } else resting += dt
+  tag.mesh.visible = !!target && resting > (LONG ? .7 : .35)
+  if (target && tag.mesh.visible) {
+    const {title, id} = target.page; tag.draw(title, c => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = letters(.038, 600); const w = Math.min(.88, c.measureText(title).width / px(1) + .15); panel(c, .45 - w / 2, .012, w, .076, BACK, id === 'door' ? WARM : '#35527a'); c.fillStyle = INK; c.fillText(title, px(.45 - .03), px(.052)); c.font = letters(.03, 600); c.fillStyle = WARM; c.textAlign = 'right'; c.fillText('E', px(.45 + w / 2 - .025), px(.052)) })
+    const far = Math.max(1.6, Math.min(7, Math.hypot(...target.at.map((v, i) => v - position[i])) - target.radius)); tag.stand(position, looking, far, -Math.asin(gaze.way[1]) + .11); tag.mesh.scale.setScalar(far / 2); tag.mesh.updateMatrixWorld()
+  }
+  // The page about a thing stands beside it, until one walks away.
+  if (reading && Math.hypot(position[0] - reading.at[0], position[2] - reading.at[2]) > 3) reading = null
+  card.mesh.visible = !!reading
+  if (mode === 'camera') {
+    shooter.q.slerp(asHead({position, quaternion}).quaternion, 1 - Math.exp(-dt * 7))                           // it is held in the hands, and follows a little later
+    const w = 4 * Math.tan(shooter.wide / 2); frame.position.set(0, 0, -2).applyQuaternion(shooter.q).add(new T.Vector3(...position)); frame.quaternion.copy(shooter.q); frame.scale.set(w, w * ASPECT, 1); frame.updateMatrixWorld()
+  }
+  // The finished photo is shown for a moment.
+  print.mesh.visible = now - shooter.taken < 2000 && mode === 'camera'; if (print.mesh.visible) { frame.visible = false; print.stand(position, looking, 1.7, .02) }
+  // A note follows the head only when the head has turned far away from it.
+  slip.mesh.visible = now < until && !reading && (mode === 'walk' || mode === 'camera')
+  if (slip.mesh.visible) { const off = shortWay(noteTurn - looking); if (Math.abs(off) > .1) noteTurn = looking + Math.sign(off) * .1; slip.stand(position, noteTurn, 2, .17); slip.mesh.material.opacity = Math.min(1, (until - now) / 400) }
+}
+
+// ---------------------------------------------------------------- photos and notes
+
+const here = ():Pick<Entry, 'when' | 'region' | 'x' | 'z' | 'turn'> => { const {position: [x, , z], quaternion} = pilot.head(), r = (v:number) => +v.toFixed(2); return {when: today(), region: land.region(x, z), x: r(x), z: r(z), turn: r(yawOf(quaternion))} }
+// A photo is a still picture, so it gets what the world in the glasses must not have: the paper, the canvas and the dark corners.
+const STILL:Record<string, unknown> = {ink: prints.ink, paint: (prints as Record<string, unknown>).paint, manga: (prints as Record<string, unknown>).manga, woodcut: (prints as Record<string, unknown>).woodcut, papercut: (prints as Record<string, unknown>).papercut}
+let shooting = false
+async function shoot() {
+  if (shooting) return
+  shooting = true
+  try {
+    const head = {position: new T.Vector3(...pilot.head().position), quaternion: shooter.q.clone()}, way = new T.Vector3(0, 0, -1).applyQuaternion(shooter.q)
+    const subjects = inFrame({eye: head.position.toArray() as Vec, way: way.toArray() as Vec}, shooter.wide, land.things.filter(t => t.page.id !== 'door' && t.page.id !== 'pin' && t.page.id !== 'note')), entry:Entry = {kind: 'photo', ...here(), subjects}
+    const picture = land.stage.photo(head, shooter.wide, SHARP, SHARP * ASPECT, STILL[mine.look] ?? LOOKS[mine.look])
+    print.draw('photo ' + performance.now(), c => { panel(c, 0, 0, .74, .53, '#fbf7ea'); c.drawImage(picture, px(.015), px(.015), px(.71), px(.71 * ASPECT)); c.font = letters(.03, 600); c.fillStyle = '#26313f'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(subjects.length ? subjects.join(', ') : land.title, px(.37), px(.494), px(.7)) })
+    shooter.taken = performance.now(); until = 0
+    const blob = await new Promise<Blob | null>(done => picture.toBlob(done, 'image/jpeg', .92)); if (blob) await journal.photo(entry, blob)
+  } finally { shooting = false; moved = performance.now() }
+}
+function type(key:string) {
+  if (key === 'Escape') return set('walk')
+  if (key === 'Backspace') draft = [...draft].slice(0, -1).join('')
+  else if (key === 'Enter') { const text = draft.trim(); set('walk'); if (text) { void journal.add({kind: 'note', ...here(), text}); pinNotes(); note('The note stays here.', 'J opens the journal', 3) } }
+  else if ([...key].length === 1 && draft.length < 280) draft += key
+}
+/** The newest notes of this land stand where they were written, a step ahead of the writer. */
+function pinNotes() {
+  const all = journal.entries.filter(e => e.kind === 'note' && (LONG ? ORDER.includes(e.region) : e.region === land.region(0, 0))).slice(-PINS)
+  land.pin(all.map(e => { const x = e.x - 1.2 * Math.sin(e.turn), z = e.z - 1.2 * Math.cos(e.turn); return {at: [x, land.high(x, z), z] as Vec, page: {id: 'pin', title: 'A note', group: 'By your own hand', lives: e.when.slice(0, 16).replace('T', ' '), text: e.text ?? ''}} }))
+}
+function about(thing:Thing) {
+  const {position, quaternion} = pilot.head(), {id, title, group} = thing.page; reading = {thing, at: position}
+  drawCard(thing); card.stand(position, yawOf(quaternion), 1.9, .02)
+  if (id === 'wick') (land as LongLand).greet?.()
+  if (id !== 'pin' && id !== 'door' && id !== 'note' && !journal.met(id)) void journal.add({kind: 'met', ...here(), text: id, subjects: [title, group]})
+}
+
+// ---------------------------------------------------------------- wishes, whichever device they came from
+
+const DO:Partial<Record<Act, () => void>> = {
+  use: () => { if (reading) reading = null; else if (target) about(target) }, back: () => { reading = null },
+  left: () => { pilot.body.turn += mine.turn * Math.PI / 180 }, right: () => { pilot.body.turn -= mine.turn * Math.PI / 180 },
+  recenter: () => { pilot.recenter(); note('Straight ahead is here', '', 1.5) }, level: () => { pilot.recenter(true); note('Your head is level', '', 1.5) },
+  look: () => { mine.look = next(names, mine.look, 1); keep(); note(mine.look, '', 1.5) },
+}
+const TOOL:Partial<Record<Act, Mode>> = {menu: 'menu', camera: 'camera', note: 'write', journal: 'journal'}
+function act(a:Act) {
+  const tool = TOOL[a]
+  if (tool) return set(mode === tool ? 'walk' : tool)
+  if (mode === 'menu') { if (menu.act(a)) { if (!menu.open) mode = 'walk'; return } }
+  else if (mode === 'camera') { if (a === 'use') return void shoot(); if (a === 'up' || a === 'down') { shooter.wide = Math.max(.12, Math.min(.7, shooter.wide * (a === 'up' ? .84 : 1.19))); return } if (a === 'back') return set('walk') }
+  else if (mode === 'journal') {
+    if (a === 'left' || a === 'right') { leaf += a === 'left' ? -1 : 1; return } if (a === 'back') return set('walk')
+    if (a === 'use') { const e = journal.pages[leaf]; if (e && ORDER.includes(e.region)) { set('walk'); enter(e.region, {x: e.x, z: e.z, turn: e.turn}) } else if (e) location.href = (LONG ? 'index.html' : 'long.html') + location.search; return }
+  }
+  DO[a]?.()
+}
+
+// ---------------------------------------------------------------- time
+
+// One moment of the world: move everything, then draw it for the left and the right eye.
+const away = {at: {x: 99, y: 0, z: 99}, on: false}
+let owed = 0, moved = 0, pairs = 0, was:[number, number] = [0, 0], leaving:ReturnType<typeof beyond> | null = null
+function step(now:number) {
+  const dt = Math.min(.1, (now - moved) / 1000); moved = now; land.clock += dt
+  const {position, quaternion} = pilot.head(); land.step(dt, position, yawOf(quaternion), rotate(quaternion, [0, 0, -1])); if (LONG) hear(land as LongLand, dt)
+  land.stage.settings.style = LOOKS[mine.look]; land.stage.tick(land.clock, dt, away)
+  aim(); if (turns.shadows) land.stage.sun()
+}
+// A browser makes no sound before the first key is pressed, unless the launcher allows it.
+const speaker = LONG ? new AudioContext({latencyHint: 'balanced', sampleRate: 32000}) : null, sound = speaker && new Sound(speaker)
+if (speaker) { const on = () => { if (!document.hidden && speaker.state === 'suspended') void speaker.resume() }; addEventListener('keydown', on); addEventListener('pointerdown', on); document.addEventListener('visibilitychange', () => document.hidden ? void speaker.suspend() : on()) }
+/** What the story says stands as large letters over the way, and what it does can be heard. */
+function hear(land:LongLand, dt:number) {
+  const {position, quaternion} = pilot.head(), ear = {position, ahead: rotate(quaternion, [0, 0, -1]), moment: land.moment, where: land.where}, news = land.news()
+  if (sound && speaker!.state === 'running') { for (const h of news) sound.play(h, ear); sound.step(dt, ear) }
+  for (const h of news) if ((h.title || h.text) && h.at) { const {x, z, heading} = h.at; signs.say({title: h.title ?? '', text: h.text ?? '', at: [x, Math.max(land.high(x, z), pilot.head().position[1] - 1.9) + 3.5, z], turn: heading}) }
+}
+// Where the head will be while the pair is in front of the eyes.
+const aim = () => land.stage.hold(asHead(pilot.head(AHEAD * (period || 16.7) / 1000 / budget.jobs)), view(), budget.scale)
+// Milliseconds on the processor for each kind of work, since the last report: the usual time, and the longest.
+const spent:Record<string, number[]> = {}
+const timed = (name:string, run:() => void) => { const from = performance.now(); run(); (spent[name] ??= []).push(performance.now() - from) }
+function work(now:number) { const job = turns.next(); timed(job, () => toil(now, job)) }
+function toil(now:number, job:'step' | 'left' | 'right') {
+  if (job === 'step') return watch.step.run(() => step(now))
+  if (job === 'left') aim()
+  watch.eye.run(() => land.stage.world(job === 'left' ? 0 : 1)); if (job === 'right') pairs++
+}
+
+let period = 0, quiet:number[] = [], last = 0, refreshes = 0, toldAt = 0, seenPose = false
+addEventListener('resize', () => { state.stereo = wide(); optics.sync(); period = 0; quiet = [] })
+function refresh(now:number) {
+  requestAnimationFrame(refresh)
+  const gap = now - last, dt = Math.min(.1, gap / 1000); last = now; refreshes++
+  if (leaving) { const to = leaving; leaving = null; enter(to.region, {door: to.door}) }                                          // the display is dark since the refresh before
+  if (bridge.last) { pilot.observe(bridge.last); if (!seenPose && !bridge.last.s) { seenPose = true; pilot.recenter() } }       // wherever the wearer looks first is forward
+  for (const a of input.acts()) act(a)
+  if (mode === 'walk' || mode === 'camera') pilot.walk(dt, input.walk(), land.ground, mine.pace)
+  const {x, z} = pilot.body, door = through(land.doors, was, [x, z]); was = [x, z]
+  if (door >= 0) { leaving = beyond(ORDER, land.name, door); land.stage.forget(); land.stage.present(asHead(pilot.head()), view(), state.stereo); return }
+  if (coming) return wait(dt)
+  if (!land.stage.ready) { moved = now; do work(now); while (!land.stage.ready); turns.restart() }                               // the first pair also builds the programs of the graphics chip
+  else if (!period) { quiet.push(gap); if (quiet.length > 24) period = quiet.sort((a, b) => a - b)[quiet.length >> 1]; moved = now }
+  else for (let i = 0; i < budget.jobs; i++) work(now)
+  timed('front', () => arrange(now, dt)); signs.step(dt, pilot.head().position); light.now = Math.min(1, light.now + dt * light.quick)
+  watch.show.run(() => land.stage.present(asHead(pilot.head()), view(), state.stereo, light.now * light.now * (3 - 2 * light.now)))
+  if (land.spare && period) { gl.getContext().flush(); timed('spare', () => land.spare!(mode === 'walk' ? 1.6 : .8, x, z)) }                          // the land ahead, after the picture is on its way
+  if (now - toldAt > 1000) tell(now)
+}
+/** The land gets ready, in the dark, behind its name. */
+function wait(dt:number) {
+  const {position, quaternion} = pilot.head(), turn = yawOf(quaternion)
+  if (!signs.now && !loaded) signs.say({title: 'The Long Waking', text: 'a walk from before dawn to the next morning', at: [position[0] - 5.5 * Math.sin(turn), position[1] + .1, position[2] - 5.5 * Math.cos(turn)], turn, size: 1.7, seconds: 1e9})
+  signs.step(dt, position); land.stage.present(asHead(pilot.head()), view(), state.stereo, 0)
+  if (loaded < 1) { if (signs.board.mesh.material.opacity > .97) loaded = land.load!(24); if (loaded >= 1) signs.end() }
+  else if (!signs.now) { const {name, to} = coming!; coming = null; enter(name, to); if (LONG && fresh) note('Nothing has to be done here.', 'W A S D walk   ← → turn   E about what you look at', 9) }
+}
+function tell(now:number) {
+  const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(), eye: watch.eye.read(), show: watch.show.read()}
+  if (period && pairs > 4) budget.judge(cost.eye, cost.show, period)
+  const busy:Record<string, [number, number]> = {}; for (const [k, v] of Object.entries(spent)) { if (v.length) { v.sort((a, b) => a - b); busy[k] = [+v[v.length >> 1].toFixed(1), +v[v.length - 1].toFixed(1)] } v.length = 0 }
+  const fresh = bridge.open && bridge.last && performance.now() - bridge.lastAt < 500
+  Object.assign(status, {fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
+  if (LONG && !coming) { const {x, z} = pilot.body; store('worlds.long', {x, z, turn: yawOf(pilot.head().quaternion), over: (land as LongLand).moment.meters > long!.END}) }
+  if (status.tracking === 'missing' && now > 6000 && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window.', 2)
+  refreshes = pairs = 0; toldAt = now
+}
+if (sound) sound.volume = mine.sound / 100
+// Where to begin: where the address says, or where one was the last time.
+let fresh = true
+{
+  const region = params.get('region') ?? '', at = Number(params.get('at') ?? NaN); let kept:Spot & {over?:boolean} | null = null
+  try { kept = JSON.parse(localStorage.getItem('worlds.long') ?? 'null') } catch { /* Then one begins at the beginning. */ }
+  if (ORDER.includes(region)) { fresh = false; enter(region) }
+  else if (long && Number.isFinite(at)) { fresh = false; enter(ORDER[0], long.spotAt(at)) }
+  else if (long && kept && [kept.x, kept.z, kept.turn].every(Number.isFinite) && !kept.over) { fresh = false; enter(ORDER[0], {x: kept.x, z: kept.z, turn: kept.turn}) }
+  else enter(!LONG && ORDER.includes(mine.region) ? mine.region : ORDER[0])
+}
+// For tests and for a look from the console.
+Object.assign(window, {worlds: {get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, menu, mine, optics, status, slip, tag, card, album, print, enter, ORDER, spotAt: long?.spotAt, sound, speaker, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
+requestAnimationFrame(refresh)
