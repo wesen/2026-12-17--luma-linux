@@ -1,5 +1,5 @@
 import type * as T from 'three'
-export type View = {width:number, height:number, ipd:number, x:number, y:number}
+export type View = {width:number, height:number, ipd:number, x:number, y:number, diagonal?:number}
 export type Head = {position:T.Vector3, quaternion:T.Quaternion}
 export declare const lens: (out:T.Matrix4, eye:number, view:View, near?:number, far?:number) => T.Matrix4
 export declare class TwoEyes {
@@ -14,6 +14,8 @@ export declare class TwoEyes {
   moves: boolean
   /** The right eye takes most of its picture from the left one. */
   lends: boolean
+  /** There is only one eye, for a window. */
+  single: boolean
   /** So far, in meters, the right eye then still draws things of its own. */
   reach: number
   show(graph:unknown): void

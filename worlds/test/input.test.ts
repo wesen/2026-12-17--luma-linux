@@ -4,7 +4,8 @@ import {lines, px} from '../luma/text.ts'
 import {Input, Keyboard} from '../luma/input.ts'
 import {Journal} from '../luma/journal.ts'
 import {Menu, next} from '../luma/menu.ts'
-import {Turns} from '../luma/turns.ts'
+import {Budget, SIZES} from '../../reverie/luma/schedule.ts'
+import {Guess, Turns} from '../luma/turns.ts'
 import {Pilot, yawOf} from '../../reverie/luma/pilot.ts'
 
 const key = (on:EventTarget, key:string, type = 'keydown', more = {}) => { const e = Object.assign(new Event(type, {cancelable: true}), {key, ...more}); on.dispatchEvent(e); return e }
@@ -27,6 +28,16 @@ test('keys and head share one choice in the menu', () => {
 })
 test('each moment is moved once and drawn for both eyes', () => {
   const t = new Turns(); assert.deepEqual([...Array(7)].map(() => t.next()), ['step', 'left', 'right', 'step', 'left', 'right', 'step'])
+})
+test('a window has one picture for each moment, drawn for the middle of the time in which it is shown', () => {
+  const t = new Turns(1), dark:boolean[] = []; assert.deepEqual([...Array(5)].map(() => t.refresh().join('+')), ['step', 'left', 'step', 'left', 'step']); assert.equal(t.ahead, .5)
+  t.restart(); for (let i = 0; i < 8; i++) { const {shadows} = t; if (t.next() === 'step') dark.push(shadows) } assert.deepEqual(dark, [true, false, true, false])
+})
+test('without a clock in the graphics chip, late pictures decide how sharp the next ones are', () => {
+  const budget = new Budget(), guess = new Guess(), size = () => budget.scale, second = (able:number) => { const kept = size() <= able ? 1 : .6, c = guess.cost(size(), SIZES[budget.size + 1] ?? 9, kept, 16.7); budget.judge(c, 1, 16.7, c) }
+  for (let i = 0; i < 60; i++) second(.75)
+  assert.equal(size(), .75); let late = 0; for (let i = 0; i < 600; i++) { second(.75); if (size() > .75) late++ } assert.ok(late < 12, `${late} of 600 seconds too large`)
+  for (let i = 0; i < 40; i++) second(.5); assert.equal(size(), .5)
 })
 test('where the right eye leaves enough time, the next moment begins in the same refresh', () => {
   const t = new Turns(), some = (n:number) => [...Array(n)].map(() => t.refresh().join('+')), c = (page:number, chip = page) => ({page, chip}), ask = (n:number, step:{page:number, chip:number}, dark = step, kept = 1) => { for (let i = 0; i < n; i++) t.judge([c(5), c(1)], step, dark, 16.7, kept) }

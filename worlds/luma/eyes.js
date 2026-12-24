@@ -10,10 +10,11 @@ const sheet = (w, h) => new T.WebGLRenderTarget(w, h, { type: T.UnsignedByteType
 
 /**
  * What the display shows to one eye. view: { width, height } of one eye in pixels, ipd in meters, and the wearer's shift x and y in pixels.
+ * diagonal: how much of the world it shows from corner to corner, in radians, if it is not one of the glasses.
  * The two halves are not symmetric: they are moved so that things four meters away fall together.
  */
-export function lens(out, i, { width, height, ipd, x = 0, y = 0 }, near = .08, far = 460) {
-  const aspect = width / height, tall = Math.tan(DIAGONAL / 2) / Math.hypot(aspect, 1), wide = tall * aspect, side = i ? 1 : -1
+export function lens(out, i, { width, height, ipd, x = 0, y = 0, diagonal = DIAGONAL }, near = .08, far = 460) {
+  const aspect = width / height, tall = Math.tan(diagonal / 2) / Math.hypot(aspect, 1), wide = tall * aspect, side = i ? 1 : -1
   out.makePerspective(-wide * near, wide * near, tall * near, -tall * near, near, far)
   out.elements[8] = -side * ipd / 2 / PLANE / wide + side * 2 * x / width; out.elements[9] = side * 2 * y / height
   return out
@@ -233,14 +234,14 @@ void main(){
   darkens() { return false }                                  // the shadows are a job of their own: sun()
   sun() { this.castShadow() }
 
-  /** Draws and prints one eye. Eye 0 comes first. */
+  /** Draws and prints one eye. Eye 0 comes first. With `single`, for a window, there is no other one. */
   world(i) {
     const next = this.pairs[1], side = next.sides[i], { w, h, quaternion } = this.held_
     this.eye = i; this.metered = i === 1; side.page.setSize(w, h); this.paper = side.page
     this.draw(null, w, h); if (!i && this.left) this.left.print = this.drawn.B.print.texture
     this.nearest.uniforms.size.value.set(w, h); this.ask(this.nearest, side.near, this.half.texture)
     side.lens.copy(this.camera.projectionMatrix); side.eye.position.copy(this.camera.position); side.eye.quaternion.copy(quaternion)
-    if (i) { next.ready = true; next.turn = this.held_.turn; this.pairs.reverse() }
+    if (i || this.single) { next.ready = true; next.turn = this.held_.turn; this.pairs.reverse() }
   }
   ask(material, target, shapes = this.drawn.B.main.texture[1]) { const gl = Stage.card; this.nearest.uniforms.shapes.value = shapes; this.asker.material = material; gl.setRenderTarget(target); gl.render(this.asking, this.flat) }
   outline(press) { const { w, h } = this.drawn; this.half.setSize(w >> 1, h >> 1); this.ask(this.halve, this.half); this.U.small.value = this.half.texture; super.outline(press) }

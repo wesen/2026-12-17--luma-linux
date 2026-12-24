@@ -1,4 +1,4 @@
-// The page in the glasses: a world for two eyes, following the head. One wanders, looks, takes photos and writes notes.
+// The page in the glasses, and in a window without them: a world for two eyes, or for one picture. One wanders, looks, takes photos and writes notes.
 // Which world it is, the html says: data-world="six" for the six small lands, and "long" for the long one.
 import '../lib/even.js'
 import * as T from 'three'
@@ -11,7 +11,7 @@ import {Stopwatch} from '../../reverie/luma/stopwatch.ts'
 import {BACK, Board, INK, QUIET, WARM, letters, lines, panel, px} from './board.ts'
 import {TwoEyes, type Head, type View} from './eyes.js'
 import {Input, Keyboard, type Act} from './input.ts'
-import {Journal, now as today} from './journal.ts'
+import {Browser, Files, Journal, now as today} from './journal.ts'
 import {Lettering} from './lettering.ts'
 import type {LongLand} from './long.ts'
 import {LOOKS} from './looks.js'
@@ -19,25 +19,26 @@ import {Menu, next, type Row} from './menu.ts'
 import type {Land, Realm, Spot} from './realm.ts'
 import {Sound} from './sound.ts'
 import {EYES, PINS} from './regions.js'
-import {AHEAD, Turns} from './turns.ts'
+import {AHEAD, Guess, Turns} from './turns.ts'
 import {beyond, goalOf, inFrame, lookedAt, through, toward, type Entry, type Goal, type Thing} from './wander.ts'
+import {DIAGONAL, Gate, Mouse, WINDOW, opened, openNext} from './window.ts'
 
-const params = new URLSearchParams(location.search), LONG = document.documentElement.dataset.world === 'long'
+const params = new URLSearchParams(location.search), asked = WINDOW ? opened() : null, LONG = (asked?.world ?? document.documentElement.dataset.world) === 'long'
 const gl = TwoEyes.card, canvas = gl.domElement
 canvas.setAttribute('aria-label', LONG ? 'A long world to walk through' : 'Six lands to wander through'); document.body.prepend(canvas)
 
 // Every 3D mode of the glasses is two pictures side by side. The alignment is the one that the other programs for the glasses save.
-const wide = () => innerWidth > innerHeight * 3
-const state = {stereo: wide(), ipdMm: Number(params.get('ipd')) || 63}, optics = stereoControls(state)
+const wide = () => !WINDOW && innerWidth > innerHeight * 3
+const state = {stereo: wide(), ipdMm: Number(params.get('ipd')) || 63}, optics = WINDOW ? {calibrating: false, separation: 0, x: 0, y: 0, depth: 0, sync() {}} : stereoControls(state)
 const view = ():View => ({
   width: Math.round(innerWidth * devicePixelRatio / (state.stereo ? 2 : 1)), height: Math.round(innerHeight * devicePixelRatio),
-  ipd: state.stereo ? optics.separation : 0, x: state.stereo ? optics.x * devicePixelRatio : 0, y: state.stereo ? optics.y * devicePixelRatio : 0,
+  ipd: state.stereo ? optics.separation : 0, x: state.stereo ? optics.x * devicePixelRatio : 0, y: state.stereo ? optics.y * devicePixelRatio : 0, ...(WINDOW ? {diagonal: DIAGONAL} : {}),
 })
-const bridge = new BridgeGlasses(`ws://${location.hostname}:${params.get('ws') || 8765}`, () => {}, () => {}); bridge.start()
+const bridge = new BridgeGlasses(`ws://${location.hostname}:${params.get('ws') || 8765}`, () => {}, () => {}); if (!WINDOW) bridge.start()
 
 // What the wearer chose and wants to keep.
-const KEPT = 'worlds.luma', names = Object.keys(LOOKS), TURNS = [15, 30, 45], PACES = [.7, 1, 1.4], PACE = ['slow', 'normal', 'fast']
-const mine = {look: 'ink', size: 0, turn: 30, pace: 1, region: '', sound: 80, smooth: true, lends: true}
+const KEPT = 'worlds.luma', names = Object.keys(LOOKS), TURNS = [15, 30, 45], PACES = [.7, 1, 1.4], PACE = ['slow', 'normal', 'fast'], MICE = [.5, .75, 1, 1.5, 2]
+const mine = {look: 'ink', size: 0, turn: 30, pace: 1, region: '', sound: 80, smooth: true, lends: true, mouse: 1}
 try {
   const kept = JSON.parse(localStorage.getItem(KEPT) ?? '{}')
   if (names.includes(kept.look)) mine.look = kept.look
@@ -46,6 +47,7 @@ try {
   if (PACES.includes(kept.pace)) mine.pace = kept.pace
   if (typeof kept.smooth === 'boolean') mine.smooth = kept.smooth
   if (typeof kept.lends === 'boolean') mine.lends = kept.lends
+  if (MICE.includes(kept.mouse)) mine.mouse = kept.mouse
   if (Number.isFinite(kept.sound)) mine.sound = Math.max(0, Math.min(100, kept.sound))
   if (typeof kept.region === 'string') mine.region = kept.region
 } catch { /* A blocked or damaged store must not keep the world from opening. */ }
@@ -56,15 +58,16 @@ const keep = () => { budget.pinned = mine.size; store(KEPT, mine) }
 // What the keys mean depends on what the wearer is doing.
 type Mode = 'walk' | 'menu' | 'camera' | 'write' | 'journal'
 let mode:Mode = 'walk'
-const pilot = new Pilot(EYES), turns = new Turns(), budget = new Budget()
-const input = new Input([new Keyboard(window, () => optics.calibrating, key => { if (mode !== 'write') return false; type(key); return true })])
+const pilot = new Pilot(EYES), turns = new Turns(WINDOW ? 1 : 2), budget = new Budget(), guess = new Guess()
+const mouse = WINDOW ? new Mouse(canvas, () => !!gate && !gate.open) : null; let gate:Gate | null = null; if (mouse) mouse.speed = mine.mouse
+const input = new Input([new Keyboard(window, () => optics.calibrating || !!gate?.open, key => { if (mode !== 'write') return false; type(key); return true }), ...(mouse ? [mouse] : [])])
 budget.pinned = mine.size
 const asHead = (h:{position:Vec, quaternion:number[]}):Head => ({position: new T.Vector3(...h.position), quaternion: new T.Quaternion(...h.quaternion as [number, number, number, number]).normalize()})
 
 // ---------------------------------------------------------------- the lands
 
 const front = new T.Scene()                                   // what stands in front of any land: boards, labels, letters, the frame of the camera
-const journal = await new Journal().open()
+const journal = await new Journal(WINDOW ? new Browser() : new Files()).open()
 await compiler()
 const long = LONG ? await import('./long.ts') : null, realm:Realm = long ? long.long(front) : (await import('./six.ts')).six(front), ORDER = realm.names
 const TITLES = {...(await import('./six.ts')).TITLES, ...(await import('./long.ts')).TITLES}
@@ -75,12 +78,12 @@ const watch = {dark: new Stopwatch(gl.getContext() as WebGL2RenderingContext), s
 const light = {now: 0, quick: 1.2}
 let coming:{name:string, to:{door:number} | Spot} | null = null, loaded = 0
 /** Opens the other one of the two worlds, at a place of it if there is one to go to. */
-const leave = (goal?:Goal) => { location.href = (LONG ? 'index.html' : 'long.html') + toward(location.search, goal) }
+const leave = (goal?:Goal) => { if (WINDOW) return openNext({world: LONG ? 'six' : 'long', goal}); location.href = (LONG ? 'index.html' : 'long.html') + toward(location.search, goal) }
 /** Goes to a land: through one of its arches, or to a place in it. A land that needs time to get ready is entered as soon as it is. */
 function enter(name:string, to:{door:number} | Spot = {door: 0}) {
   land = realm.open(name); if (land.load && loaded < 1) { coming = {name, to}; return }
   pinNotes(); const p = 'door' in to ? realm.start(name, to.door) : to, [x, z] = land.ground.constrain(p.x, p.z)
-  land.arrive?.({x, z, turn: p.turn}); land.clock ||= 1; pilot.place(x, z, p.turn, land.ground); pilot.recenter(); was = [x, z]
+  land.arrive?.({x, z, turn: p.turn}); land.clock ||= 1; pilot.place(x, z, p.turn, land.ground); pilot.recenter(); mouse?.level(); was = [x, z]
   land.stage.forget(); turns.restart(); owed = 0; reading = null; mine.region = name; keep(); light.now = 0; light.quick = LONG ? .4 : 1.6; signs.clear()
   if (land.saying) note(land.title, land.saying, 6)
 }
@@ -93,16 +96,17 @@ const menu = new Menu([
   {label: 'Look', value: () => mine.look, change: way => { mine.look = next(names, mine.look, way); keep() }},
   {label: LONG ? 'Go on from' : 'Go to', value: () => TITLES[ORDER[chosenLand]], change: way => { chosenLand = (chosenLand + way + ORDER.length) % ORDER.length }, use: () => { set('walk'); enter(ORDER[chosenLand]) }},
   {label: 'Smooth walking', value: () => mine.smooth ? 'on' : 'off', change: () => { mine.smooth = !mine.smooth; keep() }},
+  ...(WINDOW ? [{label: 'Mouse', value: () => Math.round(mine.mouse * 100) + '%', change: (way:1 | -1) => { mine.mouse = mouse!.speed = next(MICE, mine.mouse, way); keep() }}] as Row[] : [
   {label: 'Right eye', value: () => mine.lends ? 'from the left' : 'drawn alone', change: () => { mine.lends = !mine.lends; keep() }},
   {label: 'Sharpness', value: () => mine.size ? Math.round(mine.size * 100) + '%' : 'automatic', change: way => { mine.size = next([0, ...SIZES], mine.size, way); keep() }},
   {label: 'Depth', value: () => optics.depth + '%', change: way => { optics.depth += 10 * way }},
-  {label: 'Turning', value: () => mine.turn + '°', change: way => { mine.turn = next(TURNS, mine.turn, way); keep() }},
+  {label: 'Turning', value: () => mine.turn + '°', change: way => { mine.turn = next(TURNS, mine.turn, way); keep() }}] as Row[]),
   {label: 'Walking', value: () => PACE[PACES.indexOf(mine.pace)], change: way => { mine.pace = next(PACES, mine.pace, way); keep() }},
   ...(LONG ? [{label: 'Sound', value: () => mine.sound ? mine.sound + '%' : 'off', change: (way:1 | -1) => { mine.sound = Math.max(0, Math.min(100, mine.sound + 20 * way)); if (sound) sound.volume = mine.sound / 100; keep() }}] as Row[] : []),
-  {label: 'Look straight ahead from here', use: () => { pilot.recenter(); set('menu') }},
+  ...(WINDOW ? [] : [{label: 'Look straight ahead from here', use: () => { pilot.recenter(); set('menu') }}] as Row[]),
   {label: LONG ? 'Leave for the six small lands' : 'Leave for the long world', use: () => leave()},
 ])
-const KEYS_LINE = 'E about it   P camera   N note   J journal   L look   R straight ahead'
+const KEYS_LINE = WINDOW ? 'E or click about it   P camera   N note   J journal   L look' : 'E about it   P camera   N note   J journal   L look   R straight ahead'
 const board = new Board(WIDE, TOP + menu.rows.length * ROW + .15), slip = new Board(1.1, .2), tag = new Board(.9, .1), card = new Board(1.05, .74), paper = new Board(1.1, .42), album = new Board(1.5, 1.1), print = new Board(.74, .53), signs = new Lettering()
 const edge = new T.MeshBasicMaterial({color: new T.Color().setHex(0xffe2b0, T.LinearSRGBColorSpace), transparent: true, depthTest: false, toneMapped: false}), frame = new T.Group()
 for (const [x, y, w, h] of [[0, .5, 1, .006], [0, -.5, 1, .006], [-.5, 0, .004, 1], [.5, 0, .004, 1], [0, 0, .03, .003], [0, 0, .002, .045]]) { const bar = new T.Mesh(new T.PlaneGeometry(w, h), edge); bar.position.set(x, y, 0); frame.add(bar) }
@@ -111,14 +115,16 @@ front.add(signs.board.mesh, frame, tag.mesh, slip.mesh, card.mesh, print.mesh, p
 const status = {fps: 0, worlds: 0, scale: 0, cost: {step: 0, eye: 0, show: 0}, busy: {} as Record<string, [number, number]>, tracking: 'missing' as 'missing' | 'unsteady' | 'steady'}
 
 const ASPECT = .625, SHARP = 1280, shooter = {wide: .5, q: new T.Quaternion(), taken: 0}
+// A window shows more of the world than the glasses, so everything in it looks smaller. What one reads stands nearer there.
+const NEARER = WINDOW ? .7 : 1
 let target:Thing | null = null, resting = 0, reading:{thing:Thing, at:Vec} | null = null, draft = '', leaf = 0
 
 function set(to:Mode) {
   if (mode === 'menu' || to === 'menu') menu.toggle(to === 'menu')
-  mode = to; const {position, quaternion} = pilot.head(), turn = yawOf(quaternion)
-  if (to === 'menu') { chosenLand = Math.max(0, ORDER.indexOf(LONG ? land.region(position[0], position[2]) : mine.region)); board.stand(position, turn, 2.4, .01) }
-  if (to === 'journal') { leaf = 0; album.stand(position, turn, 2.6, .01) }
-  if (to === 'write') { draft = ''; paper.stand(position, turn, 1.8, .1) }
+  mode = to; const {position, quaternion} = pilot.head(), turn = yawOf(quaternion); if (to === 'menu' || to === 'journal' || to === 'write') mouse?.level()
+  if (to === 'menu') { chosenLand = Math.max(0, ORDER.indexOf(LONG ? land.region(position[0], position[2]) : mine.region)); board.stand(position, turn, 2.4 * NEARER, .01) }
+  if (to === 'journal') { leaf = 0; album.stand(position, turn, 2.6 * NEARER, .01) }
+  if (to === 'write') { draft = ''; paper.stand(position, turn, 1.8 * NEARER, .1) }
   if (to === 'camera') { shooter.q.set(...quaternion as [number, number, number, number]); note('E takes the photo', '↑ ↓ closer and wider   P puts the camera away', 5) }
   if (to !== 'walk') reading = null
 }
@@ -165,7 +171,7 @@ function drawAlbum() {
     if (e.kind === 'photo') { if (ready) c.drawImage(image!, px(.06), px(.06), px(1.38), px(1.38 * ASPECT)) } else { c.font = letters(.046); c.fillStyle = INK; let y = .14; for (const l of lines(c, e.text ?? '', album.wide - .2)) { c.fillText(l, px(.1), px(y)); y += .064 } }
     c.font = letters(.034); c.fillStyle = WARM; c.fillText(e.kind === 'photo' ? e.subjects?.join(', ') || TITLES[e.region] : 'Note', px(.06), px(.965))
     c.fillStyle = QUIET; c.textAlign = 'right'; c.fillText(`${TITLES[e.region] ?? ''}   ${e.when.slice(0, 16).replace('T', ' ')}`, px(album.wide - .06), px(.965))
-    foot(c, album, `${leaf + 1} of ${pages.length}   ← → leaf through   E go there   J close${journal.kept ? '' : '   (not saved: start with luma.sh)'}`)
+    foot(c, album, `${leaf + 1} of ${pages.length}   ← → leaf through   E go there   J close${journal.kept ? '' : WINDOW ? '   (not saved)' : '   (not saved: start with luma.sh)'}`)
   })
 }
 let until = 0, noteTurn = 0
@@ -200,10 +206,10 @@ function arrange(now:number, dt:number) {
     const w = 4 * Math.tan(shooter.wide / 2); frame.position.set(0, 0, -2).applyQuaternion(shooter.q).add(new T.Vector3(...position)); frame.quaternion.copy(shooter.q); frame.scale.set(w, w * ASPECT, 1); frame.updateMatrixWorld()
   }
   // The finished photo is shown for a moment.
-  print.mesh.visible = now - shooter.taken < 2000 && mode === 'camera'; if (print.mesh.visible) { frame.visible = false; print.stand(position, looking, 1.7, .02) }
+  print.mesh.visible = now - shooter.taken < 2000 && mode === 'camera'; if (print.mesh.visible) { frame.visible = false; print.stand(position, looking, 1.7 * NEARER, mouse ? -mouse.pitch : .02) }
   // A note follows the head only when the head has turned far away from it.
   slip.mesh.visible = now < until && !reading && (mode === 'walk' || mode === 'camera')
-  if (slip.mesh.visible) { const off = shortWay(noteTurn - looking); if (Math.abs(off) > .1) noteTurn = looking + Math.sign(off) * .1; slip.stand(position, noteTurn, 2, .17); slip.mesh.material.opacity = Math.min(1, (until - now) / 400) }
+  if (slip.mesh.visible) { const off = shortWay(noteTurn - looking); if (Math.abs(off) > .1) noteTurn = looking + Math.sign(off) * .1; slip.stand(position, noteTurn, 2 * NEARER, mouse ? .36 - mouse.pitch : .17); slip.mesh.material.opacity = Math.min(1, (until - now) / 400) }
 }
 
 // ---------------------------------------------------------------- photos and notes
@@ -237,7 +243,7 @@ function pinNotes() {
 }
 function about(thing:Thing) {
   const {position, quaternion} = pilot.head(), {id, title, group} = thing.page; reading = {thing, at: position}
-  drawCard(thing); card.stand(position, yawOf(quaternion), 1.9, .02)
+  drawCard(thing); mouse ? card.stand(position, yawOf(quaternion) - .31, 1.5, -mouse.pitch) : card.stand(position, yawOf(quaternion), 1.9, .02)
   if (id === 'wick') (land as LongLand).greet?.()
   if (id !== 'pin' && id !== 'door' && id !== 'note' && !journal.met(id)) void journal.add({kind: 'met', ...here(), text: id, subjects: [title, group]})
 }
@@ -246,8 +252,8 @@ function about(thing:Thing) {
 
 const DO:Partial<Record<Act, () => void>> = {
   use: () => { if (reading) reading = null; else if (target) about(target) }, back: () => { reading = null },
-  left: () => { pilot.body.turn += mine.turn * Math.PI / 180 }, right: () => { pilot.body.turn -= mine.turn * Math.PI / 180 },
-  recenter: () => { pilot.recenter(); note('Straight ahead is here', '', 1.5) }, level: () => { pilot.recenter(true); note('Your head is level', '', 1.5) },
+  left: () => { if (!mouse) pilot.body.turn += mine.turn * Math.PI / 180 }, right: () => { if (!mouse) pilot.body.turn -= mine.turn * Math.PI / 180 },          // in a window, the arrows turn the head evenly
+  recenter: () => { if (mouse) return mouse.level(); pilot.recenter(); note('Straight ahead is here', '', 1.5) }, level: () => { if (mouse) return mouse.level(); pilot.recenter(true); note('Your head is level', '', 1.5) },
   look: () => { mine.look = next(names, mine.look, 1); keep(); note(mine.look, '', 1.5) },
 }
 const TOOL:Partial<Record<Act, Mode>> = {menu: 'menu', camera: 'camera', note: 'write', journal: 'journal'}
@@ -284,9 +290,9 @@ function hear(land:LongLand, dt:number) {
   for (const h of news) if ((h.title || h.text) && h.at) { const {x, z, heading} = h.at; signs.say({title: h.title ?? '', text: h.text ?? '', at: [x, Math.max(land.high(x, z), pilot.head().position[1] - 1.9) + 3.5, z], turn: heading}) }
 }
 // Where the head will be while the pair is in front of the eyes.
-const aim = () => land.stage.hold(asHead(pilot.head((budget.jobs === 2 ? AHEAD / 2 : turns.ahead) * (period || 16.7) / 1000)), view(), budget.scale, pilot.body.turn)
+const aim = () => { const {stage} = land; stage.single = WINDOW; stage.lends = mine.lends && !WINDOW; stage.hold(asHead(pilot.head((budget.jobs === 2 ? AHEAD / 2 : turns.ahead) * (period || 16.7) / 1000)), view(), budget.scale, pilot.body.turn) }
 // The last finished pair, from where the head is now. After a turn of the body, the old pair is shown as if nothing had happened, until the first new one is ready.
-const show = (dim:number) => { const {stage} = land; stage.moves = mine.smooth; stage.lends = mine.lends; stage.present(asHead(pilot.head(0, stage.ready ? stage.turn : undefined)), view(), state.stereo, dim) }
+const show = (dim:number) => { const {stage} = land; stage.moves = mine.smooth; stage.present(asHead(pilot.head(0, stage.ready ? stage.turn : undefined)), view(), state.stereo, dim) }
 const REST = {ahead: 0, aside: 0, rise: 0, fast: false}
 // Milliseconds on the processor for each kind of work, since the last report: the usual time, and the longest.
 const spent:Record<string, number[]> = {}
@@ -295,7 +301,7 @@ function work(now:number, jobs = [turns.next()]) { for (const job of jobs) timed
 function toil(now:number, job:'step' | 'left' | 'right') {
   if (job === 'step') return watch[turns.shadows ? 'dark' : 'step'].run(() => step(now))
   if (job === 'left') aim()
-  watch[job].run(() => land.stage.world(job === 'left' ? 0 : 1)); if (job === 'right') pairs++
+  watch[job].run(() => land.stage.world(job === 'left' ? 0 : 1)); if (job === 'right' || WINDOW) pairs++
 }
 
 let period = 0, quiet:number[] = [], last = 0, refreshes = 0, toldAt = 0, seenPose = false
@@ -304,9 +310,10 @@ function refresh(now:number) {
   requestAnimationFrame(refresh)
   const gap = now - last, dt = Math.min(.1, gap / 1000); last = now; refreshes++
   if (leaving) { const to = leaving; leaving = null; enter(to.region, {door: to.door}) }                                          // the display is dark since the refresh before
+  if (mouse) { mouse.step(dt, mode === 'walk' ? 'all' : mode === 'camera' ? 'sides' : 'none'); pilot.observe(mouse.pose(now / 1000)) }
   if (bridge.last) { pilot.observe(bridge.last); if (!seenPose && !bridge.last.s) { seenPose = true; pilot.recenter() } }       // wherever the wearer looks first is forward
   for (const a of input.acts()) act(a)
-  pilot.walk(dt, mode === 'walk' || mode === 'camera' ? input.walk() : REST, land.ground, mine.pace)
+  pilot.walk(dt, (mode === 'walk' || mode === 'camera') && !gate?.open ? input.walk() : REST, land.ground, mine.pace)
   const {x, z} = pilot.body, door = through(land.doors, was, [x, z]); was = [x, z]
   if (door >= 0) { leaving = beyond(ORDER, land.name, door); land.stage.forget(); show(1); return }
   if (coming) return wait(dt)
@@ -314,7 +321,7 @@ function refresh(now:number) {
   else if (!period) { quiet.push(gap); if (quiet.length > 24) period = quiet.sort((a, b) => a - b)[quiet.length >> 1]; moved = now }
   else if (budget.jobs === 2) { work(now); work(now) }
   else work(now, turns.refresh())
-  timed('front', () => arrange(now, dt)); signs.step(dt, pilot.head().position); light.now = Math.min(1, light.now + dt * light.quick)
+  gate?.mark(mode === 'walk' && !reading); timed('front', () => arrange(now, dt)); signs.step(dt, pilot.head().position); light.now = Math.min(1, light.now + dt * light.quick)
   watch.show.run(() => show(light.now * light.now * (3 - 2 * light.now)))
   if (land.spare && period) { gl.getContext().flush(); timed('spare', () => land.spare!(mode === 'walk' ? 1.6 : .8, x, z)) }                          // the land ahead, after the picture is on its way
   if (now - toldAt > 1000) tell(now)
@@ -322,34 +329,44 @@ function refresh(now:number) {
 /** The land gets ready, in the dark, behind its name. */
 function wait(dt:number) {
   const {position, quaternion} = pilot.head(), turn = yawOf(quaternion)
-  if (!signs.now && !loaded) signs.say({title: 'The Long Waking', text: 'a walk from before dawn to the next morning', at: [position[0] - 5.5 * Math.sin(turn), position[1] + .1, position[2] - 5.5 * Math.cos(turn)], turn, size: 1.7, seconds: 1e9})
+  gate?.ready(loaded); if (!signs.now && !loaded && !WINDOW) signs.say({title: 'The Long Waking', text: 'a walk from before dawn to the next morning', at: [position[0] - 5.5 * Math.sin(turn), position[1] + .1, position[2] - 5.5 * Math.cos(turn)], turn, size: 1.7, seconds: 1e9})
   signs.step(dt, position); show(0)
-  if (loaded < 1) { if (signs.board.mesh.material.opacity > .97) loaded = land.load!(24); if (loaded >= 1) signs.end() }
-  else if (!signs.now) { const {name, to} = coming!; coming = null; enter(name, to); if (LONG && fresh) note('Nothing has to be done here.', 'W A S D walk   ← → turn   E about what you look at', 9) }
+  if (loaded < 1) { if (WINDOW || signs.board.mesh.material.opacity > .97) loaded = land.load!(24); if (loaded >= 1) signs.end() }
+  else if (!signs.now && (!gate || gate.begun)) { const {name, to} = coming!; coming = null; enter(name, to); if (LONG && fresh) note('Nothing has to be done here.', WINDOW ? 'W A S D walk   E or click: about what you look at' : 'W A S D walk   ← → turn   E about what you look at', 9) }
 }
 function tell(now:number) {
   const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(), eye: watch.left.read(), right: watch.right.read(), show: watch.show.read()}
   // The left eye is the longest job and decides how sharp the pictures are.
-  if (period && pairs > 4) { budget.judge(cost.eye, cost.show, period, watch.left.chip || cost.eye); watch.dark.read(); turns.judge([watch.right.slow, watch.show.slow], watch.step.slow, watch.dark.slow, period, refreshes / seconds * period / 1000) }
+  if (period && pairs > 4 && WINDOW) {
+    // A display with many refreshes a second does not need all of them. Where the chip does not tell its time, the late refreshes do.
+    const pace = Math.max(period, 15), kept = Math.min(1, refreshes / seconds * pace / 1000), world = watch.left.chip ? cost.eye : guess.cost(budget.scale, SIZES[budget.size + 1] ?? 9, kept, pace)
+    budget.judge(world, cost.show, pace, watch.left.chip || world)
+  } else if (period && pairs > 4) { budget.judge(cost.eye, cost.show, period, watch.left.chip || cost.eye); watch.dark.read(); turns.judge([watch.right.slow, watch.show.slow], watch.step.slow, watch.dark.slow, period, refreshes / seconds * period / 1000) }
   const busy:Record<string, [number, number]> = {}; for (const [k, v] of Object.entries(spent)) { if (v.length) { v.sort((a, b) => a - b); busy[k] = [+v[v.length >> 1].toFixed(1), +v[v.length - 1].toFixed(1)] } v.length = 0 }
   const fresh = bridge.open && bridge.last && performance.now() - bridge.lastAt < 500
   Object.assign(status, {chip: +watch.left.chip.toFixed(1), quick: turns.level, fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
-  if (LONG && !coming) { const {x, z} = pilot.body; store('worlds.long', {x, z, turn: yawOf(pilot.head().quaternion), over: (land as LongLand).moment.meters > long!.END}) }
-  if (status.tracking === 'missing' && now > 6000 && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window.', 2)
+  if (LONG && !coming && (!gate || gate.begun)) { const {x, z} = pilot.body; store('worlds.long', {x, z, turn: yawOf(pilot.head().quaternion), over: (land as LongLand).moment.meters > long!.END}) }
+  if (!WINDOW && status.tracking === 'missing' && now > 6000 && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window.', 2)
   refreshes = pairs = 0; toldAt = now
 }
 if (sound) sound.volume = mine.sound / 100
 // Where to begin: where the address says, or where one was the last time.
 let fresh = true
 {
-  const region = params.get('region') ?? '', at = Number(params.get('at') ?? NaN), goal = goalOf(location.search); let kept:Spot & {over?:boolean} | null = null
+  const region = params.get('region') ?? '', at = Number(params.get('at') ?? NaN), goal = asked ? asked.goal ?? null : goalOf(location.search); let kept:Spot & {over?:boolean} | null = null
   try { kept = JSON.parse(localStorage.getItem('worlds.long') ?? 'null') } catch { /* Then one begins at the beginning. */ }
-  if (goal) history.replaceState(null, '', location.pathname + toward(location.search))
-  if (ORDER.includes(region)) { fresh = false; enter(region, goal ?? undefined) }
+  if (goal && !WINDOW) history.replaceState(null, '', location.pathname + toward(location.search))
+  if (goal && WINDOW && ORDER.includes(goal.region)) { fresh = false; enter(goal.region, goal) }
+  else if (ORDER.includes(region)) { fresh = false; enter(region, goal ?? undefined) }
   else if (long && Number.isFinite(at)) { fresh = false; enter(ORDER[0], long.spotAt(at)) }
   else if (long && kept && [kept.x, kept.z, kept.turn].every(Number.isFinite) && !kept.over) { fresh = false; enter(ORDER[0], {x: kept.x, z: kept.z, turn: kept.turn}) }
   else enter(!LONG && ORDER.includes(mine.region) ? mine.region : ORDER[0])
+  if (mouse) {
+    const words = LONG ? {title: 'The Long Waking', text: 'A walk from before dawn to the next morning. Nothing has to be done.', other: 'Six small lands'} : {title: 'Six Small Lands', text: 'Each one leads to the next through an arch.', other: 'The Long Waking'}
+    gate = new Gate(mouse, words, !fresh && LONG, anew => { if (anew) { fresh = true; if (coming) coming = {name: ORDER[0], to: {door: 0}}; else enter(ORDER[0]) } }, () => leave())
+    if (!LONG) gate.ready(1)
+  }
 }
 // For tests and for a look from the console.
-Object.assign(window, {worlds: {get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, turns, menu, mine, optics, status, slip, tag, card, album, print, enter, ORDER, spotAt: long?.spotAt, sound, speaker, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
+Object.assign(window, {worlds: {get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, turns, menu, mine, optics, status, slip, tag, card, album, print, enter, mouse, get gate() { return gate }, ORDER, spotAt: long?.spotAt, sound, speaker, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
 requestAnimationFrame(refresh)
