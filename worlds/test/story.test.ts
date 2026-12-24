@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {CHAPTERS, LENGTH, MIDDLES, toWay, wayAt} from '../luma/valley.js'
 import {MARKS, Story, type Happening} from '../luma/story.ts'
+import {GIANT} from '../luma/cast.js'
 
 /** Somebody walks along the way at this pace, in steps of a twentieth of a second. see: called after each step. */
 function walk(story:Story, from:number, to:number, pace = 1.4, see:(m:number, news:Happening[]) => void = () => {}) {
@@ -41,4 +42,17 @@ test('whoever leaves the way is followed, and whoever stands still gets a visit'
 test('one can jump anywhere, and the story goes on from there', () => {
   for (const [i, m] of MIDDLES.entries()) { const s = new Story(); s.place(Math.min(m, LENGTH - 2)); const news = walk(s, Math.min(m, LENGTH - 2), Math.min(LENGTH - 1, m + 40)); assert.ok(Number.isFinite(s.wick.x + s.wick.z + s.tall.x), CHAPTERS[i].id); assert.ok(news.length < 12) }
   const end = new Story(); end.place(LENGTH - 2); stand(end, LENGTH - 2, 12); assert.equal(end.awake, 1)
+})
+test('whoever stands still in the dark sees the lamp go out all the same, and turning back does not stop it', () => {
+  const s = new Story(); s.place(MARKS.out - 20); walk(s, MARKS.out - 20, MARKS.out - 10); const news = stand(s, MARKS.out - 10, 25); assert.ok(news.some(n => n.tone === 'snuff')); assert.equal(s.phase, 'out'); assert.ok(s.wick.light < .1)
+  const back = new Story(); back.place(MARKS.out - 20); walk(back, MARKS.out - 20, MARKS.out + 2); while (back.tall.bends < .2) assert.ok(!stand(back, MARKS.out + 2, .1).some(n => n.tone === 'snuff')); assert.ok(walk(back, MARKS.out + 2, MARKS.out - 30).some(n => n.tone === 'snuff'))
+})
+test('the bloom says that one was never alone only after the thousand have woken up', () => {
+  const s = new Story(); s.place(MARKS.hint); let woke = false
+  const bloom = CHAPTERS.findIndex(c => c.id === 'bloom')
+  walk(s, MARKS.hint, MIDDLES[bloom] + 20, 1.4, (_, news) => { for (const n of news) { if (n.title === CHAPTERS[bloom].title) assert.ok(woke); if (n.tone === 'crowd') woke = true } }); assert.ok(woke)
+})
+test('the giant lies ahead when it wakes up, and it looks at whoever comes', () => {
+  for (const [m, most] of [[MARKS.giant - 18, 22], [MARKS.giant, 26], [MARKS.giant + 20, 45]]) { const w = wayAt(m), dx = GIANT[0] - w.x, dz = GIANT[1] - w.z, d = Math.atan2(-dx, -dz) - w.turn, a = Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) * 180 / Math.PI; assert.ok(a < most, `${a} degrees at ${m} m`) }
+  const w = wayAt(MARKS.giant), a = GIANT[2] * Math.PI / 180, dx = w.x - GIANT[0], dz = w.z - GIANT[1]; assert.ok((Math.sin(a) * dx + Math.cos(a) * dz) / Math.hypot(dx, dz) > .9)
 })

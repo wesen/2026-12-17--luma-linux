@@ -17,6 +17,7 @@ import type {LongLand} from './long.ts'
 import {LOOKS} from './looks.js'
 import {Menu, next, type Row} from './menu.ts'
 import type {Land, Realm, Spot} from './realm.ts'
+import {Sound} from './sound.ts'
 import {EYES, PINS} from './regions.js'
 import {Turns} from './turns.ts'
 import {beyond, inFrame, lookedAt, through, type Entry, type Thing} from './wander.ts'
@@ -91,7 +92,7 @@ const menu = new Menu([
   {label: 'Depth', value: () => optics.depth + '%', change: way => { optics.depth += 10 * way }},
   {label: 'Turning', value: () => mine.turn + '°', change: way => { mine.turn = next(TURNS, mine.turn, way); keep() }},
   {label: 'Walking', value: () => PACE[PACES.indexOf(mine.pace)], change: way => { mine.pace = next(PACES, mine.pace, way); keep() }},
-  ...(LONG ? [{label: 'Sound', value: () => mine.sound ? mine.sound + '%' : 'off', change: (way:1 | -1) => { mine.sound = Math.max(0, Math.min(100, mine.sound + 20 * way)); keep() }}] as Row[] : []),
+  ...(LONG ? [{label: 'Sound', value: () => mine.sound ? mine.sound + '%' : 'off', change: (way:1 | -1) => { mine.sound = Math.max(0, Math.min(100, mine.sound + 20 * way)); if (sound) sound.volume = mine.sound / 100; keep() }}] as Row[] : []),
   {label: 'Look straight ahead from here', use: () => { pilot.recenter(); set('menu') }},
   {label: LONG ? 'Leave for the six small lands' : 'Leave for the long world', use: () => { location.href = (LONG ? 'index.html' : 'long.html') + location.search }},
 ])
@@ -101,7 +102,7 @@ const edge = new T.MeshBasicMaterial({color: new T.Color().setHex(0xffe2b0, T.Li
 for (const [x, y, w, h] of [[0, .5, 1, .006], [0, -.5, 1, .006], [-.5, 0, .004, 1], [.5, 0, .004, 1], [0, 0, .03, .003], [0, 0, .002, .045]]) { const bar = new T.Mesh(new T.PlaneGeometry(w, h), edge); bar.position.set(x, y, 0); frame.add(bar) }
 frame.visible = false
 front.add(signs.board.mesh, frame, tag.mesh, slip.mesh, card.mesh, print.mesh, paper.mesh, album.mesh, board.mesh)
-const status = {fps: 0, worlds: 0, scale: 0, cost: {step: 0, eye: 0, show: 0}, tracking: 'missing' as 'missing' | 'unsteady' | 'steady'}
+const status = {fps: 0, worlds: 0, scale: 0, cost: {step: 0, eye: 0, show: 0}, busy: {} as Record<string, [number, number]>, tracking: 'missing' as 'missing' | 'unsteady' | 'steady'}
 
 const ASPECT = .625, SHARP = 1280, shooter = {wide: .5, q: new T.Quaternion(), taken: 0}
 let target:Thing | null = null, resting = 0, reading:{thing:Thing, at:Vec} | null = null, draft = '', leaf = 0
@@ -263,18 +264,26 @@ const away = {at: {x: 99, y: 0, z: 99}, on: false}
 let owed = 0, moved = 0, pairs = 0, was:[number, number] = [0, 0], leaving:ReturnType<typeof beyond> | null = null
 function step(now:number) {
   const dt = Math.min(.1, (now - moved) / 1000); moved = now; land.clock += dt
-  const {position, quaternion} = pilot.head(); land.step(dt, position, yawOf(quaternion), rotate(quaternion, [0, 0, -1])); if (LONG) hear(land as LongLand)
+  const {position, quaternion} = pilot.head(); land.step(dt, position, yawOf(quaternion), rotate(quaternion, [0, 0, -1])); if (LONG) hear(land as LongLand, dt)
   land.stage.settings.style = LOOKS[mine.look]; land.stage.tick(land.clock, dt, away)
   aim(); if (turns.shadows) land.stage.sun()
 }
+// A browser makes no sound before the first key is pressed, unless the launcher allows it.
+const speaker = LONG ? new AudioContext({latencyHint: 'balanced', sampleRate: 32000}) : null, sound = speaker && new Sound(speaker)
+if (speaker) { const on = () => { if (!document.hidden && speaker.state === 'suspended') void speaker.resume() }; addEventListener('keydown', on); addEventListener('pointerdown', on); document.addEventListener('visibilitychange', () => document.hidden ? void speaker.suspend() : on()) }
 /** What the story says stands as large letters over the way, and what it does can be heard. */
-function hear(land:LongLand) {
-  for (const h of land.news()) if ((h.title || h.text) && h.at) { const {x, z, heading} = h.at; signs.say({title: h.title ?? '', text: h.text ?? '', at: [x, Math.max(land.high(x, z), pilot.head().position[1] - 1.9) + 3.5, z], turn: heading}) }
+function hear(land:LongLand, dt:number) {
+  const {position, quaternion} = pilot.head(), ear = {position, ahead: rotate(quaternion, [0, 0, -1]), moment: land.moment, where: land.where}, news = land.news()
+  if (sound && speaker!.state === 'running') { for (const h of news) sound.play(h, ear); sound.step(dt, ear) }
+  for (const h of news) if ((h.title || h.text) && h.at) { const {x, z, heading} = h.at; signs.say({title: h.title ?? '', text: h.text ?? '', at: [x, Math.max(land.high(x, z), pilot.head().position[1] - 1.9) + 3.5, z], turn: heading}) }
 }
 // Where the head will be when the pair is in front of the eyes: about three refreshes from now.
 const aim = () => land.stage.hold(asHead(pilot.head(3 * (period || 16.7) / 1000 / budget.jobs)), view(), budget.scale)
-function work(now:number) {
-  const job = turns.next()
+// Milliseconds on the processor for each kind of work, since the last report: the usual time, and the longest.
+const spent:Record<string, number[]> = {}
+const timed = (name:string, run:() => void) => { const from = performance.now(); run(); (spent[name] ??= []).push(performance.now() - from) }
+function work(now:number) { const job = turns.next(); timed(job, () => toil(now, job)) }
+function toil(now:number, job:'step' | 'left' | 'right') {
   if (job === 'step') return watch.step.run(() => step(now))
   if (job === 'left') aim()
   watch.eye.run(() => land.stage.world(job === 'left' ? 0 : 1)); if (job === 'right') pairs++
@@ -295,9 +304,9 @@ function refresh(now:number) {
   if (!land.stage.ready) { moved = now; do work(now); while (!land.stage.ready); turns.restart() }                               // the first pair also builds the programs of the graphics chip
   else if (!period) { quiet.push(gap); if (quiet.length > 24) period = quiet.sort((a, b) => a - b)[quiet.length >> 1]; moved = now }
   else for (let i = 0; i < budget.jobs; i++) work(now)
-  arrange(now, dt); signs.step(dt, pilot.head().position); light.now = Math.min(1, light.now + dt * light.quick)
+  timed('front', () => arrange(now, dt)); signs.step(dt, pilot.head().position); light.now = Math.min(1, light.now + dt * light.quick)
   watch.show.run(() => land.stage.present(asHead(pilot.head()), view(), state.stereo, light.now * light.now * (3 - 2 * light.now)))
-  if (land.spare && period) { gl.getContext().flush(); land.spare(mode === 'walk' ? 1.6 : .8, x, z) }                          // the land ahead, after the picture is on its way
+  if (land.spare && period) { gl.getContext().flush(); timed('spare', () => land.spare!(mode === 'walk' ? 1.6 : .8, x, z)) }                          // the land ahead, after the picture is on its way
   if (now - toldAt > 1000) tell(now)
 }
 /** The land gets ready, in the dark, behind its name. */
@@ -311,12 +320,14 @@ function wait(dt:number) {
 function tell(now:number) {
   const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(), eye: watch.eye.read(), show: watch.show.read()}
   if (period && pairs > 4) budget.judge(cost.eye, cost.show, period)
+  const busy:Record<string, [number, number]> = {}; for (const [k, v] of Object.entries(spent)) { if (v.length) { v.sort((a, b) => a - b); busy[k] = [+v[v.length >> 1].toFixed(1), +v[v.length - 1].toFixed(1)] } v.length = 0 }
   const fresh = bridge.open && bridge.last && performance.now() - bridge.lastAt < 500
-  Object.assign(status, {fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
+  Object.assign(status, {fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
   if (LONG && !coming) { const {x, z} = pilot.body; store('worlds.long', {x, z, turn: yawOf(pilot.head().quaternion), over: (land as LongLand).moment.meters > long!.END}) }
   if (status.tracking === 'missing' && now > 6000 && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window.', 2)
   refreshes = pairs = 0; toldAt = now
 }
+if (sound) sound.volume = mine.sound / 100
 // Where to begin: where the address says, or where one was the last time.
 let fresh = true
 {
@@ -328,5 +339,5 @@ let fresh = true
   else enter(!LONG && ORDER.includes(mine.region) ? mine.region : ORDER[0])
 }
 // For tests and for a look from the console.
-Object.assign(window, {worlds: {get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, menu, mine, optics, status, slip, tag, card, album, print, enter, ORDER, spotAt: long?.spotAt, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
+Object.assign(window, {worlds: {get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, menu, mine, optics, status, slip, tag, card, album, print, enter, ORDER, spotAt: long?.spotAt, sound, speaker, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
 requestAnimationFrame(refresh)

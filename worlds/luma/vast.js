@@ -25,31 +25,47 @@ const VERTEX = [['position', 3], ['normal', 3], ['along', 1], ['across', 1], ['p
 const sizeOf = m => Math.sqrt(Math.max(m[0] ** 2 + m[1] ** 2 + m[2] ** 2, m[4] ** 2 + m[5] ** 2 + m[6] ** 2, m[8] ** 2 + m[9] ** 2 + m[10] ** 2))
 
 /**
- * Welds everything that a part consists of. least: pieces with a smaller radius are left out, in meters. most: so many triangles at most. If there are more, some of
- * the pieces that come in large numbers are left out, such as leaves, and the others grow, so that a crown stays as dense as it was.
- * Gives one body for solid matter and one for each other material.
+ * Welds everything that a part consists of. Gives one body for solid matter and one for each other material. For the forms that are seen from farther away:
+ * least: pieces with a smaller radius, in meters, are too small to be seen. If there are many of them, such as leaves, a few larger ones cover as much as all did.
+ * cell: corners of one piece that lie this close together, in meters, become one, because they would fall into the same dot of the display.
+ * most: so many triangles at most, if that can be done without breaking the plant: its stem and branches always stay.
  */
-function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false } = {}) {
-  const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), bodies = new Map(), lights = []
+function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false, cell = 0 } = {}) {
+  const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), lights = [], roll = dice(seed, 77); let all = []
   const kept = { moving: stage.moving, acting: stage.acting, bright: stage.bright, growing: stage.growing }; Object.assign(stage, { moving: [], acting: [], bright: new Set() })
-  graph.each(node => {
-    const shape = stage.prepare(node); if (!shape) return
-    const data = shape.mesh(), m = node.matrix, scale = sizeOf(m); let r = 0
-    for (let i = 0; i < data.position.length; i += 3) r = Math.max(r, data.position[i] ** 2 + data.position[i + 1] ** 2 + data.position[i + 2] ** 2)
-    if (Math.sqrt(r) * scale < least) return
-    const kind = node.paint.marks === 'beam' ? 'beam' : node.paint.marks === 'glass' ? 'glass' : 'surface'
-    if (!bodies.has(kind)) bodies.set(kind, []); bodies.get(kind).push({ node, data, scale })
-    if (node.paint.glow > .3 && !asleep) lights.push([m[12], m[13], m[14], node.paint.glow])
-  })
-  Object.assign(stage, kept)
-  for (const [kind, list] of bodies) {
-    const sum = l => l.reduce((n, { data }) => n + data.index.length / 3, 0), all = sum(list), many = new Map(); if (all <= most) continue
-    for (const one of list) many.set(one.data, (many.get(one.data) ?? 0) + 1)
-    // Leaves are often cut from several patterns, so everything counts as one of many that is small and does not stand alone.
-    const crowd = list.filter(o => many.get(o.data) > 3), rest = all - sum(crowd), share = Math.max(.04, (most - rest) / Math.max(1, all - rest)); if (!crowd.length || share >= 1) continue
-    const left = new Set(crowd), grow = Math.min(2.6, 1 / Math.sqrt(share)), roll = dice(seed, crowd.length)
-    bodies.set(kind, list.flatMap(o => !left.has(o) ? [o] : roll() < share ? [{ ...o, scale: o.scale * grow, node: Object.assign(Object.create(o.node), { matrix: o.node.matrix.map((v, i) => i % 4 < 3 && i < 12 ? v * grow : v) }) }] : []))
+  const visit = (node, on) => {
+    const shape = stage.prepare(node); let piece = on
+    if (shape) {
+      const data = shape.mesh(), m = node.matrix, scale = sizeOf(m), { position } = data, kind = node.paint.marks === 'beam' ? 'beam' : node.paint.marks === 'glass' ? 'glass' : 'surface'; let r = 0
+      for (let i = 0; i < position.length; i += 3) r = Math.max(r, position[i] ** 2 + position[i + 1] ** 2 + position[i + 2] ** 2)
+      all.push(piece = { node, data, scale, on, kind, r: Math.sqrt(r) * scale, shines: node.paint.glow > .3, frame: /stem|branch|limb|strand/.test(node.name) || node.lines.some(l => l.kids.some(k => k.name === node.name)), gone: false })
+      if (piece.shines && !asleep) lights.push([m[12], m[13], m[14], node.paint.glow])
+    }
+    for (const line of node.lines) for (const kid of line.kids) visit(kid, piece)
   }
+  visit(graph.tree, null); Object.assign(stage, kept)
+  // What sits on a piece that is gone goes with it.
+  const there = o => !o.gone && (!o.on || there(o.on)), tidy = () => { all = all.filter(there) }, count = l => l.reduce((n, o) => n + o.data.index.length / 3, 0)
+  const fewer = (o, share) => { if (roll() >= share) { o.gone = true; return } const by = Math.min(2.6, 1 / Math.sqrt(share)); o.scale *= by; o.r *= by; o.node = Object.assign(Object.create(o.node), { matrix: o.node.matrix.map((v, i) => i % 4 < 3 && i < 12 ? v * by : v) }) }
+  // The size of the plant, as far as its pieces reach from its foot. What is large beside it is part of its frame too.
+  const reach = all.reduce((n, o) => { const m = o.node.matrix; return Math.max(n, Math.hypot(m[12], m[13], m[14]) + .5 * o.r) }, 0); for (const o of all) if (o.r > .3 * reach) o.frame = true
+  if (least) {
+    const many = new Map(); for (const o of all) many.set(o.node.name, (many.get(o.node.name) ?? 0) + 1)
+    for (const o of all) { const need = (o.shines ? .4 * least : least) / o.r; if (need <= 1 || o.frame && need < 5) continue; if (need > 2.6 || o.frame) o.gone = true; else if (many.get(o.node.name) >= 8) fewer(o, 1 / need ** 2); else if (need > 1.8) o.gone = true }
+    tidy()
+  }
+  const cut = new Map(all.map(o => [o, o.data])), coarser = (from, to) => { for (let e = from * cell; e < 1.01 * to * cell && count(all) > most; e *= Math.SQRT2) for (const o of all) o.data = merged(cut.get(o), e / o.scale) }
+  if (cell) { for (const o of all) o.data = merged(o.data, cell / o.scale); coarser(Math.SQRT2, least ? 4 : 2) }
+  if (count(all) > most) {
+    const groups = new Map(), space = all.reduce((n, o) => n + (o.space = areaOf(o.data) * o.scale ** 2), 0)
+    for (const o of all) if (!o.frame) { if (!groups.has(o.node.name)) groups.set(o.node.name, []); groups.get(o.node.name).push(o) }
+    // First goes what covers hardly anything, such as thorns. Of the rest a part goes, and the others grow.
+    for (const [, list] of [...groups].sort((a, b) => a[1].reduce((n, o) => n + o.space, 0) - b[1].reduce((n, o) => n + o.space, 0))) if (count(all) > most && !list[0].shines && list.reduce((n, o) => n + o.space, 0) < .05 * space) { for (const o of list) o.gone = true; tidy() }
+    const some = all.filter(o => !o.frame && groups.get(o.node.name).length > 3), much = count(some), share = Math.max(.35, (most - count(all) + much) / Math.max(1, much))
+    if (share < 1) { for (const o of some) fewer(o, o.shines ? Math.max(.5, share) : share); tidy() }
+    if (cell && least) coarser(4 * Math.SQRT2, 11)
+  }
+  const bodies = new Map(); for (const o of all) { if (!o.data.index.length) continue; if (!bodies.has(o.kind)) bodies.set(o.kind, []); bodies.get(o.kind).push(o) }
   return { lights, bodies: [...bodies].map(([kind, list]) => {
     let corners = 0, sides = 0; for (const { data } of list) { corners += data.along.length; sides += data.index.length }
     const out = Object.fromEntries(VERTEX.map(([n, s]) => [n, new Float32Array(corners * s)])), index = corners > 65535 ? new Uint32Array(sides) : new Uint16Array(sides), from = []; let v = 0, k = 0, far = 0
@@ -69,6 +85,34 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = 
     const g = new T.BufferGeometry(); for (const [n, s] of VERTEX) g.setAttribute(n, new T.BufferAttribute(out[n], s)); g.setIndex(new T.BufferAttribute(index, 1)); g.computeBoundingSphere()
     return { kind, g, from, corners, triangles: sides / 3, inks: new Map() }
   }) }
+}
+const areas = new WeakMap()
+function areaOf(data) {
+  if (areas.has(data)) return areas.get(data)
+  const { position: p, index } = data; let sum = 0
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [3 * index[i], 3 * index[i + 1], 3 * index[i + 2]], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]
+    sum += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2
+  }
+  areas.set(data, sum); return sum
+}
+const simple = new WeakMap()
+/** The same surface with fewer corners, see clustered(). A thin leaf or a thin twig would vanish between large cells, so there the cells become smaller until it stays. */
+function merged(data, cell) {
+  const kept = simple.get(data) ?? new Map(), key = Math.round(Math.log2(cell) * 2); if (!simple.has(data)) simple.set(data, kept)
+  if (!kept.has(key)) { let k = key, small; do small = clustered(data, 2 ** (k-- / 2)); while (k > key - 9 && areaOf(small) < .6 * areaOf(data)); kept.set(key, small) }
+  return kept.get(key)
+}
+/** Corners that share a cell of a grid, and look to the same side, become one corner. What has no area any more is left out. */
+function clustered(data, e) {
+  const { position: p, normal: n, along, across, index } = data, count = along.length, first = new Map(), to = new Uint32Array(count), take = [], pace = data.pace_ ??= paces(data)
+  for (let i = 0; i < count; i++) {
+    const x = Math.round(p[3 * i] / e) + 8192, y = Math.round(p[3 * i + 1] / e) + 8192, z = Math.round(p[3 * i + 2] / e) + 8192, side = (n[3 * i] > 0 ? 1 : 0) + (n[3 * i + 1] > 0 ? 2 : 0) + (n[3 * i + 2] > 0 ? 4 : 0), where = ((x * 16384 + y) * 16384 + z) * 8 + side; let at = first.get(where)
+    if (at === undefined) { at = take.length; take.push(i); first.set(where, at) } to[i] = at
+  }
+  const out = [], seen = new Set(); for (let i = 0; i < index.length; i += 3) { const a = to[index[i]], b = to[index[i + 1]], c = to[index[i + 2]]; if (a === b || b === c || a === c) continue; const l = Math.min(a, b, c), h = Math.max(a, b, c), id = (l * 2097152 + (a + b + c - l - h)) * 4096 + h % 4096; if (seen.has(id)) continue; seen.add(id); out.push(a, b, c) }
+  const pick = (from, s) => { const all = new Float32Array(take.length * s); take.forEach((i, k) => { for (let c = 0; c < s; c++) all[s * k + c] = from[s * i + c] }); return all }
+  return { position: pick(p, 3), normal: pick(n, 3), along: pick(along, 1), across: pick(across, 1), pace_: pick(pace, 2), index: out }
 }
 /** The colors of a welded body in one of the palettes. */
 function inksOf(stage, body, name) {
@@ -100,10 +144,10 @@ export class Scenery {
     for (const [name, k] of Object.entries(this.kinds)) {
       const variants = []
       for (let i = 0; i < (k.variants ?? 2); i++) {
-        const seed = 11 + 7 * i, ground = k.floats ? -1 : 0, asleep = !!k.asleep, near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, most: 45000 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
+        const seed = 11 + 7 * i, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, most: big ? 34000 : 45000, cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
-        const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 700, large = k.layer === 'large' || k.layer === 'fixed'
-        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, least: radius * .03, most: large ? 9000 : 1600 }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, least: radius * .07, most: large ? 1800 : 420 }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
+        const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 90, large = k.layer === 'large' || k.layer === 'fixed'
+        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, least: radius * .03, most: large ? 9000 : 2600, cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, least: radius * .07, most: large ? 2600 : 700, cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
         variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
@@ -183,7 +227,7 @@ export class Scenery {
       for (const one of look.list) {
         const { x, z, radius: r } = one, y = one.y + r * .5, d = Math.hypot(x - spot.x, z - spot.z); if (d > one.seen) continue
         let out = false; for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * 1.25) { out = true; break }
-        if (!out) lists[sun ? d < r + 4 ? 1 : 2 : d < 1.1 * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
+        if (!out) lists[sun ? d < r + 4 ? 1 : 2 : d < (look.v.name === 'elder' ? .8 : 1.1) * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
       }
       if (first) for (const list of lists) if (!list.length) list.push(NOTHING)
       lists.forEach((list, f) => { if (list.length) for (const { b, meshes: made } of look.forms[f]) {
@@ -341,6 +385,9 @@ export class Vast extends TwoEyes {
     U.sunPower.value = sun[2] * (.96 + .08 * breath); U.rise.value = hills; U.skyline.value = growths; U.tread.value = prints > .3 ? prints : 0; U.skySeed.value = SKIES[(this.sky.part > 3) + (this.sky.part > 8)]
     if (key !== this.shown) { this.shown = key; this.palette = t <= 0 ? palettes[a] : t >= 1 ? palettes[b] : paletteBetween(palettes[a], palettes[b], t); for (const n of NAMES) U['c_' + n].value.set(...color(n, this.palette)) }
   }
+  // Nothing in this world moves by the matrix of its mesh: plants, ground and animals have their places in the data of their copies. So three.js need not ask
+  // every one of them for its place before each picture. Only the sky, the water and the motes go along with the wearer.
+  aim() { super.aim(); const { scene } = this; scene.matrixWorldAutoUpdate = false; for (const o of scene.children) if (o !== this.copies && o !== this.land) o.updateMatrixWorld() }
   /** One step of time, for whoever is awake. */
   tick(t, dt, pointer) {
     this.steps = (this.steps ?? 0) + 1; const eye = this.held_?.position, was = this.pack(); this.turning = false; this.busy = true

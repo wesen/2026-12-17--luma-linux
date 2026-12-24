@@ -21,7 +21,7 @@ export const CHAPTERS = [
   { id: 'dark', horizon: [0, 0], prints: 0, trail: 0.35, title: 'The Dark', palette: 'The Dark', at: [720, -1590], wide: 7, wall: 30, rough: [.6, 10], low: 1.4, hour: 20.5, sun: [10, 30, .05], mist: 2.6, loud: .02, says: '' },
   { id: 'bloom', horizon: [0.45, 0.5], prints: 0, trail: 0.4, title: 'The Night Bloom', palette: 'Night Bloom', at: [430, -1720], wide: 95, wall: 14, rough: [2.2, 19], low: 1.3, hour: 23, sun: [16, 26, .4], mist: .5, loud: 1, says: 'You were never alone.' },
   { id: 'ladder', horizon: [0.5, 0.35], prints: 0.2, trail: 0.7, title: 'Thirty Doors', palette: 'Lantern Marsh', at: [190, -1945], wide: 50, wall: 16, rough: [3.4, 26], low: 4, hour: 27, sun: [24, 22, .3], mist: .8, loud: .3, says: 'All of them are open.' },
-  { id: 'shore', horizon: [0.1, 0], prints: 0.8, trail: 0.45, title: 'The Waking', palette: 'Coral Sky', at: [70, -2250], wide: 170, wall: 0, rough: [1.6, 24], low: 1.5, hour: 30.2, sun: [-8, 7, 1], mist: .5, loud: .95, says: 'Good morning.' },
+  { id: 'shore', horizon: [0.1, 0], prints: 0.8, trail: 0.45, title: 'The Shore', palette: 'Coral Sky', at: [70, -2250], wide: 170, wall: 0, rough: [1.6, 24], low: 1.5, hour: 30.2, sun: [-8, 7, 1], mist: .5, loud: .95, says: 'The way ends where the day begins.' },
 ]
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k) }

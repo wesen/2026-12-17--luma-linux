@@ -1,5 +1,5 @@
 // The page at the size of the glasses, with a simulated head: wander through all six lands with the keyboard, take a photo, write a note, and find them again.
-//   node test/page.mjs [folder for pictures] [look]      Needs Chrome. Build the page first.
+//   node test/page.mjs [folder for pictures] [look] [folder of the page]      Needs Chrome. Build the page first.
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {mkdir, mkdtemp, readFile, readdir, rm} from 'node:fs/promises'
@@ -7,19 +7,19 @@ import {loadavg, tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {chromium} from 'playwright-core'
 
-const root = new URL('..', import.meta.url).pathname, out = process.argv[2], look = process.argv[3] ?? 'ink', kept = await mkdtemp(join(tmpdir(), 'worlds-'))
+const root = new URL('..', import.meta.url).pathname, out = process.argv[2], look = process.argv[3] ?? 'ink', web = process.argv[4] ?? root + 'web', port = 8300 + process.pid % 300 * 2, kept = await mkdtemp(join(tmpdir(), 'worlds-'))
 if (out) await mkdir(out, {recursive: true})
 const busy = loadavg()[0] > 3
 if (busy) console.log(`The computer is busy (load ${loadavg()[0].toFixed(1)}). The times will be too high, so they are shown and not judged.`)
-const bridge = spawn('python3', ['-u', root + '../viture-web3d/bridge/viture_bridge.py', '--sim', '--web', root + 'web', '--http-port', '8161', '--ws-port', '8162', '--keep', kept], {stdio: 'ignore'})
+const bridge = spawn('python3', ['-u', root + '../viture-web3d/bridge/viture_bridge.py', '--sim', '--web', web, '--http-port', String(port), '--ws-port', String(port + 1), '--keep', kept], {stdio: 'ignore'})
 const browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist']})
 let failed = true
 try {
-  const page = await browser.newPage({viewport: {width: 3840, height: 1200}}), wrong = [], site = 'http://127.0.0.1:8161/', get = f => page.evaluate(f)
+  const page = await browser.newPage({viewport: {width: 3840, height: 1200}}), wrong = [], site = `http://127.0.0.1:${port}/`, get = f => page.evaluate(f)
   page.on('pageerror', e => wrong.push(e.message)); page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/ERR_CONNECTION|GPU stall|404/.test(m.text())) wrong.push(m.text().slice(0, 400)) })
   const open = async () => {
     const began = performance.now()
-    for (let i = 0; ; i++) try { await page.goto(`${site}index.html?ws=8162&look=${look}`); break } catch (e) { if (i > 40) throw e; await new Promise(r => setTimeout(r, 100)) }
+    for (let i = 0; ; i++) try { await page.goto(`${site}index.html?ws=${port + 1}&look=${look}`); break } catch (e) { if (i > 40) throw e; await new Promise(r => setTimeout(r, 100)) }
     while (!await get(() => !!(window.worlds?.land?.stage.ready && window.worlds.period))) { if (wrong.length || performance.now() - began > 25000) throw Error('The page does not open. ' + wrong.join('\n')); await page.waitForTimeout(100) }
     return ((performance.now() - began) / 1000).toFixed(1)
   }

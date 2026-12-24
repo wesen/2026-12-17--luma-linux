@@ -30,6 +30,8 @@ export interface LongLand extends Land {
   readonly moment:Moment
   /** What has happened since the last time somebody asked. */
   news():Happening[]
+  /** Where somebody is who can be heard, or null if they are far away. */
+  where(place:string):Vec | null
   /** The companion was spoken to. */
   greet():void
 }
@@ -83,7 +85,9 @@ export function long(front:T.Scene):Realm {
   const horizon:Thing = {page: pageOf('hill')!, at: [0, 0, 0], radius: 8, far: 600}
   function survey(eye:Vec) {
     const list:Thing[] = [...notes]; if (story.wick.ready > .2) list.push(friendly)
-    for (const h of homes) if (h.awake && !h.hidden && h.seen) for (const t of h.things) if (Math.hypot(t.at[0] - eye[0], t.at[2] - eye[2]) < 12 + 12 * t.radius && !hidden(eye, t.at)) list.push(t)
+    // Until it opens its eyes, the giant is a hill for everybody who comes.
+    const giant = byName.get('sleeper'), sleeps = story.phase !== 'morning'; if (sleeps && giant?.awake && hill.one.seen < 0) { horizon.at = [GIANT[0], high(GIANT[0], GIANT[1]) + 7, GIANT[1]]; list.push(horizon) }
+    for (const h of homes) if (h.awake && !h.hidden && h.seen && !(sleeps && h === giant)) for (const t of h.things) if (Math.hypot(t.at[0] - eye[0], t.at[2] - eye[2]) < 12 + 12 * t.radius && !hidden(eye, t.at)) list.push(t)
     for (const [name, one] of scenery.named(eye[0], eye[2])) { const t = one.fixed && one.fixed.kind === 'cairn' ? null : thingOf(one, name); if (t) list.push(t) }
     if (hill.one.seen > 0) { const o = hill.one; horizon.at = [o.x, o.y + 5.5 * o.radius / 17.4, o.z]; const top:Vec = [o.x, o.y + 6 * o.radius / 17.4, o.z]; if (!hidden(eye, top)) list.push(horizon) }
     everything = list
@@ -95,6 +99,7 @@ export function long(front:T.Scene):Realm {
     get things() { return everything }, get moment() { return {meters: here.meters, part: here.part, sky, breath: stage.breath ?? .5, speed, water: Math.max(0, -high(was[0], was[2])), far: here.far, story, swarm: swarm?.awake ?? 0} },
     region: (x, z) => WAY + chapterAt(toWay(x, z).part).id,
     news() { const all = happened; happened = []; return all },
+    where(name) { const h = byName.get(name); if (!h?.awake || h.hidden) return null; const first = h.things[0]; return first ? first.at : [h.at[0], high(h.at[0], h.at[1]) + 1, h.at[1]] },
     greet() { happened.push({tone: 'ask', at: {...story.wick}}) },
     load(ms) {
       if (ready) return 1
@@ -129,7 +134,7 @@ export function long(front:T.Scene):Realm {
       if (moved > 0 && moved < 3 && high(x, z) > -.05) stage.step(x, z, land.clock)
       const {wick: w, tall: t} = story, dx = w.x - x, dz = w.z - z, far = Math.hypot(dx, dz) || 1; seen = far < 12 && (dx * way[0] + dz * way[2]) / far > .94 ? seen + dt : 0
       happened.push(...story.step({dt, x, z, turn, meters: here.meters, far: here.far, part: here.part, still, sees: seen > .4}))
-      if (wick?.self) { Object.assign(wick.self, {heading: w.heading, light: w.light, ready: w.ready}); Object.assign(wick.self.at, {x: w.x, y: Math.max(high(w.x, w.z), -.05) + w.hop, z: w.z}) }
+      if (wick?.self) { Object.assign(wick.self, {heading: w.heading, light: w.light * (.42 + .58 * smooth(2, 8, far)), ready: w.ready}); Object.assign(wick.self.at, {x: w.x, y: Math.max(high(w.x, w.z), -.05) + w.hop, z: w.z}) }
       const dim = byName.get('tall'); if (dim) dim.hidden = !t.there
       if (tall?.self) { tall.self.heading = t.heading; Object.assign(tall.self.at, {x: t.x, y: high(t.x, t.z), z: t.z}); if (dim) dim.at = [t.x, t.z] }
       if (lure?.self) Object.assign(lure.self.at, t.bends > 0 ? {x: w.x, y: high(w.x, w.z), z: w.z} : {x: 0, y: -90, z: 0})
