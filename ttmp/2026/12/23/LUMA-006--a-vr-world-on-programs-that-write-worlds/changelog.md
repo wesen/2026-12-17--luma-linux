@@ -25,3 +25,7 @@ First wearing: fixed the tilting horizon and the canvas stuck to the display. Re
 
 - /home/manuel/code/wesen/2026-12-17--luma-linux/worlds/luma/regions.js — The six lands
 - /home/manuel/code/wesen/2026-12-17--luma-linux/worlds/luma/wander.ts — The rules of wandering
+
+## 2026-12-23
+
+Wrote the project report in the Obsidian vault (Projects/2026/12/23, PROJECT REPORT - LUMA-006).
