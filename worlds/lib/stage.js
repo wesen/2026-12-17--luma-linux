@@ -1,7 +1,7 @@
 // The stage draws a compiled part. It keeps one WebGL renderer for the whole page,
 // and copies each finished picture onto the 2D canvas of the demo that asked for it.
 import * as T from '../vendor/three.module.min.js'
-import { api, asks, fail, nearest, stateOf, reader, kindOf, resolve, walk, noise, clamp, mix, tileOf, bends, instant } from './core.js'
+import { api, asks, fail, nearest, stateOf, reader, kindOf, resolve, walk, noise, clamp, mix, tileOf, bends, instant, multiply } from './core.js'
 import { kernelOf, compilerReady, cardOf, inputsOf, CARD } from './kernel.js'
 import { hit } from './ground.js'
 import { shortWay } from './session.js'
@@ -1101,7 +1101,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       const before = node.matrix
       node.matrix = this.graph.settle(node)
       if (node.slot) this.rewrite(node)
-      for (const line of node.lines) for (const kid of line.kids) { if (!kid.pose) kid.local ??= relative(before, kid.from); refresh(kid, k => times(node.matrix, k.pose ? k.pose() : k.local)) }      // a growing piece knows its own frame
+      for (const line of node.lines) for (const kid of line.kids) { if (!kid.pose) kid.local ??= relative(before, kid.from); refresh(kid, k => multiply(node.matrix, k.pose ? k.pose() : k.local)) }      // a growing piece knows its own frame
       moved.delete(node)
     }
     if (moved.size) this.dirtyShadow = true
@@ -1139,7 +1139,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   rewrite(node) {
     const [shape, i] = node.slot, mesh = this.meshes.get(shape), a = mesh.geometry.attributes, m = node.matrix
     this.changed(mesh, i)
-    a.iA.array.set([m[0], m[4], m[8], m[12]], i * 4); a.iB.array.set([m[1], m[5], m[9], m[13]], i * 4); a.iC.array.set([m[2], m[6], m[10], m[14]], i * 4)
+    a.iA.setXYZW(i, m[0], m[4], m[8], m[12]); a.iB.setXYZW(i, m[1], m[5], m[9], m[13]); a.iC.setXYZW(i, m[2], m[6], m[10], m[14])
     if (node.live.some(n => n === 'tint' || n === 'glow' || n === 'fade' || n === 'shade')) { const d = this.dress(node); a.iTint.array.set(d.tint, i * 3); a.iShade.array.set(d.shade, i * 3); a.iTip.array.set(d.tip, i * 3); a.iData.array[i * 4 + 2] = d.glow }
   }
 
@@ -1424,5 +1424,4 @@ const hashId = path => { let h = 7; for (let i = 0; i < path.length; i++) h = Ma
 const M = () => new T.Matrix4(), SIEVE = M(), TURNED = M().makeScale(1, -1, 1)
 const torn = g => g.torn ??= !!g.attributes.across?.array.some(v => v > 5)          // forms.js writes the size of the holes into this number
 const relative = (a, b) => M().fromArray(a).invert().multiply(M().fromArray(b)).toArray()
-const times = (a, b) => M().fromArray(a).multiply(M().fromArray(b)).toArray()
 const above = (node, set) => { for (let a = node.up; a; a = a.up) if (set.has(a)) return true; return false }
