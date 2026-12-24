@@ -637,3 +637,68 @@ One moment of the world in the walking page, size .6, mean ms of 50:
 ### Technical details
 
 - The clock of the browser has steps of 0.1 ms. The test alone was repeated five times per reading.
+
+## Step 10: Collect everything about shadows in a report, and close the gaps
+
+The user asked for a report about the shadows. Writing it showed which statements had no measurement behind them, so I measured those first. The report is in the vault: `Projects/2026/12/24/PROJECT REPORT - LUMA-008 - What the shadows of a walkable world cost.md`.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok,  write a detailed project report for the obsidian vault as a deep dive technical analysis blog post using a textbook writing style (no analogies, see skill).      
+ Commit and push the bsidian vault when done (go-go-parc vault) about all the shadow stuff, so we can keep the value of all our hardwork, and use diagrams / screenshots appropriately ."
+
+**Assistant interpretation:** One report about how shadows work, what they cost, and which ideas were tested, with pictures.
+
+**Inferred user intent:** That nobody has to find all this out again.
+
+### What I did
+
+- `scripts/04-why-shadows-take-longer-in-the-game.mjs`: the same map without pauses, at the pace of the game, with the processor kept awake, and with eyes drawn between. Also the time of still and moving things on the graphics chip.
+- `scripts/05-pictures-of-shadows.mjs`, `scripts/06-figures-about-shadows.py`: the figures.
+- `scripts/07-does-flat-ground-shade-itself.mjs`: the tolerance under a low sun.
+
+### What worked
+
+One map on the processor, medians in ms, first and second run:
+
+| | 520 m | 860 m | 1322 m |
+|---|---:|---:|---:|
+| without a pause | 1.2, 1.2 | 1.2, 1.1 | 1.0, 1.1 |
+| at the pace of the game | 2.5, 2.3 | 2.1, 2.1 | 2.2, 1.5 |
+| the same, processor kept awake | 1.1, 1.1 | 1.1, 1.0 | 1.0, 1.1 |
+| with eyes and showing between | 1.8, 2.7 | 2.3, 1.9 | 2.3, 2.0 |
+
+The graphics chip, second run: everything 1.34, 1.89, 1.29 ms. Only moving things 0.29, 0.10, 0.11 ms.
+
+### What didn't work
+
+- The first version of script 07 changed `settings.shadows`, which is not read again. All tolerances gave the same numbers. Now it sets the number of the shader, and a tolerance of 0 serves as a control.
+- I suspected that the test had missed moving animals in the desert, because the drifting ones were marked as still. They are planted like flowers and only sway. The marks were right. The scripts now also check for swarms. There were none at the three places.
+
+### What I learned
+
+- Step 9 assumed that the page takes longer because it also sends moved animals. The loop sends them too. The pauses explain about half of the difference.
+- The largest moving shadow in the meadow belongs to the wheel of the village, not to an animal.
+- With the sun at 7 degrees, open ground gets about 1 of 255 levels too dark, since the tolerance was worked out for a smaller map and a higher sun.
+- With the sun below 28.6 degrees, the near plane of its camera cuts off the edge of the map.
+
+### What was tricky to build
+
+- An empty map and a very distant surface look the same in a picture. Moving the near plane back told them apart.
+
+### What warrants a second pair of eyes
+
+- "The processor rests" is an explanation that fits. The clock was not recorded.
+
+### What should be done in the future
+
+- Look at sunrise with a tolerance of 0.28 m, also behind thin things.
+- Find the rest of the difference between the loop and the game.
+
+### Code review instructions
+
+- From `worlds/`: `node ../ttmp/2026/12/24/LUMA-008--smoother-walking-and-cheaper-pixels-on-the-integrated-gpu/scripts/04-why-shadows-take-longer-in-the-game.mjs 520 860 1322`
+
+### Technical details
+
+- Load of the computer: 1 to 2.6. Driver `intel_pstate`, governor `powersave`, 0.4 to 4.7 GHz.
