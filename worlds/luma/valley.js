@@ -1,0 +1,122 @@
+// The map of the long world: where the way leads, how high the ground is, which land one is in, and what time of the day it is there.
+// Nothing here draws. The same numbers come out for the ground that is drawn, for the feet, for the plants, and for the tests.
+import { noise } from '../lib/core.js'
+
+/**
+ * The twelve parts of the way. at: the middle, in meters. wide: how far the open land reaches to each side, before the walls of the valley rise. wall: their height.
+ * rough: height and size of the hills. low: how the floor lies above the water, which is at 0 everywhere. hour: the time of the day. sun: [turn, height, strength].
+ * loud: how much is going on, from 0 to 1. The music and the animals read it. Quiet places are as important as loud ones.
+ */
+export const CHAPTERS = [
+  { id: 'hollow', title: 'The Hollow', palette: 'Lantern Marsh', at: [0, 0], wide: 15, wall: 11, rough: [.5, 9], low: 1.2, hour: 4.6, sun: [-60, 12, .22], mist: 1.5, loud: .12, says: 'Something small is awake.' },
+  { id: 'gorge', title: 'First Light', palette: 'Opal Shallows', at: [46, -165], wide: 8, wall: 24, rough: [.9, 12], low: 1.1, hour: 6.2, sun: [-52, 13, .75], mist: 1.25, loud: .3, says: 'The stone is still cold. The light is not.' },
+  { id: 'pasture', title: 'The Open Pasture', palette: 'Spore Reach', at: [170, -440], wide: 125, wall: 15, rough: [2.8, 34], low: 3, hour: 8.5, sun: [-46, 28, 1], mist: .5, loud: .9, says: 'Everybody is already up.' },
+  { id: 'cathedral', title: 'The Moss Cathedral', palette: 'Moss Cathedral', at: [440, -640], wide: 78, wall: 20, rough: [2.6, 21], low: 2.6, hour: 11.5, sun: [14, 46, 1], mist: .95, loud: .4, says: 'Speak softly, or not at all.' },
+  { id: 'gardens', title: 'The Hanging Gardens', palette: 'Pollen Noon', at: [730, -585], wide: 62, wall: 17, rough: [3.4, 24], low: 3, hour: 13.5, sun: [30, 40, 1], mist: .55, loud: .75, says: 'Somebody planted this, and then let go.' },
+  { id: 'shallows', title: 'The Opal Shallows', palette: 'Opal Shallows', at: [1010, -790], wide: 145, wall: 9, rough: [1.5, 17], low: .12, hour: 15.5, sun: [44, 24, 1], mist: .6, loud: .6, says: 'Knee-deep to the horizon.' },
+  { id: 'white', title: 'The Long White', palette: 'Glass Tundra', at: [1235, -1110], wide: 120, wall: 13, rough: [3, 46], low: 4.5, hour: 16.6, sun: [58, 17, .85], mist: 1.05, loud: .06, says: 'Listen.' },
+  { id: 'basin', title: 'Where the Large Ones Lay Down', palette: 'Vermilion Basin', at: [1030, -1450], wide: 112, wall: 19, rough: [3, 29], low: 3.4, hour: 18.3, sun: [66, 9, .95], mist: .6, loud: .22, says: 'They came here on purpose.' },
+  { id: 'dark', title: 'The Dark', palette: 'Ultraviolet Dune', at: [720, -1590], wide: 7, wall: 30, rough: [.6, 10], low: 1.4, hour: 20.5, sun: [10, 30, .03], mist: 2.1, loud: .02, says: '' },
+  { id: 'bloom', title: 'The Night Bloom', palette: 'Night Bloom', at: [430, -1720], wide: 95, wall: 14, rough: [2.2, 19], low: 1.3, hour: 23, sun: [16, 26, .4], mist: .5, loud: 1, says: 'You were never alone.' },
+  { id: 'ladder', title: 'Thirty Doors', palette: 'Lantern Marsh', at: [190, -1945], wide: 50, wall: 16, rough: [3.4, 26], low: 4, hour: 27, sun: [24, 22, .3], mist: .8, loud: .3, says: 'All of them are open.' },
+  { id: 'shore', title: 'The Waking', palette: 'Coral Sky', at: [70, -2250], wide: 170, wall: 0, rough: [1.6, 24], low: 1.5, hour: 30.2, sun: [-8, 7, 1], mist: .5, loud: .95, says: 'Good morning.' },
+]
+const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
+export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k) }
+
+// ---------------------------------------------------------------- the way
+
+// A smooth line through the middles, with a point every two meters. It winds a little, so that nobody sees the end of a part from its beginning.
+const STEP = 2, WAY = [], FROM = []
+{
+  const P = CHAPTERS.map(c => c.at), end = P.length - 1, q = i => i < 0 ? [2 * P[0][0] - P[1][0], 2 * P[0][1] - P[1][1]] : i > end ? [2 * P[end][0] - P[end - 1][0], 2 * P[end][1] - P[end - 1][1]] : P[i]
+  const raw = []
+  for (let i = 0; i < end; i++) for (let k = 0; k < 200; k++) {
+    const t = k / 200, [a, b, c, d] = [q(i - 1), q(i), q(i + 1), q(i + 2)], at = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3)
+    const away = Math.sin(Math.PI * t) ** 2, dx = c[0] - b[0], dz = c[1] - b[1], l = Math.hypot(dx, dz), w = 16 * away * Math.sin(2 * Math.PI * t * 1.5 + i)
+    raw.push([at(0) - dz / l * w, at(1) + dx / l * w, i + t])
+  }
+  raw.push([...P[end], end])
+  let over = 0; WAY.push(raw[0])
+  for (let i = 1; i < raw.length; i++) {
+    const a = raw[i - 1], b = raw[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); let u = STEP - over
+    for (; u <= l; u += STEP) { const t = u / l; WAY.push([mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]) }
+    over = (over + l) % STEP
+  }
+  for (let i = 0; i <= end; i++) FROM.push(WAY.findIndex(w => w[2] >= i - 1e-9) * STEP)
+}
+export const LENGTH = (WAY.length - 1) * STEP
+/** How many meters of the way lie before the middle of each part. */
+export const MIDDLES = FROM.map(v => v < 0 ? LENGTH : v)
+/** The point after so many meters: x, z, the direction (as an angle for a head), and the part, as a number such as 2.4. */
+export function wayAt(meters) {
+  const u = clamp(meters / STEP, 0, WAY.length - 1), i = Math.min(WAY.length - 2, Math.floor(u)), t = u - i, a = WAY[i], b = WAY[i + 1]
+  return { x: mix(a[0], b[0], t), z: mix(a[1], b[1], t), turn: Math.atan2(a[0] - b[0], a[1] - b[1]), part: mix(a[2], b[2], t) }
+}
+// For every square of 32 meters: the points of the way that can be the nearest one for some place in it. The list is made once, when somebody asks.
+const CELL = 32, near = new Map()
+function candidates(i, j) {
+  const key = i * 65536 + j; let list = near.get(key); if (list) return list
+  const x = (i + .5) * CELL, z = (j + .5) * CELL, far = WAY.map(([a, b]) => Math.hypot(a - x, b - z)), most = Math.min(...far) + CELL * Math.SQRT2 + .01
+  list = []; far.forEach((d, k) => { if (d <= most) list.push(k) })
+  if (near.size > 6000) near.clear()
+  near.set(key, list); return list
+}
+/** The nearest point of the way: how far it is, on which side, after how many meters it comes, and in which part. */
+export function toWay(x, z) {
+  let best = Infinity, at = 0
+  for (const k of candidates(Math.floor(x / CELL), Math.floor(z / CELL))) { const w = WAY[k], d = (w[0] - x) ** 2 + (w[1] - z) ** 2; if (d < best) { best = d; at = k } }
+  const a = WAY[Math.max(0, at - 1)], b = WAY[Math.min(WAY.length - 1, at + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, [px, pz, part] = WAY[at], u = ((x - px) * dx + (z - pz) * dz) / l
+  return { far: Math.abs(u) <= STEP ? Math.abs((x - px) * dz - (z - pz) * dx) / l : Math.sqrt(best), side: Math.sign((x - px) * dz - (z - pz) * dx) || 1, meters: clamp(at * STEP + clamp(u, -STEP, STEP), 0, LENGTH), part }
+}
+
+// ---------------------------------------------------------------- what changes along the way
+
+// Between two middles, a value stays for a while, then goes over, and stays again.
+const share = part => { const i = Math.min(CHAPTERS.length - 2, Math.floor(part)); return [i, smooth(.3, .7, part - i)] }
+const between = (part, get) => { const [i, t] = share(part); return mix(get(CHAPTERS[i]), get(CHAPTERS[i + 1]), t) }
+/** Which part of the way this is, for its name, its animals and its plants. */
+export const chapterAt = part => CHAPTERS[Math.round(clamp(part, 0, CHAPTERS.length - 1))]
+/** The two lands that meet here, and how much of the second there is. */
+export const landsAt = part => { const [i, t] = share(part); return { a: CHAPTERS[i], b: CHAPTERS[i + 1], t } }
+/** Light, air and time. They follow the way, and not the clock: nobody has to hurry. */
+export function skyAt(part) {
+  const [i, t] = share(part), a = CHAPTERS[i], b = CHAPTERS[i + 1]
+  return { a: a.palette, b: b.palette, t, sun: a.sun.map((v, k) => mix(v, b.sun[k], t)), mist: mix(a.mist, b.mist, t), hour: mix(a.hour, b.hour, t) % 24, loud: mix(a.loud, b.loud, t) }
+}
+
+// ---------------------------------------------------------------- the ground
+
+const hum = (x, z, size, seed) => { let v = 0, h = 1, s = size; for (let k = 0; k < 3; k++) { v += h * (noise(x / s + 17.3 * seed + 5 * k, z / s - 9.1 * seed) - .5) * 2; h *= .46; s *= .47 } return v }
+/** The height as the plan has it. Everything else reads it from the grid of heights below. */
+export function planned(x, z) {
+  const w = toWay(x, z), part = w.part, wide = between(part, c => c.wide), wall = between(part, c => c.wall), low = between(part, c => c.low)
+  const [i, t] = share(part), h = c => c.rough[0] * hum(x, z, c.rough[1], CHAPTERS.indexOf(c) + 1), hills = mix(h(CHAPTERS[i]), h(CHAPTERS[i + 1]), t)
+  const lane = 1 - smooth(1.5, Math.min(16, wide * .8), w.far)                 // the way itself is almost flat
+  let y = low + hills * (1 - .72 * lane)
+  const edge = wide * (1 + .22 * hum(x, z, 40, 31)), rim = smooth(edge, edge + 10 + wall * .7, w.far)
+  y += rim * wall * (1 + .3 * hum(x, z, 15, 41)) + 1.6 * rim * hum(x, z, 6, 43)
+  // The last part lies open: behind it the ground sinks into the sea.
+  const out = smooth(CHAPTERS.length - 1.75, CHAPTERS.length - 1.2, part) * smooth(-2235, -2330, z)
+  y = mix(y, -2.2 + .4 * hum(x, z, 14, 51), out)
+  return Math.max(y, lane > 0 ? .28 * lane + Math.min(y, .28) * (1 - lane) : y)   // the way is never under water
+}
+
+/** Heights on a grid of one meter, worked out in squares when somebody asks for them, and kept. Ground, feet and plants all read them here. */
+export class Heights {
+  static SIDE = 32
+  constructor(plan = planned, most = 700) { this.plan = plan; this.most = most; this.squares = new Map(); this.made = 0 }
+  has(i, j) { return this.squares.has(i * 65536 + j) }
+  square(i, j) {
+    const key = i * 65536 + j; let s = this.squares.get(key); if (s) return s
+    const N = Heights.SIDE; s = new Float32Array((N + 1) * (N + 1)); this.made++
+    for (let v = 0; v <= N; v++) for (let u = 0; u <= N; u++) s[v * (N + 1) + u] = this.plan(i * N + u, j * N + v)
+    if (this.squares.size >= this.most) this.squares.delete(this.squares.keys().next().value)                // the oldest one goes
+    this.squares.set(key, s); return s
+  }
+  at = (x, z) => {
+    const N = Heights.SIDE, i = Math.floor(x / N), j = Math.floor(z / N), s = this.square(i, j), a = x - i * N, b = z - j * N, u = Math.min(N - 1, Math.floor(a)), v = Math.min(N - 1, Math.floor(b)), p = a - u, q = b - v, k = v * (N + 1) + u
+    // The same two triangles that are drawn: feet stand on them, and not above.
+    return p + q <= 1 ? s[k] + (s[k + 1] - s[k]) * p + (s[k + N + 1] - s[k]) * q : s[k + N + 2] + (s[k + N + 1] - s[k + N + 2]) * (1 - p) + (s[k + 1] - s[k + N + 2]) * (1 - q)
+  }
+}
