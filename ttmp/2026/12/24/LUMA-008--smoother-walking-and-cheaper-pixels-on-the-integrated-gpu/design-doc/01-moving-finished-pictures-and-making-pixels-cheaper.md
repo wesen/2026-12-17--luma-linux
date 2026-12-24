@@ -374,6 +374,28 @@ Old and new version in turns, three rounds, one eye at 1093 x 672, ms:
 
 These numbers cannot be compared with the table in 4.1, which was measured while the computer was busier.
 
+### 7.7 What the whole page gains
+
+The state of LUMA-007 against the present one, in turns, ten turns each, on a quiet computer:
+
+| | 520 m | 860 m |
+|---|---:|---:|
+| late refreshes, before | 39.4 % | 43.5 % |
+| late refreshes, after | 6.8 % | 13.8 % |
+| work of the page per refresh | 10.7 → 9.5 ms | 7.6 → 7.4 ms |
+
+While other programs were busy, the same comparison at 860 m gave only 74.8 → 64.4 %. The page then needed 19 ms of processor time per refresh. Judge the graphics chip on a quiet computer, and the processor on a busy one.
+
+### 7.8 Less repeated work for the processor
+
+Found and measured by a second agent, reports `reference/astra-00` to `astra-07`. No pixel changes.
+
+- **Rows of plants** (`Scenery.sift` in `luma/vast.js`). Each mesh keeps the list `placed` that it sent last. If the same plants come in the same order, nothing is sent: 244 transfers per left eye become 8 at 860 m. The rule behind it: **a placed thing never changes its row.** The swarm and the hill do, so they are always sent. Whoever adds something that moves in place has to give it `rise[2] = 0` and no `fixed`, or it will stand still.
+- **Moving parts** (`Stage.tick`, `Stage.rewrite` in `lib/stage.js`). `multiply` from `core.js` instead of two temporary matrices, `setXYZW` instead of a temporary array.
+- **Distance to a plant.** `Math.hypot` is replaced by a general and slower function in `lib/exact.js`. In loops over thousands of things, write `Math.sqrt(dx * dx + dz * dz)`.
+
+Per eye this saves 0.4 to 1.2 ms on the graphics chip. By itself it has no measurable effect on late refreshes (+2.4 ± 7.4 percentage points at 860 m).
+
 ## 8. Decisions and alternatives
 
 | Question | Decision | Why not the other way |

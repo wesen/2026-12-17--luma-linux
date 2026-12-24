@@ -356,3 +356,61 @@ Both pages were open on a busy computer, 860 m:
 ### Technical details
 
 - Fixes on `main`: 874a19c.
+
+## Step 6: Take over the second agent's changes, and compare the whole page on a quiet computer
+
+The second agent finished with eight reports and four small changes to two files. I read each change, looked for cases in which it would be wrong, took them over in two commits, and measured again myself.
+
+With nothing else running, the effect of all performance work together became visible on the whole page: late refreshes went from 39.4 to 6.8 % in the meadow and from 43.5 to 13.8 % in the forest.
+
+### Prompt Context
+
+**User prompt (verbatim):** see step 5 (the second agent)
+
+**Assistant interpretation:** Its results are proposals. Check them, then use them.
+
+**Inferred user intent:** The fastest version that is still correct.
+
+### What I did
+
+- be78399: moving parts without temporary matrices and rows. 4b0064e: rows of plants only when the list has changed, and a cheaper distance. 2fc6ac6: its reports, scripts and raw results.
+- Looked for everything that writes into a placed thing. Only `Swarm` and the hill do (`one.m.splice`), and both are excluded.
+- `versus.mjs`, ten turns each: LUMA-007 against now at 860 m and 520 m, and only the second agent's part at 860 m.
+
+### What worked
+
+| Late refreshes | before | after | difference |
+|---|---:|---:|---:|
+| LUMA-007 → now, 860 m | 43.5 % | 13.8 % | -29.7 ± 5.5 |
+| LUMA-007 → now, 520 m | 39.4 % | 6.8 % | -32.6 ± 6.3 |
+| Second agent's part, 860 m | 22.9 % | 25.4 % | +2.4 ± 7.4 |
+
+### What didn't work
+
+- I had passed on the agent's first walking test (22 → 16 % and 51 → 46 % late) as a gain. Its own repetition and my test show that this is within the error. Corrected towards the user.
+- The first build of the new page went into the wrong folder. The test pages need `web/*.html` and the build beside it, in `build/`.
+
+### What I learned
+
+- The state of the computer decides which part is the limit. The same comparison gave 75 → 64 % on the busy and 44 → 14 % on the quiet computer.
+- The agent explained the 17 scenes of the book that I had only called "not comparable": 12 are meant to fail and fail with the same message, and 5 need `exact()` in both copies and then match.
+
+### What was tricky to build
+
+- Nothing new was built here. The risk is in the rule "a placed thing never changes its row". The guide now says so in chapter 7.8.
+
+### What warrants a second pair of eyes
+
+- `Scenery.sift` in `worlds/luma/vast.js`, the condition before the rows are written.
+
+### What should be done in the future
+
+- Measure with real head tracking.
+
+### Code review instructions
+
+- `git show be78399 4b0064e`, then `node ../ttmp/2026/12/24/LUMA-008--smoother-walking-and-cheaper-pixels-on-the-integrated-gpu/scripts/astra-copies.mjs` in `worlds/`.
+
+### Technical details
+
+- Types clean, 31 and 19 unit tests.
