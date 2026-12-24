@@ -9,7 +9,7 @@ try {
     const top = (v, s = .99) => +[...v].sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * s))].toFixed(1), view = {width: 960, height: 600, ipd: .063, x: 0, y: 0}, pictures = {}, rows = [], away = {at: {x: 9999, y: 0, z: 9999}, on: false}
     const gl = R.Stage.card.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), ms = async f => { const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); f(); gl.endQuery(ext.TIME_ELAPSED_EXT); gl.flush(); while (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) await new Promise(d => setTimeout(d)); return gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6 }
     let t = performance.now(); const lap = () => { const d = Math.round(performance.now() - t); t = performance.now(); return d }
-    const stage = new Vast(R.place('Spore Reach').water(0, ({aslant}) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({hills: .9}), {kinds: C.KINDS, table: C.TABLE, clear: C.clear}); stage.settings.style = LOOKS[look]
+    const stage = new Vast(R.place('Spore Reach').water(0, ({aslant}) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({hills: .55}), {kinds: C.KINDS, table: C.TABLE, clear: C.clear}); stage.settings.style = LOOKS[look]
     for (const _ of stage.scenery.prepare()); rows.push(`prepared in ${lap()} ms: ${Object.keys(C.KINDS).length} kinds, ${Math.round(stage.scenery.cost.corners / 1000)}k corners`)
     for (const p of C.PLACES) stage.add(p.name, p.build(), p); rows.push(`${C.PLACES.length} places in ${lap()} ms`)
     const list = names.length ? names : V.CHAPTERS.map(c => c.id)

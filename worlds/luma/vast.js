@@ -22,8 +22,12 @@ export function dice(...seed) { let h = 2166136261; for (const s of seed) { h = 
 const VERTEX = [['position', 3], ['normal', 3], ['along', 1], ['across', 1], ['pace', 2], ['iData', 4], ['iSway', 2]], COLORS = [['iTint', 3], ['iShade', 3], ['iTip', 3]], EACH = [['iA', 4], ['iB', 4], ['iC', 4], ['iRise', 4]]
 const sizeOf = m => Math.sqrt(Math.max(m[0] ** 2 + m[1] ** 2 + m[2] ** 2, m[4] ** 2 + m[5] ** 2 + m[6] ** 2, m[8] ** 2 + m[9] ** 2 + m[10] ** 2))
 
-/** Welds everything that a part consists of. least: pieces with a smaller radius are left out, in meters. Gives one body for solid matter and one for each other material. */
-function weld(stage, thing, seed, least, ground = 0) {
+/**
+ * Welds everything that a part consists of. least: pieces with a smaller radius are left out, in meters. most: so many triangles at most. If there are more, some of
+ * the pieces that come in large numbers are left out, such as leaves, and the others grow, so that a crown stays as dense as it was.
+ * Gives one body for solid matter and one for each other material.
+ */
+function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0 } = {}) {
   const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), bodies = new Map(), lights = []
   const kept = { moving: stage.moving, acting: stage.acting, bright: stage.bright, growing: stage.growing }; Object.assign(stage, { moving: [], acting: [], bright: new Set() })
   graph.each(node => {
@@ -36,6 +40,14 @@ function weld(stage, thing, seed, least, ground = 0) {
     if (node.paint.glow > .3) lights.push([m[12], m[13], m[14], node.paint.glow])
   })
   Object.assign(stage, kept)
+  for (const [kind, list] of bodies) {
+    const sum = l => l.reduce((n, { data }) => n + data.index.length / 3, 0), all = sum(list), many = new Map(); if (all <= most) continue
+    for (const one of list) many.set(one.data, (many.get(one.data) ?? 0) + 1)
+    // Leaves are often cut from several patterns, so everything counts as one of many that is small and does not stand alone.
+    const crowd = list.filter(o => many.get(o.data) > 3), rest = all - sum(crowd), share = Math.max(.04, (most - rest) / Math.max(1, all - rest)); if (!crowd.length || share >= 1) continue
+    const left = new Set(crowd), grow = Math.min(2.6, 1 / Math.sqrt(share)), roll = dice(seed, crowd.length)
+    bodies.set(kind, list.flatMap(o => !left.has(o) ? [o] : roll() < share ? [{ ...o, scale: o.scale * grow, node: Object.assign(Object.create(o.node), { matrix: o.node.matrix.map((v, i) => i % 4 < 3 && i < 12 ? v * grow : v) }) }] : []))
+  }
   return { lights, bodies: [...bodies].map(([kind, list]) => {
     let corners = 0, sides = 0; for (const { data } of list) { corners += data.along.length; sides += data.index.length }
     const out = Object.fromEntries(VERTEX.map(([n, s]) => [n, new Float32Array(corners * s)])), index = corners > 65535 ? new Uint32Array(sides) : new Uint16Array(sides), from = []; let v = 0, k = 0, far = 0
@@ -68,7 +80,6 @@ function inksOf(stage, body, name) {
 
 /** How far each layer is seen, and how large its squares are. What is small is only there when one is near. */
 export const LAYERS = { small: { side: 16, far: 44 }, middle: { side: 32, far: 95 }, large: { side: 64, far: 190 } }
-const HALF = .16                                              // a thing takes its simple form when its radius looks smaller than this, in radians
 
 export class Scenery {
   /**
@@ -84,10 +95,11 @@ export class Scenery {
     for (const [name, k] of Object.entries(this.kinds)) {
       const variants = []
       for (let i = 0; i < (k.variants ?? 2); i++) {
-        const near = weld(this.stage, k.make(i, 1), 11 + 7 * i, 0, k.floats ? -1 : 0); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
+        const seed = 11 + 7 * i, ground = k.floats ? -1 : 0, near = weld(this.stage, k.make(i, 1), seed, { ground, most: 45000 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
-        const far = k.layer === 'small' && near.bodies[0].triangles < 700 ? near : weld(this.stage, k.make(i, .3), 11 + 7 * i, radius * (k.layer === 'large' ? .035 : .06), k.floats ? -1 : 0)
-        variants.push({ near, far, radius, high, name, i }); for (const f of new Set([near, far])) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
+        const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 700, large = k.layer === 'large'
+        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, least: radius * .03, most: large ? 9000 : 1600 }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, least: radius * .07, most: large ? 1800 : 420 }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
+        variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
       this.prepared.set(name, variants)
@@ -140,7 +152,7 @@ export class Scenery {
   put(cell, v, palette, m, radius, rise, solid) {
     const key = v.name + v.i + palette; let look = this.looks.get(key)
     if (!look) {
-      const forms = [v.near, v.far].map(f => f.bodies.map(b => { const meshes = {}; return { b, meshes } }))
+      const forms = v.forms.map(f => f.bodies.map(b => { const meshes = {}; return { b, meshes } }))
       this.looks.set(key, look = { v, palette, forms, list: [] })
     }
     const one = { m, x: m[3], y: m[7], z: m[11], radius, rise, solid, look, slot: look.list.length }; look.list.push(one); cell.own.push(one); this.count++
@@ -153,13 +165,13 @@ export class Scenery {
     if (had?.key === key) { for (const m of had.meshes) m.visible = true; return had }          // the second eye sees what was found for the first one
     const sun = name === 'sun', meshes = []; let sent = 0, orders = 0
     for (const look of this.looks.values()) {
-      const near = [], far = []
+      const lists = [[], [], []]
       for (const one of look.list) {
         const { x, z, radius: r } = one, y = one.y + r * .5, d = Math.hypot(x - spot.x, z - spot.z); if (d > one.rise[2] + 6) continue
         let out = false; for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * 1.25) { out = true; break }
-        if (!out) (r > HALF * d * (sun ? 2.5 : 1) ? near : far).push(one)
+        if (!out) lists[sun ? d < r + 4 ? 1 : 2 : d < 1.1 * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
       }
-      ;[near, far].forEach((list, f) => { if (list.length) for (const { b, meshes: made } of look.forms[f]) {
+      lists.forEach((list, f) => { if (list.length) for (const { b, meshes: made } of look.forms[f]) {
         if (sun && b.kind !== 'surface') continue
         let mesh = made[name]
         if (!mesh || mesh.room < list.length) {
@@ -232,6 +244,7 @@ export class Ground {
 
 // ---------------------------------------------------------------- the stage
 
+const HAZE = .42                                              // one sees farther here than in a scene of the library, or the walls of the valley would be paler than the horizon behind them
 const NEAR = 90, SEE = 270                                    // a place wakes up at this distance from its edge, and is drawn from that one, in meters
 export class Vast extends TwoEyes {
   constructor(where, { kinds, table, clear, heights = new Heights() }) {
@@ -253,7 +266,7 @@ export class Vast extends TwoEyes {
   weather(when) {
     if (this.adding) return                                    // a place is being built, in colors of its own
     if (when === 'soon' || !this.sky) return super.weather('soon')
-    const { a, b, t, sun, mist } = this.sky, U = this.U, key = a + b + t.toFixed(3); U.mist.value = mist
+    const { a, b, t, sun, mist } = this.sky, U = this.U, key = a + b + t.toFixed(3); U.mist.value = mist * HAZE
     const [turn, high] = sun.map(d => d * Math.PI / 180), now = [turn, high, sun[2]].map(v => v.toFixed(4)).join(); if (now !== this.sunKey) { this.sunKey = now; U.sunDir.value.set(Math.sin(turn) * Math.cos(high), Math.sin(high), -Math.cos(turn) * Math.cos(high)).normalize(); U.sunPower.value = sun[2]; this.dirtyShadow = true }
     if (key !== this.shown) { this.shown = key; this.palette = t <= 0 ? palettes[a] : t >= 1 ? palettes[b] : paletteBetween(palettes[a], palettes[b], t); for (const n of NAMES) U['c_' + n].value.set(...color(n, this.palette)) }
   }
