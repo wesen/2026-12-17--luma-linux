@@ -10,30 +10,239 @@ Intent: long-term
 Owners: []
 RelatedFiles: []
 ExternalSources: []
-Summary: ""
+Summary: "Chronological record of building a VR world for the Luma Ultra on the Programs that write worlds library."
 LastUpdated: 2026-12-23T21:38:36.516886483-05:00
 WhatFor: ""
 WhenToUse: ""
 ---
 
-# Diary
+# Diary: a VR world on Programs that write worlds
 
-## Goal
+## Step 1: Measure the library before promising anything
 
-<!-- What is the purpose of this reference document? -->
+The request started as two questions: how to build a VR game on the new library, and why it is slow although parts of it are compiled. I answered both with measurements on throwaway scripts, before this ticket existed. The result was a surprise. Shader compilation was not the problem. The renderer computed the color of most pixels and then painted something else over them.
 
-## Context
+The answer to that second question became the plan for this ticket: fix the drawing order, draw for two eyes, and only then build a world to walk in.
 
-<!-- Provide background context needed to use this reference -->
+### Prompt Context
 
-## Quick Reference
+**User prompt (verbatim):** "ok, do it. create a new docmgr ticket. Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.
 
-<!-- Provide copy/paste-ready content, API contracts, or quick-look tables -->
+Also try some of the different rendering looks (paint, manga, etc...).
 
-## Usage Examples
+Then implement, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill)"
 
-<!-- Show how to use this reference in practice -->
+**Assistant interpretation:** Import the library, fix the drawing order with a profiler and a pixel test beside it, try the looks, build the two-eye page, and document all of it for a newcomer.
 
-## Related
+**Inferred user intent:** A VR game on this library that runs well on this laptop and glasses, in a state somebody else can continue.
 
-<!-- Link to related documents or resources -->
+**Commit (code):** b84a28a, "Import the Programs that write worlds library unchanged"
+
+### What I did
+
+- Timed single passes and shader variants with `scripts/03-shader-variants-on-a-loaded-chip.mjs`, walking in endless worlds with `scripts/02-endless-walking-hitches.mjs`, and whole scenes with `scripts/01-first-scene-timings.mjs`. They ran against the extracted zip file, before this ticket.
+- Copied `site/lib`, `site/vendor`, the Three.js license and four demo scenes into `worlds/`, byte for byte, and committed that alone. `worlds/SOURCE.md` holds the checksum of the zip file.
+
+### Why
+
+- An unchanged first commit makes every later change to the library visible with `git diff b84a28a -- worlds/lib`.
+
+### What worked
+
+- Main pass of the night forest, 1920x1200, one eye: 39.1 ms as it was, 16.9 ms with depths first and the sky last. A separate shader for each material, which is what a compiler could write, gave 35.2 ms alone and nothing on top of the other two (17.2 ms).
+
+### What didn't work
+
+- My first profile let the graphics chip rest between samples. It lowered its clock to 400 to 800 of 1300 MHz, and everything looked slower than it was. Queued pictures without pauses fixed that.
+- Endless worlds hitch while walking: in `journey-4`, 348 of 813 steps took over 16 ms, the worst 101 ms.
+
+### What I learned
+
+- The compiler toolkit already handles skins, crowds and moving ground. The one shader that costs the time is written by hand and shared by all materials, and it does not get faster by being split up.
+- Worlds for the glasses should be finite, so that everything is built before the first picture.
+
+### What was tricky to build
+
+- Nothing was built in this step.
+
+### What warrants a second pair of eyes
+
+- The claim that specialized shaders do not help was measured on one chip (Iris Xe) with one driver.
+
+### What should be done in the future
+
+- N/A
+
+### Code review instructions
+
+- `git show --stat b84a28a`, then compare `worlds/lib` with the zip file.
+
+## Step 2: Depths first, sky last
+
+The library drew the sky first and then everything else in no particular order, so a leaf behind a trunk was fully lit and colored before the trunk covered it. Now a first round finds only the depths, which is cheap, and the second round computes a color only for the nearest surface. No pixel changes.
+
+### Prompt Context
+
+**User prompt (verbatim):** see Step 1
+**Assistant interpretation:** Make the change I had proposed, and prove that pictures stay the same.
+**Inferred user intent:** Speed without losing the look.
+**Commit (code):** 126b1b3, "Draw depths first and the sky last, and check that no pixel changes"
+
+### What I did
+
+- `worlds/lib/stage.js`: new `Stage.depths()` and `Stage.colored()`, used by the main pass, the mirror and the map of shadows. The sky has `renderOrder` 10 and lies at the far end of the depth range. `Stage.ordered = false` brings the old order back for comparisons.
+- `Stage.mirrored()` builds the camera below the water by turning the real one over, in place of a second look-at. That also holds for a tilted head, which the glasses need.
+- `worlds/test/`: `browser.mjs` and `bench.js` (scenes on the real chip), `pixels.mjs` (comparison), `profile.mjs` (time per pass).
+
+### Why
+
+- Considered: sorting copies from front to back. It is only roughly right, and costs processor time for every eye. A round for the depths is exact.
+
+### What worked
+
+- `node test/pixels.mjs`: 16 of 16 pictures identical (4 scenes, 4 prints).
+- All 492 demo scenes of the book against the untouched library: 475 identical, 0 different, 17 skipped. Of these, 12 are the book's intentional mistakes and 5 use `share()`, which refuses to start beside a second copy of the library. One of the five is among my own four test scenes.
+- With every depth shifted a little on purpose, 56.7% of the pixels differ (`scripts/04-can-the-comparison-fail.mjs`), so the test can fail.
+- Night forest at a 29 degree lens, main pass before and after: 38.9 and 16.7 ms at 1920x1200, 17.7 and 8.2 ms at 1152x720.
+
+### What didn't work
+
+- The first timings after the change were useless: 63 ms where I had measured 39 ms. Another session was running tests (load average 17) and the processor was at 89 °C. `profile.mjs` now warns when the load is above 3. The numbers above were taken at a load of 3.1 to 3.4, so they are slightly too high.
+
+### What I learned
+
+- The extra round costs the processor 1.5 to 2 ms per picture for 329 drawing orders.
+
+### What was tricky to build
+
+- Three kinds of things must not take part in the first round. Glass and light beams hide nothing. Torn sheets have holes that only the color shader knows, so they are left out (`torn()`). And below the water, the depth shader has to cut off at the surface exactly as the color shader does (`depthAbove`).
+
+### What warrants a second pair of eyes
+
+- Both shaders must compute exactly the same position. They use the same expression, and on this chip the result is identical. GLSL only guarantees it with `invariant gl_Position`, which is not set.
+
+### What should be done in the future
+
+- Try the change on another graphics chip.
+
+### Code review instructions
+
+- Start at `depths()` in `worlds/lib/stage.js`. Run `node test/pixels.mjs` and `node test/profile.mjs garden-3 29` in `worlds/`.
+
+## Step 3: Try the looks, and make eight for two eyes
+
+I drew all 21 ready-made prints of the library on the night forest and eight on the day garden. They are beautiful on a screen, but many of them belong to one sheet of paper: dots, grain and dark corners sit at a place on the paper, and the two eyes look at two papers. So I measured the disagreement, and made versions whose marks belong to the surfaces.
+
+### Prompt Context
+
+**User prompt (verbatim):** see Step 1
+**Assistant interpretation:** Try paint, manga and others, and find out which suit the glasses.
+**Inferred user intent:** Choose a style for the game.
+**Commit (code):** 81d32c9, "Try every print on two scenes and make eight looks for two eyes"
+
+### What I did
+
+- `worlds/test/looks.mjs` draws a left and a right picture, follows each visible point from one into the other through the depth picture, and reports the mean difference in brightness. It also reports time, light, and the share of the view that stays see-through.
+- `worlds/luma/looks.js`: ink, paint, manga, night, neon, gold, woodcut, papercut.
+
+### Why
+
+- Black is transparent in these glasses. White paper lights up the whole view, and black paper shows the room.
+
+### What worked
+
+| Night forest | Eyes disagree, library | for two eyes | Light | See-through | Lines + print |
+|---|---:|---:|---:|---:|---:|
+| ink | 1.4% | 0.6% | 45% | 0% | 4.9 ms |
+| paint | 1.3% | 1.3% | 44% | 0% | 11.7 ms |
+| manga | 11.4% | 6.2% | 76% | 16% | 6.4 ms |
+| night (manga turned over) | | 2.2% | 11% | 85% | 7.0 ms |
+| neon | 1.7% | 1.7% | 14% | 64% | 7.8 ms |
+| gold | 2.9% | 2.0% | 7% | 87% | 7.5 ms |
+| woodcut | 5.4% | 4.7% | 61% | 0% | 6.9 ms |
+| papercut | 1.4% | 0.7% | 63% | 0% | 7.5 ms |
+
+Of the library's own prints, newspaper (30.2%), two plates (23.0%), four colors (16.2%), blueprint (13.1%) and chalk (10.9%) are the least suitable. The times were taken while the load average was still falling from 12 to 5, so compare them with each other only.
+
+![The library's prints on the night forest](../design-doc/_assets/looks-library-night.jpg)
+
+![The looks for two eyes](../design-doc/_assets/looks-for-two-eyes.jpg)
+
+### What didn't work
+
+- `the print 'Night manga' asks for 'glow', and no picture has that name`: a print cannot read how much a surface glows. The spot color finds the lanterns instead.
+- `.tones()` alone left dots in the manga sky, because the sky is not a surface with marks. The plates now leave the sky out.
+
+### What I learned
+
+- Paint takes two to three times as long as ink, because it reads 56 neighbors for every pixel.
+
+### What was tricky to build
+
+- The prints for one sheet and the prints for two eyes differ in what a pattern is tied to, not in style. `TIED` gives every surface strokes or rings, whose position comes from the surface.
+
+### What warrants a second pair of eyes
+
+- The percentages compare looks with each other. Whether 2% is comfortable is something only the wearer can say.
+
+### What should be done in the future
+
+- Look at all eight in the glasses.
+
+### Code review instructions
+
+- `node test/looks.mjs --glasses garden-3 29 /tmp/looks` in `worlds/`.
+
+## Step 4: Two eyes
+
+The stage now draws one moment for two eyes. Each eye is an ordinary, symmetric camera, so nothing inside the library had to learn about shifted views. The shift of the two halves, the wearer's alignment and the late turn of the head all happen in one last step, when a finished pair is shown.
+
+### Prompt Context
+
+**User prompt (verbatim):** see Step 1
+**Assistant interpretation:** Bring the two-eye drawing of the Reverie port to the new library.
+**Inferred user intent:** Correct depth and a steady world.
+**Commit (code):** eaa27b0, "Draw the stage for two eyes, with the head's tilt and late rotation"
+
+### What I did
+
+- `worlds/luma/eyes.js`: `TwoEyes extends Stage` with `hold`, `sun`, `world(i)` and `present`.
+- `worlds/lib/stage.js`: four small openings for it: `paper` (print into a buffer), `both` (one visibility check for two eyes), `metered` (measure the light once) and `darkens()` (who decides about shadows).
+- `worlds/test/eyes.mjs`.
+
+### Why
+
+- Reverie's port gave each eye an asymmetric camera. This library computes positions from the depth picture and two tangents, which assumes a symmetric one. A slightly wider symmetric picture costs about 2% more pixels and leaves all of that alone.
+
+### What worked
+
+- A small ball at 1, 2, 4 and 60 m appears within 0.05 pixels of the computed place in both eyes.
+- Drawn for one direction and shown for another: 2.0 of 255 mean difference to a fresh picture, against 22.9 without the turn.
+- The reflection under a tilted head: 2.5 against 19.2.
+- The shared visibility check removes nothing that either eye sees: difference 0.
+
+![Forest, night manga, and the garden with a tilted head](../design-doc/_assets/two-eyes-forest-night-tilted.jpg)
+
+### What didn't work
+
+- `ReferenceError: blob is not defined`, then `AssertionError: 1 m is at the wrong place`. The ball was `orb`, it stands on the ground and not around its center, and at 9 pixels wide its center was 0.3 to 0.5 pixels off. A larger ball and a weighted center gave the numbers above.
+
+### What I learned
+
+- `Stage` already uses the names `glass` and `show`. A subclass can overwrite them without any warning.
+
+### What was tricky to build
+
+- The light meter reads the picture of one eye. If each eye were measured separately, prints such as gold would have two brightnesses.
+
+### What warrants a second pair of eyes
+
+- `hold()` places the shared camera a little behind the head. The proof is the comparison with `Stage.sieves = false`, for one position.
+
+### What should be done in the future
+
+- N/A
+
+### Code review instructions
+
+- Read `worlds/luma/eyes.js` from top to bottom, then run `node test/eyes.mjs`.
