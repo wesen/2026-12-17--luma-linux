@@ -436,7 +436,7 @@ export class Vast extends TwoEyes {
     const start = performance.now(), done = this.soil.grow(ms); return this.scenery.grow(Math.max(.2, ms - (performance.now() - start))) && done
   }
   sift(camera, name) {
-    super.sift(camera, name)
+    [camera, name] = this.closer(camera, name); super.sift(camera, name)
     const v = new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, planes = [[1, 0], [-1, 0], [1, 1], [-1, 1], [1, 2], [-1, 2]].map(([k, r]) => { const q = [0, 1, 2, 3].map(c => v[4 * c + 3] + k * v[4 * c + r]), l = Math.hypot(q[0], q[1], q[2]); return q.map(n => n / l) })
     const { sent, orders } = this.scenery.sift(camera, name, planes, this.held_?.position ?? camera.position); this.sent += sent; this.orders += orders
   }

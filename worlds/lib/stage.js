@@ -589,12 +589,17 @@ function renderer() {
   return gl
 }
 const half = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false }
+// The hidden picture that the scene is drawn into: colors, then directions, copies and distances, then hints for the printer.
+function hidden(w, h) {
+  const main = new T.WebGLMultipleRenderTargets(w, h, 3, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false })
+  main.texture[1].type = T.FloatType; main.texture[2].type = T.UnsignedByteType; main.texture[0].minFilter = main.texture[0].magFilter = T.LinearFilter
+  return main
+}
 function buffers(w, h) {
   const key = w + 'x' + h
   if (targets[key]) return targets[key]
   for (const k in targets) if (Object.keys(targets).length > 2) { for (const n of ['main', 'mirror', 'under_', 'a', 'b', 'shafts', 'print', 'meter']) targets[k][n]?.dispose(); delete targets[k] }
-  const main = new T.WebGLMultipleRenderTargets(w, h, 3, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false })
-  main.texture[1].type = T.FloatType; main.texture[2].type = T.UnsignedByteType; main.texture[0].minFilter = main.texture[0].magFilter = T.LinearFilter
+  const main = hidden(w, h)
   const q = [Math.ceil(w / 4), Math.ceil(h / 4)]
   return targets[key] = {
     main, mirror: new T.WebGLRenderTarget(Math.ceil(w / 2), Math.ceil(h / 2), { ...half, depthBuffer: true }),
@@ -620,7 +625,7 @@ const pass = (material, target, values) => { for (const k in values) { const v =
 const sheets = new Map()                                      // the programs that presses have written
 const screenPass = (fragmentShader, uniforms) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SCREEN, fragmentShader, uniforms, depthTest: false, depthWrite: false })
 
-export { renderer, buffers, pass, screenPass, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
+export { renderer, buffers, hidden, pass, screenPass, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
 
 // ---------------------------------------------------------------- the stage
 
@@ -1235,7 +1240,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   }
 
   draw(canvas, w, h) {
-    const u = this.U, B = buffers(w, h), P = this.passes, { gap, usual } = strokesOf(this.sheet, w, h), tall = tallOf(w, h); instant.t = this.time
+    const u = this.U, B = this.buffers(w, h), P = this.passes, { gap, usual } = strokesOf(this.sheet, w, h), tall = tallOf(w, h); instant.t = this.time
     if (!this.paper && (gl.domElement.width !== w || gl.domElement.height !== h)) gl.setSize(w, h, false)
     this.aim(w, h)
     if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return false        // a test without a graphics card asks for few pictures, and everything else goes on
@@ -1255,7 +1260,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.both ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); this.colored(this.camera); this.whole()
 
     const [colors, shapes, hints] = B.main.texture, q = [1 / B.a.width, 1 / B.a.height], [spread, beams] = this.settings.without.includes('shine') ? [0, 0] : this.settings.shine
-    lap('glow'); const glows = !Stage.skip.has('glow'); if (!glows) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
+    lap('glow'); const glows = !Stage.skip.has('glow') && !this.lent; if (!glows && !this.lent) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
     if (glows) pass(P.bright, B.a, { colors, texel: [1 / w, 1 / h], amount: Math.min(1, spread) })
     if (glows) for (const k of [1, 2.2].map(k => k * Math.max(1, spread))) { pass(P.blur, B.b, { colors: B.a.texture, dir: [q[0] * k, 0] }); pass(P.blur, B.a, { colors: B.b.texture, dir: [0, q[1] * k] }) }
     const sun = u.sunDir.value.clone().multiplyScalar(80).add(this.camera.position), ahead = sun.clone().sub(this.camera.position).dot(this.camera.getWorldDirection(new T.Vector3())) > 0
@@ -1274,6 +1279,8 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   }
 
   tailor(text) { return text }
+  // lent: this picture was made from another one, whose glow still holds (../luma/eyes.js).
+  buffers(w, h) { this.lent = false; return buffers(w, h) }
   // Is it time for a new map of shadows?
   darkens() { return this.dirtyShadow || sunOwner !== this || (this.frame = (this.frame ?? 0) + 1) % 4 === 0 }
 
@@ -1422,6 +1429,6 @@ const ownColors = shape => shape.label === 'lump' || !bends(shape) ? shape.mesh(
 const MOVES = { turn: 1, tilt: 1, roll: 1, lift: 1, push: 1, size: 1, follow: 1 }
 const hashId = path => { let h = 7; for (let i = 0; i < path.length; i++) h = Math.imul(h ^ path.charCodeAt(i), 16777619); h ^= h >>> 15; return ((Math.imul(h, 2246822507) ^ h >>> 13) >>> 0) / 4294967296 }
 const M = () => new T.Matrix4(), SIEVE = M(), TURNED = M().makeScale(1, -1, 1)
-const torn = g => g.torn ??= !!g.attributes.across?.array.some(v => v > 5)          // forms.js writes the size of the holes into this number
+export const torn = g => g.torn ??= !!g.attributes.across?.array.some(v => v > 5)          // forms.js writes the size of the holes into this number
 const relative = (a, b) => M().fromArray(a).invert().multiply(M().fromArray(b)).toArray()
 const above = (node, set) => { for (let a = node.up; a; a = a.up) if (set.has(a)) return true; return false }

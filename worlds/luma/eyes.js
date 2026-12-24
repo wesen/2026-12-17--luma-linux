@@ -1,7 +1,7 @@
 // The library's stage, drawn for two eyes. A pair of pictures takes several refreshes of the display. A finished pair is shown again at every
 // refresh, as it looks from where the head is by then, so the world stands still while the head turns and the wearer walks.
 import * as T from '../vendor/three.module.min.js'
-import { Stage } from '../lib/stage.js'
+import { Stage, hidden, torn } from '../lib/stage.js'
 
 const DIAGONAL = 52 * Math.PI / 180                           // of one eye's picture in the glasses
 const PLANE = 4                                               // at this distance, in meters, both eyes see a thing at the same place of the display
@@ -26,7 +26,7 @@ const grid = (() => {
   for (let y = 0; y < DOWN + 2; y++) for (let x = 0; x < ACROSS + 2; x++) { const a = y * n + x; of.push(a, a + 1, a + n, a + 1, a + n + 1, a + n) }
   g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setIndex(of); return g
 })()
-const v1 = new T.Vector3(), v2 = new T.Vector3(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion()
+const v1 = new T.Vector3(), v2 = new T.Vector3(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), c1 = new T.Color(), GRAY = new T.Color(.5, .5, .5)
 /**
  * How to see a finished picture from another place. A pixel of it is a direction d in the space of the eye that it was drawn for, and what one sees there is
  * d / near away from that eye, with near = 1 / distance. Seen from the eye of now it is at turn * d + near * move. Both are linear in the place on the
@@ -61,11 +61,54 @@ const TIES = [
 const CORNERS = [/vec2 u=xy\+vec2\(cos\(a\),sin\(a\)\)\*r\*reach\*vec2\(size\.y\/size\.x,1\.\);\s*vec3 q=where\(u,texture\(shapes,u\)\.w\)-p;/,
   'ivec2 m=ivec2(clamp(xy+vec2(cos(a),sin(a))*r*reach*vec2(size.y/size.x,1.),0.,.9999)*vec2(textureSize(small,0)));vec3 q=where((vec2(m*2)+.5)/size,texelFetch(small,m,0).r)-p;']
 
+// Both eyes see nearly the same, so the right one takes most of its picture from the left one, with outlines and strokes. The eyes lie side by side and look in the same
+// direction. So what the right one sees at some distance is in the same row of the left picture, `across` / distance pixels farther to the right.
+//   Near, up to `reach` meters: the right eye knows its own distances. If the left one sees something at the same distance there, it is the same place. If not, something
+//   hides it from the left eye. That is a gap, and it is drawn as usual.
+//   Far: the pictures differ by a pixel or two, and the right eye draws nothing of its own. The left picture tells how far away things are, and there are only a few
+//   places to ask. Where something near hides the distance from the left eye, the strip is filled with what lies beside it, turned over so that no streaks appear.
+// Each picture has its own pixels, so what is taken lies between two of them. Light, glass and motes have a distance of their own. Where one of the two pictures has them,
+// the color from before they were drawn is taken, and the right eye draws its own light and its own lines over it.
+// What is taken gets a depth a little nearer than its surface. So the card leaves these surfaces out before it works out a color. If the pen has already drawn there, the
+// alpha is 8 higher than any glow, and the pen leaves it as it is.
+const FOUND = 8, TAKE = `precision highp float;layout(location=0) out vec4 color;layout(location=1) out vec4 shape;layout(location=2) out vec4 hint;
+uniform highp sampler2D depths,touched,inked,before,after,shapes;uniform sampler2D hints;uniform float across,reach;uniform vec2 lens;
+float at(int x,int y){return texelFetch(shapes,ivec2(x,y),0).w;}
+float shift(float z){return z>500.?0.:across/z;}
+bool open(ivec2 p){vec3 d=abs(texelFetch(before,p,0).rgb-texelFetch(after,p,0).rgb);return max(d.x,max(d.y,d.z))<.002;}
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy),size=textureSize(shapes,0);float d=texelFetch(depths,p,0).r,z=lens.x*lens.y/(lens.y-d*(lens.y-lens.x)),slack=.006*z+.01;bool near=z<reach;int q=p.x;
+  color=shape=hint=vec4(0.);gl_FragDepth=d;
+  if(!near){
+    // Whatever is moved by k pixels lands here. The largest k belongs to the nearest thing, so that one is asked first. Otherwise thin branches would be lost in front of the sky.
+    bool found=false;for(int k=int(shift(reach)+1.);k>=0;k--){if(p.x+k>=size.x)continue;float w=at(p.x+k,p.y);if(w>=reach*.9&&abs(shift(w)-float(k))<=.5){z=w;q=p.x+k;found=true;break;}}
+    if(!found){                                         // hidden from the left eye
+      int e=0;for(int k=1;k<=64;k++){if(q+k<size.x&&at(q+k,p.y)>=reach*.9){e=k;break;}if(q-k>=0&&at(q-k,p.y)>=reach*.9){e=-k;break;}}
+      if(e==0)return;int o=clamp(q+2*e,0,size.x-1);q+=e;if(at(o,p.y)>=reach*.9)q=o;z=at(q,p.y);
+    }
+    slack=.15*z;
+  }
+  float x=float(p.x)+shift(z),f=fract(x);if(!near&&abs(x-float(q))>1.){x=float(q);f=0.;}
+  ivec2 a=ivec2(int(floor(x)),p.y),b=a+ivec2(1,0);vec4 s=texelFetch(shapes,a,0),t=texelFetch(shapes,b,0);
+  float i=abs(s.w-z)<slack?1.-f:0.,j=f>0.&&abs(t.w-z)<slack?f:0.;if(i+j<.5){if(near)return;a.x=q;s=texelFetch(shapes,a,0);i=1.;j=0.;}
+  vec3 on=abs(texelFetch(touched,p,0).rgb-.5);bool plain=max(on.x,max(on.y,on.z))<.006&&(i==0.||open(a))&&(j==0.||open(b));
+  color=plain?(i*texelFetch(inked,a,0)+j*texelFetch(inked,b,0))/(i+j)+vec4(0.,0.,0.,${FOUND}.):(i*texelFetch(before,a,0)+j*texelFetch(before,b,0))/(i+j);
+  shape=vec4(i>=j?s.xyz:t.xyz,z);hint=texelFetch(hints,i>=j?a:b,0);
+  gl_FragDepth=min(d,z>500.?1.:lens.y/(lens.y-lens.x)*(1.-lens.x/z))-2.4e-7;                    // four of the smallest steps that a depth can make
+}`
+const TAKEN = [/vec4 base=texture\(colors,xy\),s=texture\(shapes,xy\);float z=s\.w;/, `$&if(base.a>${FOUND - 1}.){o=vec4(base.rgb,base.a-${FOUND}.);return;}`]
+
 const uni = value => ({ value }), corners = () => new T.WebGLRenderTarget(ACROSS + 1, DOWN + 1, { format: T.RedFormat, type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false })
 
 export class TwoEyes extends Stage {
   constructor(settings) {
     super(settings); this.U.numbers = this.waterU.numbers = uni(numbers()); this.U.small = uni(null)
+    // lends: the right eye takes from the left one. For that it has a hidden picture of its own, `before` keeps the colors of the left one as they were before light and
+    // glass were laid over them, and `touched` shows where these are in the right one. The depths of `touched` can be read while the picture itself is drawn.
+    this.lends = true; this.reach = 40; this.close = new T.PerspectiveCamera(); const plain = { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false }
+    this.before = new T.WebGLRenderTarget(1, 1, { ...plain, type: T.HalfFloatType }); this.touched = new T.WebGLRenderTarget(1, 1, { ...plain, depthBuffer: true, depthTexture: new T.DepthTexture(1, 1, T.UnsignedIntType) })
+    this.taker = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthFunc: T.AlwaysDepth, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: TAKE,
+      uniforms: { depths: uni(this.touched.depthTexture), touched: uni(this.touched.texture), before: uni(this.before.texture), inked: uni(null), after: uni(null), shapes: uni(null), hints: uni(null), across: uni(0), reach: uni(0), lens: uni(new T.Vector2()) } })
     const spot = () => ({ position: new T.Vector3(), quaternion: new T.Quaternion() })
     // A pair: for each eye the picture, how near things are at each corner of the grid, the lens it was drawn with, and where that eye was.
     this.pairs = [0, 1].map(() => ({ ready: false, turn: 0, sides: [0, 1].map(() => ({ page: sheet(1, 1), near: corners(), lens: new T.Matrix4(), eye: spot() })) })); this.now = spot()
@@ -104,6 +147,7 @@ void main(){
   tailor(text) {
     if (NOISE.test(text)) text = text.replace(NOISE, `uniform sampler2D numbers;float noise(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(numbers,(i+f+.5)/${TABLE}.,0.).r;}`)
     for (const [was, now] of TIES) text = text.replace(was, now)
+    if (/uniform highp sampler2D colors,shapes,hints,bloom,shafts;/.test(text)) { if (!TAKEN[0].test(text)) throw new Error('the program of the pen has changed'); text = text.replace(...TAKEN) }
     if (CORNERS[0].test(text)) text = text.replace(...CORNERS).replace('uniform vec2 size,', 'uniform highp sampler2D small;uniform vec2 size,')
     return text
   }
@@ -140,7 +184,51 @@ void main(){
   /** Gives back what a stage for two eyes has besides an ordinary one. What stands in front belongs to the page, which shows it in the next land as well. */
   dispose() {
     for (const { sides } of this.pairs) for (const { page, near } of sides) { page.dispose(); near.dispose() }          // the grid and the table of numbers belong to all stages
-    for (const o of [this.half, this.warp, this.nearest, this.halve, this.asker.geometry]) o.dispose(); super.dispose()
+    this.right?.main.dispose(); this.right?.print.dispose(); this.touched.depthTexture.dispose()
+    for (const o of [this.before, this.touched, this.taker, this.half, this.warp, this.nearest, this.halve, this.asker.geometry]) o.dispose(); super.dispose()
+  }
+  // The right eye draws into pictures of its own, so that the left ones are still there. The glow of the left one is used again.
+  buffers(w, h) {
+    const B = super.buffers(w, h); if (!this.lends || !this.eye || this.left?.of !== this.held_) return B
+    const r = this.right; if (r?.w !== w || r.h !== h) { r?.main.dispose(); r?.print.dispose(); this.right = { w, h, main: hidden(w, h), print: B.print.clone() } }
+    this.lent = true; return Object.create(B, { main: { value: this.right.main }, print: { value: this.right.print } })
+  }
+  sheer() { return [...this.copies.children, ...this.scene.children].filter(o => o.visible && (Array.isArray(o.material) || o.material?.transparent)) }
+  // Draws only these things of the scene.
+  only(some, camera) {
+    if (!some.length) return
+    const rest = [...this.copies.children, ...this.scene.children].filter(o => o.visible && o !== this.copies && !some.includes(o)); for (const o of rest) o.visible = false
+    Stage.card.render(this.scene, camera); for (const o of rest) o.visible = true
+  }
+  colored(camera, material) {
+    if (!this.lends || this.U.mirror.value) return super.colored(camera, material)
+    const gl = Stage.card, { w, h, ipd, tall } = this.held_, main = gl.getRenderTarget(), sheer = this.sheer()
+    if (!this.lent) {                                         // the left eye: solid things, a copy of the colors, then light and glass
+      for (const o of sheer) o.visible = false; super.colored(camera, material); for (const o of sheer) o.visible = true
+      this.before.setSize(w, h); this.copy(main, this.before, gl.getContext().COLOR_BUFFER_BIT); this.only(sheer, camera); this.left = { of: this.held_, main }; return
+    }
+    const { touched, taker, left, reach } = this, u = taker.uniforms, clear = gl.getClearColor(c1), alpha = gl.getClearAlpha(), [after, shapes, hints] = left.main.texture
+    // The first round of distances goes into a picture of its own, since a depth cannot be read and written at once. The taker writes them into the real one.
+    const away = this.land.children.filter(o => { if (!o.visible) return false; const { center, radius } = o.geometry.boundingSphere ?? (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); return -v1.copy(center).applyMatrix4(camera.matrixWorldInverse).z - radius > reach })
+    for (const o of away) o.visible = false
+    touched.setSize(w, h); gl.setRenderTarget(touched); gl.setClearColor(GRAY, 1); gl.clear(true, true, false); gl.setClearColor(clear, alpha)
+    this.depths(camera, material, m => torn(m.geometry)); this.only(sheer, camera); gl.setRenderTarget(main)
+    u.after.value = after; u.shapes.value = shapes; u.hints.value = hints; u.inked.value = left.print; u.across.value = ipd * h / tall / 2; u.reach.value = reach; u.lens.value.set(camera.near, camera.far)
+    this.asker.material = taker; gl.render(this.asking, this.flat); this.heaven.renderOrder = 10; gl.render(this.scene, camera); for (const o of away) o.visible = true
+  }
+  // What the right eye still draws ends at `reach`.
+  sift(camera, name) {
+    [camera, name] = this.closer(camera, name); super.sift(camera, name)
+  }
+  closer(camera, name) {
+    if (!this.lent || name !== 'eye') return [camera, name]
+    const c = this.close; c.copy(camera, false); c.far = this.reach; c.updateProjectionMatrix(); return [c, 'gaps']
+  }
+  // Copies colors or depths from one hidden picture to another one of the same size. Afterwards the first one is the target again.
+  copy(from, to, what) {
+    const gl = Stage.card, c = gl.getContext(), fb = t => gl.properties.get(t).__webglFramebuffer; gl.setRenderTarget(to); gl.setRenderTarget(from)
+    c.bindFramebuffer(c.READ_FRAMEBUFFER, fb(from)); c.bindFramebuffer(c.DRAW_FRAMEBUFFER, fb(to)); c.readBuffer(c.COLOR_ATTACHMENT0)
+    c.blitFramebuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, what, c.NEAREST); c.bindFramebuffer(c.FRAMEBUFFER, fb(from))
   }
   darkens() { return false }                                  // the shadows are a job of their own: sun()
   sun() { this.castShadow() }
@@ -149,7 +237,7 @@ void main(){
   world(i) {
     const next = this.pairs[1], side = next.sides[i], { w, h, quaternion } = this.held_
     this.eye = i; this.metered = i === 1; side.page.setSize(w, h); this.paper = side.page
-    this.draw(null, w, h)
+    this.draw(null, w, h); if (!i && this.left) this.left.print = this.drawn.B.print.texture
     this.nearest.uniforms.size.value.set(w, h); this.ask(this.nearest, side.near, this.half.texture)
     side.lens.copy(this.camera.projectionMatrix); side.eye.position.copy(this.camera.position); side.eye.quaternion.copy(quaternion)
     if (i) { next.ready = true; next.turn = this.held_.turn; this.pairs.reverse() }
@@ -160,9 +248,9 @@ void main(){
 
   /** A photo: one picture from one point, in any print. wide: how many radians of the world it shows from left to right. Gives a canvas. This takes as long as several refreshes. */
   photo({ position, quaternion }, wide, w, h, style) {
-    const was = { held_: this.held_, eyes: this.eyes, paper: this.paper, metered: this.metered, eye: this.eye, tiny: this.tiny }, print = this.settings.style, page = sheet(w, h), rows = new Uint8Array(4 * w * h)
+    this.left = null; const was = { held_: this.held_, eyes: this.eyes, paper: this.paper, metered: this.metered, eye: this.eye, tiny: this.tiny, lends: this.lends }, print = this.settings.style, page = sheet(w, h), rows = new Uint8Array(4 * w * h)
     this.held_ = { position: position.clone(), quaternion: quaternion.clone(), ipd: 0, w, h, tall: Math.tan(wide / 2) * h / w }; this.look(this.both, v1.set(0, 0, 0)); this.tiny = .004 * wide
-    this.paper = page; this.metered = false; this.eye = 0; this.settings.style = style
+    this.paper = page; this.metered = this.lends = false; this.eye = 0; this.settings.style = style
     this.draw(null, w, h); Stage.card.readRenderTargetPixels(page, 0, 0, w, h, rows); page.dispose()
     Object.assign(this, was); this.settings.style = print
     const out = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = out.getContext('2d'), picture = c.createImageData(w, h)
