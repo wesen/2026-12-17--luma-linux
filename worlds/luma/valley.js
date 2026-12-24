@@ -87,6 +87,8 @@ export function skyAt(part) {
 }
 /** Half the width of the trail, in meters. In the white it is no more than a line of steps. */
 export const trailAt = part => between(part, c => c.trail)
+/** How far the open land reaches to each side, in meters. */
+export const wideAt = part => between(part, c => c.wide)
 
 // ---------------------------------------------------------------- the ground
 
@@ -110,12 +112,14 @@ export class Heights {
   static SIDE = 32
   constructor(plan = planned, most = 700) { this.plan = plan; this.most = most; this.squares = new Map(); this.made = 0 }
   has(i, j) { return this.squares.has(i * 65536 + j) }
-  square(i, j) {
-    const key = i * 65536 + j; let s = this.squares.get(key); if (s) return s
-    const N = Heights.SIDE; s = new Float32Array((N + 1) * (N + 1)); this.made++
-    for (let v = 0; v <= N; v++) for (let u = 0; u <= N; u++) s[v * (N + 1) + u] = this.plan(i * N + u, j * N + v)
+  square(i, j) { const s = this.squares.get(i * 65536 + j); if (s) return s; const run = this.fill(i, j); while (!run.next().done); return this.squares.get(i * 65536 + j) }
+  /** Works out a square a few rows at a time, for whoever must not wait. */
+  *fill(i, j) {
+    const key = i * 65536 + j; if (this.squares.has(key)) return
+    const N = Heights.SIDE, s = new Float32Array((N + 1) * (N + 1)); this.made++
+    for (let v = 0; v <= N; v++) { for (let u = 0; u <= N; u++) s[v * (N + 1) + u] = this.plan(i * N + u, j * N + v); if (v % 6 === 5) yield }
     if (this.squares.size >= this.most) this.squares.delete(this.squares.keys().next().value)                // the oldest one goes
-    this.squares.set(key, s); return s
+    this.squares.set(key, s)
   }
   at = (x, z) => {
     const N = Heights.SIDE, i = Math.floor(x / N), j = Math.floor(z / N), s = this.square(i, j), a = x - i * N, b = z - j * N, u = Math.min(N - 1, Math.floor(a)), v = Math.min(N - 1, Math.floor(b)), p = a - u, q = b - v, k = v * (N + 1) + u

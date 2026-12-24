@@ -83,6 +83,7 @@ function inksOf(stage, body, name) {
 /** How far each layer is seen, and how large its squares are. What is small is only there when one is near. */
 export const LAYERS = { small: { side: 16, far: 44 }, middle: { side: 32, far: 95 }, large: { side: 64, far: 190 } }
 
+const NOTHING = { m: new Array(12).fill(0), rise: [0, 0, 0, 0] }
 export class Scenery {
   /**
    * kinds: { name: { layer, make(i, detail), variants, solid } }. table: for each part of the way, by id: [[kind, how many on 1000 square meters, { size, off, wet, where }]].
@@ -105,8 +106,11 @@ export class Scenery {
         yield name
       }
       this.prepared.set(name, variants)
+      // All its colors as well, so that nothing has to be prepared while somebody walks.
+      const lands = CHAPTERS.filter(c => (this.table[c.id] ?? []).some(([k]) => k === name)); for (const p of new Set([...lands.map(c => c.palette), ...k.palettes ?? []])) for (const v of variants) { const look = this.lookOf(v, p); for (const f of look.forms) for (const { b } of f) inksOf(this.stage, b, p); yield name }
     }
   }
+  lookOf(v, palette) { const key = v.name + v.i + palette; let look = this.looks.get(key); if (!look) this.looks.set(key, look = { v, palette, forms: v.forms.map(f => f.bodies.map(b => ({ b, meshes: {} }))), list: [] }); return look }
   /** Which squares should be there? Called when the wearer has moved. */
   look(x, z) {
     this.queue = []
@@ -132,6 +136,7 @@ export class Scenery {
   }
   *plant(c) {
     const { side, far } = LAYERS[c.layer], cell = { ...c, own: [] }, x0 = c.i * side, z0 = c.j * side, w = toWay(x0 + side / 2, z0 + side / 2), { a, b } = landsAt(w.part), lands = [...new Set([a, b])]; let n = 0
+    for (let j = Math.floor(z0 / Heights.SIDE); j * Heights.SIDE < z0 + side; j++) for (let i = Math.floor(x0 / Heights.SIDE); i * Heights.SIDE < x0 + side; i++) yield* this.heights.fill(i, j)
     for (const land of lands) for (const [e, [name, many, { size = [.8, 1.2], off = 2.2, reach = 1e9, wet = null, where = null, sunk = 0, clump = 0 } = {}]] of (this.table[land.id] ?? []).entries()) {
       const kind = this.kinds[name]; if (!kind) throw new Error(`the table of '${land.id}' asks for '${name}', and there is no such kind`)
       if (kind.layer !== c.layer) continue
@@ -152,12 +157,7 @@ export class Scenery {
     this.cells.set(c.key, cell); this.news++
   }
   put(cell, v, palette, m, radius, rise, solid) {
-    const key = v.name + v.i + palette; let look = this.looks.get(key)
-    if (!look) {
-      const forms = v.forms.map(f => f.bodies.map(b => { const meshes = {}; return { b, meshes } }))
-      this.looks.set(key, look = { v, palette, forms, list: [] })
-    }
-    const one = { m, x: m[3], y: m[7], z: m[11], radius, rise, solid, look, slot: look.list.length }; look.list.push(one); cell.own.push(one); this.count++
+    const look = this.lookOf(v, palette), one = { m, x: m[3], y: m[7], z: m[11], radius, rise, solid, look, seen: rise[2] + 6, slot: look.list.length }; look.list.push(one); cell?.own.push(one); this.count++; return one
   }
   drop(key, c) { for (const one of c.own) { const { list } = one.look, last = list.pop(); if (last !== one) { list[one.slot] = last; last.slot = one.slot } this.count-- } this.cells.delete(key); this.news++ }
   /** What cannot be seen is left out, and what looks small takes its simple form. One order for each kind, form and palette. */
@@ -165,19 +165,20 @@ export class Scenery {
     for (const mesh of this.drawn_) mesh.visible = false
     const key = camera.projectionMatrix.elements.join() + camera.matrixWorldInverse.elements.join() + this.news, had = (this.had ??= {})[name]
     if (had?.key === key) { for (const m of had.meshes) m.visible = true; return had }          // the second eye sees what was found for the first one
-    const sun = name === 'sun', meshes = []; let sent = 0, orders = 0
+    const sun = name === 'sun', meshes = [], first = !(this.warmed ??= new Set()).has(name); let sent = 0, orders = 0; this.warmed.add(name)          // the first picture contains everything once, with the size 0. After that all of it is on the graphics chip
     for (const look of this.looks.values()) {
       const lists = [[], [], []]
       for (const one of look.list) {
-        const { x, z, radius: r } = one, y = one.y + r * .5, d = Math.hypot(x - spot.x, z - spot.z); if (d > one.rise[2] + 6) continue
+        const { x, z, radius: r } = one, y = one.y + r * .5, d = Math.hypot(x - spot.x, z - spot.z); if (d > one.seen) continue
         let out = false; for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * 1.25) { out = true; break }
         if (!out) lists[sun ? d < r + 4 ? 1 : 2 : d < 1.1 * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
       }
+      if (first) for (const list of lists) if (!list.length) list.push(NOTHING)
       lists.forEach((list, f) => { if (list.length) for (const { b, meshes: made } of look.forms[f]) {
         if (sun && b.kind !== 'surface') continue
         let mesh = made[name]
         if (!mesh || mesh.room < list.length) {
-          const g = new T.InstancedBufferGeometry(), room = Math.ceil(list.length * 1.5) + 4; g.setIndex(b.g.index); for (const [n] of VERTEX) g.setAttribute(n, b.g.attributes[n]); for (const [n, at] of Object.entries(inksOf(this.stage, b, look.palette))) g.setAttribute(n, at)
+          const g = new T.InstancedBufferGeometry(), room = Math.max(24, Math.ceil(list.length * 1.6)); g.setIndex(b.g.index); for (const [n] of VERTEX) g.setAttribute(n, b.g.attributes[n]); for (const [n, at] of Object.entries(inksOf(this.stage, b, look.palette))) g.setAttribute(n, at)
           for (const [n, s] of EACH) g.setAttribute(n, new T.InstancedBufferAttribute(new Float32Array(room * s), s).setUsage(T.DynamicDrawUsage))
           if (mesh) { this.group.remove(mesh); this.drawn_.splice(this.drawn_.indexOf(mesh), 1); for (const [n] of EACH) mesh.geometry.deleteAttribute(n) }
           const s = this.stage; mesh = made[name] = new T.Mesh(g, b.kind === 'beam' ? s.beam : b.kind === 'glass' ? [s.rim, s.glass] : s.surface); mesh.frustumCulled = false; mesh.room = room; if (b.kind === 'glass') [0, 1].forEach(i => g.addGroup(0, g.index.count, i)); this.group.add(mesh); this.drawn_.push(mesh)
@@ -222,11 +223,12 @@ export class Ground {
   }
   *lay({ key, ring, i, j }) {
     if (this.tiles.has(key)) return
-    const { side, cell } = RINGS[ring], n = side / cell, N = n + 3, count = N * N, pos = new Float32Array(3 * count), nor = new Float32Array(3 * count), along = new Float32Array(count), across = new Float32Array(count), inks = COLORS.map(() => new Uint16Array(3 * count)), h = this.heights.at, low = ring ? .5 : 0; let most = -1e9, least = 1e9
+    const { side, cell } = RINGS[ring], n = side / cell, N = n + 3, count = N * N, pos = new Float32Array(3 * count), nor = new Float32Array(3 * count), along = new Float32Array(count), across = new Float32Array(count), inks = COLORS.map(() => new Uint16Array(3 * count)), H = new Float32Array(count), low = ring ? .5 : 0; let most = -1e9, least = 1e9
+    for (let v = 0; v < N; v++) { for (let u = 0; u < N; u++) H[v * N + u] = this.heights.plan(i * side + (u - 1) * cell, j * side + (v - 1) * cell); yield }      // one more row on each side, for the slope at the edge
     for (let v = 0; v < N; v++) {
       for (let u = 0; u < N; u++) {
         // The outermost rows hang down at the edge, so that no crack opens between a fine and a coarse square.
-        const skirt = u === 0 || v === 0 || u === N - 1 || v === N - 1, x = (i * side) + Math.min(n, Math.max(0, u - 1)) * cell, z = (j * side) + Math.min(n, Math.max(0, v - 1)) * cell, k = v * N + u, y = h(x, z), e = cell, a = h(x + e, z) - h(x - e, z), b = h(x, z + e) - h(x, z - e), l = Math.hypot(a, 2 * e, b)
+        const skirt = u === 0 || v === 0 || u === N - 1 || v === N - 1, U = Math.min(n, Math.max(0, u - 1)), V = Math.min(n, Math.max(0, v - 1)), x = i * side + U * cell, z = j * side + V * cell, k = v * N + u, m = (V + 1) * N + U + 1, y = H[m], e = cell, a = H[m + 1] - H[m - 1], b = H[m + N] - H[m - N], l = Math.hypot(a, 2 * e, b)
         pos.set([x, y - low - (skirt ? 1.6 * cell : 0), z], 3 * k); nor.set([-a / l, 2 * e / l, -b / l], 3 * k); most = Math.max(most, y); least = Math.min(least, y)
         const w = toWay(x, z), { a: p, b: q, t } = landsAt(w.part), P = this.inks(p.palette), Q = this.inks(q.palette)
         { const wide = trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); along[k] = 1 + (1 - smooth(wide * .7, wide + .9, w.far)) * Math.min(.85, .35 + wide * .7) } across[k] = 0
