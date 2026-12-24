@@ -497,3 +497,63 @@ Mean ms for each refresh, of 16.7 (520 m is the first row above):
 ### Technical details
 
 - Another program used about four of eight processor threads during all runs. The size .6 was fixed. The page chooses between .5 and .75 by itself.
+
+## Step 8: What is a map of shadows made of, and could a compiler help?
+
+The user asked whether the shadows could be optimized by compiling again while one walks. Before answering, I took the shadow step apart. Half of it is choosing what throws a shadow, and most of what is sent stands still. So there is something to compile, but it is the scene and not the shader.
+
+### Prompt Context
+
+**User prompt (verbatim):** "can the shadow computation somehow be optimized through the compiler, potentially using the compiler to recompile things dynamically as one moves through the world, based on what the best heuristics might be?"
+
+**Assistant interpretation:** A question. Answer it with measurements, build nothing yet.
+
+**Inferred user intent:** To find out whether the compiler toolkit can carry more of the work.
+
+### What I did
+
+- `scripts/02-what-a-shadow-costs-the-processor.mjs`: times choosing and sending for a map of shadows, with everything, only what stands still, only what moves, and nothing, in turns. Also counts the draw calls of an eye.
+
+### What worked
+
+Medians in ms on the processor, without the rest of the page:
+
+| | choose | send all | send what stands still | send what moves | calls | triangles, all and moving |
+|---|---:|---:|---:|---:|---:|---:|
+| 520 m | 1.9 | 1.4 | 1.1 | 0.5 | 69 | 348k, 118k |
+| 860 m | 1.8 | 1.6 | 1.6 | 0.3 | 88 | 491k, 0k |
+| 1322 m | 1.5 | 1.3 | 1.2 | 0.2 | 72 | 188k, 0k |
+
+- The left eye: 4.6 to 6.1 ms and 129 to 198 calls, of which choosing takes 1.1 to 1.5 ms.
+- The sun stands still along 58 % of the way. Elsewhere it turns by at most 0.6 degrees per meter.
+- Chrome offers `WEBGL_multi_draw` with `gl_DrawID` here, and `KHR_parallel_shader_compile`.
+
+### What didn't work
+
+- These times are about half of the 6.4 to 6.8 ms of step 7. There the page was walking with everything else going on. I have not found out where the other half comes from.
+
+### What I learned
+
+- All things that throw shadows share one program, which has nothing left to specialize.
+- A kernel can already say whether it needs the time (`needs()`, used for the ground in `stage.js`). The same question decides which shadows can stay.
+
+### What was tricky to build
+
+- Animals are only sent again after they have moved, so the world has to take a step before each measurement.
+
+### What warrants a second pair of eyes
+
+- "Moves" means that a shape was written again within 14 steps. An animal that rests for longer counts as still.
+
+### What should be done in the future
+
+- Keep the map of still things, and draw the moving ones on top of a copy. The shadows of plants would then stop swaying, or sway in steps.
+- Bundle the calls of the eyes with `WEBGL_multi_draw`.
+
+### Code review instructions
+
+- From `worlds/`: `node ../ttmp/2026/12/24/LUMA-008--smoother-walking-and-cheaper-pixels-on-the-integrated-gpu/scripts/02-what-a-shadow-costs-the-processor.mjs 520 860 1322`
+
+### Technical details
+
+- Load of the computer: 9 to 12, from another program.
