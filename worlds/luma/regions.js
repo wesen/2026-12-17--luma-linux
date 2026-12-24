@@ -18,6 +18,11 @@ const SOLIDS = 'elder oldtree treefern boulder monolith beacon capsule pacer mas
  * land: the heights as a field. It sinks to 0 towards the edge, where the library's own land begins. water: its level, or null.
  * at: where the landmark stands. gates: the directions of the two arches, in degrees: to the region before, and to the next.
  */
+/** The newest notes of the wearer: a stick with a light on it. told.pins says where. zero: the height of the ground at 0, 0. */
+export function pinned(told, zero) {
+  const pin = part('pin').emit(part('stick').shape(tube([[0, 0, 0], [.02, .5, 0], [0, .9, .02]], .014).sides(5)).tint('bark')).emit(part('light').shape(orb({ size: .09, detail: 1 })).tint('light').fade('flower').glow(1).lift(.95))
+  return [pin.follow(live(({ i }) => { const p = told.pins[i]; return p ? [p[0], p[1] - zero, p[2]] : [0, -60, 0] })), points(Array.from({ length: PINS }, () => [0, 0]))]
+}
 function region(told, { title, saying, palette, land: raw, water = null, wonder, at, gates, light, life }) {
   const doors = gates.map(a => { const x = GATE * Math.sin(a * TURN), z = GATE * Math.cos(a * TURN); return { x, z, turn: a } })
   const flat = field(({ at: { x, z } }) => 1 - ease(REACH - 4, EDGE - 1, Math.hypot(x, z)))
@@ -32,12 +37,11 @@ function region(told, { title, saying, palette, land: raw, water = null, wonder,
   const shore = ({ at: { x, z } }) => water !== null && high(x, z) > water - .45 && high(x, z) < water + .08
   const arch = kit.arch({ span: 5, height: 4.4, thick: .42 }).as('door').emit(kit.lantern({ drop: [.4, .5] }).size(1.2), points([[0, 0]]), l => l.lift(4.3))
   // A note that somebody left: a stick with a light. follow() is measured from the middle of the land, which stands on the ground.
-  const zero = high(0, 0), pin = part('pin').emit(part('stick').shape(tube([[0, 0, 0], [.02, .5, 0], [0, .9, .02]], .014).sides(5)).tint('bark')).emit(part('light').shape(orb({ size: .09, detail: 1 })).tint('light').fade('flower').glow(1).lift(.95))
   let where = place(palette).ground(land, { trail: path.band(1.5, .4) })
   if (water !== null) where = where.water(water, ({ aslant }) => aslant.power(5).mix('water', 'haze'))          // no mirror: that would be the whole region once more for each eye
   where = light(where.from(doors[0].x, 1, doors[0].z).look(...[at[0], 6, at[1]]).lens(50).extent(24).lamps('light', 'bell', 'lantern', 'bulb', 'bead'))
   const world = life({ part: part('region').emit(wonder, points([at])).emit(arch, points(doors.map(d => [d.x, d.z, d.turn]))), free, shore, high, dry, kept })
-    .emit(pin.follow(live(({ i }) => { const p = told.pins[i]; return p ? [p[0], p[1] - zero, p[2]] : [0, -60, 0] })), points(Array.from({ length: PINS }, () => [0, 0])))
+    .emit(...pinned(told, high(0, 0)))
     .emit(part('traveler').act(() => null), points([[0, 0]]))                       // the animals look out for a traveler. The page puts it where the wearer is
   return { title, saying, water, land, high, dry, doors, wonder: { at, title: wonder.title, radius: wonder.space.radius }, part: world, where }
 }

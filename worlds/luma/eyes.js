@@ -33,9 +33,9 @@ export class TwoEyes extends Stage {
     this.pairs = [0, 1].map(() => ({ turn: new T.Quaternion(), ready: false, sides: [0, 1].map(() => ({ page: sheet(1, 1), lens: new T.Matrix4() })) }))
     this.both = new T.PerspectiveCamera(); this.eye = 0; this.tiny = .011          // a radius in radians: 1.3 degrees across, or about 50 dots of the display. One can see that, so it is a price and not free
     this.warp = new T.ShaderMaterial({
-      depthTest: false, depthWrite: false, uniforms: { page: { value: null }, turned: { value: new T.Matrix3() }, rim: { value: new T.Vector2() } },
+      depthTest: false, depthWrite: false, uniforms: { page: { value: null }, turned: { value: new T.Matrix3() }, rim: { value: new T.Vector2() }, dim: { value: 1 } },
       vertexShader: 'varying vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: 'varying vec2 xy;uniform sampler2D page;uniform highp mat3 turned;uniform vec2 rim;void main(){vec3 at=turned*vec3(xy,1.);gl_FragColor=vec4(texture2D(page,clamp(at.xy/at.z,rim,1.-rim)).rgb,1.);}',
+      fragmentShader: 'varying vec2 xy;uniform sampler2D page;uniform highp mat3 turned;uniform vec2 rim;uniform float dim;void main(){vec3 at=turned*vec3(xy,1.);gl_FragColor=vec4(texture2D(page,clamp(at.xy/at.z,rim,1.-rim)).rgb*dim,1.);}',
     })
     const quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.warp); quad.frustumCulled = false
     this.sheets = new T.Scene(); this.sheets.add(quad); this.flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -109,17 +109,17 @@ export class TwoEyes extends Stage {
     top.asked_ = this.steps; return top.rests_ = (this.steps + top.lot_) % every !== 0
   }
 
-  /** Shows the last finished pair, turned to where the head points now. both: false for a single picture in a window. */
-  present(head, view, both = true) {
+  /** Shows the last finished pair, turned to where the head points now. both: false for a single picture in a window. dim: how bright, from 0 to 1. Before the first pair is ready, only the things in front are shown. */
+  present(head, view, both = true, dim = 1) {
     const gl = Stage.card, { width: w, height: h } = view, n = both ? 2 : 1, [shown] = this.pairs, u = this.warp.uniforms
     if (gl.domElement.width !== w * n || gl.domElement.height !== h) gl.setSize(w * n, h, false)
     gl.setRenderTarget(null)
-    if (!shown.ready) { gl.clear(true, true, false); return }
+    gl.clear(true, true, false); u.dim.value = dim
     gl.setScissorTest(true)
     for (let i = 0; i < n; i++) {
       const { page, lens: drawn } = shown.sides[i], c = this.seer
-      turned(u.turned.value, lens(m2, i, view), drawn, shown.turn, head.quaternion); u.page.value = page.texture; u.rim.value.set(.5 / page.width, .5 / page.height)
-      gl.setScissor(i * w, 0, w, h); gl.setViewport(i * w, 0, w, h); gl.render(this.sheets, this.flat)
+      lens(m2, i, view); gl.setScissor(i * w, 0, w, h); gl.setViewport(i * w, 0, w, h)
+      if (shown.ready) { turned(u.turned.value, m2, drawn, shown.turn, head.quaternion); u.page.value = page.texture; u.rim.value.set(.5 / page.width, .5 / page.height); gl.render(this.sheets, this.flat) }
       if (!this.front.children.some(o => o.visible)) continue
       c.projectionMatrix.copy(m2); c.projectionMatrixInverse.copy(m2).invert()
       c.position.set((i ? 1 : -1) * view.ipd / 2, 0, 0).applyQuaternion(head.quaternion).add(head.position); c.matrix.compose(c.position, head.quaternion, c.scale.set(1, 1, 1)); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert()

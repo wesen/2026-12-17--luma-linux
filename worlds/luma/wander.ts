@@ -2,7 +2,8 @@
 import type {Vec} from '../../reverie/luma/pilot.ts'
 
 export type Page = {id:string, title:string, group:string, lives:string, text:string}
-export type Thing = {page:Page, at:Vec, radius:number}
+/** far: from how far away one can say what it is, if that does not follow from its size. */
+export type Thing = {page:Page, at:Vec, radius:number, far?:number}
 export type Door = {x:number, z:number, turn:number}
 export type Gaze = {eye:Vec, way:Vec}
 /** What the journal keeps. x, z and turn say where one stood, and where one looked. */
@@ -20,7 +21,7 @@ const towards = ({eye, way}:Gaze, at:Vec) => {
 export function lookedAt<T extends Thing>(gaze:Gaze, things:readonly T[]):T | null {
   let best:T | null = null, least = Infinity
   for (const t of things) {
-    const {far, off} = towards(gaze, t.at); if (far > known(t.radius) + t.radius) continue
+    const {far, off} = towards(gaze, t.at); if (far > (t.far ?? known(t.radius)) + t.radius) continue
     const size = far <= t.radius ? Math.PI : Math.asin(t.radius / far), limit = Math.max(NEAR, size); if (off > limit) continue
     const score = off / limit + .5 * Math.log1p(t.radius); if (score < least) { least = score; best = t }
   }

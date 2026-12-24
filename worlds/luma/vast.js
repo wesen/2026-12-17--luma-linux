@@ -226,6 +226,8 @@ export class Swarm {
     this.scenery = scenery; const v = scenery.prepared.get(kind)[0]
     this.all = homes.map(({ x, z, palette }, i) => { const roll = dice(91, i), y = scenery.heights.at(x, z), one = scenery.put(null, v, palette, [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z], v.radius, [0, 0, 0, 0], 0); one.seen = -1; return { one, x, z, y: Math.max(y, 0), up: 0, high: .9 + 4.2 * roll() ** 1.6, wide: .8 + 2.2 * roll(), quick: .5 + .8 * roll(), at: roll() * 60, late: roll() * 3, size: .8 + .7 * roll() } })
   }
+  /** Puts all of them back to sleep. */
+  reset() { this.all.forEach((s, i) => { s.up = 0; s.called = false; s.late = dice(17, i)() * 3; s.one.seen = -1 }); this.scenery.news++ }
   /** calls: they may wake up. leave: from 0 to 1, they rise into the morning. */
   step(t, dt, x, z, calls, leave = 0) {
     this.awake = 0
@@ -343,6 +345,7 @@ export class Vast extends TwoEyes {
   tick(t, dt, pointer) {
     this.steps = (this.steps ?? 0) + 1; const eye = this.held_?.position, was = this.pack(); this.turning = false; this.busy = true
     for (const place of this.places.values()) {
+      if (place.hidden) { this.setSeen(place, false); place.awake = false; continue }
       const d = eye ? Math.hypot(place.at[0] - eye.x, place.at[1] - eye.z) - place.radius : 0; place.awake = place.always || d < NEAR; this.setSeen(place, place.always || d < place.see)
       if (!place.awake && !place.fresh) continue
       this.open(place); Stage.prototype.tick.call(this, t, dt, pointer); Object.assign(place, this.pack())

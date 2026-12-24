@@ -13,7 +13,7 @@ export declare class TwoEyes {
   hold(head:Head, view:View, scale:number): void
   sun(): void
   world(eye:0 | 1): void
-  present(head:Head, view:View, both?:boolean): void
+  present(head:Head, view:View, both?:boolean, dim?:number): void
   forget(): void
   photo(head:Head, wide:number, w:number, h:number, style:unknown): HTMLCanvasElement
   session: unknown

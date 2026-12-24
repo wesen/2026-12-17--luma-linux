@@ -7,4 +7,5 @@ export type Region = {
 type Copy = {name:string, matrix:number[], shape:unknown, self?:{at:{x:number, y:number, z:number}}}
 export type Graph = {each(f:(node:Copy) => void):void, find(name:string):Copy[]}
 export declare const EYES:number, REACH:number, PINS:number, ORDER:string[], REGIONS:Record<string, (told:Told) => Region>
+export declare function pinned(told:Told, zero:number):unknown[]
 export declare function solids(of:{graph:Graph, high:(x:number, z:number) => number, title:string, positionsOf:(node:Copy) => ArrayLike<number> | null}):(x:number, z:number) => Iterable<[number, number, number]>
