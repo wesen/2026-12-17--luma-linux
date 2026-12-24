@@ -76,7 +76,7 @@ try {
   assert.notEqual(await page.evaluate(() => window.worlds.mine.look), look); assert.ok(await page.evaluate(() => window.worlds.board.mesh.visible))
   const switching = await page.evaluate(() => new Promise(done => {
     const all = {}; let last = performance.now(), most = 0, n = 0
-    const go = now => { most = Math.max(most, now - last); last = now; if (++n % 30 === 0) { all[window.worlds.mine.look] = Math.round(most); most = 0; if (n === 240) return done(all); dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', cancelable: true})) } requestAnimationFrame(go) }; requestAnimationFrame(go)
+    const go = now => { most = Math.max(most, now - last); last = now; if (++n % 30 === 0) { all[window.worlds.mine.look] = Math.round(most); most = 0; if (n === 240) return done(all); dispatchEvent(new KeyboardEvent('keydown', {key: 'l', cancelable: true})) } requestAnimationFrame(go) }; requestAnimationFrame(go)
   }))
   console.log('longest pause while changing to each look, in ms:', JSON.stringify(switching))
   await choose(6); await page.keyboard.press('e'); await page.waitForTimeout(300)

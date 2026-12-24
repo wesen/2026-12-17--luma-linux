@@ -8,9 +8,17 @@ Topics:
 DocType: reference
 Intent: long-term
 Owners: []
-RelatedFiles: []
+RelatedFiles:
+    - Path: repo://worlds/test/eyes.mjs
+      Note: Proof of depth and late turn
+    - Path: repo://worlds/test/page.mjs
+      Note: Plays the evening with a simulated head
+    - Path: repo://worlds/test/pixels.mjs
+      Note: Proof that no pixel changed
+    - Path: repo://worlds/test/profile.mjs
+      Note: Time of every pass
 ExternalSources: []
-Summary: "Chronological record of building a VR world for the Luma Ultra on the Programs that write worlds library."
+Summary: Chronological record of building a VR world for the Luma Ultra on the Programs that write worlds library.
 LastUpdated: 2026-12-23T21:38:36.516886483-05:00
 WhatFor: ""
 WhenToUse: ""
@@ -246,3 +254,163 @@ The stage now draws one moment for two eyes. Each eye is an ordinary, symmetric 
 ### Code review instructions
 
 - Read `worlds/luma/eyes.js` from top to bottom, then run `node test/eyes.mjs`.
+
+## Step 5: Wishes, rules and an island
+
+The game needed three things that know nothing of each other: what the wearer wants, what follows from it, and what the world looks like. I wrote the first two so that they run without a browser, and the third as a scene of the library. The first island was a steep hill with a trunk five meters wide. The second one is a place.
+
+While I worked on this, the user also asked whether better compilation could help. The answer is in section 4 of the guide, with the numbers from Steps 1 and 2.
+
+### Prompt Context
+
+**User prompt (verbatim):** "so most of the costs are coming from the gpu shaders? there's no like WASM / native / better compilation we could do, or so?" (asked during the work. The request itself is in Step 1)
+
+**Assistant interpretation:** Explain where the time goes and whether compiling differently would change it, and go on building.
+
+**Inferred user intent:** Be sure that the effort goes into the thing that matters.
+
+**Commit (code):** 4df019b, "Add the night island, its rules, and wishes in place of keys"
+
+### What I did
+
+- `reverie/luma/pilot.ts`: `walk` takes `{ahead, aside, rise, fast}` in place of a set of keys, and `walkOf(keys)` makes one from the other. The height of the eyes is now an option. `Stopwatch` moved out of `world.ts` into a file of its own, so both pages use it.
+- `worlds/luma/game.ts`, `input.ts`, `turns.ts`, `island.js`, with `test/game.test.ts` and `test/island.mjs`.
+
+### Why
+
+- A gamepad and hands will come later. If the game never sees a key, they are one new class each.
+- The theme with the lights and lamps is my own proposal. The user has not chosen one.
+
+### What worked
+
+- The island draws with about 200 orders and 3 to 4 ms of processor time per eye. Its step takes 0.2 ms, because only the lights and lamps are live.
+- After the change in `pilot.ts`, the 16 tests of the Reverie port and its test of both eyes still pass.
+
+### What didn't work
+
+- `SyntaxError [ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX]: TypeScript parameter property is not supported in strip-only mode`. Node only removes types. `worlds/tsconfig.json` now has `erasableSyntaxOnly`, so the type check finds this first.
+- `.water() asks for 'mix', and no picture has that name`, and `Cannot read properties of undefined (reading 'filter')`: I had guessed names of the library (`graph.nodes` does not exist, `graph.find(name)` does).
+- The dark lamps were bright orange. A lamp without a glow still has the color of a flower. Now the color changes too when it is lit.
+
+### What I learned
+
+- A `.water()` function that does not ask for `mirror` switches off the whole pass that draws the reflection.
+
+### What was tricky to build
+
+- The shader has room for twelve lamps. Six lights and six bells fill it exactly. If a light fell out of the list and another came in, the ground would flicker. So dark lamps keep a very small glow, which keeps the list the same all evening.
+
+### What warrants a second pair of eyes
+
+- `constrain()` in `island.js` pushes the walker uphill in steps of 5 cm until the ground is dry. It has been walked only by the test.
+
+### What should be done in the future
+
+- Sounds for the news that the game returns.
+
+### Code review instructions
+
+- `pnpm test` in `worlds/`, then `node test/island.mjs /tmp/island paint night`.
+
+## Step 6: The page in the glasses
+
+Everything comes together in one page: the pose of the head, the loop that does one job per refresh, the menu on a board in the world, and a ring around whatever E would use. A test opens the real page with a simulated head and plays the whole evening with the keyboard. It found four mistakes that I had not seen.
+
+### Prompt Context
+
+**User prompt (verbatim):** see Step 1
+**Assistant interpretation:** Make it a thing that starts with one command.
+**Inferred user intent:** Put the glasses on and play.
+**Commit (code):** dcdc0dd, "Add the page in the glasses, with a menu in the world and a launcher"
+
+### What I did
+
+- `worlds/luma/world.ts`, `menu.ts`, `board.ts`, `web/index.html`, `build.mjs`, `luma.sh`, `test/page.mjs`.
+
+### Why
+
+- The menu of the Reverie port was a layer over the picture. It could contradict the depth of a plant beside it. A board at its true distance cannot.
+
+### What worked
+
+- With a simulated head and the computer mostly idle: 60 refreshes per second standing and walking, on a display that has 60. The longest gap was 16.8 ms. An eye took 8.1 to 9.2 ms at 60% size, a step 3 ms, and showing a pair 0.5 ms.
+- All twelve deeds of the evening work with the keyboard, the tree wakes, the menu changes looks, and beginning again works.
+- The launcher starts and closes cleanly. I tried it with a stand-in for Chrome, so that no window opened on the user's screen.
+
+### What didn't work
+
+- `Cannot read properties of undefined (reading 'awake')`: parts ask their live settings while they are built, before there was a game.
+- One gap of 1,549.9 ms while standing. It was the screenshot that the test itself had just taken.
+- The ring was 30 cm above the lamp. A bell hangs from a bent stalk, and its own "up" points down.
+- The choice in the menu jumped away from the row that the arrow keys had chosen, because the head is never still. Now the head has to move by two rows before it counts again.
+- E did nothing if the nodding head had just left the target. Now a wish waits for a quarter of a second.
+- Notes ran off the right edge of the view. They now stay within 6 degrees of its middle.
+
+### What I learned
+
+- The text on the boards was too dark: the renderer of the library writes colors without a conversion, so a texture must not ask for one.
+
+### What was tricky to build
+
+- The late turn needs the newest head, the drawing needs a predicted one, and pointing needs the present one. Mixing them up is not visible in a still picture.
+
+### What warrants a second pair of eyes
+
+- The order inside of `refresh()` in `world.ts`, and `aim()`, which predicts the head three refreshes ahead.
+
+### What should be done in the future
+
+- Try it with the glasses. Nothing here has been seen by a wearer.
+
+### Code review instructions
+
+- `node build.mjs && node test/page.mjs /tmp/page`, then look at the five pictures.
+
+## Step 7: Prove it again, measure it, and write it down
+
+The renderer had changed since the big comparison, so I repeated it. One scene differed, and it took a control experiment to see that the scene differs from itself. Then the computer became quiet enough to measure the page, and the guide got its numbers.
+
+### Prompt Context
+
+**User prompt (verbatim):** see Step 1
+**Assistant interpretation:** Deliver a guide whose claims have been checked.
+**Inferred user intent:** Somebody new can continue from here.
+
+### What I did
+
+- Compared all 492 scenes of the book with the original library again: 474 the same, 17 skipped, 1 different.
+- Added `SELF=1` to `test/pixels.mjs`, which compares the original with itself.
+- Measured the page in ink, paint and night, and wrote the intern guide in two passes.
+
+### Why
+
+- The openings for two eyes touch `draw()`, which every scene uses.
+
+### What worked
+
+- Page at 3840x1200 with a simulated head, load 2 to 3: 59 to 60 of 60 refreshes in all three looks. An eye takes 6.9 to 10.1 ms at 50 to 60% size.
+- The tests of the Reverie port (types, menu, both pages) pass after the shared changes.
+
+### What didn't work
+
+- `DIFFERENT flight: 0.6102% of the pixels, by 72 at most`. Repeated: 0.37%, 3.6%, 5.3%. The original against itself: 8.6%, 0.26%, 0.37%. The scene is an endless land with `.budget(4)`, which builds as much as fits into 4 ms. In Step 2 it had been identical, on a quieter computer.
+
+### What I learned
+
+- A test that depends on time needs a control that compares a thing with itself.
+
+### What was tricky to build
+
+- The simulated head swings further than a person's while reading a menu. It took the choice away from the test, although two rows of movement are required. Watch for this when wearing the glasses.
+
+### What warrants a second pair of eyes
+
+- The estimate for 90 refreshes per second in section 6 of the guide.
+
+### What should be done in the future
+
+- Wear it: section 14 of the guide lists what to check first.
+
+### Code review instructions
+
+- Read the guide, sections 4 to 6, beside `worlds/luma/eyes.js` and `world.ts`.

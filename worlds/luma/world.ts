@@ -63,7 +63,7 @@ const menu = new Menu([
   {label: 'Begin the evening again', use: () => { begin(); menu.toggle(false); note('Six lights have strayed.', 'Look at one and press E.', 7) }},
 ])
 const board = new Board(WIDE, TOP + menu.rows.length * ROW + .09), slip = new Board(1.1, .2)
-const ring = new T.Mesh(new T.RingGeometry(.86, 1, 48), new T.MeshBasicMaterial({color: 0xffe2ae, transparent: true, depthTest: false, toneMapped: false, side: T.DoubleSide})); ring.visible = false
+const ring = new T.Mesh(new T.RingGeometry(.86, 1, 48), new T.MeshBasicMaterial({color: new T.Color().setHex(0xffd08a, T.LinearSRGBColorSpace), transparent: true, depthTest: false, toneMapped: false, side: T.DoubleSide})); ring.visible = false
 stage.front.add(ring, slip.mesh, board.mesh)
 const status = {fps: 0, worlds: 0, scale: 0, cost: {step: 0, eye: 0, show: 0}, tracking: 'missing' as 'missing' | 'unsteady' | 'steady'}
 

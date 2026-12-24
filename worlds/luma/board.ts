@@ -15,7 +15,8 @@ export class Board {
   constructor(wide:number, tall:number) {
     this.wide = wide; this.tall = tall
     this.paper.width = wide * FINE; this.paper.height = tall * FINE
-    const map = new T.CanvasTexture(this.paper); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 4
+    // The library's renderer writes colors as they are, without a conversion. So a color that is meant as seen must not be converted either.
+    const map = new T.CanvasTexture(this.paper); map.colorSpace = T.NoColorSpace; map.anisotropy = 4
     this.mesh = new T.Mesh(new T.PlaneGeometry(wide, tall), new T.MeshBasicMaterial({map, transparent: true, depthTest: false, toneMapped: false}))
     this.mesh.visible = false
   }
