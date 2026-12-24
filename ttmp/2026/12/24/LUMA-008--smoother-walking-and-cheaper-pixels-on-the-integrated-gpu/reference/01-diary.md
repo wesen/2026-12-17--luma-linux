@@ -762,3 +762,5 @@ A step at 520 m in a loop, 2.36 ms: placing parts 0.99, rules of the animals abo
 ### Technical details
 
 - Eye distance 63 mm. At 10 m a point is about 0.36 degrees apart in the two pictures.
+
+**Correction, LUMA-009:** the lower limit of 1.0 / 2.1 / 1.1 ms for a reused right eye in step 11 is wrong. It counted everything except the first round of distances as coloring, but triangles and outlines are a large part of it. Built and measured, the right eye takes 40 to 55 % of its time, not 13 to 20 %.

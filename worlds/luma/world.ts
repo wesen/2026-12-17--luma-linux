@@ -69,7 +69,7 @@ await compiler()
 const long = LONG ? await import('./long.ts') : null, realm:Realm = long ? long.long(front) : (await import('./six.ts')).six(front), ORDER = realm.names
 const TITLES = {...(await import('./six.ts')).TITLES, ...(await import('./long.ts')).TITLES}
 let land:Land
-const watch = {step: new Stopwatch(gl.getContext() as WebGL2RenderingContext), left: new Stopwatch(gl.getContext() as WebGL2RenderingContext), right: new Stopwatch(gl.getContext() as WebGL2RenderingContext), show: new Stopwatch(gl.getContext() as WebGL2RenderingContext)}
+const watch = {dark: new Stopwatch(gl.getContext() as WebGL2RenderingContext), step: new Stopwatch(gl.getContext() as WebGL2RenderingContext), left: new Stopwatch(gl.getContext() as WebGL2RenderingContext), right: new Stopwatch(gl.getContext() as WebGL2RenderingContext), show: new Stopwatch(gl.getContext() as WebGL2RenderingContext)}
 
 // How bright the world is shown, from 0 to 1. One arrives in the dark, and then it gets light.
 const light = {now: 0, quick: 1.2}
@@ -293,7 +293,7 @@ const spent:Record<string, number[]> = {}
 const timed = (name:string, run:() => void) => { const from = performance.now(); run(); (spent[name] ??= []).push(performance.now() - from) }
 function work(now:number, jobs = [turns.next()]) { for (const job of jobs) timed(job, () => toil(now, job)) }
 function toil(now:number, job:'step' | 'left' | 'right') {
-  if (job === 'step') return watch.step.run(() => step(now))
+  if (job === 'step') return watch[turns.shadows ? 'dark' : 'step'].run(() => step(now))
   if (job === 'left') aim()
   watch[job].run(() => land.stage.world(job === 'left' ? 0 : 1)); if (job === 'right') pairs++
 }
@@ -330,10 +330,10 @@ function wait(dt:number) {
 function tell(now:number) {
   const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(), eye: watch.left.read(), right: watch.right.read(), show: watch.show.read()}
   // The left eye is the longest job and decides how sharp the pictures are.
-  if (period && pairs > 4) { budget.judge(cost.eye, cost.show, period, watch.left.chip || cost.eye); turns.judge([watch.right.slow, watch.step.slow, watch.show.slow], period, refreshes / seconds * period / 1000) }
+  if (period && pairs > 4) { budget.judge(cost.eye, cost.show, period, watch.left.chip || cost.eye); watch.dark.read(); turns.judge([watch.right.slow, watch.show.slow], watch.step.slow, watch.dark.slow, period, refreshes / seconds * period / 1000) }
   const busy:Record<string, [number, number]> = {}; for (const [k, v] of Object.entries(spent)) { if (v.length) { v.sort((a, b) => a - b); busy[k] = [+v[v.length >> 1].toFixed(1), +v[v.length - 1].toFixed(1)] } v.length = 0 }
   const fresh = bridge.open && bridge.last && performance.now() - bridge.lastAt < 500
-  Object.assign(status, {chip: +watch.left.chip.toFixed(1), quick: turns.quick, fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
+  Object.assign(status, {chip: +watch.left.chip.toFixed(1), quick: turns.level, fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
   if (LONG && !coming) { const {x, z} = pilot.body; store('worlds.long', {x, z, turn: yawOf(pilot.head().quaternion), over: (land as LongLand).moment.meters > long!.END}) }
   if (status.tracking === 'missing' && now > 6000 && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window.', 2)
   refreshes = pairs = 0; toldAt = now

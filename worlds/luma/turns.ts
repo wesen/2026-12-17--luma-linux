@@ -17,22 +17,24 @@ export class Turns {
   next():Job { const job = ORDER[this.at]; this.at = (this.at + 1) % 3; if (job === 'right') this.moments++; return job }
   restart() { this.at = this.moments = 0 }
 
-  /** true: a moment takes two refreshes. */
-  quick = false
+  /** How often everything is moved in the same refresh as the right eye. 0: never, 1: when no shadows are drawn for the next moment, 2: always. */
+  level:0 | 1 | 2 = 0
   private calm = 0
   private wait = 3
+  private joins(shadows:boolean) { return this.level === 2 || this.level === 1 && !shadows }
   /** Everything for one refresh. */
-  refresh():Job[] { const job = this.next(); return job === 'right' && this.quick ? [job, this.next()] : [job] }
-  /** For how many refreshes from now is a pair drawn? A quick one is shown one and two refreshes later. */
-  get ahead() { return this.quick ? 1.5 : AHEAD }
+  refresh():Job[] { const job = this.next(); return job === 'right' && this.joins(this.shadows) ? [job, this.next()] : [job] }
+  /** For how many refreshes from now is a pair drawn? If the next moment comes quickly, a pair is only shown one and two refreshes later. */
+  get ahead() { return this.joins(this.moments % 2 === 1) ? 1.5 : AHEAD }
   /**
-   * Once a second. What the right eye, a step and showing the pair took, in milliseconds, and how many of the refreshes came in time, from 0 to 1. The processor
-   * and the graphics chip work side by side, so each of them needs to be done in time. Whoever was too slow at it has to be calm for longer before the next try.
+   * Once a second. What the right eye with everything that is always there, a step, and a step with shadows took, in milliseconds, and how many of the refreshes came
+   * in time, from 0 to 1. The processor and the graphics chip work side by side, so each of them needs to be done in time. Whoever was too slow has to be calm for
+   * longer before the next try.
    */
-  judge(parts:Cost[], period:number, kept:number) {
-    const load = Math.max(parts.reduce((n, c) => n + c.page, 0), parts.reduce((n, c) => n + c.chip, 0)) / period
-    if (this.quick) { if (load > .95 || kept < .92) { this.quick = false; this.calm = 0; this.wait = Math.min(60, this.wait * 2) } return }
-    if (load > .8 || kept < .96) this.calm = 0
-    else if (++this.calm >= this.wait) { this.quick = true; this.calm = 0 }
+  judge(right:Cost[], step:Cost, dark:Cost, period:number, kept:number) {
+    const load = (level:number) => { const parts = [...right, level === 2 ? dark : step]; return Math.max(parts.reduce((n, c) => n + c.page, 0), parts.reduce((n, c) => n + c.chip, 0)) / period }
+    if (this.level && (load(this.level) > .95 || kept < .92)) { this.level--; this.calm = 0; this.wait = Math.min(60, this.wait * 2); return }
+    if (this.level === 2 || load(this.level + 1) > .8 || kept < .96) this.calm = 0
+    else if (++this.calm >= this.wait) { this.level++; this.calm = 0 }
   }
 }

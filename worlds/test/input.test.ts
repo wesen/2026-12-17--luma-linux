@@ -29,22 +29,22 @@ test('each moment is moved once and drawn for both eyes', () => {
   const t = new Turns(); assert.deepEqual([...Array(7)].map(() => t.next()), ['step', 'left', 'right', 'step', 'left', 'right', 'step'])
 })
 test('where the right eye leaves enough time, the next moment begins in the same refresh', () => {
-  const t = new Turns(), some = (n:number) => [...Array(n)].map(() => t.refresh().join('+')), part = (page:number, chip:number) => [{page, chip}, {page, chip}], ask = (n:number, page:number, chip:number, kept = 1) => { for (let i = 0; i < n; i++) t.judge(part(page, chip), 16.7, kept) }
-  assert.deepEqual(some(3), ['step', 'left', 'right']); ask(2, 5, 5); assert.equal(t.quick, false); ask(1, 5, 5); assert.equal(t.quick, true)
+  const t = new Turns(), some = (n:number) => [...Array(n)].map(() => t.refresh().join('+')), c = (page:number, chip = page) => ({page, chip}), ask = (n:number, step:{page:number, chip:number}, dark = step, kept = 1) => { for (let i = 0; i < n; i++) t.judge([c(5), c(1)], step, dark, 16.7, kept) }
+  assert.deepEqual(some(3), ['step', 'left', 'right']); ask(2, c(5)); assert.equal(t.level, 0); ask(1, c(5)); assert.equal(t.level, 1); ask(3, c(5)); assert.equal(t.level, 2)
   assert.deepEqual(some(6), ['step', 'left', 'right+step', 'left', 'right+step', 'left'])          // no moment is left out or drawn twice
-  ask(1, 5, 9); assert.equal(t.quick, false); assert.deepEqual(some(4), ['right', 'step', 'left', 'right'])
-  ask(5, 5, 5); assert.equal(t.quick, false); ask(1, 5, 5); assert.equal(t.quick, true)            // the second time it has to be calm for longer
-  ask(1, 5, 5, .8); assert.equal(t.quick, false); ask(11, 9, 3); assert.equal(t.quick, false)       // late pictures count, whatever was measured, and so does the processor alone
+  ask(1, c(5), c(5, 11)); assert.equal(t.level, 1); assert.deepEqual(some(6), ['right', 'step', 'left', 'right+step', 'left', 'right'])          // only the steps with shadows are too long. The next one has them
+  ask(9, c(5), c(11, 5)); assert.equal(t.level, 1); ask(1, c(5), c(5), .8); assert.equal(t.level, 0)          // late pictures count, whatever was measured
+  ask(11, c(5)); assert.equal(t.level, 0); ask(1, c(5)); assert.equal(t.level, 1)                   // the third try has to wait for longer
 })
-for (const quick of [false, true]) test(`a ${quick ? 'quick ' : ''}pair is drawn for the middle of the time in which it is shown`, () => {
+for (const level of [0, 1, 2] as const) test(`a pair is drawn for the middle of the time in which it is shown, at level ${level}`, () => {
   // The head turns by 100 degrees a second and is measured 120 times a second. The display shows 60 pictures a second.
-  const pilot = new Pilot(), turns = new Turns(), rate = 100 * Math.PI / 180, wrong:number[] = []; let aimed = 0, shown = 0; turns.quick = quick
+  const pilot = new Pilot(), turns = new Turns(), rate = 100 * Math.PI / 180, wrong:number[] = []; let aimed = 0, shown = 0; turns.level = level
   for (let n = 0; n < 40; n++) {
     for (const t of [n / 60, n / 60 + 1 / 120]) pilot.observe({t: 1 + t, p: [0, 0, 0], q: [Math.cos(rate * t / 2), 0, Math.sin(rate * t / 2), 0], s: 0})
     const jobs = turns.refresh(); if (jobs.includes('left')) aimed = yawOf(pilot.head(turns.ahead / 60).quaternion); if (jobs.includes('right')) shown = aimed
     if (n > 8) wrong.push((yawOf(pilot.head().quaternion) - shown) / rate * 60)                    // in refreshes
   }
-  const [least, most] = [Math.min(...wrong), Math.max(...wrong)]; assert.ok(Math.abs(least + (quick ? .5 : 1)) < .05 && Math.abs(most - (quick ? .5 : 1)) < .05, `from ${least} to ${most} refreshes`)
+  const [least, most] = [Math.min(...wrong), Math.max(...wrong)]; assert.ok(Math.abs(least + (level === 2 ? .5 : 1)) < .05 && Math.abs(most - (level === 2 ? .5 : 1)) < .05, `from ${least} to ${most} refreshes`)
 })
 test('while a note is written, nobody else gets the keys, and one does not walk', () => {
   const on = new EventTarget(), text:string[] = [], others:string[] = []; let writing = true

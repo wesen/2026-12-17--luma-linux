@@ -1,7 +1,7 @@
 // Is one version of the page faster than another? Both are open at the same time, and they take turns: one walks for a few seconds while the other one stands completely still.
 // Whatever else the computer does then slows down both of them. Measurements of whole runs, one after the other, differ by more than most changes to the program.
 //   node test/versus.mjs folder-of-page-A folder-of-page-B meters [turns]      Needs Chrome. Do not run it beside anything else that draws.
-//   QUICK=1: a page that can do so draws the right eye and moves the world in one refresh, whether it fits or not.
+//   QUICK=2: a page that can do so draws the right eye and moves the world in one refresh, whether it fits or not. QUICK=1: only for moments without new shadows.
 import {spawn} from 'node:child_process'
 import {mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
@@ -18,8 +18,8 @@ try {
       const real = window.requestAnimationFrame.bind(window), waiting = []; window.held = false; window.busy = []
       window.requestAnimationFrame = f => window.held ? waiting.push(f) : real(now => { const t = performance.now(); f(now); window.busy.push(performance.now() - t) })
       window.release = () => { window.held = false; for (const f of waiting.splice(0)) window.requestAnimationFrame(f) }
-      const t = setInterval(() => { const {budget} = window.worlds ?? {}; if (!budget) return; budget.pinned = .5; budget.jobs = 1; budget.judge = () => {}; const {turns} = window.worlds; if (turns && 'quick' in turns) { turns.quick = quick; turns.judge = () => {} } clearInterval(t) }, 5)
-    }, process.env.QUICK === '1')
+      const t = setInterval(() => { const {budget} = window.worlds ?? {}; if (!budget) return; budget.pinned = .5; budget.jobs = 1; budget.judge = () => {}; const {turns} = window.worlds; if (turns && 'level' in turns) { turns.level = quick; turns.judge = () => {} } clearInterval(t) }, 5)
+    }, +(process.env.QUICK ?? 0))
     for (let n = 0; ; n++) try { await page.goto(`http://127.0.0.1:${port + 2 * i}/long.html?ws=${port + 2 * i + 1}&at=${meters}`); break } catch (e) { if (n > 50) throw e; await new Promise(r => setTimeout(r, 100)) }
     await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.ready, null, {timeout: 60000}); await page.waitForTimeout(500); await page.evaluate(() => { window.held = true }); return page
   }))
