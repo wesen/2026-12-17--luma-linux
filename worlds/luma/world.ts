@@ -200,16 +200,16 @@ function arrange(now:number, dt:number) {
   }
   // The page about a thing stands beside it, until one walks away.
   if (reading && Math.hypot(position[0] - reading.at[0], position[2] - reading.at[2]) > 3) reading = null
-  card.mesh.visible = !!reading
+  card.mesh.visible = !!reading; if (WINDOW && reading) card.face(position, quaternion, .56, .06, 1.6)
   if (mode === 'camera') {
     shooter.q.slerp(asHead({position, quaternion}).quaternion, 1 - Math.exp(-dt * 7))                           // it is held in the hands, and follows a little later
     const w = 4 * Math.tan(shooter.wide / 2); frame.position.set(0, 0, -2).applyQuaternion(shooter.q).add(new T.Vector3(...position)); frame.quaternion.copy(shooter.q); frame.scale.set(w, w * ASPECT, 1); frame.updateMatrixWorld()
   }
   // The finished photo is shown for a moment.
-  print.mesh.visible = now - shooter.taken < 2000 && mode === 'camera'; if (print.mesh.visible) { frame.visible = false; print.stand(position, looking, 1.7 * NEARER, mouse ? -mouse.pitch : .02) }
+  print.mesh.visible = now - shooter.taken < 2000 && mode === 'camera'; if (print.mesh.visible) { frame.visible = false; if (WINDOW) print.face(position, quaternion, 0, 0, 1.2); else print.stand(position, looking, 1.7, .02) }
   // A note follows the head only when the head has turned far away from it.
   slip.mesh.visible = now < until && !reading && (mode === 'walk' || mode === 'camera')
-  if (slip.mesh.visible) { const off = shortWay(noteTurn - looking); if (Math.abs(off) > .1) noteTurn = looking + Math.sign(off) * .1; slip.stand(position, noteTurn, 2 * NEARER, mouse ? .36 - mouse.pitch : .17); slip.mesh.material.opacity = Math.min(1, (until - now) / 400) }
+  if (slip.mesh.visible) { const off = shortWay(noteTurn - looking); if (Math.abs(off) > .1) noteTurn = looking + Math.sign(off) * .1; if (WINDOW) slip.face(position, quaternion, 0, -.53, 1.5); else slip.stand(position, noteTurn, 2, .17); slip.mesh.material.opacity = Math.min(1, (until - now) / 400) }
 }
 
 // ---------------------------------------------------------------- photos and notes
@@ -243,7 +243,7 @@ function pinNotes() {
 }
 function about(thing:Thing) {
   const {position, quaternion} = pilot.head(), {id, title, group} = thing.page; reading = {thing, at: position}
-  drawCard(thing); mouse ? card.stand(position, yawOf(quaternion) - .31, 1.5, -mouse.pitch) : card.stand(position, yawOf(quaternion), 1.9, .02)
+  drawCard(thing); card.stand(position, yawOf(quaternion), 1.9, .02)
   if (id === 'wick') (land as LongLand).greet?.()
   if (id !== 'pin' && id !== 'door' && id !== 'note' && !journal.met(id)) void journal.add({kind: 'met', ...here(), text: id, subjects: [title, group]})
 }
