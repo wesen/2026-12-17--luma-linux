@@ -486,7 +486,7 @@ The user then reported a tilting horizon and a canvas that floated in front of e
 
 After wearing it, the user described the game they want: wandering through varied nature, seeing landmarks and animals, taking photos and notes. I removed the puzzle and built six finite lands joined by arches, a field guide, a camera, notes and a journal that is kept as files.
 
-The large lands were too slow at first. The cost had moved: moving the animals and handing over the drawing orders now took more time than the shaders. Two savings, leaving out what is too small to see and moving distant animals less often, brought it back into a refresh.
+The large lands were too slow at first. The cost had moved: moving the animals and handing over the drawing orders now took more time than the shaders. Two savings, leaving out what looks very small and moving distant animals less often, brought it back into a refresh.
 
 ### Prompt Context
 
@@ -537,6 +537,7 @@ The large lands were too slow at first. The cost had moved: moving the animals a
 ### What warrants a second pair of eyes
 
 - The file keeping in the bridge: names, size, origin, and the header it asks for.
+- The limit for small things. I first described it as 20 pixels and invisible. It is a radius, so things up to about 50 pixels across are left out, and plants can appear while one walks towards them.
 - Animals that rest move in larger steps. Whether that is visible at the edge of the view is for the wearer to say.
 
 ### What should be done in the future

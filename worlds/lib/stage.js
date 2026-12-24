@@ -647,7 +647,7 @@ export class Stage {
     this.orbit = { turn: 0, tilt: 0, zoom: 1 }; this.eyes = null          // eyes: { from, look, lens } of a visitor, or null
     // For a stage that draws the same moment for two eyes (../luma/eyes.js). paper: print into this target, and leave the canvas alone. both: a camera that sees
     // what either eye sees, so that what is out of sight is found only once. metered: the light was measured already, so that both eyes are printed equally light.
-    this.paper = this.both = null; this.metered = false; this.tiny ??= 0          // tiny: how small, in radians, a copy may look before it is left out
+    this.paper = this.both = null; this.metered = false; this.tiny ??= 0          // tiny: the smallest radius, in radians, that a copy may appear with before it is left out
     this.set(settings)
   }
 
@@ -976,7 +976,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       if (!Stage.sieves || bends(shape)) { this.sent += n * Math.min(g.index.count, g.drawRange.count) / 3; this.orders++; continue }
       if (mesh.frustumCulled) { const { center: q, radius: r } = g.boundingSphere; if (sides.every(p => p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] >= -r)) { this.sent += each; this.orders++ } continue }          // a tile of land knows where it lies, and three.js leaves it out
       const a = g.attributes, A = a.iA.array, B = a.iB.array, C = a.iC.array, W = a.iSway.array, { center: { x, y, z }, radius } = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere)
-      const { tiny, held_ } = this, spot = tiny && held_?.position          // for a visitor, what is too small to see is left out as well
+      const { tiny, held_ } = this, spot = tiny && held_?.position          // for a visitor, what looks very small is left out as well
       const seen = i => {
         const o = 4 * i, X = A[o] * x + A[o + 1] * y + A[o + 2] * z + A[o + 3], Y = B[o] * x + B[o + 1] * y + B[o + 2] * z + B[o + 3], Z = C[o] * x + C[o + 1] * y + C[o + 2] * z + C[o + 3]
         const large = Math.sqrt(Math.max(A[o] ** 2 + B[o] ** 2 + C[o] ** 2, A[o + 1] ** 2 + B[o + 1] ** 2 + C[o + 1] ** 2, A[o + 2] ** 2 + B[o + 2] ** 2 + C[o + 2] ** 2)), r = radius * large + .3 + W[2 * i] + W[2 * i + 1]          // the wind moves it a little

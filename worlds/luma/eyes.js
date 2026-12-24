@@ -31,7 +31,7 @@ export class TwoEyes extends Stage {
   constructor(settings) {
     super(settings)
     this.pairs = [0, 1].map(() => ({ turn: new T.Quaternion(), ready: false, sides: [0, 1].map(() => ({ page: sheet(1, 1), lens: new T.Matrix4() })) }))
-    this.both = new T.PerspectiveCamera(); this.eye = 0; this.tiny = .011          // 1.3 degrees across, or about 20 dots of the display
+    this.both = new T.PerspectiveCamera(); this.eye = 0; this.tiny = .011          // a radius in radians: 1.3 degrees across, or about 50 dots of the display. One can see that, so it is a price and not free
     this.warp = new T.ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: { page: { value: null }, turned: { value: new T.Matrix3() }, rim: { value: new T.Vector2() } },
       vertexShader: 'varying vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}',

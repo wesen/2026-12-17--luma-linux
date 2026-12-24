@@ -421,7 +421,7 @@ region(told, { palette, land, water, wonder, at, gates, light, life }):
 
 The first pasture sent 889,000 triangles to each eye, and one step of its animals took longer than a refresh. Two rules in `eyes.js` changed that.
 
-**What is too small to see is not drawn.** The visibility check `sift()` already looks at every copy. Now it also compares the copy's size with its distance, and leaves it out below 0.011 radians, about 20 display pixels across. Every copy has a limit of its own between 60% and 140% of that. So a meadow grows thinner with the distance and has no visible edge.
+**What looks very small is not drawn.** The visibility check `sift()` already looks at every copy. Now it also compares the copy's size with its distance, and leaves it out if the radius of the sphere around it appears smaller than 0.011 radians. That is 1.3 degrees or about 50 display pixels from side to side, so the loss is visible if you look for it, and plants appear while you walk towards them. Every copy has a limit of its own between 60% and 140% of that. So a meadow grows thinner with the distance and has no visible edge.
 
 **Animals that are far away or behind you move less often.** Moving an animal means placing each of its hundreds of parts anew. `rests(node)` lets it wait: near and in view it moves at every step, farther away at every second or fourth, and behind the wearer at every sixth. They take turns, so the work is spread evenly.
 
@@ -561,7 +561,7 @@ class TwoEyes extends Stage {
   present(head, view, both = true): void   // shows the last pair, turned to this head
   readonly ready: boolean           // is there a finished pair?
   photo(head, wide, w, h, style): HTMLCanvasElement   // one still picture, `wide` radians across
-  tiny: number                      // copies that look smaller than this, in radians, are left out
+  tiny: number                      // copies whose radius looks smaller than this, in radians, are left out
   front: THREE.Scene                // things drawn over the world at every refresh
 }
 type View = { width, height,        // of one eye, in pixels
