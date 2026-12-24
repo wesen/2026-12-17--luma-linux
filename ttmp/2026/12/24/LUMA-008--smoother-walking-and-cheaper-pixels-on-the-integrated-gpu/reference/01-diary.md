@@ -424,3 +424,76 @@ With nothing else running, the effect of all performance work together became vi
 
 Fewer refreshes are late. The longest gap is not proven to be shorter.
 - Installed with `node build.mjs` in `worlds/`.
+
+## Step 7: Who needs how much of a moment, the processor or the graphics chip?
+
+The user asked whether shadows are work for the processor, and how the time is divided now. There was no tool that answered this for the real page, so I wrote `worlds/test/split.mjs`. The answer: both are busy for half to three quarters of a moment, but in different refreshes, and each of them alone can make a refresh late.
+
+### Prompt Context
+
+**User prompt (verbatim):** "and yes to PR and MIT. and shadows are CPU side? what is the curernt split time budget CPU vs GPU"
+
+**Assistant interpretation:** Push the branch, open the pull request, add the MIT license to main. Measure the present split.
+
+**Inferred user intent:** To know what to improve next.
+
+### What I did
+
+- MIT license on `main` (724af0c), pull request 2.
+- `node test/split.mjs PAGE 520 860 1322` at size .6, walking, 3840 x 1200, with a simulated head.
+
+### What worked
+
+Mean ms for one moment of the world, which has three refreshes and may take 50 ms:
+
+| | processor | graphics chip |
+|---|---:|---:|
+| 520 m, load 8 to 12 | 36.0 | 26.5 |
+| 520 m, load up to 30 | 51.0 | 32.4 |
+| 860 m, load up to 15 | 33.3 | 36.5 |
+| 1322 m, load up to 27 | 37.5 | 23.9 |
+
+Mean ms for each refresh, of 16.7 (520 m is the first row above):
+
+| | step | step + shadow | left eye | right eye |
+|---|---:|---:|---:|---:|
+| 520 m, processor | 11.1 | 18.4 | 12.0 | 9.2 |
+| 520 m, graphics chip | 1.5 | 3.7 | 12.1 | 11.8 |
+| 860 m, processor | 5.4 | 12.4 | 13.1 | 11.3 |
+| 860 m, graphics chip | 1.5 | 4.6 | 17.6 | 15.9 |
+| 1322 m, processor | 8.1 | 14.1 | 15.0 | 11.3 |
+| 1322 m, graphics chip | 1.6 | 4.0 | 11.4 | 9.7 |
+
+- Shadows, medians at 520, 860 and 1322 m: 6.5, 6.4 and 6.8 ms on the processor, 2.0, 3.0 and 1.8 ms on the graphics chip, in every second step. Asking for the shadow in each pixel comes on top and is part of the eyes.
+- Cores in use: the page 0.6 to 0.8, Chrome's process for the graphics chip 0.4 to 0.5, which no timer inside the page shows.
+- The graphics chip slept for 40 to 68 % of the time and ran at 850 to 900 MHz of 1300. No reason for throttling was reported.
+
+### What didn't work
+
+- The first run wanted all three places in one go and was cut off by its time limit after the first one.
+- Its clock reading (482 MHz) was wrong, because the chip reports 0 while it sleeps. Now only readings above 0 count.
+
+### What I learned
+
+- A step leaves the graphics chip nearly idle, and an eye fills it. The work of a moment would fit, but it is spread unevenly over its three refreshes.
+
+### What was tricky to build
+
+- Timers of the graphics chip cannot be nested, and the page has its own. The tool switches those off, and alternates between timing the parts and timing whole refreshes.
+
+### What warrants a second pair of eyes
+
+- Times of the graphics chip include waiting for a late processor. On a quiet computer they are shorter.
+
+### What should be done in the future
+
+- Shadows of things that stand still could stay in the map between two updates. Animals could be drawn on top.
+- Begin the left eye during the step, when the graphics chip has nothing to do.
+
+### Code review instructions
+
+- `node test/split.mjs web 860` in `worlds/`.
+
+### Technical details
+
+- Another program used about four of eight processor threads during all runs. The size .6 was fixed. The page chooses between .5 and .75 by itself.
