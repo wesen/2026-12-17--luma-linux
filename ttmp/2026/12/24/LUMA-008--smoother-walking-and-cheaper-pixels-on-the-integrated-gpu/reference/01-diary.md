@@ -280,3 +280,79 @@ What each piece is worth, also in turns:
 ### Technical details
 
 - Checks of this state: tsc clean, 30 and 19 unit tests, `eyes.mjs`, `shift.mjs "" 520,860,1500`, `pixels.mjs` with four scenes (3 the same, 1 cannot be compared).
+
+## Step 5: The whole page, a second agent, two faults found in review, and a README
+
+The savings for one eye had to show on the whole page, so I let the old and the new page walk in turns through the forest. Late refreshes went down, but less than the graphics chip had promised, because the processor is now the limit there. At the user's request a second agent (Codex with GPT-6.3-Astra) works on that part in its own copy of the project.
+
+In between, two faults that a review of pull request 1 had found were fixed on `main`, and the project got a README with pictures.
+
+### Prompt Context
+
+**User prompt (verbatim):** "feel free to launch a codex agent with astra 6.3 xhigh to help you with performance work. they are pretty good at optimizing and figuring out things. Have them write reports as they go"
+
+**User prompt (verbatim):** "address code review issues in https://github.com/wesen/2026-12-17--luma-linux/pull/1"
+
+**User prompt (verbatim):** "(and push them straight to main, I just merged the PR)"
+
+**User prompt (verbatim):** "add great nice README for new users nd developers"
+
+**User prompt (verbatim):** "with screenshots and such"
+
+**User prompt (verbatim):** "push the README to main once done"
+
+**Assistant interpretation:** Let the second agent measure and propose, and check its changes here before they are taken over. Fix both findings with a test for each. Write one README that serves people who want to walk and people who want to change the code.
+
+**Inferred user intent:** Smoother walking, and a project that others can find their way into.
+
+### What I did
+
+- Compared the whole page before and after at 860 m with `test/versus.mjs`, ten turns.
+- Wrote a brief for the second agent, and a lock (`flock`) through which everything goes that draws or is timed.
+- `TwoEyes.dispose()` gives back all pictures, shapes and materials of both eyes. On this branch it also covers the additional buffers of the moving pairs (93d6c2c).
+- The journal can lead to a place in the other world: the address carries the goal, and is cleaned up after arriving.
+- New tests: `test/release.mjs`, a trip through the journal in `test/journey.mjs note`, and a unit test in `wander.test.ts`.
+- Wrote `README.md` and `test/pictures.mjs`, which takes its pictures.
+
+### What worked
+
+Both pages were open on a busy computer, 860 m:
+
+| | Before | After |
+|---|---:|---:|
+| Late refreshes | 74.8 % | 64.4 % |
+| Work of the page for each refresh | 19.4 ms | 18.6 ms |
+| Longest gap | 75 ms | 68 ms |
+
+- The release test failed on the old code (2 pictures and 1 shape more in each round) and passes now.
+- The steps of the README for building and testing work in a fresh copy.
+
+### What didn't work
+
+- The walk through the first two thirds of the way ran into its limit of 50 s on the busy computer, at 903 m and at 2360 m. It has to be repeated in smaller parts.
+- `test/page.mjs` failed once with the new version, because a photo was not saved within 5 s. A separate test saved photos after 1.0 to 1.5 s with the old and with the new page, so I found no fault in the new version. `page.mjs` itself has to pass before this version is installed.
+- I started pictures for the README with a time limit that also counted the waiting for the lock. It ran out before the first picture.
+
+### What I learned
+
+- 16.7 ms is the time of a refresh, and the page alone works for longer than that in the forest. Making pixels cheaper cannot help further there.
+
+### What was tricky to build
+
+- A list of what has to be given back is easily incomplete. The test therefore counts what the renderer still holds after each round, instead of trusting the list.
+
+### What warrants a second pair of eyes
+
+- The second agent's change in `Scenery.sift`: rows of plants are only sent when the list has changed. That is right only as long as nothing except the hill and the swarm moves in place.
+
+### What should be done in the future
+
+- Check and take over the second agent's changes one by one. Then the journey in smaller parts, `page.mjs`, `memory.mjs`, and the installation.
+
+### Code review instructions
+
+- `node test/release.mjs` and `node test/journey.mjs web note` in `worlds/`.
+
+### Technical details
+
+- Fixes on `main`: 874a19c.
