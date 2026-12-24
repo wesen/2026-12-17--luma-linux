@@ -6,6 +6,7 @@
     "test:pixels": "node test/pixels.mjs",
     "profile": "node test/profile.mjs",
     "build": "node build.mjs",
+    "build:page": "node build.mjs --page",
     "test": "tsc --noEmit && node --test 'test/*.test.ts'",
     "test:page": "node build.mjs && node test/page.mjs",
     "test:eyes": "node test/eyes.mjs"

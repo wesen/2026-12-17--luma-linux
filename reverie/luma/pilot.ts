@@ -26,12 +26,14 @@ export const yawOf = (q:Quat) => { const [x, , z] = rotate(q, [0, 0, -1]); retur
 export const EYE = 1.89205, WALK = 1.4, RUN = 3, LIFT = 2
 const REACH = .04                                                       // seconds of history behind the turning rate
 const MOST = .17                                                        // never foresee more than ten degrees
+const FAR = .06                                                         // and six centimeters
 
 export class Pilot {
   body = {x: 0, z: 0, turn: 0, lift: 0}
   private height:number
   private eye:number
   private speed:[number, number] = [0, 0]
+  private going:Vec = [0, 0, 0]                                         // how the body really moves, in meters per second: a wall stops it, and the ground lifts it
   private home:Vec = [0, 0, 0]
   private facing = 0
   private trim:Quat = [0, 0, 0, 1]                                      // how crooked the glasses sit: a turn around the direction they look in
@@ -47,11 +49,12 @@ export class Pilot {
     while (this.seen.length > 2 && t - this.seen[1].t > REACH || this.seen.length > 1 && t - this.seen[0].t > .25) this.seen.shift()
   }
 
-  /** The head in the world, as it should be this many seconds from now if it keeps turning. */
-  head(ahead = 0):{position:Vec, quaternion:Quat} {
+  /** The head in the world, as it should be this many seconds from now if it keeps turning and moving. turn: as if the body stood in another direction. */
+  head(ahead = 0, turn = this.body.turn):{position:Vec, quaternion:Quat} {
     const now = this.seen[this.seen.length - 1], then = this.seen[0]
-    let q = now.q
+    let q = now.q, p = now.p
     if (ahead > 0 && now.t - then.t > .004) {
+      p = p.map((v, i) => v + Math.max(-FAR, Math.min(FAR, (v - then.p[i]) * ahead / (now.t - then.t)))) as Vec
       const [x, y, z, w] = times(inverse(then.q), now.q), sine = Math.hypot(x, y, z)
       if (sine > 1e-5) {
         const turned = 2 * Math.atan2(sine, Math.abs(w)) * Math.sign(w || 1)
@@ -59,10 +62,10 @@ export class Pilot {
         q = times(q, [x * k, y * k, z * k, Math.cos(more / 2)])
       }
     }
-    const around = turnY(this.body.turn - this.facing)
-    const {p} = now, moved = rotate(around, [p[0] - this.home[0], p[1] - this.home[1], p[2] - this.home[2]])
+    const around = turnY(turn - this.facing), [x, y, z] = this.going.map(v => v * ahead)
+    const moved = rotate(around, [p[0] - this.home[0], p[1] - this.home[1], p[2] - this.home[2]])
     return {
-      position: [this.body.x + moved[0], this.height + this.body.lift + moved[1], this.body.z + moved[2]],
+      position: [this.body.x + x + moved[0], this.height + this.body.lift + y + moved[1], this.body.z + z + moved[2]],
       quaternion: times(around, times(q, this.trim)),
     }
   }
@@ -79,12 +82,12 @@ export class Pilot {
 
   place(x:number, z:number, turn:number, ground:Ground) {
     Object.assign(this.body, {x, z, turn, lift: 0})
-    this.speed = [0, 0]
+    this.speed = [0, 0]; this.going = [0, 0, 0]
     this.height = ground.floorY(x, z) + this.eye
   }
 
   walk(dt:number, {ahead, aside, rise, fast:hurry}:Walk, ground:Ground, pace = 1) {
-    const {body} = this
+    const {body} = this, from = [body.x, this.height + body.lift, body.z]
     const fast = (hurry ? RUN : WALK) * pace / Math.max(1, Math.hypot(ahead, aside)), way = yawOf(this.head().quaternion)
     const want = [(aside * Math.cos(way) - ahead * Math.sin(way)) * fast, (-aside * Math.sin(way) - ahead * Math.cos(way)) * fast]
     const ease = 1 - Math.exp(-dt * 9)                                  // gets going and stops within a fifth of a second
@@ -100,5 +103,6 @@ export class Pilot {
       }
     }
     this.height += (ground.floorY(body.x, body.z) + this.eye - this.height) * (1 - Math.exp(-dt * 8))
+    this.going = [body.x, this.height + body.lift, body.z].map((v, i) => dt > .001 ? (v - from[i]) / dt : 0) as Vec
   }
 }

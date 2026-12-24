@@ -1,0 +1,29 @@
+<!doctype html>
+<!--
+{{licenses}}
+-->
+<html lang="en" data-world="long" data-for="window">
+<meta charset="utf-8">
+<title>The Long Waking</title>
+<meta name="claude:search" content="A walking game in the browser. One wanders through a drawn 3D world from before dawn to the next morning, looks at plants, animals and landmarks, takes photos and writes notes. It looks like ink and paint on paper. For keyboard and mouse.">
+<meta name="description" content="A walk from before dawn to the next morning, through a world written by a program.">
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:,">
+<style>
+:root { --cover: url("{{cover}}"); }
+{{css}}
+</style>
+<body class="waiting">
+<p id="trouble" role="alert" hidden></p>
+<script>
+  // If the world cannot be drawn here, the page says so.
+  {
+    const tell = why => { const p = document.getElementById('trouble'); p.hidden = false; p.textContent = 'This world cannot be shown here. It needs a recent browser with WebGL 2 and graphics acceleration. (' + String(why).slice(0, 160) + ')' }
+    addEventListener('error', e => { if (!window.worlds) tell(e.message) }); addEventListener('unhandledrejection', e => { if (!window.worlds) tell(e.reason?.message ?? e.reason) })
+  }
+</script>
+<script type="module">
+{{code}}
+</script>
+</body>
+</html>

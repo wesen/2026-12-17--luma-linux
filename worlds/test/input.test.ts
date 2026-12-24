@@ -4,7 +4,8 @@ import {lines, px} from '../luma/text.ts'
 import {Input, Keyboard} from '../luma/input.ts'
 import {Journal} from '../luma/journal.ts'
 import {Menu, next} from '../luma/menu.ts'
-import {AHEAD, Turns} from '../luma/turns.ts'
+import {Budget, SIZES} from '../../reverie/luma/schedule.ts'
+import {Guess, Turns} from '../luma/turns.ts'
 import {Pilot, yawOf} from '../../reverie/luma/pilot.ts'
 
 const key = (on:EventTarget, key:string, type = 'keydown', more = {}) => { const e = Object.assign(new Event(type, {cancelable: true}), {key, ...more}); on.dispatchEvent(e); return e }
@@ -28,15 +29,33 @@ test('keys and head share one choice in the menu', () => {
 test('each moment is moved once and drawn for both eyes', () => {
   const t = new Turns(); assert.deepEqual([...Array(7)].map(() => t.next()), ['step', 'left', 'right', 'step', 'left', 'right', 'step'])
 })
-test('a pair is drawn for the middle of the time in which it is shown', () => {
+test('a window has one picture for each moment, drawn for the middle of the time in which it is shown', () => {
+  const t = new Turns(1), dark:boolean[] = []; assert.deepEqual([...Array(5)].map(() => t.refresh().join('+')), ['step', 'left', 'step', 'left', 'step']); assert.equal(t.ahead, .5)
+  t.restart(); for (let i = 0; i < 8; i++) { const {shadows} = t; if (t.next() === 'step') dark.push(shadows) } assert.deepEqual(dark, [true, false, true, false])
+})
+test('without a clock in the graphics chip, late pictures decide how sharp the next ones are', () => {
+  const budget = new Budget(), guess = new Guess(), size = () => budget.scale, second = (able:number) => { const kept = size() <= able ? 1 : .6, c = guess.cost(size(), SIZES[budget.size + 1] ?? 9, kept, 16.7); budget.judge(c, 1, 16.7, c) }
+  for (let i = 0; i < 60; i++) second(.75)
+  assert.equal(size(), .75); let late = 0; for (let i = 0; i < 600; i++) { second(.75); if (size() > .75) late++ } assert.ok(late < 12, `${late} of 600 seconds too large`)
+  for (let i = 0; i < 40; i++) second(.5); assert.equal(size(), .5)
+})
+test('where the right eye leaves enough time, the next moment begins in the same refresh', () => {
+  const t = new Turns(), some = (n:number) => [...Array(n)].map(() => t.refresh().join('+')), c = (page:number, chip = page) => ({page, chip}), ask = (n:number, step:{page:number, chip:number}, dark = step, kept = 1) => { for (let i = 0; i < n; i++) t.judge([c(5), c(1)], step, dark, 16.7, kept) }
+  assert.deepEqual(some(3), ['step', 'left', 'right']); ask(2, c(5)); assert.equal(t.level, 0); ask(1, c(5)); assert.equal(t.level, 1); ask(3, c(5)); assert.equal(t.level, 2)
+  assert.deepEqual(some(6), ['step', 'left', 'right+step', 'left', 'right+step', 'left'])          // no moment is left out or drawn twice
+  ask(1, c(5), c(5, 11)); assert.equal(t.level, 1); assert.deepEqual(some(6), ['right', 'step', 'left', 'right+step', 'left', 'right'])          // only the steps with shadows are too long. The next one has them
+  ask(9, c(5), c(11, 5)); assert.equal(t.level, 1); ask(1, c(5), c(5), .8); assert.equal(t.level, 0)          // late pictures count, whatever was measured
+  ask(11, c(5)); assert.equal(t.level, 0); ask(1, c(5)); assert.equal(t.level, 1)                   // the third try has to wait for longer
+})
+for (const level of [0, 1, 2] as const) test(`a pair is drawn for the middle of the time in which it is shown, at level ${level}`, () => {
   // The head turns by 100 degrees a second and is measured 120 times a second. The display shows 60 pictures a second.
-  const pilot = new Pilot(), turns = new Turns(), rate = 100 * Math.PI / 180, wrong:number[] = []; let aimed = 0, shown = 0
+  const pilot = new Pilot(), turns = new Turns(), rate = 100 * Math.PI / 180, wrong:number[] = []; let aimed = 0, shown = 0; turns.level = level
   for (let n = 0; n < 40; n++) {
     for (const t of [n / 60, n / 60 + 1 / 120]) pilot.observe({t: 1 + t, p: [0, 0, 0], q: [Math.cos(rate * t / 2), 0, Math.sin(rate * t / 2), 0], s: 0})
-    const job = turns.next(); if (job === 'left') aimed = yawOf(pilot.head(AHEAD / 60).quaternion); if (job === 'right') shown = aimed
+    const jobs = turns.refresh(); if (jobs.includes('left')) aimed = yawOf(pilot.head(turns.ahead / 60).quaternion); if (jobs.includes('right')) shown = aimed
     if (n > 8) wrong.push((yawOf(pilot.head().quaternion) - shown) / rate * 60)                    // in refreshes
   }
-  const [least, most] = [Math.min(...wrong), Math.max(...wrong)]; assert.ok(Math.abs(least + 1) < .05 && Math.abs(most - 1) < .05, `from ${least} to ${most} refreshes`)
+  const [least, most] = [Math.min(...wrong), Math.max(...wrong)]; assert.ok(Math.abs(least + (level === 2 ? .5 : 1)) < .05 && Math.abs(most - (level === 2 ? .5 : 1)) < .05, `from ${least} to ${most} refreshes`)
 })
 test('while a note is written, nobody else gets the keys, and one does not walk', () => {
   const on = new EventTarget(), text:string[] = [], others:string[] = []; let writing = true
