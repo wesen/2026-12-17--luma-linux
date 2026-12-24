@@ -25,6 +25,11 @@ try {
   const turned = await yaw() - from; assert.ok(locked ? turned < -.1 : turned > .1, `turned by ${turned}`); assert.ok(Math.abs(await w(() => worlds.mouse.pitch) - pitch) > .03); await w(() => { worlds.mouse.yaw = 0; worlds.mouse.pitch = 0 })
   assert.deepEqual(await w(() => { const c = document.querySelector('canvas'); return [c.width, c.height, worlds.view().ipd, worlds.land.stage.single] }), [1440, 900, 0, true])
   const start = await w(() => ({...worlds.pilot.body})); await page.keyboard.down('w'); await page.waitForTimeout(3000); await page.keyboard.up('w'); const end = await w(() => ({...worlds.pilot.body})), far = Math.hypot(end.x - start.x, end.z - start.z); say(`walked ${far.toFixed(1)} m`, await w(() => { const {status: s} = worlds; return `at ${s.fps} pictures and ${s.worlds} moments a second, sharpness ${s.scale}` })); assert.ok(far > 1.5)
+  // Without the mouse, the title comes back and nobody walks. A click takes the mouse again.
+  if (locked) {
+    await w(() => document.exitPointerLock()); await until(() => worlds.gate.open, 5); await page.waitForTimeout(700); const at = await w(() => worlds.pilot.body.z); await page.keyboard.down('w'); await page.waitForTimeout(500); await page.keyboard.up('w'); assert.ok(Math.abs(await w(() => worlds.pilot.body.z) - at) < .02, 'one walks behind the title')
+    await shot('pause'); await page.locator('#gate button').first().click(); await until(() => !worlds.gate.open && worlds.mouse.locked, 5); say('paused, and went on')
+  }
   // What stands in the middle of the picture can be read about with a click.
   const thing = await w(() => { const {land, pilot} = worlds, t = land.things.filter(t => !['pin', 'door', 'wick'].includes(t.page.id) && t.radius < 3).map(t => ({t, d: Math.hypot(t.at[0] - pilot.body.x, t.at[2] - pilot.body.z)})).sort((a, b) => a.d - b.d)[0].t; worlds.enter(worlds.ORDER[0], {x: t.at[0], z: t.at[2] + t.radius + 1.6, turn: 0}); return t.page.title })
   await page.waitForTimeout(400); await page.evaluate(name => {

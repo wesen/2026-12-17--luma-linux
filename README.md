@@ -6,7 +6,7 @@ A hand-drawn world with its own weather, plants and animals, all around you. You
 
 Everything runs in a browser on an ordinary laptop. The glasses show one picture to each eye and tell the computer where your head is. **You can also try it without glasses.** There are no 3D models or textures to download: every plant, animal and mountain is made by a program while you walk.
 
-[Try it](#try-it-without-glasses) · [With the glasses](#with-the-glasses) · [Keys](#keys) · [If something does not work](#if-something-does-not-work) · [For developers](#for-developers)
+[As one web page](#as-one-web-page) · [Try it](#try-it-without-glasses) · [With the glasses](#with-the-glasses) · [Keys](#keys) · [If something does not work](#if-something-does-not-work) · [For developers](#for-developers)
 
 ## What you can see
 
@@ -31,7 +31,22 @@ Look at something and press **E** to read about it. **P** takes a photo, **N** l
 
 *Top: ink, paint, manga, night. Bottom: neon, gold, woodcut, papercut.*
 
+## As one web page
+
+The same program can be built as a single HTML file of about 3 MB. It needs no glasses, no server and no network, so you can open it from the disk, send it to somebody, or put it on any web space:
+
+```sh
+cd worlds
+pnpm install --frozen-lockfile
+pnpm run build:page       # writes dist/the-long-waking.html
+```
+
+The mouse looks around, **W A S D** walks, and a click or **E** tells about what you look at. **Esc** lets go of the mouse. Photos and notes stay in your browser. It needs a computer with a keyboard and WebGL 2, and it was tried in Chrome and Firefox on Linux. Phones are not supported.
+
 ## Try it without glasses
+
+This is the version for the glasses, in a window and with a simulated head.
+
 
 You need Linux, a graphics chip that Chrome can use for WebGL 2, and these programs:
 
@@ -164,6 +179,7 @@ worlds/luma/           the game
   story.ts             the story as rules, without any graphics
   regions.js, six.ts   the six small lands
   looks.js             the eight looks
+  window.ts            what is different without glasses: the mouse, the title, one picture
   sound.ts             all sound, made from tones and noise
 worlds/test/           tests and measuring tools (each file says at its top what it is for)
 ttmp/                  design documents and diaries, one folder for each piece of work
@@ -175,7 +191,8 @@ In `worlds/`:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run build                    # into web/build
+pnpm run build                    # into web/build, for the glasses
+pnpm run build:page               # one file for a browser, dist/the-long-waking.html
 pnpm test                         # types and rules, a few seconds, no browser
 ```
 
@@ -187,6 +204,8 @@ node test/release.mjs             # is graphics memory given back?
 node test/pixels.mjs              # does a change to the library leave its pictures as they were?
 node test/page.mjs                # play through the six lands
 node test/journey.mjs web 0 600   # walk a part of the long way, in meters
+node test/lend.mjs 520            # the right eye taken from the left one: still right, and how much faster?
+node test/window.mjs              # play the single web page, from the disk
 ```
 
 There are no automatic checks on GitHub yet, so please run them before you open a pull request.
