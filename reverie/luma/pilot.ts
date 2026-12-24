@@ -3,6 +3,12 @@
 export type Vec = [number, number, number]
 export type Quat = [number, number, number, number]                    // x, y, z, w, as Three.js orders them
 export type Pose = {t:number, p:number[], q:number[], s:number}        // as the bridge sends it: q is w, x, y, z
+/** What the wearer wants, from any device. ahead and aside go from -1 to 1, rise lifts the body. */
+export type Walk = {ahead:number, aside:number, rise:number, fast:boolean}
+export const walkOf = (keys:ReadonlySet<string>):Walk => {
+  const on = (k:string) => Number(keys.has(k))
+  return {ahead: on('w') - on('s'), aside: on('d') - on('a'), rise: on('e') - on('q'), fast: keys.has('shift')}
+}
 export type Ground = {floorY(x:number, z:number):number, constrain(x:number, z:number, eye:number):[number, number]}
 
 export const times = ([ax, ay, az, aw]:Quat, [bx, by, bz, bw]:Quat):Quat => [
@@ -23,12 +29,16 @@ const MOST = .17                                                        // never
 
 export class Pilot {
   body = {x: 0, z: 0, turn: 0, lift: 0}
-  private height = EYE
+  private height:number
+  private eye:number
   private speed:[number, number] = [0, 0]
   private home:Vec = [0, 0, 0]
   private facing = 0
   private level:Quat = [0, 0, 0, 1]
   private seen:{t:number, p:Vec, q:Quat}[] = [{t: 0, p: [0, 0, 0], q: [0, 0, 0, 1]}]
+
+  /** eye: how high the eyes are above the ground, in meters of this world. */
+  constructor(eye = EYE) { this.eye = this.height = eye }
 
   observe({t, p, q}:Pose) {
     const last = this.seen[this.seen.length - 1]
@@ -69,18 +79,17 @@ export class Pilot {
   place(x:number, z:number, turn:number, ground:Ground) {
     Object.assign(this.body, {x, z, turn, lift: 0})
     this.speed = [0, 0]
-    this.height = ground.floorY(x, z) + EYE
+    this.height = ground.floorY(x, z) + this.eye
   }
 
-  walk(dt:number, keys:ReadonlySet<string>, ground:Ground, pace = 1) {
-    const on = (k:string) => Number(keys.has(k)), {body} = this
-    const ahead = on('w') - on('s'), aside = on('d') - on('a')
-    const fast = (keys.has('shift') ? RUN : WALK) * pace / Math.max(1, Math.hypot(ahead, aside)), way = yawOf(this.head().quaternion)
+  walk(dt:number, {ahead, aside, rise, fast:hurry}:Walk, ground:Ground, pace = 1) {
+    const {body} = this
+    const fast = (hurry ? RUN : WALK) * pace / Math.max(1, Math.hypot(ahead, aside)), way = yawOf(this.head().quaternion)
     const want = [(aside * Math.cos(way) - ahead * Math.sin(way)) * fast, (-aside * Math.sin(way) - ahead * Math.cos(way)) * fast]
     const ease = 1 - Math.exp(-dt * 9)                                  // gets going and stops within a fifth of a second
     for (const i of [0, 1]) this.speed[i] += (want[i] - this.speed[i]) * ease
     const far = Math.hypot(...this.speed) * dt
-    body.lift = Math.max(0, Math.min(30, body.lift + (on('e') - on('q')) * LIFT * pace * dt))
+    body.lift = Math.max(0, Math.min(30, body.lift + rise * LIFT * pace * dt))
     if (far > 1e-5) {
       const steps = Math.ceil(far / .1)
       for (let i = 0; i < steps; i++) {
@@ -89,6 +98,6 @@ export class Pilot {
         body.x = X; body.z = Z
       }
     }
-    this.height += (ground.floorY(body.x, body.z) + EYE - this.height) * (1 - Math.exp(-dt * 8))
+    this.height += (ground.floorY(body.x, body.z) + this.eye - this.height) * (1 - Math.exp(-dt * 8))
   }
 }

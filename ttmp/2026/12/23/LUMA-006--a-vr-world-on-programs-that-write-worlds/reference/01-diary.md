@@ -162,7 +162,7 @@ I drew all 21 ready-made prints of the library on the night forest and eight on 
 | woodcut | 5.4% | 4.7% | 61% | 0% | 6.9 ms |
 | papercut | 1.4% | 0.7% | 63% | 0% | 7.5 ms |
 
-Of the library's own prints, newspaper (30.2%), two plates (23.0%), four colors (16.2%), blueprint (13.1%) and chalk (10.9%) are the least suitable. The times were taken while the load average was still falling from 12 to 5, so compare them with each other only.
+Of the library's own prints, newspaper (30.2%), two plates (23.0%), four colors (16.2%), blueprint (13.1%) and chalk (10.9%) are the least suitable. The times were taken while the load average was still falling from 9 to 5, so compare them with each other only.
 
 ![The library's prints on the night forest](../design-doc/_assets/looks-library-night.jpg)
 
