@@ -244,4 +244,4 @@ Each piece of work has a guide that explains it from the beginning, and a diary 
 - **State:** a personal project that runs on one laptop (Intel i7-1165G7 with Iris Xe graphics) with one pair of glasses. Expect rough edges elsewhere.
 - **Missing so far:** gamepad and hands in the game, Wayland, other models of glasses.
 - **Not affiliated with VITURE.** Their SDK has its own license and is not included.
-- **Included code of others:** Three.js (MIT) and compiler-toolkit (MIT), see [`worlds/SOURCE.md`](worlds/SOURCE.md). This repository itself does not name a license yet.
+- **License:** [MIT](LICENSE). Parts of others keep their own: Three.js (MIT, [notice](worlds/licenses/three.txt)), compiler-toolkit (MIT, see [`worlds/SOURCE.md`](worlds/SOURCE.md)), and the fonts DM Sans and DM Mono inside [`reverie/`](reverie) (SIL Open Font License, in `reverie/src/shell.html`).
