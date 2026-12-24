@@ -427,6 +427,8 @@ Fewer refreshes are late. The longest gap is not proven to be shorter.
 
 ## Step 7: Who needs how much of a moment, the processor or the graphics chip?
 
+> **Correction:** the numbers of this step were measured while another program used about half of the processor. Step 9 has the numbers of a quiet computer, and other conclusions.
+
 The user asked whether shadows are work for the processor, and how the time is divided now. There was no tool that answered this for the real page, so I wrote `worlds/test/split.mjs`. The answer: both are busy for half to three quarters of a moment, but in different refreshes, and each of them alone can make a refresh late.
 
 ### Prompt Context
@@ -500,6 +502,8 @@ Mean ms for each refresh, of 16.7 (520 m is the first row above):
 
 ## Step 8: What is a map of shadows made of, and could a compiler help?
 
+> **Correction:** the numbers of this step were measured while another program used about half of the processor. Step 9 has the numbers of a quiet computer, and other conclusions.
+
 The user asked whether the shadows could be optimized by compiling again while one walks. Before answering, I took the shadow step apart. Half of it is choosing what throws a shadow, and most of what is sent stands still. So there is something to compile, but it is the scene and not the shader.
 
 ### Prompt Context
@@ -557,3 +561,79 @@ Medians in ms on the processor, without the rest of the page:
 ### Technical details
 
 - Load of the computer: 9 to 12, from another program.
+
+## Step 9: Objects or flat arrays, and all numbers again on a quiet computer
+
+The user asked whether a struct of arrays or an entity component system would help with the shadows. I tried it on the real plants. Flat arrays make the test itself 1.5 to 2 times as fast, but the test is only a small part of a shadow update.
+
+The more important result was an accident. The other program had ended, and everything on the processor took a half to a third of the time measured before. Steps 7 and 8 had measured the load of the computer as much as our program.
+
+### Prompt Context
+
+**User prompt (verbatim):** "does ECS / struct of arrays / arrays of structs transformations help potentially for the shadow stuff?"
+
+**Assistant interpretation:** A question. Answer it with an experiment on real data.
+
+**Inferred user intent:** To find the change that is worth making.
+
+### What I did
+
+- `scripts/03-objects-or-arrays.mjs`: the choice of casters with lists of objects, with flat arrays, and with flat arrays ordered by squares of 12 m. All three choose the same plants. Also the matrix products of the animals' parts.
+- Repeated script 02, now with choosing apart from switching to the map and clearing it, and repeated `split.mjs`.
+
+### What worked
+
+The test alone, mean ms, all plants once:
+
+| | plants | objects | flat arrays | arrays in squares |
+|---|---:|---:|---:|---:|
+| 520 m | 3937 | 0.066 | 0.045 | 0.038 |
+| 860 m | 4134 | 0.065 | 0.039 | 0.031 |
+| 1322 m | 2832 | 0.040 | 0.027 | 0.022 |
+
+One map of shadows on the processor, medians in ms, quiet computer (load 1):
+
+| | choose | switch and clear | send all | send what moves |
+|---|---:|---:|---:|---:|
+| 520 m | 0.5 | 0.2 | 0.4 | 0.2 |
+| 860 m | 0.5 | 0.2 | 0.6 | 0.1 |
+| 1322 m | 0.5 | 0.2 | 0.5 | 0.1 |
+
+One moment of the world in the walking page, size .6, mean ms of 50:
+
+| | processor | graphics chip | late |
+|---|---:|---:|---:|
+| 520 m | 21.7 | 25.1 | 6 % |
+| 860 m | 12.9 | 29.3 | 0 % |
+| 1322 m | 16.6 | 25.9 | 1 % |
+
+### What didn't work
+
+- In step 8, "choosing" also contained switching to the map and clearing it, and the load of the computer. "Half of the work is choosing, 1.9 ms" was wrong. It is 0.5 ms.
+- One flat array for the matrix products of animals was slower in my simple version (0.065 against 0.042 ms for 651 parts). Both are far below the time of a step, so the layout of matrices is not what makes animals expensive.
+
+### What I learned
+
+- On a quiet computer the graphics chip is the limit, and the processor has half of its time or more left. On a busy one it is the other way round.
+- Write down the load beside each number, and do not plan work for the processor from numbers of a busy computer.
+
+### What was tricky to build
+
+- Nothing.
+
+### What warrants a second pair of eyes
+
+- In the walking page a map of shadows still takes 2.8 to 4.7 ms, not 1.1 to 1.3. The page also sends moved animals then, but I have not measured whether that explains it.
+
+### What should be done in the future
+
+- Keeping the map of still things would save about 0.3 to 0.5 ms of sending on the processor in every second step, and part of 1.7 to 2.3 ms on the graphics chip. That is less urgent than step 8 suggests.
+- Flat arrays become worthwhile when choosing moves to another core, because arrays can be shared and objects cannot.
+
+### Code review instructions
+
+- From `worlds/`: `node ../ttmp/2026/12/24/LUMA-008--smoother-walking-and-cheaper-pixels-on-the-integrated-gpu/scripts/03-objects-or-arrays.mjs 520 860 1322`
+
+### Technical details
+
+- The clock of the browser has steps of 0.1 ms. The test alone was repeated five times per reading.

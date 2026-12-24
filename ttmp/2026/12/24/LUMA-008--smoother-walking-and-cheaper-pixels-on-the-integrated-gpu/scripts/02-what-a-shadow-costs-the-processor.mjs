@@ -15,7 +15,7 @@ try {
       if (clock === null || material !== stage.depth) return real(camera, material, leave)
       const p = plants(), all = [...stage.copies.children].filter(m => m.visible), off = variant === 'all' ? [] : all.filter(m => variant === 'nothing' || (variant === 'still' ? moving.has(m) : !moving.has(m))), land = variant === 'nothing' || variant === 'moving'
       off.forEach(m => m.visible = false); const was = stage.land.visible; if (land) stage.land.visible = false
-      clock.choose = performance.now() - clock.began; const a = performance.now(); info.reset(); real(camera, material, leave); clock.send = performance.now() - a; clock.calls = info.render.calls; clock.triangles = info.render.triangles
+      clock.before = performance.now() - clock.began - clock.choose; const a = performance.now(); info.reset(); real(camera, material, leave); clock.send = performance.now() - a; clock.calls = info.render.calls; clock.triangles = info.render.triangles
       clock.plants = all.filter(m => p.has(m)).length; off.forEach(m => m.visible = true); stage.land.visible = was
     }
     for (const m of [stops[0] + 1, ...stops]) {
@@ -25,11 +25,11 @@ try {
       const before = new Map([...stage.meshes.values()].map(q => [q, q.geometry.attributes.iA?.version])); for (let k = 0; k < 14; k++) move(); moving = new Set([...before].filter(([q, v]) => q.geometry.attributes.iA?.version !== v).map(([q]) => q))
       const out = {}, eye = {choose: [], all: [], calls: 0}
       for (let k = 0; k < 44; k++) for (const v of k % 2 ? ['all', 'still', 'moving', 'nothing'] : ['nothing', 'moving', 'still', 'all']) {
-        move(); variant = v; stage.scenery.news++; clock = {began: performance.now()}; stage.sun(); const c = clock; clock = null; const o = out[v] ??= {choose: [], send: []}; if (k > 3) { o.choose.push(c.choose); o.send.push(c.send) } Object.assign(o, {calls: c.calls, triangles: c.triangles, plants: c.plants})
+        move(); variant = v; stage.scenery.news++; const pick = stage.sift; stage.sift = function (...a) { const s = performance.now(); pick.apply(this, a); clock.choose += performance.now() - s }; clock = {choose: 0, began: performance.now()}; stage.sun(); const c = clock; clock = null; delete stage.sift; const o = out[v] ??= {choose: [], before: [], send: []}; if (k > 3) { o.choose.push(c.choose); o.before.push(c.before); o.send.push(c.send) } Object.assign(o, {calls: c.calls, triangles: c.triangles, plants: c.plants})
         if (v === 'all') { stage.scenery.news++; const sift = stage.sift; let choose = 0; stage.sift = function (...a) { const s = performance.now(); sift.apply(this, a); choose += performance.now() - s }; info.reset(); const s = performance.now(); stage.world(0); const e = performance.now() - s; delete stage.sift; if (k > 3) { eye.all.push(e); eye.choose.push(choose) } eye.calls = info.render.calls }
         if (k % 6 === 5) await new Promise(requestAnimationFrame)
       }
-      const f = x => x.toFixed(2); rows.push(`${m} m`, ...['all', 'still', 'moving', 'nothing'].map(v => `  shadows, ${v.padEnd(8)} choose ${f(mid(out[v].choose))}  send ${f(mid(out[v].send))} ms   ${String(out[v].calls).padStart(4)} calls  ${Math.round(out[v].triangles / 1000)}k triangles`), `  ${out.all.plants} kinds of plants and landmarks, ${moving.size} of ${stage.meshes.size} other shapes move`, `  left eye: ${f(mid(eye.all))} ms, of which choosing ${f(mid(eye.choose))}, ${eye.calls} calls`)
+      const f = x => x.toFixed(2); rows.push(`${m} m`, ...['all', 'still', 'moving', 'nothing'].map(v => `  shadows, ${v.padEnd(8)} choose ${f(mid(out[v].choose))}  switch to the map and clear it ${f(mid(out[v].before))}  send ${f(mid(out[v].send))} ms   ${String(out[v].calls).padStart(4)} calls  ${Math.round(out[v].triangles / 1000)}k triangles`), `  ${out.all.plants} kinds of plants and landmarks, ${moving.size} of ${stage.meshes.size} other shapes move`, `  left eye: ${f(mid(eye.all))} ms, of which choosing ${f(mid(eye.choose))}, ${eye.calls} calls`)
     }
     return rows
   }, stops)
