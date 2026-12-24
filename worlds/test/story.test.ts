@@ -1,0 +1,44 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {CHAPTERS, LENGTH, MIDDLES, toWay, wayAt} from '../luma/valley.js'
+import {MARKS, Story, type Happening} from '../luma/story.ts'
+
+/** Somebody walks along the way at this pace, in steps of a twentieth of a second. see: called after each step. */
+function walk(story:Story, from:number, to:number, pace = 1.4, see:(m:number, news:Happening[]) => void = () => {}) {
+  const all:Happening[] = [], dt = 1 / 20, way = Math.sign(to - from)
+  for (let m = from; way * (to - m) > 0; m += way * pace * dt) { const w = wayAt(m), news = story.step({dt, x: w.x, z: w.z, turn: w.turn, meters: m, far: 0, part: w.part, still: 0, sees: false}); all.push(...news); see(m, news) }
+  return all
+}
+const stand = (story:Story, m:number, seconds:number, more = {}) => { const all:Happening[] = [], w = wayAt(m); for (let t = 0; t < seconds; t += .05) all.push(...story.step({dt: .05, x: w.x, z: w.z, turn: w.turn, meters: m, far: 0, part: w.part, still: t, sees: false, ...more})); return all }
+
+test('the small one wakes when somebody comes near, and also by itself', () => {
+  const near = new Story(); near.place(0); const news = stand(near, MARKS.nest, 6); assert.equal(near.phase, 'leads'); assert.ok(news.some(n => n.tone === 'wake')); assert.ok(near.wick.light > .5)
+  const alone = new Story(); alone.place(0); stand(alone, 0, 30); assert.equal(alone.phase, 'leads')
+})
+test('it keeps close during the whole journey, except in the dark', () => {
+  const s = new Story(); s.place(0); stand(s, MARKS.nest, 6); let most = 0
+  walk(s, MARKS.nest, LENGTH - 1, 3, m => { if (s.phase === 'out' || m > MARKS.out - 14 && m < MARKS.again + 25) return; const w = wayAt(m); most = Math.max(most, Math.hypot(s.wick.x - w.x, s.wick.z - w.z)) })
+  assert.ok(most < 14, `it was ${most} m away`); assert.equal(s.phase, 'morning')
+})
+test('everything happens once, in order, at walking pace and when running', () => {
+  for (const pace of [1.4, 4.2]) {
+    const s = new Story(); s.place(0); const first = stand(s, MARKS.nest, 6), all = [...first, ...walk(s, MARKS.nest, LENGTH - 1, pace)], told = all.map(n => n.tone).filter(t => t && !['chirp', 'ask', 'chapter'].includes(t))
+    assert.deepEqual(told, ['wake', 'snuff', 'back', 'crowd', 'giant'])
+    const names = all.filter(n => n.tone === 'chapter').map(n => n.title); assert.deepEqual(names, CHAPTERS.filter(c => c.says && c.id !== 'hollow').map(c => c.title))
+  }
+})
+test('the lamp is out in the dark, and nobody speaks there', () => {
+  const s = new Story(); s.place(MIDDLES[7]); const quiet = walk(s, MIDDLES[7], MARKS.again - 1, 1.4, m => { if (m > MARKS.stands + 8) assert.ok(s.wick.light < .3, `light ${s.wick.light} at ${m}`) })
+  assert.ok(quiet.filter(n => n.title === '').length === 1); assert.equal(s.phase, 'out')
+  const back = walk(s, MARKS.again - 1, MARKS.again + 30); assert.ok(back.some(n => n.tone === 'back')); assert.ok(s.wick.light > .9)
+})
+test('whoever leaves the way is followed, and whoever stands still gets a visit', () => {
+  const s = new Story(); s.place(MIDDLES[2]); const w = wayAt(MIDDLES[2]), x = w.x + 40, z = w.z; for (let t = 0; t < 30; t += .05) s.step({dt: .05, x, z, turn: 0, meters: toWay(x, z).meters, far: 40, part: w.part, still: 0, sees: false})
+  assert.ok(Math.hypot(s.wick.x - x, s.wick.z - z) < 7)
+  for (let t = 0; t < 15; t += .05) s.step({dt: .05, x, z, turn: 0, meters: toWay(x, z).meters, far: 40, part: w.part, still: 8 + t, sees: false})
+  assert.ok(Math.hypot(s.wick.x - x, s.wick.z - z) < 2.4)
+})
+test('one can jump anywhere, and the story goes on from there', () => {
+  for (const [i, m] of MIDDLES.entries()) { const s = new Story(); s.place(Math.min(m, LENGTH - 2)); const news = walk(s, Math.min(m, LENGTH - 2), Math.min(LENGTH - 1, m + 40)); assert.ok(Number.isFinite(s.wick.x + s.wick.z + s.tall.x), CHAPTERS[i].id); assert.ok(news.length < 12) }
+  const end = new Story(); end.place(LENGTH - 2); stand(end, LENGTH - 2, 12); assert.equal(end.awake, 1)
+})
