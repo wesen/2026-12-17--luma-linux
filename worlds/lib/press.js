@@ -601,16 +601,17 @@ float tone(float k,vec2 p,float ruled,float cell,float angle,float steps,float w
 // #region brush
 // Eight wedges around the pixel. The calmest wedges win, so color gathers into strokes, and they are longer along the form.
 vec3 brush(vec2 p,float R){
-  R*=unit;vec2 at=p*unit,wob=(vec2(fbm(at/34.),fbm(at/34.+50.))-.5)*R*1.5;
+  float rough=min(turned.z,1.);                                // hairs, canvas and the trembling of the hand belong to the paper. Whoever looks around in a painting has no paper: .set({ grain: 0 })
+  R*=unit;vec2 at=p*unit,wob=rough>0.?(vec2(fbm(at/34.),fbm(at/34.+50.))-.5)*R*1.5*rough:vec2(0.);
   float turn=texture(hints,uvOf(p)).a*3.14159;mat2 run=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
   vec3 sum=vec3(0.);float total=0.;
   for(int w=0;w<8;w++){vec3 m=vec3(0.),v=vec3(0.);
     for(int i=0;i<7;i++){float r=R*sqrt((float(i)+.4)/7.),a=(float(w)+fract(float(i)*.618))*.7854;vec3 c=texture(colors,uvOf(p)+(run*(vec2(cos(a),sin(a))*r*vec2(1.7,.62))+wob)/size).rgb;m+=c;v+=c*c;}
     m/=7.;v=abs(v/7.-m*m);float k=1./(1.+pow(900.*(v.r+v.g+v.b),4.));sum+=m*k;total+=k;}
   vec3 k=sum/total;vec2 q=at*(960./size.x);                    // then hairs of the brush, pigment that pools, and canvas
-  float hair=fbm(q*vec2(.10,.75)+fbm(q*.02)*9.),weave=.5+.5*sin(q.x*2.1)*sin(q.y*2.1);
+  float hair=rough>0.?mix(.5,fbm(q*vec2(.10,.75)+fbm(q*.02)*9.),rough):.5,weave=.5+.5*sin(q.x*2.1)*sin(q.y*2.1);
   k*=.93+.14*hair;k=mix(k,k*k*1.25+.02,.18);
-  return k+.018*(weave-.5)+.02*(hash(q)-.5);
+  return k+rough*(.018*(weave-.5)+.02*(hash(q)-.5));
 }
 // #endregion
 vec3 finish(vec3 k,float screen,float tooth,float rich,float corners){

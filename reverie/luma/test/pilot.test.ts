@@ -28,10 +28,13 @@ test('recentering makes this direction forward and keeps the horizon', () => {
   same(quaternion, times(tip(-.5), roll(.2)))                                // still looking down, still tilted
   near(rotate(times(quaternion, inverse(q)), [0, 1, 0]), [0, 1, 0])          // up is still up
 })
-test('level takes the present direction as upright', () => {
+test('level takes away a sideways tilt, and the horizon stays level all around', () => {
   const pilot = new Pilot(); pilot.place(0, 0, 0, flat)
-  pilot.observe(sent(1, times(turnY(.7), times(tip(.2), roll(-.1))))); pilot.recenter(true)
-  same(pilot.head().quaternion, [0, 0, 0, 1])
+  const see = (t:number, turn:number, down:number, side:number) => pilot.observe(sent(t, times(turnY(turn), times(tip(down), roll(side)))))
+  const tilt = () => { const {quaternion: q} = pilot.head(); return Math.atan2(rotate(q, [1, 0, 0])[1], rotate(q, [0, 1, 0])[1]) }
+  see(1, .7, -.4, -.1); pilot.recenter(true)                                 // the glasses sit crooked, and the wearer looks down while pressing the key
+  same(pilot.head().quaternion, tip(-.4))                                    // still looking down: up and down come from gravity
+  for (const [i, turn] of [.7, 1.5, 2.3, 3.8, -.9].entries()) { see(2 + i, turn, 0, -.1); assert.ok(Math.abs(tilt()) < 1e-6, 'tilted when turned to ' + turn) }
 })
 test('it foresees a steady turn, and not more than ten degrees', () => {
   const pilot = new Pilot(); pilot.place(0, 0, 0, flat)

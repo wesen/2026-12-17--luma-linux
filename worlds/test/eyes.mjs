@@ -23,6 +23,12 @@ try {
     const still = draw(one.stage, A); pictures.forest = url()
     const fresh = draw(one.stage, B), late = draw(one.stage, A, B)
     r.late = {turned: mean(late, fresh), uncorrected: mean(still, fresh), repeat: mean(draw(one.stage, B), fresh)}
+    // Marks that belong to the display and not to the world slide over everything when the head turns. Drawn for one direction and turned to another,
+    // they are in another place than in a picture drawn for that one. Blurred first, so that fine lines, which are resampled, do not count.
+    r.slide = {}
+    const soft = p => { const w = 240, h = 150, o = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const k = ((y * 4 + j) * W + x * 4 + i) * 4; s += p[k] + p[k + 1] + p[k + 2] } o[y * w + x] = s / 48 } return o }
+    for (const [name, look] of Object.entries(LOOKS)) { one.stage.settings.style = look; const a = soft(draw(one.stage, B)), c = soft(draw(one.stage, A, B)); let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - c[i]); r.slide[name] = +(s / a.length).toFixed(2) }
+    one.stage.settings.style = LOOKS.ink
     // 2. What is out of sight for both eyes is left out, and nothing else.
     Stage.sieves = false; const all = draw(one.stage, B); Stage.sieves = true; r.sieve = mean(all, fresh)
     // 3. The second eye is no other moment: nothing in the world has moved, and the light was measured once.
@@ -46,7 +52,8 @@ try {
     return {r, pictures}
   }, [forest, garden])
   if (out) { await mkdir(out, {recursive: true}); for (const [n, u] of Object.entries(got.pictures)) await writeFile(`${out}/eyes-${n}.jpg`, Buffer.from(u.split(',')[1], 'base64')) }
-  const {late, sieve, tilt, balls, moved} = got.r
+  const {late, sieve, tilt, balls, moved, slide} = got.r
+  console.log('what slides over the world when the head turns, of 255:', JSON.stringify(slide))
   console.log('mean difference of 255: late rotation', JSON.stringify(late), 'sieve', sieve, 'tilted head', JSON.stringify(tilt))
   const focal = 480 / (Math.tan(26 * Math.PI / 180) / Math.hypot(1.6, 1) * 1.6)
   for (const [z, [left, right]] of Object.entries(balls)) console.log(`${z} m: left ${left}, right ${right}, expected ±${(focal * .0315 * (1 / z - 1 / 4)).toFixed(2)}`)

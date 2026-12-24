@@ -1,6 +1,7 @@
 // How the world is printed in the glasses. The library's own prints are made for one sheet of paper. Here two eyes look at two sheets, and what
 // belongs to the paper (grain, dots, dark corners) lies in another place of the world for each eye. So these versions keep to what belongs to the
-// surfaces: strokes and rings that follow a form. And black is not a color here. It is where the wearer sees through.
+// surfaces: strokes and rings that follow a form. Nothing may depend on x and y, the place on the paper: it would float in front of the world and follow the head.
+// And black is not a color here. It is where the wearer sees through.
 import { press, prints } from '../lib/reverie.js'
 
 const clean = p => p.set({ grain: 0, corners: 0 }).look({ screen: 0 })
@@ -32,7 +33,17 @@ export const LOOKS = {
     .pen(pen(1.2, .6))
     .plate(({ who }) => who.mix('#c08431', '#ffe6a8'), ({ measured, tone, sky, edge }) => tone(measured.ramp(-.4, 2.6).times(.8)).times(sky.flip()).over(edge.times(.85))),
   // Everything is black until somebody carves it.
-  woodcut: clean(prints.woodcut),
+  // The library's version has a sky with the grain of the wood, which would hang in front of the eyes and follow them. Here the sky is one color.
+  woodcut: press('Woodcut').gap(6)
+    .tones({ plain: 'strokes', leaf: 'strokes', skin: 'strokes', land: 'strokes', metal: 'strokes', iron: 'strokes', cap: 'rings', opal: 'rings' })
+    .paper('#f4e7cd', { tooth: 0, corners: 0 })
+    .pen(({ far }) => far.band(3, 26).mix(2, 1))
+    .plate('#7fb0ad', ({ sky }) => sky.times(.7), { clear: true })
+    .plate('#e2553a', ({ accent }) => accent)
+    .plate('#1c1714', ({ dark, sky, edge, hatch }) => hatch(dark.clamp().times(.86).plus(.06)).times(sky.flip()).over(edge)),
   // Sheets of colored paper, one behind the other.
-  papercut: clean(prints.papercut),
+  papercut: clean(prints.papercut.paper(({ far, sky }) => {
+    const back = far.per(4).root().ramp(.8, 3.8).terrace(.125, .92)
+    return sky.mix(back.mix(back.mix('#1b1446', '#9c3f7c'), back.mix('#c4567c', '#ffdcae')), '#ffd8b0')          // the library lets the sky fade towards the upper edge of the paper. Here there is no such edge
+  })),
 }

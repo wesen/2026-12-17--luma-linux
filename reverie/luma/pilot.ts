@@ -34,7 +34,7 @@ export class Pilot {
   private speed:[number, number] = [0, 0]
   private home:Vec = [0, 0, 0]
   private facing = 0
-  private level:Quat = [0, 0, 0, 1]
+  private trim:Quat = [0, 0, 0, 1]                                      // how crooked the glasses sit: a turn around the direction they look in
   private seen:{t:number, p:Vec, q:Quat}[] = [{t: 0, p: [0, 0, 0], q: [0, 0, 0, 1]}]
 
   /** eye: how high the eyes are above the ground, in meters of this world. */
@@ -60,20 +60,21 @@ export class Pilot {
       }
     }
     const around = turnY(this.body.turn - this.facing)
-    const p = rotate(this.level, now.p), moved = rotate(around, [p[0] - this.home[0], p[1] - this.home[1], p[2] - this.home[2]])
+    const {p} = now, moved = rotate(around, [p[0] - this.home[0], p[1] - this.home[1], p[2] - this.home[2]])
     return {
       position: [this.body.x + moved[0], this.height + this.body.lift + moved[1], this.body.z + moved[2]],
-      quaternion: times(around, times(this.level, q)),
+      quaternion: times(around, times(q, this.trim)),
     }
   }
 
   /** Makes the present direction forward. Pitch and roll are kept, or the horizon would tilt.
-      With level, the present direction also counts as upright. */
+      With level, the head also counts as upright from side to side. The tracker knows from gravity where up is, so the world itself must not be
+      leaned to fit: that would look right in this one direction and tilt the horizon in every other. */
   recenter(level = false) {
     const {p, q} = this.seen[this.seen.length - 1]
-    if (level) this.level = times(turnY(yawOf(q)), inverse(q))
-    this.home = rotate(this.level, p)
-    this.facing = yawOf(times(this.level, q))
+    if (level) { const roll = Math.atan2(rotate(q, [1, 0, 0])[1], rotate(q, [0, 1, 0])[1]); this.trim = [0, 0, -Math.sin(roll / 2), Math.cos(roll / 2)] }
+    this.home = p
+    this.facing = yawOf(q)
   }
 
   place(x:number, z:number, turn:number, ground:Ground) {
