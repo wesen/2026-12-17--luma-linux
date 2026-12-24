@@ -15,6 +15,7 @@
 - [x] Compare the speed of the old and the new version in turn, and correct the claims
 - [x] Draw a pair for the middle of its showing time, so that quick turns do not show the edge of the picture
 - [x] Keep fewer objects in memory, so that the browser's cleanups are shorter
+- [x] Reports in the vault: LUMA-007, and LUMA-002 and LUMA-005 afterwards
 
 ## Open
 

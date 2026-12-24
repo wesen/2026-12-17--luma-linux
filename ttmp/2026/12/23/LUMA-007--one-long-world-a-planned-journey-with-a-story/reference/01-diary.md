@@ -248,7 +248,7 @@ While writing the report I ran the old and the new version in turn, because the 
 
 **User prompt (verbatim):** See Step 5.
 
-**Commits (code):** the one that follows 299e8f3
+**Commit (code):** 15eb0f2
 
 ### What I did
 
@@ -270,7 +270,8 @@ While writing the report I ran the old and the new version in turn, because the 
 - Objects kept after loading: 201 MB before, 74 MB after. A complete cleanup that the test asks for: 773 ms before, 347 ms after.
 - `test/hitches.mjs` at fifteen places at a run: the longest gap between two pictures went from 383 to 67 ms. Before, five places had a long cleanup, now two.
 - A checksum of all 330 surfaces and their colors in all palettes is the same before and after the change.
-- The new test of the prediction fails with the old value.
+- The new test of the prediction fails with the old value, and `test/memory.mjs` fails with the old version (199.5 MB).
+- Before the commit: 30 unit tests, the types, both eyes, the whole way in three parts, the saved note, and the six small lands.
 
 ### What didn't work
 
@@ -303,4 +304,5 @@ While writing the report I ran the old and the new version in turn, because the 
 ### Code review instructions
 
 - `node test/memory.mjs web 30`, then the same with `WHERE=1`.
+- The reports are in the vault, in `Projects/2026/12/24/`.
 - `node test/hitches.mjs web 660 1490 3604:6` with `PACE=4.2`.
