@@ -123,14 +123,18 @@ All of them use the same bridge to the glasses, so only one can run at a time.
 ## How a movement of the head becomes a picture
 
 ```mermaid
-flowchart LR
-  G["Glasses"] -- "USB: 120 poses a second" --> B["Bridge<br/>viture_bridge.py"]
-  B -- "WebSocket, port 8765" --> P["Pilot<br/>body + head"]
+flowchart TD
+  G["Glasses"] -- "USB: 120 poses a second" --> B["Bridge: viture_bridge.py"]
+  B -- "WebSocket, port 8765" --> P["Pilot: where are body and head?"]
   K["Keys"] --> P
-  P --> S["Step<br/>move the world"]
-  S --> L["Draw the left eye"] --> R["Draw the right eye"] --> F["Finished pair"]
-  F -- "at every refresh, turned to<br/>where the head points now" --> D["Display<br/>3840 x 1200, 60 Hz"]
-  P -. "newest pose" .-> F
+  P --> M
+  subgraph M["One moment of the world: three refreshes"]
+    direction LR
+    S["Move the world"] --> L["Draw the left eye"] --> R["Draw the right eye"]
+  end
+  M --> F["Finished pair of pictures"]
+  P -- "newest pose" --> F
+  F -- "at every refresh, turned to where the head points now" --> D["Display: 3840 x 1200, 60 Hz"]
 ```
 
 Drawing a moment of the world for both eyes takes longer than the display waits. So one moment is spread over three refreshes, about 20 times a second, and in between the last finished pair is turned to follow the head. That is the most important idea in this code: **the world may be slow, but the answer to a movement of the head may not.**
