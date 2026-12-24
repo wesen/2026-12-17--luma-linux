@@ -6,7 +6,7 @@ A hand-drawn world with its own weather, plants and animals, all around you. You
 
 Everything runs in a browser on an ordinary laptop. The glasses show one picture to each eye and tell the computer where your head is. **You can also try it without glasses.** There are no 3D models or textures to download: every plant, animal and mountain is made by a program while you walk.
 
-[As one web page](#as-one-web-page) · [Try it](#try-it-without-glasses) · [With the glasses](#with-the-glasses) · [Keys](#keys) · [If something does not work](#if-something-does-not-work) · [For developers](#for-developers)
+**[Play it in your browser](https://wesen.github.io/2026-12-17--luma-linux/)** · [As one web page](#as-one-web-page) · [Try it](#try-it-without-glasses) · [With the glasses](#with-the-glasses) · [Keys](#keys) · [If something does not work](#if-something-does-not-work) · [For developers](#for-developers)
 
 ## What you can see
 
@@ -33,6 +33,8 @@ Look at something and press **E** to read about it. **P** takes a photo, **N** l
 
 ## As one web page
 
+**[Play it here](https://wesen.github.io/2026-12-17--luma-linux/)**, on a computer with a keyboard and a mouse. The page has sound.
+
 The same program can be built as a single HTML file of about 3 MB. It needs no glasses, no server and no network, so you can open it from the disk, send it to somebody, or put it on any web space:
 
 ```sh
@@ -42,6 +44,8 @@ pnpm run build:page       # writes dist/the-long-waking.html
 ```
 
 The mouse looks around, **W A S D** walks, and a click or **E** tells about what you look at. **Esc** lets go of the mouse. Photos and notes stay in your browser. It needs a computer with a keyboard and WebGL 2, and it was tried in Chrome and Firefox on Linux. Phones are not supported.
+
+`worlds/pages.sh` builds the page and puts it online. It needs the right to push to this repository.
 
 ## Try it without glasses
 

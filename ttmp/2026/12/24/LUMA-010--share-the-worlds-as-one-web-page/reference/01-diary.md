@@ -89,3 +89,56 @@ The page already ran in a window with a simulated head. What it lacked was a mou
 ### Technical details
 
 - 3.2 MB, or .97 MB when a server compresses it.
+
+## Step 2: Put the page online
+
+The page is on GitHub Pages. The branch `gh-pages` contains only the finished file, so nothing has to be built on GitHub, and what is online is exactly what was tested.
+
+### Prompt Context
+
+**User prompt (verbatim):** "yes." (to pushing both branches, opening a pull request, and putting the web version online for everyone with GitHub Pages)
+
+**Assistant interpretation:** All three.
+
+**Inferred user intent:** A link to give to other people.
+
+### What I did
+
+- `worlds/pages.sh` builds the page and pushes it as a commit of its own, without touching the working copy.
+- `test/window.mjs` also accepts an address.
+
+### Why
+
+- A workflow on GitHub would have to install everything and build again. The tests need a graphics chip, which GitHub's computers do not have.
+
+### What worked
+
+- https://wesen.github.io/2026-12-17--luma-linux/ answers with 3.19 MB, or .98 MB compressed.
+
+### What didn't work
+
+- The call that turned Pages on ended with "unexpected end of JSON input". It had worked all the same, as a second request showed.
+
+### What I learned
+
+- N/A
+
+### What was tricky to build
+
+- N/A
+
+### What warrants a second pair of eyes
+
+- The page online does not follow the code by itself. After a change, somebody has to run `worlds/pages.sh`.
+
+### What should be done in the future
+
+- Try it on other computers.
+
+### Code review instructions
+
+- From `worlds/`: `node test/window.mjs https://wesen.github.io/2026-12-17--luma-linux/`
+
+### Technical details
+
+- Pages shows the branch `gh-pages`, folder `/`.

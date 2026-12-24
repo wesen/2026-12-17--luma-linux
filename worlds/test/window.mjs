@@ -1,23 +1,23 @@
 // The worlds as one file, opened from the disk, without a server, a network or glasses: look with the mouse, walk, read, take a photo, write a note, open the page again,
 // go to the other world and back.
-//   node test/window.mjs [file.html] [folder for pictures]      Needs Chrome. Build it first: pnpm build:page
+//   node test/window.mjs [file.html, or the address of the page online] [folder for pictures]      Needs Chrome. Build it first: pnpm build:page
 import assert from 'node:assert/strict'
 import {mkdir, mkdtemp, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
-const file = resolve(process.argv[2] ?? new URL('../dist/the-long-waking.html', import.meta.url).pathname), shots = process.argv[3], user = await mkdtemp(join(tmpdir(), 'worlds-window-')), wrong = [], asked = []
+const what = process.argv[2] ?? new URL('../dist/the-long-waking.html', import.meta.url).pathname, home = what.startsWith('https://') ? what : pathToFileURL(resolve(what)).href, shots = process.argv[3], user = await mkdtemp(join(tmpdir(), 'worlds-window-')), wrong = [], asked = []
 if (shots) await mkdir(shots, {recursive: true})
 // A browser of its own that keeps what the page stores, as that of a visitor would.
 const browser = await chromium.launchPersistentContext(user, {channel: 'chrome', chromiumSandbox: true, viewport: {width: 1440, height: 900}, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist']}); let failed = true
-const page = browser.pages()[0] ?? await browser.newPage(); page.on('pageerror', e => wrong.push(e.message)); page.on('console', m => { if (m.type() === 'error') wrong.push(m.text()) }); page.on('request', r => { if (!/^(data|blob|file):/.test(r.url())) asked.push(r.url()) })
+const page = browser.pages()[0] ?? await browser.newPage(); page.on('pageerror', e => wrong.push(e.message)); page.on('console', m => { if (m.type() === 'error') wrong.push(m.text()) }); page.on('request', r => { if (!/^(data|blob|file):/.test(r.url()) && r.url() !== home) asked.push(r.url()) })
 const say = (...a) => console.log(((performance.now()) / 1000).toFixed(0).padStart(3) + ' s ', ...a), shot = async name => { if (shots) await page.screenshot({path: `${shots}/${name}.jpg`, type: 'jpeg', quality: 85}) }
 const w = what => page.evaluate(what), until = (what, seconds = 40) => page.waitForFunction(what, null, {timeout: seconds * 1000}), key = async k => { await page.keyboard.press(k); await page.waitForTimeout(250) }
 const begun = async () => { await until(() => window.worlds?.gate); await page.bringToFront(); await page.locator('#gate button').first().click(); await until(() => !worlds.coming && worlds.land.stage.ready && worlds.light.now > .9) }
 const yaw = () => w(() => worlds.mouse.yaw)
 try {
-  await page.goto(pathToFileURL(file).href); await until(() => window.worlds?.gate); await page.waitForTimeout(600); await shot('title'); say('the title is there')
+  await page.goto(home); await until(() => window.worlds?.gate); await page.waitForTimeout(600); await shot('title'); say('the title is there')
   assert.ok(await w(() => !!worlds.coming), 'nobody arrives before the button is pressed')
   await begun(); say('arrived; the mouse is', await w(() => worlds.mouse.locked) ? 'taken' : 'free'); await page.waitForTimeout(2500); await shot('arrived')
   // Looking: a movement to the right turns to the right, and up looks up. The world is drawn once for each moment, over the whole window.
@@ -46,7 +46,7 @@ try {
   await Promise.all([page.waitForNavigation(), w(() => { worlds.menu.rows.at(-1).use() }).catch(() => {})]); await begun(); assert.equal(await w(() => worlds.ORDER.length), 6); await page.waitForTimeout(900); await shot('six'); say('the six lands')
   // From there, the note in the journal leads back to the long world.
   await key('j'); await Promise.all([page.waitForNavigation(), page.keyboard.press('e').catch(() => {})]); await begun(); const back = await w(() => ({...worlds.pilot.body, n: worlds.ORDER.length})); assert.ok(back.n > 6 && Math.hypot(back.x - place.x, back.z - place.z) < 2.5, JSON.stringify([back, place])); say('and back to the note')
-  assert.deepEqual(wrong, []); assert.deepEqual(asked, [], 'the page asks the network for something'); failed = false; console.log('The page works without glasses, server and network.')
+  assert.deepEqual(wrong, []); assert.deepEqual(asked, [], 'the page asks the network for something'); failed = false; console.log(home.startsWith('file') ? 'The page works without glasses, server and network.' : 'The page online works, and asks for nothing but itself.')
 } catch (e) { console.log('FAILED', String(e.stack ?? e).slice(0, 1200), wrong.slice(0, 3)); await shot('failed').catch(() => {}) }
 finally { await Promise.race([browser.close(), new Promise(r => setTimeout(r, 5000))]); await rm(user, {recursive: true, force: true}).catch(() => {}) }
 process.exit(failed ? 1 : 0)
