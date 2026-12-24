@@ -19,7 +19,7 @@ import {Menu, next, type Row} from './menu.ts'
 import type {Land, Realm, Spot} from './realm.ts'
 import {Sound} from './sound.ts'
 import {EYES, PINS} from './regions.js'
-import {Turns} from './turns.ts'
+import {AHEAD, Turns} from './turns.ts'
 import {beyond, inFrame, lookedAt, through, type Entry, type Thing} from './wander.ts'
 
 const params = new URLSearchParams(location.search), LONG = document.documentElement.dataset.world === 'long'
@@ -277,8 +277,8 @@ function hear(land:LongLand, dt:number) {
   if (sound && speaker!.state === 'running') { for (const h of news) sound.play(h, ear); sound.step(dt, ear) }
   for (const h of news) if ((h.title || h.text) && h.at) { const {x, z, heading} = h.at; signs.say({title: h.title ?? '', text: h.text ?? '', at: [x, Math.max(land.high(x, z), pilot.head().position[1] - 1.9) + 3.5, z], turn: heading}) }
 }
-// Where the head will be when the pair is in front of the eyes: about three refreshes from now.
-const aim = () => land.stage.hold(asHead(pilot.head(3 * (period || 16.7) / 1000 / budget.jobs)), view(), budget.scale)
+// Where the head will be while the pair is in front of the eyes.
+const aim = () => land.stage.hold(asHead(pilot.head(AHEAD * (period || 16.7) / 1000 / budget.jobs)), view(), budget.scale)
 // Milliseconds on the processor for each kind of work, since the last report: the usual time, and the longest.
 const spent:Record<string, number[]> = {}
 const timed = (name:string, run:() => void) => { const from = performance.now(); run(); (spent[name] ??= []).push(performance.now() - from) }

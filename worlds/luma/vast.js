@@ -14,8 +14,6 @@ import { palettes, color, paletteBetween, NAMES } from '../lib/palettes.js'
 import { CHAPTERS, Heights, LENGTH, landsAt, printsAt, toWay, trailAt, smooth } from './valley.js'
 
 const mix = (a, b, t) => a + (b - a) * t
-// A palette for the dark part of the way: the colors of the night, with almost all light taken out of them. What glows keeps its color.
-{ const night = palettes['Night Bloom']; palettes['The Dark'] = Object.fromEntries(NAMES.map(n => { const [r, g, b] = color(n, night), grey = .3 * r + .59 * g + .11 * b, k = ['light', 'petal', 'flower'].includes(n) ? .8 : .16; return [n, [r, g, b].map((v, i) => (v * .55 + grey * .45) * k * [.9, .95, 1.15][i])] })) }
 /** Numbers by chance, but always the same ones for the same place. */
 export function dice(...seed) { let h = 2166136261; for (const s of seed) { h = Math.imul(h ^ s, 16777619); h ^= h >>> 13 } return () => { h = Math.imul(h ^ h >>> 15, 2246822507) + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 13, 3266489909); return ((t ^ t >>> 16) >>> 0) / 4294967296 } }
 
@@ -80,13 +78,15 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = 
         out.iData.set([d.id, d.grain, asleep && d.glow > .05 ? -d.glow : d.glow, d.look], 4 * (v + i)); out.iSway.set(d.sway, 2 * (v + i))
       }
       for (let i = 0; i < data.index.length; i++) index[k++] = data.index[i] + v
-      from.push([node, v, n]); v += n
+      // Only what the colors depend on is kept. The piece itself would hold the whole plan of the plant in memory, and every cleanup would have to go through it.
+      const { tint, shade, fade } = node.paint, last = from.at(-1), same = last && last[0].paint.tint === tint && last[0].paint.shade === shade && last[0].paint.fade === fade
+      if (same) last[2] += n; else from.push([{ paint: { tint, shade, fade }, key: 0, bend: 0, paintSway: 0 }, v, n]); v += n
     }
     const g = new T.BufferGeometry(); for (const [n, s] of VERTEX) g.setAttribute(n, new T.BufferAttribute(out[n], s)); g.setIndex(new T.BufferAttribute(index, 1)); g.computeBoundingSphere()
     return { kind, g, from, corners, triangles: sides / 3, inks: new Map() }
   }) }
 }
-const areas = new WeakMap()
+let areas = new WeakMap()
 function areaOf(data) {
   if (areas.has(data)) return areas.get(data)
   const { position: p, index } = data; let sum = 0
@@ -96,7 +96,7 @@ function areaOf(data) {
   }
   areas.set(data, sum); return sum
 }
-const simple = new WeakMap()
+let simple = new WeakMap()
 /** The same surface with fewer corners, see clustered(). A thin leaf or a thin twig would vanish between large cells, so there the cells become smaller until it stays. */
 function merged(data, cell) {
   const kept = simple.get(data) ?? new Map(), key = Math.round(Math.log2(cell) * 2); if (!simple.has(data)) simple.set(data, kept)
@@ -155,6 +155,7 @@ export class Scenery {
       // All its colors as well, so that nothing has to be prepared while somebody walks.
       const lands = CHAPTERS.filter(c => (this.table[c.id] ?? []).some(([k]) => k === name)); for (const p of new Set([...lands.map(c => c.palette), ...this.fixed.filter(f => f.kind === name).map(f => f.palette), ...k.palettes ?? []])) for (const v of variants) { const look = this.lookOf(v, p); for (const f of look.forms) for (const { b } of f) inksOf(this.stage, b, p); yield name }
     }
+    simple = new WeakMap(); areas = new WeakMap()             // the simpler pieces are part of the plants now
   }
   /** Puts the single things in their places. After prepare(). */
   settle() {

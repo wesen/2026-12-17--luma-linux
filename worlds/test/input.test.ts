@@ -4,7 +4,8 @@ import {lines, px} from '../luma/text.ts'
 import {Input, Keyboard} from '../luma/input.ts'
 import {Journal} from '../luma/journal.ts'
 import {Menu, next} from '../luma/menu.ts'
-import {Turns} from '../luma/turns.ts'
+import {AHEAD, Turns} from '../luma/turns.ts'
+import {Pilot, yawOf} from '../../reverie/luma/pilot.ts'
 
 const key = (on:EventTarget, key:string, type = 'keydown', more = {}) => { const e = Object.assign(new Event(type, {cancelable: true}), {key, ...more}); on.dispatchEvent(e); return e }
 test('keys become wishes', () => {
@@ -26,6 +27,16 @@ test('keys and head share one choice in the menu', () => {
 })
 test('each moment is moved once and drawn for both eyes', () => {
   const t = new Turns(); assert.deepEqual([...Array(7)].map(() => t.next()), ['step', 'left', 'right', 'step', 'left', 'right', 'step'])
+})
+test('a pair is drawn for the middle of the time in which it is shown', () => {
+  // The head turns by 100 degrees a second and is measured 120 times a second. The display shows 60 pictures a second.
+  const pilot = new Pilot(), turns = new Turns(), rate = 100 * Math.PI / 180, wrong:number[] = []; let aimed = 0, shown = 0
+  for (let n = 0; n < 40; n++) {
+    for (const t of [n / 60, n / 60 + 1 / 120]) pilot.observe({t: 1 + t, p: [0, 0, 0], q: [Math.cos(rate * t / 2), 0, Math.sin(rate * t / 2), 0], s: 0})
+    const job = turns.next(); if (job === 'left') aimed = yawOf(pilot.head(AHEAD / 60).quaternion); if (job === 'right') shown = aimed
+    if (n > 8) wrong.push((yawOf(pilot.head().quaternion) - shown) / rate * 60)                    // in refreshes
+  }
+  const [least, most] = [Math.min(...wrong), Math.max(...wrong)]; assert.ok(Math.abs(least + 1) < .05 && Math.abs(most - 1) < .05, `from ${least} to ${most} refreshes`)
 })
 test('while a note is written, nobody else gets the keys, and one does not walk', () => {
   const on = new EventTarget(), text:string[] = [], others:string[] = []; let writing = true

@@ -1,6 +1,10 @@
 // The map of the long world: where the way leads, how high the ground is, which land one is in, and what time of the day it is there.
 // Nothing here draws. The same numbers come out for the ground that is drawn, for the feet, for the plants, and for the tests.
 import { noise } from '../lib/core.js'
+import { NAMES, color, palettes } from '../lib/palettes.js'
+
+// A palette for the dark part of the way: the colors of the night, with almost all light taken out of them. What glows keeps its color.
+{ const night = palettes['Night Bloom']; palettes['The Dark'] = Object.fromEntries(NAMES.map(n => { const [r, g, b] = color(n, night), grey = .3 * r + .59 * g + .11 * b, k = ['light', 'petal', 'flower'].includes(n) ? .8 : .16; return [n, [r, g, b].map((v, i) => (v * .55 + grey * .45) * k * [.9, .95, 1.15][i])] })) }
 
 /**
  * The twelve parts of the way. at: the middle, in meters. wide: how far the open land reaches to each side, before the walls of the valley rise. wall: their height.

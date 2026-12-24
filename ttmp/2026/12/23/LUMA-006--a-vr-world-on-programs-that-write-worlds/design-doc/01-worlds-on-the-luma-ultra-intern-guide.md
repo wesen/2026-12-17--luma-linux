@@ -265,7 +265,7 @@ refresh(now):
         step:   game.step() for each sixtieth of a second that has passed
                 stage.tick()           # live settings, copies that move
                 every second time: stage.sun()
-        left:   stage.hold(predicted head); stage.world(0)
+        left:   stage.hold(head in two refreshes); stage.world(0)
         right:  stage.world(1)         # this finishes the pair
     arrange the menu, the note and the ring
     stage.present(newest head)
@@ -276,7 +276,7 @@ Two small classes make the decisions, and both can be tested without a browser.
 - **`Turns`** (`luma/turns.ts`) says which job comes next.
 - **`Budget`** (`reverie/luma/schedule.ts`, shared with Reverie) receives the measured times once per second. If an eye takes more than 80% of a refresh, it makes the picture smaller, down to 50%. If there is plenty of room, it makes it larger, or does two jobs per refresh.
 
-The head has to be predicted. Look at pair 2 in the diagram: the left eye fixes the moment in refresh 2, and the pair is on the display from refresh 3 to refresh 5. In the middle of that time, plus the time that the display itself needs, about three refreshes have passed. `Pilot.head(ahead)` takes the turning speed of the last 40 ms and continues it for that long, by at most ten degrees. The prediction need not be perfect, because the late turn corrects what is left.
+The head has to be predicted. Look at pair 2 in the diagram: the left eye fixes the moment in refresh 2, and the pair is on the display from refresh 3 to refresh 5. In the middle of that time, two refreshes have passed. The time that the display itself needs does not count here, because the late turn uses the difference between two directions that were measured in the same way. `Pilot.head(ahead)` takes the turning speed of the last 40 ms and continues it for that long, by at most ten degrees. The prediction need not be perfect, because the late turn corrects what is left. But the picture is only 2.4 degrees wider than the display on each side, so a wrong middle shows its edge in a quick turn. Until 2026-12-24 the program predicted three refreshes, which was enough only up to 72 degrees per second. The constant is `AHEAD` in `luma/turns.ts`, and `test/input.test.ts` checks it.
 
 If a job takes longer than a refresh in spite of all this, the display repeats its last picture, and a turning wearer sees the world jerk once. `Budget` reacts within a second or two by drawing smaller pictures. The world becomes softer, and the motion smooth again.
 
