@@ -1,9 +1,9 @@
 # Tasks
 
 ## TODO
-- [ ] Tools: time pieces of shaders in turns, and measure how far points are astray <!-- t:c14w -->
-- [ ] Move finished pairs with the head, by distance, with a switch in the menu <!-- t:caa8 -->
-- [ ] Draw each pair for the place where the head will be <!-- t:1mxf -->
+- [x] Tools: time pieces of shaders in turns, and measure how far points are astray <!-- t:c14w -->
+- [x] Move finished pairs with the head, by distance, with a switch in the menu <!-- t:caa8 -->
+- [x] Draw each pair for the place where the head will be <!-- t:1mxf -->
 - [ ] Nothing sticks to the display: dots, trembling lines, strokes <!-- t:lxxl -->
 - [ ] Same picture with less work: sky in the outlines, hills, clouds <!-- t:ruwm -->
 - [ ] Noise from a table, strokes only where one sees them <!-- t:lu9i -->

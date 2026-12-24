@@ -1,5 +1,5 @@
 // The library's stage, drawn for two eyes. A pair of pictures takes several refreshes of the display. A finished pair is shown again at every
-// refresh, turned to where the head points by then, so the world stands still while the head moves.
+// refresh, as it looks from where the head is by then, so the world stands still while the head turns and the wearer walks.
 import * as T from '../vendor/three.module.min.js'
 import { Stage } from '../lib/stage.js'
 
@@ -18,39 +18,76 @@ export function lens(out, i, { width, height, ipd, x = 0, y = 0 }, near = .08, f
   out.elements[8] = -side * ipd / 2 / PLANE / wide + side * 2 * x / width; out.elements[9] = side * 2 * y / height
   return out
 }
-const v1 = new T.Vector3(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), A = new T.Matrix3(), B = new T.Matrix3()
-/** Takes a point on the display (0 to 1) to the same direction in a picture that was drawn with `drawn` while the head was turned by `then`. */
-export function turned(out, display, drawn, then, now) {
-  const p = display.elements, o = drawn.elements, d = m1.makeRotationFromQuaternion(q1.copy(then).invert().multiply(now)).elements
-  A.set(2 / p[0], 0, (p[8] - 1) / p[0], 0, 2 / p[5], (p[9] - 1) / p[5], 0, 0, -1)
-  B.set(o[0] / 2, 0, (o[8] - 1) / 2, 0, o[5] / 2, (o[9] - 1) / 2, 0, 0, -1)
-  return out.set(d[0], d[4], d[8], d[1], d[5], d[9], d[2], d[6], d[10]).premultiply(B).multiply(A)
+// The grid that carries a finished picture: so many cells from side to side and from top to bottom, on every refresh for both eyes.
+const ACROSS = 160, DOWN = 100
+const grid = (() => {
+  const g = new T.BufferGeometry(), at = [], of = [], n = ACROSS + 3          // one more row on every side, far outside: there the edge of the picture goes on
+  for (let y = -1; y <= DOWN + 1; y++) for (let x = -1; x <= ACROSS + 1; x++) at.push(x < 0 ? -.6 : x > ACROSS ? 1.6 : x / ACROSS, y < 0 ? -.6 : y > DOWN ? 1.6 : y / DOWN, 0)
+  for (let y = 0; y < DOWN + 2; y++) for (let x = 0; x < ACROSS + 2; x++) { const a = y * n + x; of.push(a, a + 1, a + n, a + 1, a + n + 1, a + n) }
+  g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setIndex(of); return g
+})()
+const v1 = new T.Vector3(), v2 = new T.Vector3(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion()
+/**
+ * How to see a finished picture from another place. A pixel of it is a direction d in the space of the eye that it was drawn for, and what one sees there is
+ * d / near away from that eye, with near = 1 / distance. Seen from the eye of now it is at turn * d + near * move. Both are linear in the place on the
+ * picture as long as near is, and near is linear on everything flat. So a triangle of the grid that lies on a plane is carried to exactly the right place.
+ */
+export function carry(turn, move, then, now) {
+  const back = q1.copy(now.quaternion).invert(); move.copy(then.position).sub(now.position).applyQuaternion(back)
+  return turn.setFromMatrix4(m1.makeRotationFromQuaternion(back.multiply(then.quaternion)))
 }
+const eyeOf = (out, { position, quaternion }, i, ipd) => { out.quaternion.copy(quaternion); out.position.set((i ? 1 : -1) * ipd / 2, 0, 0).applyQuaternion(quaternion).add(position); return out }
+
+const uni = value => ({ value }), corners = () => new T.WebGLRenderTarget(ACROSS + 1, DOWN + 1, { format: T.RedFormat, type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false })
 
 export class TwoEyes extends Stage {
   constructor(settings) {
     super(settings)
-    this.pairs = [0, 1].map(() => ({ turn: new T.Quaternion(), ready: false, sides: [0, 1].map(() => ({ page: sheet(1, 1), lens: new T.Matrix4() })) }))
+    const spot = () => ({ position: new T.Vector3(), quaternion: new T.Quaternion() })
+    // A pair: for each eye the picture, how near things are at each corner of the grid, the lens it was drawn with, and where that eye was.
+    this.pairs = [0, 1].map(() => ({ ready: false, turn: 0, sides: [0, 1].map(() => ({ page: sheet(1, 1), near: corners(), lens: new T.Matrix4(), eye: spot() })) })); this.now = spot()
+    this.moves = true                                         // false: a finished picture is only turned with the head, and does not follow its movement
     this.both = new T.PerspectiveCamera(); this.eye = 0; this.tiny = .011          // a radius in radians: 1.3 degrees across, or about 50 dots of the display. One can see that, so it is a price and not free
     this.warp = new T.ShaderMaterial({
-      depthTest: false, depthWrite: false, uniforms: { page: { value: null }, turned: { value: new T.Matrix3() }, rim: { value: new T.Vector2() }, dim: { value: 1 } },
-      vertexShader: 'varying vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: 'varying vec2 xy;uniform sampler2D page;uniform highp mat3 turned;uniform vec2 rim;uniform float dim;void main(){vec3 at=turned*vec3(xy,1.);gl_FragColor=vec4(texture2D(page,clamp(at.xy/at.z,rim,1.-rim)).rgb*dim,1.);}',
+      glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { page: uni(null), near: uni(null), turn: uni(new T.Matrix3()), move: uni(new T.Vector3()), drawn: uni(new T.Vector4()), lens: uni(new T.Vector4()), rim: uni(new T.Vector2()), dim: uni(1) },
+      vertexShader: `out vec2 xy;uniform highp sampler2D near;uniform mat3 turn;uniform vec3 move;uniform vec4 drawn,lens;
+void main(){
+  xy=position.xy;float n=texelFetch(near,ivec2(round(clamp(xy,0.,1.)*vec2(${ACROSS}.,${DOWN}.))),0).r;      // 1 / distance
+  vec3 p=turn*vec3((xy*2.-1.+drawn.zw)/drawn.xy,-1.)+n*move;
+  gl_Position=vec4(p.xy*lens.xy+p.z*lens.zw,-p.z-.16*n,-p.z);                                                // the third number only decides what is in front: 8 cm away is the nearest, and the sky is the farthest
+}`,
+      fragmentShader: 'in vec2 xy;out vec4 o;uniform sampler2D page;uniform vec2 rim;uniform float dim;void main(){o=vec4(texture(page,clamp(xy,rim,1.-rim)).rgb*dim,1.);}',
     })
-    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), this.warp); quad.frustumCulled = false
-    this.sheets = new T.Scene(); this.sheets.add(quad); this.flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+    const carrier = new T.Mesh(grid, this.warp); carrier.frustumCulled = false
+    this.sheets = new T.Scene(); this.sheets.add(carrier); this.flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+    // How near is what one sees at a corner of the grid? Where something stands in front of something else, everything around its edge counts as the nearer
+    // one: then the edge keeps its form, and what is behind it is stretched. On a plane, near changes evenly, and the corner itself is asked.
+    this.nearest = new T.ShaderMaterial({
+      glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: { shapes: uni(null) }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `precision highp float;out vec4 o;uniform highp sampler2D shapes;
+void main(){
+  ivec2 size=textureSize(shapes,0);vec2 cell=vec2(size)/vec2(${ACROSS}.,${DOWN}.),at=(gl_FragCoord.xy-.5)*cell;float here=0.,most=0.;
+  for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){float z=texelFetch(shapes,clamp(ivec2(at+vec2(x,y)*cell/3.),ivec2(0),size-1),0).w,n=z>500.?0.:1./max(z,.08);most=max(most,n);if(x==0&&y==0)here=n;}
+  o=vec4(most-here>.02+.12*here?most:here,0.,0.,1.);
+}`,
+    })
+    this.asking = new T.Scene(); const page = new T.Mesh(new T.PlaneGeometry(2, 2), this.nearest); page.frustumCulled = false; this.asking.add(page)
     /** Things that are shown over the world at every refresh, such as a menu: drawn with the newest pose, at their true place in the world. */
     this.front = new T.Scene(); this.seer = new T.PerspectiveCamera(); this.seer.matrixAutoUpdate = this.seer.matrixWorldAutoUpdate = false
   }
   get ready() { return this.pairs[0].ready }
+  get turn() { return this.pairs[0].turn }
   get shoreline() { return 112 }                              // so far, in meters, the water knows how deep it is
 
-  /** Fixes the moment that both eyes will see. head: { position, quaternion }, scale: 1 is one drawn pixel for each of the display. */
-  hold(head, view, scale) {
+  /**
+   * Fixes the moment that both eyes will see. head: { position, quaternion }, scale: 1 is one drawn pixel for each of the display. turn: in which direction the body
+   * stands. The body turns in large steps, and no picture can be carried that far. So whoever shows the pair asks for `turn`, and shows it as if the body still stood like that.
+   */
+  hold(head, view, scale, turn = 0) {
     const { width, height } = view, o = lens(m1, 0, view).elements, more = [MARGIN + Math.abs(o[8]), MARGIN + Math.abs(o[9])]
     // Each eye is an ordinary camera, as the library expects it: symmetric, and wide enough for the shifted half of the display. The shift comes with present().
     const w = Math.round(width * scale * more[0]), h = Math.round(height * scale * more[1]), tall = more[1] / o[5]
-    this.held_ = { position: head.position.clone(), quaternion: head.quaternion.clone(), ipd: view.ipd, w, h, tall }
+    this.held_ = { position: head.position.clone(), quaternion: head.quaternion.clone(), ipd: view.ipd, w, h, tall, turn }
     const ahead = new T.Vector3(0, 0, -1).applyQuaternion(head.quaternion).setY(0), p = head.position
     if (ahead.lengthSq() < 1e-4) ahead.set(0, 0, -1)
     ahead.normalize().multiplyScalar(6)
@@ -73,11 +110,12 @@ export class TwoEyes extends Stage {
 
   /** Draws and prints one eye. Eye 0 comes first. */
   world(i) {
-    const next = this.pairs[1], side = next.sides[i], { w, h, quaternion } = this.held_
+    const next = this.pairs[1], side = next.sides[i], { w, h, quaternion } = this.held_, gl = Stage.card
     this.eye = i; this.metered = i === 1; side.page.setSize(w, h); this.paper = side.page
     this.draw(null, w, h)
-    side.lens.copy(this.camera.projectionMatrix)
-    if (i === 0) next.turn.copy(quaternion); else { next.ready = true; this.pairs.reverse() }
+    this.nearest.uniforms.shapes.value = this.drawn.B.main.texture[1]; gl.setRenderTarget(side.near); gl.render(this.asking, this.flat)
+    side.lens.copy(this.camera.projectionMatrix); side.eye.position.copy(this.camera.position); side.eye.quaternion.copy(quaternion)
+    if (i) { next.ready = true; next.turn = this.held_.turn; this.pairs.reverse() }
   }
   forget() { for (const p of this.pairs) p.ready = false }
 
@@ -109,7 +147,7 @@ export class TwoEyes extends Stage {
     top.asked_ = this.steps; return top.rests_ = (this.steps + top.lot_) % every !== 0
   }
 
-  /** Shows the last finished pair, turned to where the head points now. both: false for a single picture in a window. dim: how bright, from 0 to 1. Before the first pair is ready, only the things in front are shown. */
+  /** Shows the last finished pair as it looks from where the head is now. both: false for a single picture in a window. dim: how bright, from 0 to 1. Before the first pair is ready, only the things in front are shown. */
   present(head, view, both = true, dim = 1) {
     const gl = Stage.card, { width: w, height: h } = view, n = both ? 2 : 1, [shown] = this.pairs, u = this.warp.uniforms
     if (gl.domElement.width !== w * n || gl.domElement.height !== h) gl.setSize(w * n, h, false)
@@ -117,9 +155,12 @@ export class TwoEyes extends Stage {
     gl.clear(true, true, false); u.dim.value = dim
     gl.setScissorTest(true)
     for (let i = 0; i < n; i++) {
-      const { page, lens: drawn } = shown.sides[i], c = this.seer
+      const { page, near, lens: { elements: o }, eye } = shown.sides[i], c = this.seer, { elements: p } = m2
       lens(m2, i, view); gl.setScissor(i * w, 0, w, h); gl.setViewport(i * w, 0, w, h)
-      if (shown.ready) { turned(u.turned.value, m2, drawn, shown.turn, head.quaternion); u.page.value = page.texture; u.rim.value.set(.5 / page.width, .5 / page.height); gl.render(this.sheets, this.flat) }
+      if (shown.ready) {
+        carry(u.turn.value, u.move.value, eye, eyeOf(this.now, head, i, view.ipd)); if (!this.moves) u.move.value.set(0, 0, 0)
+        u.drawn.value.set(o[0], o[5], o[8], o[9]); u.lens.value.set(p[0], p[5], p[8], p[9]); u.page.value = page.texture; u.near.value = near.texture; u.rim.value.set(.5 / page.width, .5 / page.height); gl.render(this.sheets, this.flat)
+      }
       if (!this.front.children.some(o => o.visible)) continue
       c.projectionMatrix.copy(m2); c.projectionMatrixInverse.copy(m2).invert()
       c.position.set((i ? 1 : -1) * view.ipd / 2, 0, 0).applyQuaternion(head.quaternion).add(head.position); c.matrix.compose(c.position, head.quaternion, c.scale.set(1, 1, 1)); c.matrixWorld.copy(c.matrix); c.matrixWorldInverse.copy(c.matrix).invert()
