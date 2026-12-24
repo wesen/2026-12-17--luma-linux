@@ -11,7 +11,7 @@ try {
     // Pictures and materials are counted by listening to what is thrown away: the counters of Three.js leave out some of them.
     for (let i = 0; i < 4; i++) {
       const {stage} = await window.bench.build(scene, {two: true}); stage.settings.style = LOOKS.ink; stage.hold(head, view, 1); stage.sun(); stage.world(0); stage.world(1); stage.present(head, view)
-      const own = [...stage.pairs.flatMap(p => p.sides.flatMap(s => Object.values(s).filter(v => v?.isRenderTarget))), stage.warp, stage.sheets.children[0].geometry], gone = new Set(); for (const o of own) o.addEventListener('dispose', () => gone.add(o))
+      const own = [...stage.pairs.flatMap(p => p.sides.flatMap(s => Object.values(s).filter(v => v?.isRenderTarget))), stage.half, stage.warp, stage.nearest, stage.halve, stage.asker.geometry], gone = new Set(); for (const o of own) o.addEventListener('dispose', () => gone.add(o))
       stage.dispose(); held.push({textures: memory.textures, geometries: memory.geometries, left: own.length - gone.size, of: own.length})
     }
     return held

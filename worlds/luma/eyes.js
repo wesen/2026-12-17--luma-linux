@@ -139,8 +139,8 @@ void main(){
   }
   /** Gives back what a stage for two eyes has besides an ordinary one. What stands in front belongs to the page, which shows it in the next land as well. */
   dispose() {
-    for (const { sides } of this.pairs) for (const { page } of sides) page.dispose()
-    this.sheets.traverse(m => m.geometry?.dispose()); this.warp.dispose(); super.dispose()
+    for (const { sides } of this.pairs) for (const { page, near } of sides) { page.dispose(); near.dispose() }          // the grid and the table of numbers belong to all stages
+    for (const o of [this.half, this.warp, this.nearest, this.halve, this.asker.geometry]) o.dispose(); super.dispose()
   }
   darkens() { return false }                                  // the shadows are a job of their own: sun()
   sun() { this.castShadow() }
