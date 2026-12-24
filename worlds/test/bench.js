@@ -4,7 +4,7 @@ const far = { at: { x: 99, y: 0, z: 99 }, on: false }
 export const middle = v => +[...v].sort((a, b) => a - b)[v.length >> 1].toFixed(2)
 
 /** A scene of the book: code that ends with show(part, place). `lib` is where the library is served. */
-export async function build(code, { lib = '/lib', lens = 0, print = null } = {}) {
+export async function build(code, { lib = '/lib', lens = 0, print = null, two = false } = {}) {
   const R = await import(lib + '/reverie.js'), { partAndPlace } = await import(lib + '/judge.js'), { watch } = await import(lib + '/watch.js')
   await R.compiler()
   let got; const names = Object.keys(R)
@@ -12,7 +12,7 @@ export async function build(code, { lib = '/lib', lens = 0, print = null } = {})
   if (lens) got.where = got.where.lens(lens)
   if (print) got.where = got.where.print(R.prints[print] ?? print)
   const s = got.where.state, graph = R.compile(got.part, { seed: s.seed, ground: s.ground ?? s.base, habitat: s.habitat, ...got.more })
-  const stage = new R.Stage(got.where), session = stage.session = R.sessionFor(got, graph, { height: R.reader(s.ground ?? s.base ?? 0), land: s.ground ?? s.base ?? 0, water: s.water ?? -Infinity })
+  const stage = new (two ? (await import('/luma/eyes.js')).TwoEyes : R.Stage)(got.where), session = stage.session = R.sessionFor(got, graph, { height: R.reader(s.ground ?? s.base ?? 0), land: s.ground ?? s.base ?? 0, water: s.water ?? -Infinity })
   if (session.agents.length) session.warm(1.5)
   stage.show(graph); session.onChange = () => stage.show(graph); stage.tick(2, 1 / 60, far)
   return { R, stage, graph, session, watch, canvas: Object.assign(document.createElement('canvas'), { width: 1, height: 1 }) }

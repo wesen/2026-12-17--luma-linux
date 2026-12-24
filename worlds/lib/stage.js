@@ -645,6 +645,9 @@ export class Stage {
     this.pens = new Map()                                      // one for each program that a press has written
     this.usual = { surface: this.surface, beam: this.beam, glass: this.glass, rim: this.rim, water: this.water.material, sky: sky.material }; this.words = ''; this.rework = t => t; this.mine = {}
     this.orbit = { turn: 0, tilt: 0, zoom: 1 }; this.eyes = null          // eyes: { from, look, lens } of a visitor, or null
+    // For a stage that draws the same moment for two eyes (../luma/eyes.js). paper: print into this target, and leave the canvas alone. both: a camera that sees
+    // what either eye sees, so that what is out of sight is found only once. metered: the light was measured already, so that both eyes are printed equally light.
+    this.paper = this.both = null; this.metered = false
     this.set(settings)
   }
 
@@ -1204,11 +1207,11 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
 
   draw(canvas, w, h) {
     const u = this.U, B = buffers(w, h), P = this.passes, { gap, usual } = strokesOf(this.sheet, w, h), tall = tallOf(w, h); instant.t = this.time
-    if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false)
+    if (!this.paper && (gl.domElement.width !== w || gl.domElement.height !== h)) gl.setSize(w, h, false)
     this.aim(w, h)
     if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return false        // a test without a graphics card asks for few pictures, and everything else goes on
     lap('camera'); this.numbers(); this.pixel.value = h * 1.3; u.gap.value = gap; u.perPixel.value = 2 * Math.tan(this.camera.fov * Math.PI / 360) / h; u.usual.value = usual
-    if (this.dirtyShadow || sunOwner !== this || (this.frame = (this.frame ?? 0) + 1) % 4 === 0) { lap('sun'); this.castShadow() }
+    if (this.darkens()) { lap('sun'); this.castShadow() }
     const wants = this.mine.water?.asks
     if (this.water.visible && wants?.has('bottom')) { lap('under'); this.lookUnder(B) }
     if (Stage.skip.has('mirror') && this.water.visible) { gl.setRenderTarget(B.mirror); gl.clear(true, true, false) } else
@@ -1216,11 +1219,11 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       lap('mirror'); const m = this.mirrored(this.camera, this.mirrorCamera, this.settings.water)
       const eye = u.eye.value.clone(); u.eye.value.copy(m.position)
       this.water.visible = this.motes.visible = false; u.mirror.value = 1
-      this.sift(m, 'mirror'); gl.setRenderTarget(B.mirror); gl.clear(true, true, false); this.colored(m, this.depthAbove); this.whole()
+      this.sift(this.both ? this.mirrored(this.both, this.bothBelow ??= new T.PerspectiveCamera(), this.settings.water) : m, 'mirror'); gl.setRenderTarget(B.mirror); gl.clear(true, true, false); this.colored(m, this.depthAbove); this.whole()
       this.water.visible = true; this.motes.visible = this.settings.motes > 0; u.mirror.value = 0; u.eye.value.copy(eye)
       this.waterU.reflection.value = B.mirror.texture; this.waterU.mirrorView.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse)
     }
-    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); this.colored(this.camera); this.whole()
+    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.both ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); this.colored(this.camera); this.whole()
 
     const [colors, shapes, hints] = B.main.texture, q = [1 / B.a.width, 1 / B.a.height], [spread, beams] = this.settings.without.includes('shine') ? [0, 0] : this.settings.shine
     lap('glow'); const glows = !Stage.skip.has('glow'); if (!glows) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
@@ -1240,6 +1243,9 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     const key = w + 'x' + h, b = targets[key]; if (!b || canvas?.width === w && canvas.height === h) return
     for (const n of ['main', 'mirror', 'under_', 'a', 'b', 'shafts', 'print', 'meter']) b[n]?.dispose(); delete targets[key]
   }
+
+  // Is it time for a new map of shadows?
+  darkens() { return this.dirtyShadow || sunOwner !== this || (this.frame = (this.frame ?? 0) + 1) % 4 === 0 }
 
   // What lies below the surface of the water, as it is seen from above, without the air in between.
   lookUnder(B) {
@@ -1267,7 +1273,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     const { w, h, B } = this.drawn, { pen, meter, spot } = engrave(press), [colors, shapes, hints] = B.main.texture
     if (!this.pens.has(pen.text)) this.pens.set(pen.text, screenPass(this.rework(INK).replace('//PEN', () => (this.words ? SMALL.replace(BASE, '') : SMALL) + pen.text), { ...this.U, colors: uni(null), shapes: uni(null), hints: uni(null), bloom: uni(null), shafts: uni(null), size: uni(new T.Vector2()), tanHalf: uni(new T.Vector2()), nib: uni(1), corners: uni(1), bright: uni(1), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), k: uni([]) }))
     pass(this.pens.get(pen.text), B.print, { corners: this.traced || this.settings.without.includes('light') ? 0 : 1, colors, shapes, hints, bloom: B.a.texture, shafts: B.shafts.texture, size: [w, h], nib: Math.max(.8, this.drawn.tall / 620) * turnedOf(press).lines, bright: 2 ** (.8 * turnedOf(press).light), ...this.given(press, pen.numbers) })
-    if (meter) pass(this.passes.meter, B.meter, { colors: B.print.texture, spot: this.inkOf(spot) })
+    if (meter && !this.metered) pass(this.passes.meter, B.meter, { colors: B.print.texture, spot: this.inkOf(spot) })
   }
   put(canvas, made, press, { part = [0, 0, 1, 1], wide = this.drawn.w, high = this.drawn.h, which = 0 } = {}) {
     const { w, h, B } = this.drawn, [, shapes, hints] = B.main.texture, inks = Object.fromEntries(made.inks.map(n => ['ink_' + n, this.inkOf(n)]))
@@ -1275,10 +1281,10 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       if (sheets.size > 40) { const [old, m] = sheets.entries().next().value; m.dispose(); sheets.delete(old) }
       sheets.set(made.text, screenPass(made.text, { colors: uni(null), shapes: uni(null), hints: uni(null), meter: uni(null), size: uni(new T.Vector2()), part: uni(new T.Vector4()), turned: uni(new T.Vector4(0, 1, 1, 1)), spot: uni(new T.Vector3()), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), eye: uni(new T.Vector3()), tanHalf: uni(new T.Vector2()), k: uni([]), which: uni(0), ...Object.fromEntries(made.inks.map(n => ['ink_' + n, uni(new T.Vector3())])) }))
     }
-    if (gl.domElement.width < wide || gl.domElement.height < high) gl.setSize(Math.max(w, wide), Math.max(h, high), false)
-    gl.setViewport(0, 0, wide, high)
-    pass(sheets.get(made.text), null, { colors: B.print.texture, shapes, hints, meter: B.meter.texture, size: [w, h], part, spot: this.inkOf(made.spot), which, ...inks, ...this.given(press, made.numbers) })
-    this.hand(canvas, wide, high)
+    if (!this.paper && (gl.domElement.width < wide || gl.domElement.height < high)) gl.setSize(Math.max(w, wide), Math.max(h, high), false)
+    if (!this.paper) gl.setViewport(0, 0, wide, high)
+    pass(sheets.get(made.text), this.paper, { colors: B.print.texture, shapes, hints, meter: B.meter.texture, size: [w, h], part, spot: this.inkOf(made.spot), which, ...inks, ...this.given(press, made.numbers) })
+    if (!this.paper) this.hand(canvas, wide, high)
   }
   // What the card has drawn goes onto the canvas in the page.
   hand(canvas, wide, high) {
