@@ -38,11 +38,34 @@ export function carry(turn, move, then, now) {
 }
 const eyeOf = (out, { position, quaternion }, i, ipd) => { out.quaternion.copy(quaternion); out.position.set((i ? 1 : -1) * ipd / 2, 0, 0).applyQuaternion(quaternion).add(position); return out }
 
+// ---------------------------------------------------------------- other programs than for a book
+
+// Smooth random numbers. The library works out four of them and blends them, for each question. Here they come out of a table that holds the same numbers for the
+// places 0 to 255, and the part of the chip that reads pictures blends them. After 256 places they come again.
+const TABLE = 256, NOISE = /float noise\(vec2 p\)\{[^}]*\}/
+let table
+const fract = v => v - Math.floor(v), hash = (x, y) => { let a = fract(x * .1031), b = fract(y * .1031), c = fract(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fract((a + b) * c) }
+const numbers = () => table ??= Object.assign(new T.DataTexture(Uint16Array.from({ length: TABLE * TABLE }, (_, i) => T.DataUtils.toHalfFloat(hash(i % TABLE, Math.floor(i / TABLE)))), TABLE, TABLE, T.RedFormat, T.HalfFloatType, undefined, T.RepeatWrapping, T.RepeatWrapping, T.LinearFilter, T.LinearFilter), { needsUpdate: true })
+// What follows the display and not the world: outlines that tremble, strokes that sway, and dots in the shade of the ground. Such marks would slide over everything
+// when the head moves, and each eye would see them somewhere else.
+const TIES = [
+  [/vec2 wob=[^;]*;/, 'const vec2 wob=vec2(0.);'],
+  [/float thick=nib\*pen\.x\*\([^;]*;/, 'float thick=nib*pen.x;'],
+  [/way>2\.5&&way<5\.5\)mark=stroked\(\.41\*pow\(t,1\.7\)/, 'way>2.5&&way<5.5||way>8.5)mark=stroked(.41*pow(way>8.5?.85*t:t,1.7)'],
+  [/float wide=-\(viewMatrix\*vec4\(vP,1\.\)\)\.z\*perPixel/, 'float wide=length(vP-eye)*perPixel'],                    // how many strokes there are must not depend on where the head points
+  [/noise\(gl_FragCoord\.xy \/ \(gap \* 7\.\)\)/, 'noise(vec2(u, w) * 11.)'],
+]
+
+// The dark corners ask twelve places around every pixel how far away they are. A picture of half the size that holds nothing else answers much faster. Its pixels
+// are every second one of the large picture, so a place is moved to the middle of the pixel that was kept.
+const CORNERS = [/vec2 u=xy\+vec2\(cos\(a\),sin\(a\)\)\*r\*reach\*vec2\(size\.y\/size\.x,1\.\);\s*vec3 q=where\(u,texture\(shapes,u\)\.w\)-p;/,
+  'ivec2 m=ivec2(clamp(xy+vec2(cos(a),sin(a))*r*reach*vec2(size.y/size.x,1.),0.,.9999)*vec2(textureSize(small,0)));vec3 q=where((vec2(m*2)+.5)/size,texelFetch(small,m,0).r)-p;']
+
 const uni = value => ({ value }), corners = () => new T.WebGLRenderTarget(ACROSS + 1, DOWN + 1, { format: T.RedFormat, type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false })
 
 export class TwoEyes extends Stage {
   constructor(settings) {
-    super(settings)
+    super(settings); this.U.numbers = this.waterU.numbers = uni(numbers()); this.U.small = uni(null)
     const spot = () => ({ position: new T.Vector3(), quaternion: new T.Quaternion() })
     // A pair: for each eye the picture, how near things are at each corner of the grid, the lens it was drawn with, and where that eye was.
     this.pairs = [0, 1].map(() => ({ ready: false, turn: 0, sides: [0, 1].map(() => ({ page: sheet(1, 1), near: corners(), lens: new T.Matrix4(), eye: spot() })) })); this.now = spot()
@@ -71,9 +94,17 @@ void main(){
   o=vec4(most-here>.02+.12*here?most:here,0.,0.,1.);
 }`,
     })
-    this.asking = new T.Scene(); const page = new T.Mesh(new T.PlaneGeometry(2, 2), this.nearest); page.frustumCulled = false; this.asking.add(page)
+    this.half = new T.WebGLRenderTarget(1, 1, { format: T.RedFormat, type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false })
+    this.halve = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: this.nearest.uniforms, vertexShader: this.nearest.vertexShader, fragmentShader: 'precision highp float;out vec4 o;uniform highp sampler2D shapes;void main(){o=vec4(texelFetch(shapes,ivec2(gl_FragCoord.xy)*2,0).w);}' })
+    this.asking = new T.Scene(); const page = new T.Mesh(new T.PlaneGeometry(2, 2), this.nearest); page.frustumCulled = false; this.asking.add(this.asker = page)
     /** Things that are shown over the world at every refresh, such as a menu: drawn with the newest pose, at their true place in the world. */
     this.front = new T.Scene(); this.seer = new T.PerspectiveCamera(); this.seer.matrixAutoUpdate = this.seer.matrixWorldAutoUpdate = false
+  }
+  tailor(text) {
+    if (NOISE.test(text)) text = text.replace(NOISE, `uniform sampler2D numbers;float noise(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(numbers,(i+f+.5)/${TABLE}.,0.).r;}`)
+    for (const [was, now] of TIES) text = text.replace(was, now)
+    if (CORNERS[0].test(text)) text = text.replace(...CORNERS).replace('uniform vec2 size,', 'uniform highp sampler2D small;uniform vec2 size,')
+    return text
   }
   get ready() { return this.pairs[0].ready }
   get turn() { return this.pairs[0].turn }
@@ -110,13 +141,15 @@ void main(){
 
   /** Draws and prints one eye. Eye 0 comes first. */
   world(i) {
-    const next = this.pairs[1], side = next.sides[i], { w, h, quaternion } = this.held_, gl = Stage.card
+    const next = this.pairs[1], side = next.sides[i], { w, h, quaternion } = this.held_
     this.eye = i; this.metered = i === 1; side.page.setSize(w, h); this.paper = side.page
     this.draw(null, w, h)
-    this.nearest.uniforms.shapes.value = this.drawn.B.main.texture[1]; gl.setRenderTarget(side.near); gl.render(this.asking, this.flat)
+    this.ask(this.nearest, side.near)
     side.lens.copy(this.camera.projectionMatrix); side.eye.position.copy(this.camera.position); side.eye.quaternion.copy(quaternion)
     if (i) { next.ready = true; next.turn = this.held_.turn; this.pairs.reverse() }
   }
+  ask(material, target) { const gl = Stage.card; this.nearest.uniforms.shapes.value = this.drawn.B.main.texture[1]; this.asker.material = material; gl.setRenderTarget(target); gl.render(this.asking, this.flat) }
+  outline(press) { const { w, h } = this.drawn; this.half.setSize(w >> 1, h >> 1); this.ask(this.halve, this.half); this.U.small.value = this.half.texture; super.outline(press) }
   forget() { for (const p of this.pairs) p.ready = false }
 
   /** A photo: one picture from one point, in any print. wide: how many radians of the world it shows from left to right. Gives a canvas. This takes as long as several refreshes. */

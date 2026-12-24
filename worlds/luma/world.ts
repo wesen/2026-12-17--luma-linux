@@ -324,10 +324,10 @@ function wait(dt:number) {
 }
 function tell(now:number) {
   const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(), eye: watch.eye.read(), show: watch.show.read()}
-  if (period && pairs > 4) budget.judge(cost.eye, cost.show, period)
+  if (period && pairs > 4) budget.judge(cost.eye, cost.show, period, watch.eye.chip || cost.eye)
   const busy:Record<string, [number, number]> = {}; for (const [k, v] of Object.entries(spent)) { if (v.length) { v.sort((a, b) => a - b); busy[k] = [+v[v.length >> 1].toFixed(1), +v[v.length - 1].toFixed(1)] } v.length = 0 }
   const fresh = bridge.open && bridge.last && performance.now() - bridge.lastAt < 500
-  Object.assign(status, {fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
+  Object.assign(status, {chip: +watch.eye.chip.toFixed(1), fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
   if (LONG && !coming) { const {x, z} = pilot.body; store('worlds.long', {x, z, turn: yawOf(pilot.head().quaternion), over: (land as LongLand).moment.meters > long!.END}) }
   if (status.tracking === 'missing' && now > 6000 && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window.', 2)
   refreshes = pairs = 0; toldAt = now

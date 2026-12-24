@@ -4,6 +4,8 @@ export class Stopwatch {
   private open:WebGLQuery[] = []
   private cpu:number[] = []
   private gpu:number[] = []
+  /** What the graphics chip alone took, when it was last asked. 0: this browser does not tell. */
+  chip = 0
   private gl:WebGL2RenderingContext
   constructor(gl:WebGL2RenderingContext) { this.gl = gl; this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') }
   run(work:() => void) {
@@ -22,7 +24,7 @@ export class Stopwatch {
       if (!gl.getParameter(this.ext!.GPU_DISJOINT_EXT)) this.gpu.push(gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6)
       gl.deleteQuery(query)
     }
-    const middle = (v:number[]) => v.sort((a, b) => a - b)[v.length >> 1] ?? 0, cost = Math.max(middle(this.cpu), middle(this.gpu))
+    const middle = (v:number[]) => v.sort((a, b) => a - b)[v.length >> 1] ?? 0, chip = this.chip = middle(this.gpu), cost = Math.max(middle(this.cpu), chip)
     this.cpu = []; this.gpu = []
     return cost
   }

@@ -6,15 +6,16 @@ import {open} from './browser.mjs'
 export const PIECES = {
   usual: [],
   contacts: [/for\(int i=0;i<12;i\+\+\)\{float r=\(float\(i\)\+\.6\)/, 'for(int i=0;i<0;i++){float r=(float(i)+.6)'],              // the dark corners
-  outlines: [/for\(int i=0;i<8;i\+\+\)\{\n    float a=float\(i\)\*\.7854/, 'for(int i=0;i<0;i++){\n    float a=float(i)*.7854'],
+  outlines: [/if\(!sky\)for\(int i=0;i<8;i\+\+\)\{/, 'for(int i=0;i<0;i++){'],
   strokes: [/if\(pen\.z>\.0\)\{/, 'if(pen.z>9.){'],                                                                                  // the strokes, where they are printed
-  ruled: [/float round_=ruled\(u,fu,w,fw\),along_=ruled\(w,fw,u,fu\)/, 'float round_=.5+.001*u*fu*w*fw,along_=round_'],             // the strokes, where they are computed
+  ruled: [/float round_=way==4\.\?0\.:ruled\(u,fu,w,fw\)/, 'float round_=.5+.001*u*fu*w*fw'],             // the strokes, where they are computed
   shade: [/float sun=sunlit\(vP,n\);/, 'float sun=1.;'],                                                                             // the shadows of the sun
-  lamps: [/for\(int i=0;i<12;i\+\+\)\{vec3 d=lamps/, 'for(int i=0;i<0;i++){vec3 d=lamps'],
+  lamps: [/if\(float\(i\)>=burning\)/, 'if(i>=0)'],
   steps: [/if\(tread>\.01&&far_<26\.\)/, 'if(tread>99.)'],                                                                           // the footprints of the wearer
   noise: [/float noise\(vec2 p\)\{[^}]*\}/g, 'float noise(vec2 p){return .5+.1*p.x*0.;}'],
-  hills: [/for\(int i=0;i<3;i\+\+\)\{float k=float\(i\);\n      float top/, 'for(int i=0;i<0;i++){float k=float(i);\n      float top'],     // the rows of hills at the horizon
-  clouds: [/float b=fbm\(st\*vec2\(\.55,2\.3\)\+vec2\(w,0\.\)\)\+\.35\*noise\(st\*vec2\(3\.,11\.\)\+w\*4\.\);/, 'float b=.3;'],
+  hashes: [/uniform sampler2D numbers;float noise\(vec2 p\)\{[^}]*\}/g, 'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}'],      // random numbers worked out as in the library, and not read from the table
+  hills: [/for\(int i=0;i<3;i\+\+\)\{float k=float\(i\);\n      float some/, 'for(int i=0;i<0;i++){float k=float(i);\n      float some'],     // the rows of hills at the horizon
+  clouds: [/float b=d\.y>\.03\?/, 'float b=d.y>9.?'],
   shading: [/if\(abs\(mirror-1\.\)<\.5&&vP\.y<waterY-\.02\|\|mirror>1\.5&&vP\.y>waterY\+\.02\)discard;      \/\/ seen/, 'if(mirror<9.){outColor=vec4(vTint,0.);outShape=vec4(0.,0.,vData.x,-(viewMatrix*vec4(vP,1.)).z);outHint=vec4(0.);return;}//'],      // all of what makes a color out of a surface
   half: 'half',                                                                                                                      // directions and distances with 16 bits for each number, not 32
 }
