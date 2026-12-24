@@ -2,7 +2,7 @@
 import {walkOf, type Walk} from '../../reverie/luma/pilot.ts'
 
 /** left, right, up and down turn the body, or move through a menu while one is open. The page decides. */
-export type Act = 'use' | 'left' | 'right' | 'up' | 'down' | 'menu' | 'back' | 'recenter' | 'level' | 'look'
+export type Act = 'use' | 'left' | 'right' | 'up' | 'down' | 'menu' | 'back' | 'recenter' | 'level' | 'look' | 'camera' | 'note' | 'journal'
 export interface Device {
   /** Where to walk at this moment. */
   walk():Walk
@@ -10,12 +10,14 @@ export interface Device {
   acts():Act[]
 }
 
-const KEYS:Record<string, Act> = {e: 'use', enter: 'use', arrowleft: 'left', arrowright: 'right', arrowup: 'up', arrowdown: 'down', m: 'menu', escape: 'back', r: 'recenter', l: 'look'}
+const KEYS:Record<string, Act> = {e: 'use', enter: 'use', arrowleft: 'left', arrowright: 'right', arrowup: 'up', arrowdown: 'down', m: 'menu', escape: 'back', r: 'recenter', l: 'look', p: 'camera', n: 'note', j: 'journal'}
 export class Keyboard implements Device {
   private held = new Set<string>()
   private asked:Act[] = []
-  /** busy: somebody else wants the keys now, such as the alignment of the two pictures. */
-  constructor(on:EventTarget, busy:() => boolean = () => false) {
+  /** busy: somebody else wants the keys now, such as the alignment of the two pictures. typed: takes every key while a note is written, and says whether it did. */
+  constructor(on:EventTarget, busy:() => boolean = () => false, typed:(key:string) => boolean = () => false) {
+    // Whoever writes gets the keys before anybody else, also before the alignment of the two pictures, which listens for letters by itself.
+    on.addEventListener('keydown', event => { const e = event as KeyboardEvent; if (!e.ctrlKey && !e.altKey && !e.metaKey && typed(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); this.held.clear() } }, {capture: true})
     on.addEventListener('keydown', event => {
       const e = event as KeyboardEvent, key = e.key.toLowerCase(), act = KEYS[key]
       if (e.ctrlKey || e.altKey || e.metaKey) return

@@ -647,7 +647,7 @@ export class Stage {
     this.orbit = { turn: 0, tilt: 0, zoom: 1 }; this.eyes = null          // eyes: { from, look, lens } of a visitor, or null
     // For a stage that draws the same moment for two eyes (../luma/eyes.js). paper: print into this target, and leave the canvas alone. both: a camera that sees
     // what either eye sees, so that what is out of sight is found only once. metered: the light was measured already, so that both eyes are printed equally light.
-    this.paper = this.both = null; this.metered = false
+    this.paper = this.both = null; this.metered = false; this.tiny ??= 0          // tiny: how small, in radians, a copy may look before it is left out
     this.set(settings)
   }
 
@@ -771,7 +771,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     g.setAttribute('along', new T.Float32BufferAttribute(along, 1)); g.setAttribute('across', new T.Float32BufferAttribute(across, 1))
     this.instance(g, [{ m: [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], tint: color(s.tint[0], this.palette), shade: color(s.tint[1], this.palette), tip: color(s.tint[2], this.palette), id: .021, glow: 0, look: MARKS.land, sway: [0, 0] }])
     const mesh = new T.Mesh(g, this.tide ? this.rolling(this.surface) : this.surface); mesh.frustumCulled = false; this.land.add(mesh)
-    const N = 256, size = 44, data = new Float32Array(N * N)
+    const N = 256, size = this.shoreline ?? 44, data = new Float32Array(N * N)
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) data[j * N + i] = f(((i + .5) / N - .5) * size, ((j + .5) / N - .5) * size)
     const map = heightMap(N, data, T.ClampToEdgeWrapping); map.needsUpdate = true; this.waterU.landMap.value?.dispose(); this.waterU.landMap.value = map; this.waterU.landSize.value = size; this.waterU.hasLand.value = 1
   }
@@ -976,9 +976,12 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       if (!Stage.sieves || bends(shape)) { this.sent += n * Math.min(g.index.count, g.drawRange.count) / 3; this.orders++; continue }
       if (mesh.frustumCulled) { const { center: q, radius: r } = g.boundingSphere; if (sides.every(p => p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] >= -r)) { this.sent += each; this.orders++ } continue }          // a tile of land knows where it lies, and three.js leaves it out
       const a = g.attributes, A = a.iA.array, B = a.iB.array, C = a.iC.array, W = a.iSway.array, { center: { x, y, z }, radius } = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere)
+      const { tiny, held_ } = this, spot = tiny && held_?.position          // for a visitor, what is too small to see is left out as well
       const seen = i => {
         const o = 4 * i, X = A[o] * x + A[o + 1] * y + A[o + 2] * z + A[o + 3], Y = B[o] * x + B[o + 1] * y + B[o + 2] * z + B[o + 3], Z = C[o] * x + C[o + 1] * y + C[o + 2] * z + C[o + 3]
         const large = Math.sqrt(Math.max(A[o] ** 2 + B[o] ** 2 + C[o] ** 2, A[o + 1] ** 2 + B[o + 1] ** 2 + C[o + 1] ** 2, A[o + 2] ** 2 + B[o + 2] ** 2 + C[o + 2] ** 2)), r = radius * large + .3 + W[2 * i] + W[2 * i + 1]          // the wind moves it a little
+        // Every copy has a limit of its own, so that a meadow grows thinner with the distance and has no edge.
+        if (spot) { const u = X - spot.x, v = Y - spot.y, w = Z - spot.z, k = tiny * (.6 + .8 * (i * .618034 % 1)); if ((radius * large) ** 2 < k * k * (u * u + v * v + w * w)) return false }
         for (let s = 0; s < 6; s++) { const q = sides[s]; if (q[0] * X + q[1] * Y + q[2] * Z + q[3] < -r) return false }
         return true
       }
@@ -1059,9 +1062,12 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     if (this.session?.marked) this.retread(dt)
     if (this.settings.follow) this.chase(dt)
     lap('lamps'); this.settle(dt); lap('live')
-    const moved = new Set(this.fresh ? this.acting : this.acting.filter(n => !n.still))
+    // A stage for a visitor may let some of them wait: rests(node) says whether a copy keeps its old place in this step (../luma/eyes.js).
+    const waits = !this.fresh && this.rests ? n => this.rests(n) : () => false
+    const moved = new Set(this.fresh ? this.acting : this.acting.filter(n => !n.still && !waits(n)))
     this.fresh = false
     for (const node of this.moving) {
+      if (waits(node)) continue
       const c = node.context; c.t = t; c.since = Stage.calm ? 1e6 : t - (node.start ??= t); if (node.self) c.self = node.self; c.player = pointer; c.near = (name, within) => this.session?.near({ at: { x: node.matrix[12], y: node.matrix[13], z: node.matrix[14] } }, name, within) ?? []
       let same = true
       for (const name of node.live) { c.setting = name; const box = name in MOVES ? node.move : node.paint, value = resolve(node.part.set[name], c); if (box[name] !== value) { box[name] = value; same = false } }

@@ -24,6 +24,7 @@ import glob
 import json
 import math
 import os
+import re
 import signal
 import sys
 import threading
@@ -359,8 +360,50 @@ class QuietHandler(SimpleHTTPRequestHandler):
         super().end_headers()
 
 
-def start_http(web_dir, port):
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(QuietHandler, directory=web_dir))
+class KeepingHandler(QuietHandler):
+    """Also keeps what a page sends: PUT /kept/<name>, and GET to read it back. Only the page that this server serves may write."""
+    MOST = 20_000_000
+
+    def __init__(self, *args, keep, **more):
+        self.keep = keep
+        super().__init__(*args, **more)
+
+    def kept_path(self):
+        name = self.path.split("?")[0].removeprefix("/kept/")
+        return os.path.join(self.keep, name) if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,80}\.(jpg|json)", name) else None
+
+    def translate_path(self, path):
+        if path.startswith("/kept/"):
+            return self.kept_path() or os.path.join(self.keep, "none")
+        return super().translate_path(path)
+
+    def end_headers(self):
+        self.send_header("X-Keeps", "yes")
+        super().end_headers()
+
+    def do_PUT(self):
+        port = self.server.server_address[1]
+        path = self.kept_path() if self.path.startswith("/kept/") else None
+        size = int(self.headers.get("Content-Length") or -1)
+        if self.headers.get("Origin") not in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
+            return self.send_error(403)
+        if path is None or not 0 <= size <= self.MOST:
+            return self.send_error(400)
+        body = self.rfile.read(size)
+        if len(body) != size:
+            return self.send_error(400)
+        os.makedirs(self.keep, exist_ok=True)
+        # First beside it and then over it, so that a file is never half written.
+        with open(path + ".new", "wb") as f:
+            f.write(body)
+        os.replace(path + ".new", path)
+        self.send_response(204)
+        self.end_headers()
+
+
+def start_http(web_dir, port, keep=None):
+    handler = partial(KeepingHandler, keep=os.path.abspath(keep)) if keep else QuietHandler
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), partial(handler, directory=web_dir))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
 
@@ -463,7 +506,7 @@ async def serve_source(args, source, worker):
     httpd = None
     if not args.no_http:
         web_dir = os.path.abspath(args.web)
-        httpd = start_http(web_dir, args.http_port)
+        httpd = start_http(web_dir, args.http_port, args.keep)
         print(f"[bridge] page:      http://127.0.0.1:{args.http_port}/   (serving {web_dir})")
 
     stop = asyncio.Event()
@@ -507,6 +550,7 @@ def main():
     ap.add_argument("--ws-port", type=int, default=8765)
     ap.add_argument("--http-port", type=int, default=8000)
     ap.add_argument("--web", default=os.path.join(here, "..", "web"), help="folder to serve")
+    ap.add_argument("--keep", metavar="FOLDER", help="let the page keep files here, such as photos (PUT /kept/<name>)")
     ap.add_argument("--no-http", action="store_true", help="don't serve the page")
     ap.add_argument("--allow-origin", action="append", help="extra page origin allowed to connect")
     ap.add_argument("-v", "--verbose", action="store_true", help="print stats every second")

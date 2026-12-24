@@ -1,5 +1,5 @@
 #!/bin/sh
-# The night island in the Luma Ultra. Add --sim to try it without glasses, in a laptop window with a head that moves by itself.
+# Six lands to wander through, in the Luma Ultra. Add --sim to try it without glasses, in a laptop window with a head that moves by itself.
 # Ctrl+C closes it and releases the glasses.
 set -eu
 cd "$(dirname "$0")"
@@ -10,13 +10,25 @@ if ! test -s web/build/world.js || test -n "$(find luma lib vendor build.mjs ../
     pnpm run build
 fi
 if curl -fsS -o /dev/null http://127.0.0.1:8000/ 2>/dev/null; then
-    echo 'Something already uses the glasses: Starfall, Sensor Lab, Reverie or an earlier island. Close it first.' >&2
+    echo 'Something already uses the glasses: Starfall, Sensor Lab, Reverie or an earlier world. Close it first.' >&2
     exit 1
 fi
+# Is there a display of the glasses that offers a usable picture? A bad connection offers only 640x480, or nothing.
+picture() {
+    for edid in /sys/class/drm/card*-*/edid; do
+        if grep -aq VITURE "$edid" && grep -qE '^(1920|3840)x1' "$(dirname "$edid")/modes"; then return 0; fi
+    done
+    return 1
+}
+if test "${1:-}" != --sim && ! picture; then
+    echo 'The laptop gets no picture connection to the glasses. Unplug them, plug them in again, and put them on. I am waiting for them.'
+    until picture; do sleep 1; done
+    sleep 3        # the USB side comes a moment later
+fi
 if test "${1:-}" = --sim; then
-    python3 -u "$luma/bridge/viture_bridge.py" --sim --web "$here/web" &
+    python3 -u "$luma/bridge/viture_bridge.py" --sim --web "$here/web" --keep "$here/journal" &
 else
-    "$luma/track.sh" --web "$here/web" --display-mode sbs60 &
+    "$luma/track.sh" --web "$here/web" --keep "$here/journal" --display-mode sbs60 &
 fi
 bridge=$!
 trap 'kill -INT $bridge 2>/dev/null; wait $bridge 2>/dev/null' EXIT
@@ -43,8 +55,12 @@ else
     done
     output=$("$luma/layout.sh")
     open index.html
-    window=$(xdotool search --sync --onlyvisible --name '^Night island$' | head -1)
+    window=$(xdotool search --sync --onlyvisible --name '^Worlds$' | head -1)
     i3-msg "[id=$window] move container to output $output, fullscreen enable, focus" >/dev/null
+    # Chrome may ask for its own size a moment later, and then a border is left around the picture.
+    sleep 2
+    i3-msg "[id=$window] fullscreen disable, fullscreen enable, focus" >/dev/null
 fi
-echo 'The night island is open. WASD walk, the arrow keys turn, E uses what you look at, M is the menu, L changes the look. Ctrl+C here closes it.'
+echo 'The world is open. WASD walk, the arrow keys turn, E tells about what you look at, P is the camera, N writes a note, J is the journal, M the menu, L changes the look.'
+echo "Photos and notes are kept in $here/journal. Ctrl+C here closes the world."
 wait $bridge

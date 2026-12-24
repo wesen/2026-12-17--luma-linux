@@ -15,5 +15,8 @@ export declare class TwoEyes {
   world(eye:0 | 1): void
   present(head:Head, view:View, both?:boolean): void
   forget(): void
+  photo(head:Head, wide:number, w:number, h:number, style:unknown): HTMLCanvasElement
+  session: unknown
+  readonly meshes: Map<unknown, {geometry:T.BufferGeometry}>
   dispose(): void
 }

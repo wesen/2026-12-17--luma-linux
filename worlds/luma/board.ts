@@ -1,8 +1,9 @@
 // A sheet with writing on it that stands in the world, at its true distance. Both eyes see it where it is, so nothing contradicts its depth.
 import * as T from 'three'
 import {rotate, type Quat, type Vec} from '../../reverie/luma/pilot.ts'
+import {FINE, px} from './text.ts'
+export {lines, px} from './text.ts'
 
-const FINE = 1200                                             // drawn dots per meter: about one per pixel of the glasses at two meters
 export const INK = '#eaf3ff', QUIET = '#9db2cc', WARM = '#ffc56b', BACK = '#0b1626'
 export const letters = (size:number, weight = 500) => `${weight} ${Math.round(size * FINE)}px "Noto Sans", system-ui, sans-serif`
 
@@ -41,7 +42,6 @@ export class Board {
     return t > 0 && x >= 0 && x <= this.wide && y >= 0 && y <= this.tall ? [x, y] : null
   }
 }
-export const px = (meters:number) => meters * FINE
 export function panel(c:CanvasRenderingContext2D, x:number, y:number, w:number, h:number, fill:string, edge?:string) {
   c.beginPath(); c.roundRect(px(x), px(y), px(w), px(h), px(.02)); c.fillStyle = fill; c.fill()
   if (edge) { c.strokeStyle = edge; c.lineWidth = px(.003); c.stroke() }

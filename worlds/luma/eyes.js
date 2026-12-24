@@ -18,7 +18,7 @@ export function lens(out, i, { width, height, ipd, x = 0, y = 0 }, near = .08, f
   out.elements[8] = -side * ipd / 2 / PLANE / wide + side * 2 * x / width; out.elements[9] = side * 2 * y / height
   return out
 }
-const m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), A = new T.Matrix3(), B = new T.Matrix3()
+const v1 = new T.Vector3(), m1 = new T.Matrix4(), m2 = new T.Matrix4(), q1 = new T.Quaternion(), A = new T.Matrix3(), B = new T.Matrix3()
 /** Takes a point on the display (0 to 1) to the same direction in a picture that was drawn with `drawn` while the head was turned by `then`. */
 export function turned(out, display, drawn, then, now) {
   const p = display.elements, o = drawn.elements, d = m1.makeRotationFromQuaternion(q1.copy(then).invert().multiply(now)).elements
@@ -31,7 +31,7 @@ export class TwoEyes extends Stage {
   constructor(settings) {
     super(settings)
     this.pairs = [0, 1].map(() => ({ turn: new T.Quaternion(), ready: false, sides: [0, 1].map(() => ({ page: sheet(1, 1), lens: new T.Matrix4() })) }))
-    this.both = new T.PerspectiveCamera(); this.eye = 0
+    this.both = new T.PerspectiveCamera(); this.eye = 0; this.tiny = .011          // 1.3 degrees across, or about 20 dots of the display
     this.warp = new T.ShaderMaterial({
       depthTest: false, depthWrite: false, uniforms: { page: { value: null }, turned: { value: new T.Matrix3() }, rim: { value: new T.Vector2() } },
       vertexShader: 'varying vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -43,6 +43,7 @@ export class TwoEyes extends Stage {
     this.front = new T.Scene(); this.seer = new T.PerspectiveCamera(); this.seer.matrixAutoUpdate = this.seer.matrixWorldAutoUpdate = false
   }
   get ready() { return this.pairs[0].ready }
+  get shoreline() { return 112 }                              // so far, in meters, the water knows how deep it is
 
   /** Fixes the moment that both eyes will see. head: { position, quaternion }, scale: 1 is one drawn pixel for each of the display. */
   hold(head, view, scale) {
@@ -79,6 +80,34 @@ export class TwoEyes extends Stage {
     if (i === 0) next.turn.copy(quaternion); else { next.ready = true; this.pairs.reverse() }
   }
   forget() { for (const p of this.pairs) p.ready = false }
+
+  /** A photo: one picture from one point, in any print. wide: how many radians of the world it shows from left to right. Gives a canvas. This takes as long as several refreshes. */
+  photo({ position, quaternion }, wide, w, h, style) {
+    const was = { held_: this.held_, eyes: this.eyes, paper: this.paper, metered: this.metered, eye: this.eye, tiny: this.tiny }, print = this.settings.style, page = sheet(w, h), rows = new Uint8Array(4 * w * h)
+    this.held_ = { position: position.clone(), quaternion: quaternion.clone(), ipd: 0, w, h, tall: Math.tan(wide / 2) * h / w }; this.look(this.both, v1.set(0, 0, 0)); this.tiny = .004 * wide
+    this.paper = page; this.metered = false; this.eye = 0; this.settings.style = style
+    this.draw(null, w, h); Stage.card.readRenderTargetPixels(page, 0, 0, w, h, rows); page.dispose()
+    Object.assign(this, was); this.settings.style = print
+    const out = Object.assign(document.createElement('canvas'), { width: w, height: h }), c = out.getContext('2d'), picture = c.createImageData(w, h)
+    for (let y = 0; y < h; y++) picture.data.set(rows.subarray(4 * w * (h - 1 - y), 4 * w * (h - y)), 4 * w * y)
+    for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = 255
+    c.putImageData(picture, 0, 0); return out
+  }
+
+  /**
+   * Which living things keep still in this step? Moving an animal means placing each of its several hundred parts anew. One that is near and in view moves in
+   * every step, one that is far away in every second to fourth, and one behind the wearer in every sixth. They take turns, so that no step is much longer than the others.
+   */
+  tick(t, dt, pointer) { this.steps = (this.steps ?? 0) + 1; super.tick(t, dt, pointer) }
+  rests(node) {
+    if (!this.held_) return false
+    let top = node.top_
+    if (!top) { top = node; while (top.up?.up) top = top.up; node.top_ = top; top.lot_ ??= this.lots = (this.lots ?? 0) + 1 }
+    if (top.asked_ === this.steps) return top.rests_
+    const { position: p, quaternion } = this.held_, m = top.matrix, at = top.self?.at, x = (at?.x ?? m[12]) - p.x, z = (at?.z ?? m[14]) - p.z, far = Math.hypot(x, z), ahead = v1.set(0, 0, -1).applyQuaternion(quaternion)
+    const seen = far < 9 || (x * ahead.x + z * ahead.z) > .5 * far * Math.hypot(ahead.x, ahead.z), every = !seen ? 6 : far < 14 ? 1 : far < 26 ? 2 : 4
+    top.asked_ = this.steps; return top.rests_ = (this.steps + top.lot_) % every !== 0
+  }
 
   /** Shows the last finished pair, turned to where the head points now. both: false for a single picture in a window. */
   present(head, view, both = true) {

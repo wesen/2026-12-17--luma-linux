@@ -30,7 +30,8 @@ try {
     for (const [name, look] of Object.entries(LOOKS)) { one.stage.settings.style = look; const a = soft(draw(one.stage, B)), c = soft(draw(one.stage, A, B)); let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - c[i]); r.slide[name] = +(s / a.length).toFixed(2) }
     one.stage.settings.style = LOOKS.ink
     // 2. What is out of sight for both eyes is left out, and nothing else.
-    Stage.sieves = false; const all = draw(one.stage, B); Stage.sieves = true; r.sieve = mean(all, fresh)
+    // Things that are too small to see are left out on purpose, so that is off here. And how much does one see of it?
+    { const usual = one.stage.tiny; r.tiny = 0; one.stage.tiny = 0; const every = draw(one.stage, B); r.tiny = mean(every, fresh); Stage.sieves = false; const all = draw(one.stage, B); Stage.sieves = true; r.sieve = mean(all, every); one.stage.tiny = usual }
     // 3. The second eye is no other moment: nothing in the world has moved, and the light was measured once.
     one.stage.settings.style = LOOKS.night; draw(one.stage, A); pictures.night = url(); b.drop(one)
 
@@ -52,9 +53,9 @@ try {
     return {r, pictures}
   }, [forest, garden])
   if (out) { await mkdir(out, {recursive: true}); for (const [n, u] of Object.entries(got.pictures)) await writeFile(`${out}/eyes-${n}.jpg`, Buffer.from(u.split(',')[1], 'base64')) }
-  const {late, sieve, tilt, balls, moved, slide} = got.r
+  const {late, sieve, tiny, tilt, balls, moved, slide} = got.r
   console.log('what slides over the world when the head turns, of 255:', JSON.stringify(slide))
-  console.log('mean difference of 255: late rotation', JSON.stringify(late), 'sieve', sieve, 'tilted head', JSON.stringify(tilt))
+  console.log('mean difference of 255: late rotation', JSON.stringify(late), 'sieve', sieve, 'without the smallest things', tiny, 'tilted head', JSON.stringify(tilt))
   const focal = 480 / (Math.tan(26 * Math.PI / 180) / Math.hypot(1.6, 1) * 1.6)
   for (const [z, [left, right]] of Object.entries(balls)) console.log(`${z} m: left ${left}, right ${right}, expected ±${(focal * .0315 * (1 / z - 1 / 4)).toFixed(2)}`)
   console.log('shifted by 20, 5:', JSON.stringify(moved)); if (bench.wrong.length) console.log(bench.wrong)
