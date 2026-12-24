@@ -702,3 +702,63 @@ The graphics chip, second run: everything 1.34, 1.89, 1.29 ms. Only moving thing
 ### Technical details
 
 - Load of the computer: 1 to 2.6. Driver `intel_pstate`, governor `powersave`, 0.4 to 4.7 GHz.
+
+## Step 11: What else could be saved? Most of the right eye
+
+The user asked what else could be done for the performance. I tested two ideas before answering. The left eye's picture already contains 96 to 98 % of what the right eye shows. Compiled tables for the animals (chapter 20 of the book) would reach at most a third of their step.
+
+### Prompt Context
+
+**User prompt (verbatim):** "this is the book repository. what else for performance?"
+
+**Assistant interpretation:** Name the next steps for the performance, with evidence.
+
+**Inferred user intent:** To decide what to build next.
+
+### What I did
+
+- `scripts/08-what-else-could-be-saved.mjs`: moves each pixel of the right eye to where the left eye sees the same point (by `ipd / distance`), and compares distances and finished colors. Also times an eye and its first round of distances, and divides a step of the animals.
+
+### What worked
+
+| Ink look, 1312 x 806 | 520 m | 860 m | 1322 m |
+|---|---:|---:|---:|
+| Pixels of the right eye that the left one has (distances within 1 %) | 97.5 % | 95.8 % | 98.4 % |
+| Their colors, moved: mean difference of 255 | 1.7 | 2.1 | 0.9 |
+| Clearly different (more than 12) | 2.5 % | 3.7 % | 1.9 % |
+| Control, not moved: clearly different | 11.8 % | 19.9 % | 9.1 % |
+| Control, moved the wrong way: clearly different | 16.2 % | 27.8 % | 12.3 % |
+| One eye, graphics chip | 7.6 ms | 10.4 ms | 6.9 ms |
+| Its first round of distances | 0.8 ms | 1.7 ms | 1.0 ms |
+| Lower limit if only missing pixels are colored | 1.0 ms | 2.1 ms | 1.1 ms |
+
+A step at 520 m in a loop, 2.36 ms: placing parts 0.99, rules of the animals about 0.8, live settings 0.29.
+
+### What didn't work
+
+- The second run was made while another program was busy (load up to 13). Its colors count, its times do not. The times above are from the first run.
+
+### What I learned
+
+- Coloring the right eye again is mostly repeated work. This is the largest saving that is left.
+- Tables speed up rules, not the placing of parts. For this world they help less than I had suggested.
+
+### What was tricky to build
+
+- Equal distances alone prove little: flat ground and sky pass that test without being moved. Hence the comparison of colors, with two controls.
+
+### What warrants a second pair of eyes
+
+- The lower limit leaves out moving the pixels, finding the gaps, and all passes that work on whole pictures.
+
+### What should be done in the future
+
+- Build it behind a switch, and compare both eyes with truly drawn ones in all looks. Glass and light beams do not write distances and need care.
+
+### Code review instructions
+
+- From `worlds/`: `node ../ttmp/2026/12/24/LUMA-008--smoother-walking-and-cheaper-pixels-on-the-integrated-gpu/scripts/08-what-else-could-be-saved.mjs 520 860 1322`
+
+### Technical details
+
+- Eye distance 63 mm. At 10 m a point is about 0.36 degrees apart in the two pictures.
