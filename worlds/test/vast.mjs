@@ -15,7 +15,7 @@ try {
     const list = names.length ? names : V.CHAPTERS.map(c => c.id)
     for (const id of list) {
       const i = V.CHAPTERS.findIndex(c => c.id === id), meters = Math.max(0, Math.min(V.LENGTH - 4, V.MIDDLES[i] + more)), head = {position: new T.Vector3(), quaternion: new T.Quaternion()}
-      const stand = m => { const w = V.wayAt(m), ahead = V.wayAt(Math.min(V.LENGTH, m + 14)), turn = Math.atan2(w.x - ahead.x, w.z - ahead.z) || w.turn; head.position.set(w.x, stage.heights.at(w.x, w.z) + 1.65, w.z); head.quaternion.setFromEuler(new T.Euler(.04, turn, 0, 'YXZ')); stage.sky = V.skyAt(w.part); return w }
+      const stand = m => { const w = V.wayAt(m), ahead = V.wayAt(Math.min(V.LENGTH, m + 14)), turn = Math.atan2(w.x - ahead.x, w.z - ahead.z) || w.turn; head.position.set(w.x, stage.heights.at(w.x, w.z) + 1.65, w.z); head.quaternion.setFromEuler(new T.Euler(.04, turn, 0, 'YXZ')); stage.sky = V.skyAt(w.part); for (let q = 23; q >= 0; q--) { const b = V.wayAt(Math.max(0, m - q * .9)); stage.step(b.x, b.z, 0) } return w }
       const w = stand(meters); lap(); while (!stage.grow(50, w.x, w.z)); const grown = lap(); stage.hold(head, view, 1); for (let k = 0; k < 8; k++) stage.tick(2 + k / 60, 1 / 60, away)
       stage.hold(head, view, 1); stage.sun(); stage.world(0); stage.world(1); stage.present(head, view); const c = document.createElement('canvas'); c.width = 960; c.height = 600; c.getContext('2d').drawImage(R.Stage.card.domElement, 0, 0); pictures[id] = c.toDataURL('image/jpeg', .9)
       const tick = [], draw = [], eye = [], sun = [], grow = []; let far = 0

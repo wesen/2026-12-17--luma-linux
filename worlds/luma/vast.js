@@ -11,9 +11,11 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, Heights, landsAt, toWay, smooth } from './valley.js'
+import { CHAPTERS, Heights, landsAt, toWay, trailAt, smooth } from './valley.js'
 
 const mix = (a, b, t) => a + (b - a) * t
+// A palette for the dark part of the way: the colors of the night, with almost all light taken out of them. What glows keeps its color.
+{ const night = palettes['Night Bloom']; palettes['The Dark'] = Object.fromEntries(NAMES.map(n => { const [r, g, b] = color(n, night), grey = .3 * r + .59 * g + .11 * b, k = ['light', 'petal', 'flower'].includes(n) ? .8 : .16; return [n, [r, g, b].map((v, i) => (v * .55 + grey * .45) * k * [.9, .95, 1.15][i])] })) }
 /** Numbers by chance, but always the same ones for the same place. */
 export function dice(...seed) { let h = 2166136261; for (const s of seed) { h = Math.imul(h ^ s, 16777619); h ^= h >>> 13 } return () => { h = Math.imul(h ^ h >>> 15, 2246822507) + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 13, 3266489909); return ((t ^ t >>> 16) >>> 0) / 4294967296 } }
 
@@ -27,7 +29,7 @@ const sizeOf = m => Math.sqrt(Math.max(m[0] ** 2 + m[1] ** 2 + m[2] ** 2, m[4] *
  * the pieces that come in large numbers are left out, such as leaves, and the others grow, so that a crown stays as dense as it was.
  * Gives one body for solid matter and one for each other material.
  */
-function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0 } = {}) {
+function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false } = {}) {
   const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), bodies = new Map(), lights = []
   const kept = { moving: stage.moving, acting: stage.acting, bright: stage.bright, growing: stage.growing }; Object.assign(stage, { moving: [], acting: [], bright: new Set() })
   graph.each(node => {
@@ -37,7 +39,7 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0 } = {}) {
     if (Math.sqrt(r) * scale < least) return
     const kind = node.paint.marks === 'beam' ? 'beam' : node.paint.marks === 'glass' ? 'glass' : 'surface'
     if (!bodies.has(kind)) bodies.set(kind, []); bodies.get(kind).push({ node, data, scale })
-    if (node.paint.glow > .3) lights.push([m[12], m[13], m[14], node.paint.glow])
+    if (node.paint.glow > .3 && !asleep) lights.push([m[12], m[13], m[14], node.paint.glow])
   })
   Object.assign(stage, kept)
   for (const [kind, list] of bodies) {
@@ -59,7 +61,7 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0 } = {}) {
         l = Math.sqrt(l) || 1; for (let q = 0; q < 3; q++) out.normal[o + q] /= l
         far = Math.max(far, out.position[o] ** 2 + out.position[o + 2] ** 2)
         out.along[v + i] = data.along[i]; out.across[v + i] = data.across[i]; out.pace[2 * (v + i)] = pace[2 * i] / scale; out.pace[2 * (v + i) + 1] = pace[2 * i + 1] / scale
-        out.iData.set([d.id, d.grain, d.glow, d.look], 4 * (v + i)); out.iSway.set(d.sway, 2 * (v + i))
+        out.iData.set([d.id, d.grain, asleep && d.glow > .05 ? -d.glow : d.glow, d.look], 4 * (v + i)); out.iSway.set(d.sway, 2 * (v + i))
       }
       for (let i = 0; i < data.index.length; i++) index[k++] = data.index[i] + v
       from.push([node, v, n]); v += n
@@ -95,10 +97,10 @@ export class Scenery {
     for (const [name, k] of Object.entries(this.kinds)) {
       const variants = []
       for (let i = 0; i < (k.variants ?? 2); i++) {
-        const seed = 11 + 7 * i, ground = k.floats ? -1 : 0, near = weld(this.stage, k.make(i, 1), seed, { ground, most: 45000 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
+        const seed = 11 + 7 * i, ground = k.floats ? -1 : 0, asleep = !!k.asleep, near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, most: 45000 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
         const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 700, large = k.layer === 'large'
-        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, least: radius * .03, most: large ? 9000 : 1600 }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, least: radius * .07, most: large ? 1800 : 420 }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
+        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, least: radius * .03, most: large ? 9000 : 1600 }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, least: radius * .07, most: large ? 1800 : 420 }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
         variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
@@ -227,7 +229,7 @@ export class Ground {
         const skirt = u === 0 || v === 0 || u === N - 1 || v === N - 1, x = (i * side) + Math.min(n, Math.max(0, u - 1)) * cell, z = (j * side) + Math.min(n, Math.max(0, v - 1)) * cell, k = v * N + u, y = h(x, z), e = cell, a = h(x + e, z) - h(x - e, z), b = h(x, z + e) - h(x, z - e), l = Math.hypot(a, 2 * e, b)
         pos.set([x, y - low - (skirt ? 1.6 * cell : 0), z], 3 * k); nor.set([-a / l, 2 * e / l, -b / l], 3 * k); most = Math.max(most, y); least = Math.min(least, y)
         const w = toWay(x, z), { a: p, b: q, t } = landsAt(w.part), P = this.inks(p.palette), Q = this.inks(q.palette)
-        along[k] = 1 + (1 - smooth(.7, 1.7 + .5 * Math.sin(w.meters * .35), w.far)) * .95; across[k] = 0
+        { const wide = trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); along[k] = 1 + (1 - smooth(wide * .7, wide + .9, w.far)) * Math.min(.85, .35 + wide * .7) } across[k] = 0
         for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) inks[c][3 * k + r] = 65535 * Math.min(1, mix(P[c][r], Q[c][r], t))
       }
       yield
@@ -266,8 +268,11 @@ export class Vast extends TwoEyes {
   weather(when) {
     if (this.adding) return                                    // a place is being built, in colors of its own
     if (when === 'soon' || !this.sky) return super.weather('soon')
-    const { a, b, t, sun, mist } = this.sky, U = this.U, key = a + b + t.toFixed(3); U.mist.value = mist * HAZE
-    const [turn, high] = sun.map(d => d * Math.PI / 180), now = [turn, high, sun[2]].map(v => v.toFixed(4)).join(); if (now !== this.sunKey) { this.sunKey = now; U.sunDir.value.set(Math.sin(turn) * Math.cos(high), Math.sin(high), -Math.cos(turn) * Math.cos(high)).normalize(); U.sunPower.value = sun[2]; this.dirtyShadow = true }
+    const { a, b, t, sun, mist } = this.sky, U = this.U, key = a + b + t.toFixed(3); 
+    // The world breathes, once in eleven seconds. Wind, mist and light all follow the same breath, and so does the sound.
+    const wave = Math.sin(this.time * Math.PI * 2 / 11), breath = this.breath = .5 + .5 * wave * (1 - .25 * wave * wave) / .75; U.mist.value = mist * HAZE * (1 + .1 * breath); U.wind.value = .45 + 1.25 * breath
+    const [turn, high] = sun.map(d => d * Math.PI / 180), now = [turn, high, sun[2]].map(v => v.toFixed(4)).join(); if (now !== this.sunKey) { this.sunKey = now; U.sunDir.value.set(Math.sin(turn) * Math.cos(high), Math.sin(high), -Math.cos(turn) * Math.cos(high)).normalize(); this.dirtyShadow = true }
+    U.sunPower.value = sun[2] * (.96 + .08 * breath)
     if (key !== this.shown) { this.shown = key; this.palette = t <= 0 ? palettes[a] : t >= 1 ? palettes[b] : paletteBetween(palettes[a], palettes[b], t); for (const n of NAMES) U['c_' + n].value.set(...color(n, this.palette)) }
   }
   /** One step of time, for whoever is awake. */
@@ -295,6 +300,11 @@ export class Vast extends TwoEyes {
     all.sort((a, b) => a.d - b.d); const chosen = []
     for (const o of all) { if (chosen.length === 12) break; const m = o.node.matrix; if (!chosen.some(({ node: { matrix: q } }) => Math.hypot(q[12] - m[12], q[13] - m[13], q[14] - m[14]) < .9)) chosen.push(o) }
     this.lit = chosen.map(({ d, node }) => ({ node, strength: Math.min(1.6, chosen.length ? 1.1 : 1) * (1 - smooth(16, 26, d)) })); this.U.lamps.value.forEach((v, i) => { if (i >= this.lit.length) v.set(0, 0, 0, 0) }); this.U.lampColor.value.set(...color('light', this.palette)); this.shine()
+  }
+  /** The ground remembers for a while where somebody has stepped. */
+  step(x, z, now) {
+    const list = this.trail_ ??= [], last = list[0]; if (!last || Math.hypot(last.x - x, last.z - z) > .8) { list.unshift({ x, z, at: now }); if (list.length > 24) list.pop() } else if (last) last.at = now
+    this.U.steps.value.forEach((v, i) => { const s = list[i]; s ? v.set(s.x, s.z, 1 - smooth(6, 26, now - s.at)) : v.set(0, 0, 0) })
   }
   /** Ground and plants around the wearer, for at most so many milliseconds. true: all is there. */
   grow(ms, x, z) {

@@ -138,7 +138,7 @@ vec3 placed(vec3 q,float along){
 }
 `
 const VERTEX = `
-in float along,across;in vec2 pace;in vec3 hue;out vec3 vP,vN,vTint,vShade,vTip,vLocal;out vec2 vRaw,vPace;flat out vec4 vData;
+in float along,across;in vec2 pace;in vec3 hue;out vec3 vP,vN,vTint,vShade,vTip,vLocal;out vec2 vRaw,vPace;flat out vec4 vData;uniform vec3 steps[24];
 ${PLACE}
 vec3 dye(float v){vec3 c=vec3(floor(v/65536.),mod(floor(v/256.),256.),mod(v,256.))/255.;return c*c;}      // a color that was packed into one number
 void main(){
@@ -147,7 +147,9 @@ void main(){
   vec3 s2=vec3(dot(sx,sx),dot(sy,sy),dot(sz,sz));vec3 n=normal/s2;
   vN=normalize(sx*n.x+sy*n.y+sz*n.z);
   vLocal=position*sqrt(s2)+(iData.x<.03?vec3(iA.w,iB.w,iC.w):vec3(0.));      // the marks of land are measured in the world, so that they go on in the next tile
-  vP=p;vRaw=vec2(along,across);vPace=pace/sqrt(dot(s2,vec3(.3333)));vData=iData;vec3 own=dye(hue.x);vTint=mix(iTint,own,hue.z);vShade=mix(iShade,dye(hue.y),hue.z);vTip=mix(iTip,own,hue.z);      // hue: a surface may have a color of its own at every corner (chapter 12)
+  vP=p;vRaw=vec2(along,across);vPace=pace/sqrt(dot(s2,vec3(.3333)));vData=iData;
+  if(iData.z<0.){float lit=0.;for(int i=0;i<24;i++)lit=max(lit,steps[i].z*(1.-smoothstep(.6,2.6,distance(steps[i].xy,vec2(iA.w,iC.w)))));vData.z=-iData.z*lit;}      // a glow below 0 is asleep until somebody steps near it (../luma/vast.js)
+  vec3 own=dye(hue.x);vTint=mix(iTint,own,hue.z);vShade=mix(iShade,dye(hue.y),hue.z);vTip=mix(iTip,own,hue.z);      // hue: a surface may have a color of its own at every corner (chapter 12)
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`
 // #region surface
@@ -619,7 +621,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wind: uni(1), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
     this.surface = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: SURFACE.replace('uniform mat4 sunView,viewMatrix;', 'uniform mat4 sunView;') })
