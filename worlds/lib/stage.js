@@ -99,7 +99,7 @@ float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.1+7.)+.13*noise(p*4.3+3.)+.0
 const SHARED = `
 precision highp float;
 uniform vec3 ${NAMES.map(n => 'c_' + n).join(',')};
-uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform float burning;uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
+uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
 ${NOISE}
 vec3 skyColor(vec3 d){
   float up=clamp(d.y,0.,1.);
@@ -249,15 +249,15 @@ void main(){
     else{vec2 w=vec2(vAt.y*13.,vAt.x*9.);vec2 c=floor(w)+.5;float r=length(w-c-(vec2(hash(c),hash(c+3.))-.5)*.5);
       tint=mix(vTint,vTip,step(r,.12+.2*hash(c+vData.x*50.))*step(.35,vAt.x));}
   }else if(look==6.){                                       // land: turf where it is flat, rock where it is steep, beds where it is cut
-    // Most of the land is turf, far from any trail. What it would look like as rock or as a trail is worked out only where one can see it.
-    vec2 g=vP.xz;float steep=1.-n.y,k=fbm(g*.9),rises=fwidth(vP.y*3.);
+    // Most of the land is turf, far from any trail. What it would look like as rock or as a trail is worked out only where one can see it. (The same for turf saves nothing: it is almost everywhere.)
+    vec2 g=vP.xz;float steep=1.-n.y,k=fbm(g*.9);
     float side=1.-step(.99,vAt.x),wet=vAt.y*(1.-side),bare=smoothstep(.20,.30,steep+.10*(k-.5));bare=max(bare*(1.-.6*smoothstep(.3,.6,wet)),side);
-    vec3 rock=vec3(0.),turf=vec3(0.);
+    vec3 rock=vec3(0.);
     if(bare>0.){float bed=vP.y*2.6+.5*fbm(vec2(vP.x+vP.z,vP.y)*.6)+.35*side*fbm(vec2(vP.x+vP.z,2.)*.35)*4.;float layer=hash(vec2(floor(bed),3.));
     rock=mix(vTip,c_slate,.70*layer);rock=mix(rock,c_wood,.55*step(.70,layer));rock=mix(rock,c_petal,.45*side*step(.40,layer)*step(layer,.55));rock=mix(rock,c_stain,.40*side*step(layer,.16));rock*=1.-.35*(1.-smoothstep(.03,.10,abs(fract(bed)-.5)*2.*.5));}
-    if(bare<1.){turf=mix(vTint,c_turf,.34+.30*step(.50,k));float close=1.-smoothstep(9.,26.,length(eye-vP));if(close>0.){turf=mix(turf,mix(turf,c_mint,.5),.42*step(.70,noise(g*3.1+5.))*close);turf=mix(turf,vShade,.42*step(.83,noise(g*vec2(7.,13.)))*close);}
-    turf=mix(turf,vShade,.30*(1.-smoothstep(.02,.02+rises*1.2,abs(fract(vP.y*3.+.4*k)-.5)))*step(.38,noise(g*1.7+20.)));
-    turf=mix(turf,mix(c_mint,c_moss,.5),.75*smoothstep(.34,.60,wet));}
+    vec3 turf=mix(vTint,c_turf,.34+.30*step(.50,k));float close=1.-smoothstep(9.,26.,length(eye-vP));turf=mix(turf,mix(turf,c_mint,.5),.42*step(.70,noise(g*3.1+5.))*close);turf=mix(turf,vShade,.42*step(.83,noise(g*vec2(7.,13.)))*close);
+    turf=mix(turf,vShade,.30*(1.-smoothstep(.02,.02+fwidth(vP.y*3.)*1.2,abs(fract(vP.y*3.+.4*k)-.5)))*step(.38,noise(g*1.7+20.)));
+    turf=mix(turf,mix(c_mint,c_moss,.5),.75*smoothstep(.34,.60,wet));
     tint=mix(turf,rock,bare);shade=mix(vShade,mix(c_ridge,c_slate,.35),bare);
     float walked=clamp(vAt.x-1.,0.,1.),pressed=0.;
     // In the long world (../luma/vast.js) a corner says how far the way is, 100 + meters to the right, how wide it is, and after how many meters it comes. All of these are
@@ -319,12 +319,10 @@ void main(){
   if(look==11.){float through=smoothstep(-.05,.45,-dot(n,sunDir))*mix(.45,1.,sun);c=mix(c,tint*1.18+c_sun*.16,.80*through*(.55+.45*pow(max(0.,dot(-v,sunDir)),.6)));c=mix(c,tint,.30);}   // the sun behind it shines through
   // Short strokes where the light turns to shadow, across the form, broken like a pen that skips.
   if(look!=6.&&tone<2.5){
-    float turn=smoothstep(-.42,-.05,facing)*(1.-smoothstep(.0,.34,facing))*.62*(1.-smoothstep(14.,24.,length(eye-vP)));
-    if(turn>0.){
-      vec2 h=vec2(q.x*1.4+q.y*.5,q.y*17.+1.5*noise(q*3.));
-      float stroke=1.-smoothstep(.10,.20,abs(fract(h.y)-.5));stroke*=step(.40,noise(vec2(h.x*5.,floor(h.y)*3.7)));
-      c=mix(c,c*.42+shade*.12,stroke*turn);
-    }
+    vec2 h=vec2(q.x*1.4+q.y*.5,q.y*17.+1.5*noise(q*3.));
+    float stroke=1.-smoothstep(.10,.20,abs(fract(h.y)-.5));stroke*=step(.40,noise(vec2(h.x*5.,floor(h.y)*3.7)));
+    float turn=smoothstep(-.42,-.05,facing)*(1.-smoothstep(.0,.34,facing));
+    c=mix(c,c*.42+shade*.12,stroke*turn*.62*(1.-smoothstep(14.,24.,length(eye-vP))));
   }
   if(look==7.||look==9.){                                   // opal and film: the color depends on where you look from
     float w=dot(n,v)*1.9+.9*fbm(q*.9)+vData.x*1.3+(look==9.?time*.05:0.);w=fract(w)*4.;
@@ -346,7 +344,7 @@ void main(){
   c+=rim*mix(c_haze,c_sun,.5)*.20*(.3+.7*sky)*(look==6.?.25:1.);
   // #endregion
   float dark=1.-.72*smoothstep(.10,.42,dot(c_sky,vec3(.3,.59,.11)));vec3 lampSum=vec3(0.);
-  for(int i=0;i<12;i++){if(float(i)>=burning)break;if(lamps[i].w<=0.)continue;vec3 d=lamps[i].xyz-vP;float r=length(d);if(r>4.)continue;
+  for(int i=0;i<12;i++){vec3 d=lamps[i].xyz-vP;float r=length(d);if(lamps[i].w<=0.||r>4.)continue;
     float w=lamps[i].w*pow(1.-r/4.,2.)*(.35+.65*smoothstep(-.1,.5,dot(n,d/max(r,.01))));lampSum+=lampColor*w*1.5;}
   vec3 lamps_=.9*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark,mine_=vec3(0.);
   c+=(tint*.9+.03)*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark;
@@ -436,7 +434,7 @@ void main(){
         c=mix(c,mix(c,c_range,.5),(1.-smoothstep(.006,.022,abs(r0-1.)))*(1.-ring)*.6);}
     }
     float w=time*.006;                                       // clouds: long flat brush strokes
-    float b=d.y>.03?fbm(st*vec2(.55,2.3)+vec2(w,0.))+.35*noise(st*vec2(3.,11.)+w*4.):0.;      // lower down they have faded away
+    float b=fbm(st*vec2(.55,2.3)+vec2(w,0.))+.35*noise(st*vec2(3.,11.)+w*4.);
     float cloud=smoothstep(.62,.66,b)*smoothstep(.03,.2,d.y);
     c=mix(c,mix(c_haze,c_sun,.4),cloud*mix(.55,.13,night)*(1.-disc));
     c=mix(c,mix(c_sky,c_far,.5),smoothstep(.76,.79,b)*.35*smoothstep(.05,.2,d.y)*(1.-disc));
@@ -643,7 +641,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wind: uni(1), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), burning: uni(0), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
@@ -1241,8 +1239,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     if (!this.paper && (gl.domElement.width !== w || gl.domElement.height !== h)) gl.setSize(w, h, false)
     this.aim(w, h)
     if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return false        // a test without a graphics card asks for few pictures, and everything else goes on
-    lap('camera'); this.numbers(); u.burning.value = u.lamps.value.findLastIndex(v => v.w > 0) + 1          // after this many, all lamps are out
-    this.pixel.value = h * 1.3; u.gap.value = gap; u.perPixel.value = 2 * Math.tan(this.camera.fov * Math.PI / 360) / h; u.usual.value = usual
+    lap('camera'); this.numbers(); this.pixel.value = h * 1.3; u.gap.value = gap; u.perPixel.value = 2 * Math.tan(this.camera.fov * Math.PI / 360) / h; u.usual.value = usual
     if (this.darkens()) { lap('sun'); this.castShadow() }
     const wants = this.mine.water?.asks
     if (this.water.visible && wants?.has('bottom')) { lap('under'); this.lookUnder(B) }

@@ -9,6 +9,12 @@ topics:
       description: Binocular display geometry and optical alignment
     - slug: rendering
       description: Real-time drawing, shaders and frame timing
+    - slug: vr
+      description: Worlds shown to two eyes in glasses with head tracking
+    - slug: performance
+      description: Time per picture on the processor and the graphics chip
+    - slug: webgl
+      description: Drawing with the graphics chip from a web page
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

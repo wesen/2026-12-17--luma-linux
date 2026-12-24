@@ -295,7 +295,7 @@ pairs[0] = { ready,
 | 7 cm to the side | 30.9 / 34.8 | 0.0 / 0.9 |
 | 15 cm forward (running) | 23.8 / 35.4 | 0.0 / 0.8 |
 
-Showing a pair takes 1.0 ms at each refresh, instead of 0.5. Collecting the distances takes 0.02 ms.
+Showing a pair takes 1.0 ms at each refresh, instead of 0.5. Collecting the distances first took 0.7 to 1.0 ms for each eye, because 49 questions for each corner went to a picture with 16 bytes for each pixel. They now go to the small picture of 7.3, and the cost can no longer be measured.
 
 ## 6. Change two: marks belong to the world
 
@@ -310,7 +310,16 @@ A rule of this project says that nothing may stick to the display. A search for 
 | SURFACE, `ruled()` | strokes are not quite straight | bound to the stroke itself |
 | INK and `sunlit()`, `hash(...)` | fine grain that hides the few samples of corners and shadows | stays: it is one pixel large, and without it one sees bands |
 
-The library's book shows still pictures on paper, and there these marks are right. So the change is made only for `TwoEyes`.
+The library's book shows still pictures on paper, and there these marks are right. So the change is made only for `TwoEyes`: the library passes the text of each program through `tailor(text)`, which returns it unchanged, and `TwoEyes` overrides that method.
+
+`test/eyes.mjs` turns the head by 2 degrees and measures how much a carried picture differs from a real one after both are blurred. Marks that stick to the display show up in this number (mean difference, of 255):
+
+| Look | before | after |
+|---|---:|---:|
+| ink | 0.90 | 0.62 |
+| night | 6.0 | 2.7 |
+| manga | 15.9 | 8.8 |
+| woodcut | 13.3 | 5.0 |
 
 ## 7. Change three: cheaper pixels
 
@@ -320,7 +329,11 @@ The rule for this chapter: the pictures of the library's book must not change. W
 
 - **Outlines in the sky.** A line is drawn on the nearer side of an edge. The sky is never on the nearer side. So INK can skip its 8 questions for each pixel of the sky.
 - **Hills high in the sky.** Three rows of hills with giant plants on them reach up to some height. Above the highest possible top, the loop can be skipped.
-- **Clouds near the horizon.** They fade out below `d.y = .03`. The noise for them is not needed there.
+- **The ground.** Layers of rock are needed only where it is steep, the colors of a trail only near a trail, and the second direction of strokes only for crossed strokes.
+
+Each skip was tested by itself. Four others were taken out again: turf, near marks, turning strokes and clouds saved nothing. An early exit in the loop over lamps even cost 0.5 ms, probably because the compiler could no longer unroll the loop. A condition is not free, so measure it.
+
+One trap: a derivative such as `fwidth()` is undefined inside a branch that the neighboring pixel may not take. Take it before the branch.
 
 ### 7.2 A table of noise (two eyes only)
 
@@ -338,13 +351,28 @@ float noise(vec2 p) {
 
 The table holds the values of the old function at the places 0 to 255, so the pattern has the same character. It repeats after 256 steps. For turf, where one step is about 1 m, that is far beyond what one can see at once.
 
-### 7.3 Strokes only where one sees them (two eyes only)
+### 7.3 Dark corners from a small picture (two eyes only)
 
-`ruled()` finds the strokes on a surface, twice for each pixel. Strokes fade with the air (`1 - smoothstep(0, .7, a)`). Where they have faded, nothing needs to be worked out. For the looks of two eyes, strokes may also end at a distance. To be judged by eye.
+INK asks 12 scattered places around each pixel for their distance, to darken corners where surfaces meet. The picture it asks has 16 bytes for each pixel. `TwoEyes.outline()` first makes a copy of half the size with 2 bytes for each pixel, and INK asks that one. The copy keeps every second pixel and does not average. So the place that is asked must be moved to the middle of the pixel that was kept, or every slope would find itself above its own surface and darken.
 
-### 7.4 Spending the time
+### 7.4 Strokes only where one sees them (not done)
 
-What is saved goes into sharpness. `Budget` chooses among the sizes .5, .6, .7 and so on. A step from .5 to .6 costs 44% more pixels. Finer steps let it use what is there.
+`ruled()` finds the strokes on a surface, twice for each pixel. Strokes fade with the air (`1 - smoothstep(0, .7, a)`). Where they have faded, nothing needs to be worked out. For the looks of two eyes, strokes could also end at a distance. This was the first idea for this ticket. After 7.1 and 7.2 there was too little left to save, so it was dropped.
+
+### 7.5 Spending the time
+
+What is saved goes into sharpness. `Budget` (`reverie/luma/schedule.ts`) used to choose among the sizes .5, .6, .7 and so on. A step from .5 to .6 costs 44% more pixels. It now goes in steps of .05 up to .8. It also judges the size by the time of the graphics chip alone, `judge(world, show, period, chip)`, because a smaller picture does not help a busy processor.
+
+### 7.6 What it gave
+
+Old and new version in turns, three rounds, one eye at 1093 x 672, ms:
+
+| | 520 m | 860 m | 1322 m | 2326 m |
+|---|---:|---:|---:|---:|
+| before | 8.0 | 11.0 | 8.2 | 8.3 |
+| after | 5.6 | 8.7 | 5.5 | 5.8 |
+
+These numbers cannot be compared with the table in 4.1, which was measured while the computer was busier.
 
 ## 8. Decisions and alternatives
 

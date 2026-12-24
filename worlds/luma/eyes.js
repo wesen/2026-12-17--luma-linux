@@ -86,11 +86,12 @@ void main(){
     // How near is what one sees at a corner of the grid? Where something stands in front of something else, everything around its edge counts as the nearer
     // one: then the edge keeps its form, and what is behind it is stretched. On a plane, near changes evenly, and the corner itself is asked.
     this.nearest = new T.ShaderMaterial({
-      glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: { shapes: uni(null) }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
-      fragmentShader: `precision highp float;out vec4 o;uniform highp sampler2D shapes;
+      glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: { shapes: uni(null), size: uni(new T.Vector2()) }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `precision highp float;out vec4 o;uniform highp sampler2D shapes;uniform vec2 size;
 void main(){
-  ivec2 size=textureSize(shapes,0);vec2 cell=vec2(size)/vec2(${ACROSS}.,${DOWN}.),at=(gl_FragCoord.xy-.5)*cell;float here=0.,most=0.;
-  for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){float z=texelFetch(shapes,clamp(ivec2(at+vec2(x,y)*cell/3.),ivec2(0),size-1),0).w,n=z>500.?0.:1./max(z,.08);most=max(most,n);if(x==0&&y==0)here=n;}
+  // shapes is the small picture of distances. 49 questions to the large one take almost a millisecond, since its 16 bytes for each pixel do not fit into the fast memory of the chip.
+  vec2 cell=size/2./vec2(${ACROSS}.,${DOWN}.),at=(gl_FragCoord.xy-.5)*cell+.25;float here=0.,most=0.;ivec2 last=textureSize(shapes,0)-1;
+  for(int y=-3;y<=3;y++)for(int x=-3;x<=3;x++){float z=texelFetch(shapes,clamp(ivec2(floor(at+vec2(x,y)*cell/3.)),ivec2(0),last),0).r,n=z>500.?0.:1./max(z,.08);most=max(most,n);if(x==0&&y==0)here=n;}
   o=vec4(most-here>.02+.12*here?most:here,0.,0.,1.);
 }`,
     })
@@ -144,11 +145,11 @@ void main(){
     const next = this.pairs[1], side = next.sides[i], { w, h, quaternion } = this.held_
     this.eye = i; this.metered = i === 1; side.page.setSize(w, h); this.paper = side.page
     this.draw(null, w, h)
-    this.ask(this.nearest, side.near)
+    this.nearest.uniforms.size.value.set(w, h); this.ask(this.nearest, side.near, this.half.texture)
     side.lens.copy(this.camera.projectionMatrix); side.eye.position.copy(this.camera.position); side.eye.quaternion.copy(quaternion)
     if (i) { next.ready = true; next.turn = this.held_.turn; this.pairs.reverse() }
   }
-  ask(material, target) { const gl = Stage.card; this.nearest.uniforms.shapes.value = this.drawn.B.main.texture[1]; this.asker.material = material; gl.setRenderTarget(target); gl.render(this.asking, this.flat) }
+  ask(material, target, shapes = this.drawn.B.main.texture[1]) { const gl = Stage.card; this.nearest.uniforms.shapes.value = shapes; this.asker.material = material; gl.setRenderTarget(target); gl.render(this.asking, this.flat) }
   outline(press) { const { w, h } = this.drawn; this.half.setSize(w >> 1, h >> 1); this.ask(this.halve, this.half); this.U.small.value = this.half.texture; super.outline(press) }
   forget() { for (const p of this.pairs) p.ready = false }
 

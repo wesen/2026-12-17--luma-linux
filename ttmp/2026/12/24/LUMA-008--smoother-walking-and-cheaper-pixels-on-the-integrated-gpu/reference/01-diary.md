@@ -146,7 +146,7 @@ The first version from step 1 went into the page, with a switch in the menu ("Sm
 
 ## Step 3: Marks that belong to the world, and cheaper pixels
 
-The difference pictures of step 1 had shown dots that stick to the display. While removing them I looked for work in the shaders whose result nobody sees. One eye now takes 6.9 ms instead of 10.2 at 520 m, and 7.1 instead of 10.0 at 1322 m.
+The difference pictures of step 1 had shown dots that stick to the display. While removing them I looked for work in the shaders whose result nobody sees. One eye took 7.2 ms instead of 10.2 at 520 m, and 7.0 instead of 10.0 at 1322 m, before the last change (see the correction below the table).
 
 ### Prompt Context
 
@@ -172,6 +172,7 @@ The difference pictures of step 1 had shown dots that stick to the display. Whil
 ### What didn't work
 
 - A comment at the end of a replaced piece of code swallowed the rest of its line: `// after this many, all lamps are out this.pixel.value = ...`. Nothing failed, but `gap` and `perPixel` kept old values. I noticed it when I read the line. The pictures of that run were thrown away.
+- I started the comparison of the book's 492 scenes twice by mistake. `ps -C node | grep pixels.mjs` found nothing, and I concluded that the first two runs had died. They were running: Node names its main thread `MainThread`, so `ps -C node` never finds it. For some minutes four runs shared two output files, and I had replaced the library folder below the first two. I stopped those two (by process id, after checking arguments and folder) and kept the clean pair. `pgrep -f` finds them. No result of the stopped runs was used.
 - Leaving strokes out in the distance, my first idea for this ticket, is not worth it any more: with the table and without the second direction, finding strokes costs 0.0 to 0.4 ms in all.
 
 ### What I learned
@@ -204,4 +205,78 @@ The difference pictures of step 1 had shown dots that stick to the display. Whil
 | sky, hills, clouds | 9.7 | 13.5 | 9.0 |
 | + table of noise, tied marks | 8.2 | 10.9 | 7.6 |
 | + rock, trail, crossed strokes | 7.2 | 11.2 | 7.0 |
-| + dark corners from half size | 6.9 | 10.9 | 7.1 |
+| + dark corners from half size | (6.9) | (10.9) | (7.1) |
+
+**Correction.** The last row does not count. The run that gave it already contained the swallowed line described above, so `gap`, `perPixel` and `usual` were not set. The same holds for "0.3 ms" for the small picture of distances and "0.0 to 0.4 ms" for the strokes. They are measured again in step 4.
+
+## Step 4: Measure every change by itself, in turns
+
+I repeated the timing because the last row of the table in step 3 was invalid. Old and new now ran in turns, and the gain was much smaller than I had written: 7.8 to 6.7 ms at 520 m, not 10.2 to 6.9. The old number came from a time when the computer was busier. Switching each piece on and off then showed that two of my changes cost time and four did nothing. After repairing that, one eye takes 5.6 ms instead of 8.0.
+
+### Prompt Context
+
+**User prompt (verbatim):** "feel free to launch a codex agent with astra 6.3 xhigh to help you with performance work. they are pretty good at optimizing and figuring out things. Have them write reports as they go"
+**Assistant interpretation:** Finish and commit this state, then start the second agent in a copy of its own, with a lock for everything that draws.
+**Inferred user intent:** More speed than one agent alone finds.
+
+### What I did
+
+- `test/parts.mjs`: pieces that undo each skip (`rock_`, `trail_`, `hills_`, `ruled_`, `sky_`), `whole` (corners from the full picture) and `blind` (no distances are collected).
+- `worlds/luma/eyes.js`: the grid of distances reads the small picture of distances.
+- `worlds/lib/stage.js`: the loop over the lamps, the turf, the clouds and the turning strokes are the original again.
+
+### What worked
+
+Three rounds, old and new in turns, one eye at 1093 x 672, ms of the graphics chip:
+
+| | old | new |
+|---|---|---|
+| 520 m | 8.4, 8.0, 7.6 | 5.6, 5.4, 5.8 |
+| 860 m | 11.5, 10.6, 10.8 | 8.7, 8.8, 8.5 |
+| 1322 m | 8.8, 7.7, 8.2 | 5.2, 5.7, 5.7 |
+| 2326 m | 8.6, 7.9, 8.4 | 6.0, 5.5, 5.7 |
+
+What each piece is worth, also in turns:
+
+| Piece | saves |
+|---|---:|
+| Distances for the grid from the small picture | 0.7 to 1.0 |
+| Noise from a table | 0.5 to 0.9 |
+| The original loop over lamps instead of an early exit | 0.5 to 0.6 |
+| Dark corners from the small picture (without the cost of making it) | 0.2 |
+| Hills | 0.1 to 0.2 |
+| Rock, trail, outlines in the sky | 0.1 each |
+| Crossed strokes | 0.05 |
+
+- All 492 scenes of the book, before this step: 475 the same, 0 different, 17 cannot be compared.
+
+### What didn't work
+
+- `if(float(i)>=burning)break;` in the loop over lamps. Up to 12 lamps burn there, and the exit seems to keep the compiler from unrolling the loop.
+- Skipping turf (0.03 ms slower), near marks, turning strokes and clouds (no difference).
+- "Collecting the distances takes 0.02 ms", as I wrote in step 1 and in the guide, was wrong. It took 0.7 to 1.0 ms. 49 questions for each corner went to a picture with 16 bytes for each pixel.
+
+### What I learned
+
+- A rule that I had written down myself (let versions take turns) is easy to break when each version is a new state of the files. A number from an hour ago is not a baseline.
+- The time of single passes adds up to less than the whole. The difference was the hint.
+
+### What was tricky to build
+
+- The small picture holds every second pixel. Pixel m of it has its middle at 2m + 0.5 in the large one, so the place of a grid corner is shifted by a quarter before it is rounded.
+
+### What warrants a second pair of eyes
+
+- Why the loop with the early exit is slower. I did not look at what the compiler makes of it.
+
+### What should be done in the future
+
+- Lamps still cost 0.4 ms. They reach 4 m, so most of the picture does not need them.
+
+### Code review instructions
+
+- `ROUNDS=30 node test/parts.mjs whole,blind,rock_,trail_,hills_,ruled_,sky_ 2326 520 860 1322` in `worlds/`.
+
+### Technical details
+
+- Checks of this state: tsc clean, 30 and 19 unit tests, `eyes.mjs`, `shift.mjs "" 520,860,1500`, `pixels.mjs` with four scenes (3 the same, 1 cannot be compared).
