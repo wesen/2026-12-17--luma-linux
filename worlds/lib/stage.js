@@ -605,6 +605,7 @@ export { renderer, buffers, pass, screenPass, tallOf }                 // for li
 export class Stage {
   static sieves = true                                        // false: every copy is drawn, whether somebody can see it or not
   static skip = new Set()                                     // for stats.js: parts of a picture that are left out, 'shadows', 'mirror' or 'glow', to see how long they take
+  static ordered = true                                       // false: draw in the order of the scene, as before. Same picture, more work (test/pixels.mjs)
   static peek = null                                          // for stats.js: another look at the hidden pictures, such as 'triangles' or 'orders'
   static get card() { renderer(); return gl }                 // the renderer that all stages share
   constructor(settings) {
@@ -627,12 +628,14 @@ export class Stage {
     this.rim = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: RIM })
     for (const m of [this.surface, this.glass, this.rim]) m.defaultAttributeValues = { hue: [0, 0, 0] }          // what a mesh without such colors gives
     this.depth = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: `in float along;${PLACE}void main(){gl_Position=projectionMatrix*viewMatrix*vec4(placed(position,along),1.);}`, fragmentShader: 'precision highp float;out vec4 o;void main(){o=vec4(1.);}', colorWrite: false })
-    const sky = this.heaven = new T.Mesh(new T.SphereGeometry(100, 32, 20), new T.ShaderMaterial({ ...common, uniforms: U, depthWrite: false, depthTest: false, fragmentShader: SKY, vertexShader: 'out vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}' }))
-    sky.frustumCulled = false; sky.renderOrder = -10; this.scene.add(sky)
+    const sky = this.heaven = new T.Mesh(new T.SphereGeometry(100, 32, 20), new T.ShaderMaterial({ ...common, uniforms: U, depthWrite: false, fragmentShader: SKY, vertexShader: 'out vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.9999999;}' }))
+    sky.frustumCulled = false; this.scene.add(sky)
     this.waterU = { ...U, reflection: uni(null), mirrorView: uni(new T.Matrix4()), landMap: uni(null), landSize: uni(40), hasLand: uni(0), under: uni(null) }
     this.water = new T.Mesh(new T.CircleGeometry(95, 64).rotateX(-Math.PI / 2), new T.ShaderMaterial({ ...common, uniforms: this.waterU, fragmentShader: WATER.replace('uniform mat4 mirrorView,viewMatrix;', 'uniform mat4 mirrorView;'), vertexShader: 'out vec3 vP;out vec4 vSeen;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=vSeen=projectionMatrix*viewMatrix*p;}' }))
     this.water.frustumCulled = false; this.water.visible = false; this.scene.add(this.water)
     this.motes = this.makeMotes(); this.scene.add(this.motes)
+    // The same depths for a camera below the water, which must not see what lies under it.
+    this.depthAbove = new T.ShaderMaterial({ ...common, uniforms: U, colorWrite: false, vertexShader: this.depth.vertexShader.replace('void main(){', 'uniform float waterY;out float low_;void main(){low_=waterY-.02-placed(position,along).y;'), fragmentShader: 'precision highp float;in float low_;out vec4 o;void main(){if(low_>0.)discard;o=vec4(1.);}' })
     this.passes = {
       bright: screenPass(BRIGHT, { colors: uni(null), texel: uni(new T.Vector2()), amount: uni(1) }),
       blur: screenPass(BLUR, { colors: uni(null), dir: uni(new T.Vector2()) }),
@@ -1159,6 +1162,31 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     if (v || this.graph?.roaming?.size) { this.water.position.x = c.position.x; this.water.position.z = c.position.z }
   }
 
+  // #region depths
+  // How far away everything is, without a color. `leave` names copies that are left out besides light and glass, which hide nothing.
+  depths(camera, material = this.depth, leave = () => false) {
+    const hidden = this.scene.children.filter(o => (o !== this.land || this.tide) && o !== this.copies && o.visible)
+    hidden.push(...this.copies.children.filter(m => m.visible && (m.material === this.beam || Array.isArray(m.material) || leave(m))))
+    hidden.forEach(o => o.visible = false)
+    this.scene.overrideMaterial = material; gl.render(this.scene, camera)
+    if (this.tide && this.land.children[0] && material === this.depth) { this.land.visible = true; this.copies.visible = false; this.scene.overrideMaterial = this.shade; gl.render(this.scene, camera); this.copies.visible = true }
+    this.scene.overrideMaterial = null; hidden.forEach(o => o.visible = true)
+  }
+  // The scene in color. To find a color takes long, so first only the depths are drawn. Then the card asks for a color where a surface is the nearest one, and
+  // nowhere else. For the same reason the sky comes last. Torn sheets are left out of the first round: they have holes, and depths know nothing of holes.
+  colored(camera, material) {
+    this.heaven.renderOrder = Stage.ordered ? 10 : -10
+    if (Stage.ordered && !Stage.peek) this.depths(camera, material, m => torn(m.geometry))
+    gl.render(this.scene, camera)
+  }
+  // #endregion
+  // The camera that sees the reflection: the same one, turned over at the surface of the water. This also holds for a head that is tilted to the side.
+  mirrored(c, m, y) {
+    m.copy(c, false); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false
+    m.matrixWorld.makeScale(1, -1, 1).multiply(c.matrixWorld).multiply(TURNED); m.matrixWorld.elements[13] += 2 * y
+    m.matrix.copy(m.matrixWorld); m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.position.setFromMatrixPosition(m.matrixWorld); return m
+  }
+
   castShadow() {
     if (this.settings.without.includes('shadows') || Stage.skip.has('shadows')) { this.U.sunView.value.set(0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 1); this.dirtyShadow = false; return }          // every point lies outside of the map, where nothing throws a shadow
     const s = this.settings, c = this.sunCamera, r = s.extent, d = this.U.sunDir.value, look = new T.Vector3(...(this.seen?.look ?? s.look))
@@ -1170,13 +1198,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     }
     c.updateProjectionMatrix()
     this.U.sunView.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)
-    const hidden = this.scene.children.filter(o => (o !== this.land || this.tide) && o !== this.copies && o.visible)
-    hidden.push(...this.copies.children.filter(m => m.material === this.beam || Array.isArray(m.material)))          // light and glass cast no shadow
-    hidden.forEach(o => o.visible = false)
-    this.scene.overrideMaterial = this.depth
-    this.sift(c, 'sun'); gl.setRenderTarget(sunMap); gl.clear(true, true, false); gl.render(this.scene, c); this.whole()
-    if (this.tide && this.land.children[0]) { this.land.visible = true; this.copies.visible = false; this.scene.overrideMaterial = this.shade; gl.render(this.scene, c); this.copies.visible = true }
-    this.scene.overrideMaterial = null; hidden.forEach(o => o.visible = true)
+    this.sift(c, 'sun'); gl.setRenderTarget(sunMap); gl.clear(true, true, false); this.depths(c); this.whole()          // light and glass cast no shadow
     this.dirtyShadow = false; sunOwner = this           // one shadow map serves every stage on the page
   }
 
@@ -1191,16 +1213,14 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     if (this.water.visible && wants?.has('bottom')) { lap('under'); this.lookUnder(B) }
     if (Stage.skip.has('mirror') && this.water.visible) { gl.setRenderTarget(B.mirror); gl.clear(true, true, false) } else
     if (this.water.visible && (!wants || wants.has('mirror') || wants.has('usual'))) {      // the reflection: the same world, seen from below the water
-      lap('mirror'); const c = this.camera, m = this.mirrorCamera, y = this.settings.water
-      m.copy(c); m.position.y = 2 * y - c.position.y
-      m.up.set(0, 1, 0); const look = this.seen?.look ?? this.settings.look; m.lookAt(look[0], 2 * y - look[1], look[2]); m.updateMatrixWorld()
+      lap('mirror'); const m = this.mirrored(this.camera, this.mirrorCamera, this.settings.water)
       const eye = u.eye.value.clone(); u.eye.value.copy(m.position)
       this.water.visible = this.motes.visible = false; u.mirror.value = 1
-      this.sift(m, 'mirror'); gl.setRenderTarget(B.mirror); gl.clear(true, true, false); gl.render(this.scene, m); this.whole()
+      this.sift(m, 'mirror'); gl.setRenderTarget(B.mirror); gl.clear(true, true, false); this.colored(m, this.depthAbove); this.whole()
       this.water.visible = true; this.motes.visible = this.settings.motes > 0; u.mirror.value = 0; u.eye.value.copy(eye)
       this.waterU.reflection.value = B.mirror.texture; this.waterU.mirrorView.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse)
     }
-    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); gl.render(this.scene, this.camera); this.whole()
+    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); this.colored(this.camera); this.whole()
 
     const [colors, shapes, hints] = B.main.texture, q = [1 / B.a.width, 1 / B.a.height], [spread, beams] = this.settings.without.includes('shine') ? [0, 0] : this.settings.shine
     lap('glow'); const glows = !Stage.skip.has('glow'); if (!glows) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
@@ -1341,7 +1361,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   dispose() {
     for (const m of this.meshes.values()) for (const k in m.sets) m.sets[k].g.dispose()
     this.scene.traverse(m => { m.geometry?.dispose(); m.dispose?.(); [m.material].flat().forEach(q => q?.dispose()) }); this.waterU.landMap.value?.dispose()
-    for (const m of [this.surface, this.beam, this.glass, this.rim, this.depth, ...Object.values(this.passes), ...this.pens.values()]) m?.dispose?.()
+    for (const m of [this.surface, this.beam, this.glass, this.rim, this.depth, this.depthAbove, ...Object.values(this.passes), ...this.pens.values()]) m?.dispose?.()
   }
 }
 
@@ -1365,7 +1385,8 @@ export const ROWS = [['iA', 4], ['iB', 4], ['iC', 4], ['iTint', 3], ['iShade', 3
 const ownColors = shape => shape.label === 'lump' || !bends(shape) ? shape.mesh().hue : null
 const MOVES = { turn: 1, tilt: 1, roll: 1, lift: 1, push: 1, size: 1, follow: 1 }
 const hashId = path => { let h = 7; for (let i = 0; i < path.length; i++) h = Math.imul(h ^ path.charCodeAt(i), 16777619); h ^= h >>> 15; return ((Math.imul(h, 2246822507) ^ h >>> 13) >>> 0) / 4294967296 }
-const M = () => new T.Matrix4(), SIEVE = M()
+const M = () => new T.Matrix4(), SIEVE = M(), TURNED = M().makeScale(1, -1, 1)
+const torn = g => g.torn ??= !!g.attributes.across?.array.some(v => v > 5)          // forms.js writes the size of the holes into this number
 const relative = (a, b) => M().fromArray(a).invert().multiply(M().fromArray(b)).toArray()
 const times = (a, b) => M().fromArray(a).multiply(M().fromArray(b)).toArray()
 const above = (node, set) => { for (let a = node.up; a; a = a.up) if (set.has(a)) return true; return false }

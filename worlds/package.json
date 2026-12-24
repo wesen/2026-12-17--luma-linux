@@ -1,0 +1,16 @@
+{
+  "name": "worlds-luma",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:pixels": "node test/pixels.mjs",
+    "profile": "node test/profile.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/three": "0.160.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.51.1",
+    "typescript": "7.0.2"
+  }
+}
