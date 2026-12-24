@@ -12,6 +12,7 @@ export const land = mound({ height: 2.1, radius: 14 }).plus(mound({ height: .6, 
 const high = land.at, some = (low, high) => ({ rng }) => rng(low, high)
 const dry = (x, z) => high(x, z) > WATER + SHORE
 const open = ({ at }) => dry(at.x, at.z) && Math.hypot(at.x - START.x, at.z - START.z) > 1.6 && Math.hypot(at.x - TREE[0], at.z - TREE[1]) > 2.4 && POSTS.every(([x, z]) => Math.hypot(at.x - x, at.z - z) > .7)
+const roomy = c => open(c) && POSTS.every(([x, z]) => Math.hypot(c.at.x - x, c.at.z - z) > 1.9)          // large plants do not hide a lamp
 const edge = ({ at }) => { const y = high(at.x, at.z); return y > -.35 && y < .12 }
 
 /** Whoever walks stays on dry land and outside of the trunk and the posts, and slides along them. */
@@ -24,6 +25,11 @@ export const ground = {
   },
 }
 
+/** Whether the trunk does not stand between two points. */
+export function sees([x, , z], [a, , b]) {
+  const dx = a - x, dz = b - z, t = Math.max(0, Math.min(1, ((TREE[0] - x) * dx + (TREE[1] - z) * dz) / (dx * dx + dz * dz || 1)))
+  return Math.hypot(x + t * dx - TREE[0], z + t * dz - TREE[1]) > 1.3
+}
 /** The part and the place. told() is asked at every picture: { glow(i), at(i) } of a light, { lit(i), seen(i) } of a lamp, and awake. */
 export function island(told, look) {
   const zero = high(0, 0)                                     // follow() is measured from the middle of the island, which stands on the ground
@@ -44,15 +50,15 @@ export function island(told, look) {
       .emit(old, points([TREE]))
       .emit(lamp, points(POSTS))
       .emit(light, points(LIGHTS.map(() => [0, 0])))
-      .emit(kit.boulder({ size: .8 }).size(some(.5, 1.3)).where(open), scatter(9, { radius: 13, inner: 5, apart: 3 }))
-      .emit(flora.fern.size(some(.5, .9)).where(open), scatter(11, { radius: 11, inner: 4, apart: 2 }))
+      .emit(kit.boulder({ size: .8 }).size(some(.5, 1.3)).where(roomy), scatter(9, { radius: 13, inner: 5, apart: 3 }))
+      .emit(flora.fern.size(some(.5, .9)).where(roomy), scatter(11, { radius: 11, inner: 4, apart: 2 }))
       .emit(kit.grass({ length: 1.1 }).size(some(.3, .55)).where(open), scatter(170, { radius: 13, apart: .5 }))
       .emit(kit.reed({ height: 1.7 }).where(edge), scatter(120, { radius: 16, inner: 10, apart: .5 })),
   }
 }
 /** Where a light has to go to light the lamp with number i: the middle of its bell. */
 export function bells(graph) {
-  const all = graph.find('bell').map(n => [n.matrix[12], n.matrix[13] + .2, n.matrix[14]])
+  const all = graph.find('bell').map(({ matrix: m }) => [0, 1, 2].map(k => m[12 + k] + .2 * m[4 + k]))       // it hangs from the tip of its stalk, along its own upward axis
   if (all.length !== POSTS.length) throw new Error(`The island has ${all.length} lamps in place of ${POSTS.length}.`)
   return all
 }

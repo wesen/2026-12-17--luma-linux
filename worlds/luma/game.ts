@@ -12,6 +12,7 @@ export type Target = {kind:'light' | 'lamp', index:number}
 export type News = 'taken' | 'given' | 'lit' | 'awake'
 
 export const STEP = 1 / 60                                    // every step of the rules is this long, in seconds
+const PATIENCE = .25                                          // a wish stays open this long, because a gaze slips off small things for a moment
 const REACH = 6, CONE = 6 * Math.PI / 180, WIDE = .3          // how far one can point, and how precisely: within 6 degrees or 30 centimeters
 const share = (rate:number, dt:number) => 1 - Math.exp(-rate * dt)
 const shortWay = (a:number) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -24,9 +25,12 @@ export class Game {
   now = 0
   target:Target | null = null
   private heading = 0
+  private asked = 0
   private floor:(x:number, z:number) => number
-  constructor(lights:Vec[], lamps:Vec[], floor:(x:number, z:number) => number) {
-    this.floor = floor
+  private sees:(eye:Vec, at:Vec) => boolean
+  /** floor: the height of the ground. sees: whether nothing large stands between the eye and a thing. */
+  constructor(lights:Vec[], lamps:Vec[], floor:(x:number, z:number) => number, sees:(eye:Vec, at:Vec) => boolean = () => true) {
+    this.floor = floor; this.sees = sees
     this.lights = lights.map(home => ({home, at: [...home], state: 'free', lamp: -1, seen: 0}))
     this.lamps = lamps.map(at => ({at, promised: false, lit: 0, seen: 0}))
   }
@@ -40,7 +44,7 @@ export class Game {
       const d = at.map((v, i) => v - eye[i]) as Vec, far = Math.hypot(...d)
       if (far > REACH || far < .01) return
       const off = Math.acos(Math.min(1, (d[0] * way[0] + d[1] * way[1] + d[2] * way[2]) / far)) / Math.max(CONE, Math.atan(WIDE / far))
-      if (off < least) { least = off; best = {kind, index} }
+      if (off < least && this.sees(eye, at)) { least = off; best = {kind, index} }
     }
     this.lights.forEach((l, i) => { if (l.state === 'free') ask('light', i, l.at) })
     if (this.carried.length) this.lamps.forEach((l, i) => { if (!l.promised) ask('lamp', i, l.at) })
@@ -50,9 +54,11 @@ export class Game {
   step(gaze:Gaze, use:boolean):News[] {
     const news:News[] = [], dt = STEP; this.now += dt
     this.target = this.aim(gaze)
-    if (use && this.target?.kind === 'light') { this.lights[this.target.index].state = 'carried'; this.target = null; news.push('taken') }
-    else if (use && this.target) {
-      const light = this.carried[0]; light.state = 'flying'; light.lamp = this.target.index
+    this.asked = use ? PATIENCE : Math.max(0, this.asked - dt)
+    const now = this.asked > 0 && this.target; if (now) this.asked = 0
+    if (now && now.kind === 'light') { this.lights[now.index].state = 'carried'; this.target = null; news.push('taken') }
+    else if (now) {
+      const light = this.carried[0]; light.state = 'flying'; light.lamp = now.index
       this.lamps[light.lamp].promised = true; this.target = null; news.push('given')
     }
     this.lights.forEach((l, i) => { l.seen += (Number(this.target?.kind === 'light' && this.target.index === i) - l.seen) * share(8, dt) })

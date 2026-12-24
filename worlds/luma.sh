@@ -1,0 +1,50 @@
+#!/bin/sh
+# The night island in the Luma Ultra. Add --sim to try it without glasses, in a laptop window with a head that moves by itself.
+# Ctrl+C closes it and releases the glasses.
+set -eu
+cd "$(dirname "$0")"
+here=$PWD
+luma=$(cd ../viture-web3d && pwd)
+test -d node_modules || pnpm install --frozen-lockfile
+if ! test -s web/build/world.js || test -n "$(find luma lib vendor build.mjs ../reverie/luma/pilot.ts ../reverie/luma/schedule.ts ../reverie/luma/stopwatch.ts "$luma/web/xr.js" "$luma/web/optics.css" -type f -newer web/build/world.js -print | head -1)"; then
+    pnpm run build
+fi
+if curl -fsS -o /dev/null http://127.0.0.1:8000/ 2>/dev/null; then
+    echo 'Something already uses the glasses: Starfall, Sensor Lab, Reverie or an earlier island. Close it first.' >&2
+    exit 1
+fi
+if test "${1:-}" = --sim; then
+    python3 -u "$luma/bridge/viture_bridge.py" --sim --web "$here/web" &
+else
+    "$luma/track.sh" --web "$here/web" --display-mode sbs60 &
+fi
+bridge=$!
+trap 'kill -INT $bridge 2>/dev/null; wait $bridge 2>/dev/null' EXIT
+trap 'exit 130' INT TERM HUP
+tries=0
+until curl -fsS -o /dev/null http://127.0.0.1:8000/index.html 2>/dev/null; do
+    kill -0 $bridge 2>/dev/null || { echo 'The tracker did not start. Its message is above.' >&2; exit 1; }
+    tries=$((tries + 1)); test $tries -lt 60 || { echo 'The tracker is not answering.' >&2; exit 1; }
+    sleep .5
+done
+# The same Chrome profile and address as Starfall, so the saved alignment applies.
+open() {
+    google-chrome --user-data-dir="$luma/.chrome" --no-first-run --no-default-browser-check --app="http://127.0.0.1:8000/$1" >/dev/null 2>&1 &
+}
+if test "${1:-}" = --sim; then
+    open index.html
+else
+    # After a mode change the glasses take a moment to offer the wide picture.
+    for i in $(seq 24); do
+        for edid in /sys/class/drm/card*-*/edid; do
+            if grep -aq VITURE "$edid" && grep -q '^3840x1' "$(dirname "$edid")/modes"; then break 2; fi
+        done
+        sleep .5
+    done
+    output=$("$luma/layout.sh")
+    open index.html
+    window=$(xdotool search --sync --onlyvisible --name '^Night island$' | head -1)
+    i3-msg "[id=$window] move container to output $output, fullscreen enable, focus" >/dev/null
+fi
+echo 'The night island is open. WASD walk, the arrow keys turn, E uses what you look at, M is the menu, L changes the look. Ctrl+C here closes it.'
+wait $bridge
