@@ -7,6 +7,6 @@
 - [x] Nothing sticks to the display: dots, trembling lines, strokes <!-- t:lxxl -->
 - [x] Same picture with less work: sky in the outlines, hills, clouds <!-- t:ruwm -->
 - [x] Noise from a table, strokes only where one sees them <!-- t:lu9i -->
-- [ ] Finer picture sizes, and compare the whole page before and after <!-- t:ymc6 -->
+- [x] Finer picture sizes, and compare the whole page before and after <!-- t:ymc6 -->
 - [ ] Try it with the glasses on: is walking smooth, how fast with real tracking <!-- t:7x2l -->
-- [ ] Report in the vault <!-- t:edbr -->
+- [x] Report in the vault <!-- t:edbr -->

@@ -414,3 +414,13 @@ With nothing else running, the effect of all performance work together became vi
 ### Technical details
 
 - Types clean, 31 and 19 unit tests.
+- The whole way in six parts (0 to 3750 m, two at a time), `journey.mjs note`, `release.mjs`, `page.mjs`: all pass. The six lands now choose 60 to 75 % sharpness by themselves.
+- `memory.mjs`, 20 s of running, old and new in turns, while another program used about four of eight processor threads:
+
+| | late, round 1 | late, round 2 | longest gap |
+|---|---:|---:|---:|
+| LUMA-007 | 272 of 908 | 311 of 866 | 83, 83 ms |
+| now | 81 of 1115 | 205 of 976 | 50, 100 ms |
+
+Fewer refreshes are late. The longest gap is not proven to be shorter.
+- Installed with `node build.mjs` in `worlds/`.
