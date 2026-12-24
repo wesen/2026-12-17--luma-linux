@@ -37,7 +37,7 @@ const bridge = new BridgeGlasses(`ws://${location.hostname}:${params.get('ws') |
 
 // What the wearer chose and wants to keep.
 const KEPT = 'worlds.luma', names = Object.keys(LOOKS), TURNS = [15, 30, 45], PACES = [.7, 1, 1.4], PACE = ['slow', 'normal', 'fast']
-const mine = {look: 'ink', size: 0, turn: 30, pace: 1, region: '', sound: 80, smooth: true}
+const mine = {look: 'ink', size: 0, turn: 30, pace: 1, region: '', sound: 80, smooth: true, lends: true}
 try {
   const kept = JSON.parse(localStorage.getItem(KEPT) ?? '{}')
   if (names.includes(kept.look)) mine.look = kept.look
@@ -45,6 +45,7 @@ try {
   if (TURNS.includes(kept.turn)) mine.turn = kept.turn
   if (PACES.includes(kept.pace)) mine.pace = kept.pace
   if (typeof kept.smooth === 'boolean') mine.smooth = kept.smooth
+  if (typeof kept.lends === 'boolean') mine.lends = kept.lends
   if (Number.isFinite(kept.sound)) mine.sound = Math.max(0, Math.min(100, kept.sound))
   if (typeof kept.region === 'string') mine.region = kept.region
 } catch { /* A blocked or damaged store must not keep the world from opening. */ }
@@ -68,7 +69,7 @@ await compiler()
 const long = LONG ? await import('./long.ts') : null, realm:Realm = long ? long.long(front) : (await import('./six.ts')).six(front), ORDER = realm.names
 const TITLES = {...(await import('./six.ts')).TITLES, ...(await import('./long.ts')).TITLES}
 let land:Land
-const watch = {step: new Stopwatch(gl.getContext() as WebGL2RenderingContext), eye: new Stopwatch(gl.getContext() as WebGL2RenderingContext), show: new Stopwatch(gl.getContext() as WebGL2RenderingContext)}
+const watch = {step: new Stopwatch(gl.getContext() as WebGL2RenderingContext), left: new Stopwatch(gl.getContext() as WebGL2RenderingContext), right: new Stopwatch(gl.getContext() as WebGL2RenderingContext), show: new Stopwatch(gl.getContext() as WebGL2RenderingContext)}
 
 // How bright the world is shown, from 0 to 1. One arrives in the dark, and then it gets light.
 const light = {now: 0, quick: 1.2}
@@ -92,6 +93,7 @@ const menu = new Menu([
   {label: 'Look', value: () => mine.look, change: way => { mine.look = next(names, mine.look, way); keep() }},
   {label: LONG ? 'Go on from' : 'Go to', value: () => TITLES[ORDER[chosenLand]], change: way => { chosenLand = (chosenLand + way + ORDER.length) % ORDER.length }, use: () => { set('walk'); enter(ORDER[chosenLand]) }},
   {label: 'Smooth walking', value: () => mine.smooth ? 'on' : 'off', change: () => { mine.smooth = !mine.smooth; keep() }},
+  {label: 'Right eye', value: () => mine.lends ? 'from the left' : 'drawn alone', change: () => { mine.lends = !mine.lends; keep() }},
   {label: 'Sharpness', value: () => mine.size ? Math.round(mine.size * 100) + '%' : 'automatic', change: way => { mine.size = next([0, ...SIZES], mine.size, way); keep() }},
   {label: 'Depth', value: () => optics.depth + '%', change: way => { optics.depth += 10 * way }},
   {label: 'Turning', value: () => mine.turn + '°', change: way => { mine.turn = next(TURNS, mine.turn, way); keep() }},
@@ -282,18 +284,18 @@ function hear(land:LongLand, dt:number) {
   for (const h of news) if ((h.title || h.text) && h.at) { const {x, z, heading} = h.at; signs.say({title: h.title ?? '', text: h.text ?? '', at: [x, Math.max(land.high(x, z), pilot.head().position[1] - 1.9) + 3.5, z], turn: heading}) }
 }
 // Where the head will be while the pair is in front of the eyes.
-const aim = () => land.stage.hold(asHead(pilot.head(AHEAD * (period || 16.7) / 1000 / budget.jobs)), view(), budget.scale, pilot.body.turn)
+const aim = () => land.stage.hold(asHead(pilot.head((budget.jobs === 2 ? AHEAD / 2 : turns.ahead) * (period || 16.7) / 1000)), view(), budget.scale, pilot.body.turn)
 // The last finished pair, from where the head is now. After a turn of the body, the old pair is shown as if nothing had happened, until the first new one is ready.
-const show = (dim:number) => { const {stage} = land; stage.moves = mine.smooth; stage.present(asHead(pilot.head(0, stage.ready ? stage.turn : undefined)), view(), state.stereo, dim) }
+const show = (dim:number) => { const {stage} = land; stage.moves = mine.smooth; stage.lends = mine.lends; stage.present(asHead(pilot.head(0, stage.ready ? stage.turn : undefined)), view(), state.stereo, dim) }
 const REST = {ahead: 0, aside: 0, rise: 0, fast: false}
 // Milliseconds on the processor for each kind of work, since the last report: the usual time, and the longest.
 const spent:Record<string, number[]> = {}
 const timed = (name:string, run:() => void) => { const from = performance.now(); run(); (spent[name] ??= []).push(performance.now() - from) }
-function work(now:number) { const job = turns.next(); timed(job, () => toil(now, job)) }
+function work(now:number, jobs = [turns.next()]) { for (const job of jobs) timed(job, () => toil(now, job)) }
 function toil(now:number, job:'step' | 'left' | 'right') {
   if (job === 'step') return watch.step.run(() => step(now))
   if (job === 'left') aim()
-  watch.eye.run(() => land.stage.world(job === 'left' ? 0 : 1)); if (job === 'right') pairs++
+  watch[job].run(() => land.stage.world(job === 'left' ? 0 : 1)); if (job === 'right') pairs++
 }
 
 let period = 0, quiet:number[] = [], last = 0, refreshes = 0, toldAt = 0, seenPose = false
@@ -310,7 +312,8 @@ function refresh(now:number) {
   if (coming) return wait(dt)
   if (!land.stage.ready) { moved = now; do work(now); while (!land.stage.ready); turns.restart() }                               // the first pair also builds the programs of the graphics chip
   else if (!period) { quiet.push(gap); if (quiet.length > 24) period = quiet.sort((a, b) => a - b)[quiet.length >> 1]; moved = now }
-  else for (let i = 0; i < budget.jobs; i++) work(now)
+  else if (budget.jobs === 2) { work(now); work(now) }
+  else work(now, turns.refresh())
   timed('front', () => arrange(now, dt)); signs.step(dt, pilot.head().position); light.now = Math.min(1, light.now + dt * light.quick)
   watch.show.run(() => show(light.now * light.now * (3 - 2 * light.now)))
   if (land.spare && period) { gl.getContext().flush(); timed('spare', () => land.spare!(mode === 'walk' ? 1.6 : .8, x, z)) }                          // the land ahead, after the picture is on its way
@@ -325,11 +328,12 @@ function wait(dt:number) {
   else if (!signs.now) { const {name, to} = coming!; coming = null; enter(name, to); if (LONG && fresh) note('Nothing has to be done here.', 'W A S D walk   ← → turn   E about what you look at', 9) }
 }
 function tell(now:number) {
-  const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(), eye: watch.eye.read(), show: watch.show.read()}
-  if (period && pairs > 4) budget.judge(cost.eye, cost.show, period, watch.eye.chip || cost.eye)
+  const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(), eye: watch.left.read(), right: watch.right.read(), show: watch.show.read()}
+  // The left eye is the longest job and decides how sharp the pictures are.
+  if (period && pairs > 4) { budget.judge(cost.eye, cost.show, period, watch.left.chip || cost.eye); turns.judge([watch.right.slow, watch.step.slow, watch.show.slow], period, refreshes / seconds * period / 1000) }
   const busy:Record<string, [number, number]> = {}; for (const [k, v] of Object.entries(spent)) { if (v.length) { v.sort((a, b) => a - b); busy[k] = [+v[v.length >> 1].toFixed(1), +v[v.length - 1].toFixed(1)] } v.length = 0 }
   const fresh = bridge.open && bridge.last && performance.now() - bridge.lastAt < 500
-  Object.assign(status, {chip: +watch.eye.chip.toFixed(1), fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
+  Object.assign(status, {chip: +watch.left.chip.toFixed(1), quick: turns.quick, fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
   if (LONG && !coming) { const {x, z} = pilot.body; store('worlds.long', {x, z, turn: yawOf(pilot.head().quaternion), over: (land as LongLand).moment.meters > long!.END}) }
   if (status.tracking === 'missing' && now > 6000 && !params.has('still')) note('No head tracking', 'Check the cable and the tracking window.', 2)
   refreshes = pairs = 0; toldAt = now
@@ -347,5 +351,5 @@ let fresh = true
   else enter(!LONG && ORDER.includes(mine.region) ? mine.region : ORDER[0])
 }
 // For tests and for a look from the console.
-Object.assign(window, {worlds: {get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, menu, mine, optics, status, slip, tag, card, album, print, enter, ORDER, spotAt: long?.spotAt, sound, speaker, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
+Object.assign(window, {worlds: {get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, turns, menu, mine, optics, status, slip, tag, card, album, print, enter, ORDER, spotAt: long?.spotAt, sound, speaker, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
 requestAnimationFrame(refresh)

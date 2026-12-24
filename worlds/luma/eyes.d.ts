@@ -12,6 +12,10 @@ export declare class TwoEyes {
   readonly turn: number
   /** false: a finished pair is only turned with the head, and does not follow its movement. */
   moves: boolean
+  /** The right eye takes most of its picture from the left one. */
+  lends: boolean
+  /** So far, in meters, the right eye then still draws things of its own. */
+  reach: number
   show(graph:unknown): void
   tick(time:number, dt:number, pointer:{at:{x:number, y:number, z:number}, on:boolean}): void
   hold(head:Head, view:View, scale:number, turn?:number): void
