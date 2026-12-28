@@ -6,7 +6,7 @@ import { biotopes as book } from '../lib/biotopes.js'
 import { ease, field, noise, stateOf } from '../lib/core.js'
 import { kit, flora } from '../lib/reverie.js'
 import { CHAPTERS, Heights, composedAt, landsAt, paintAt, toWay, wayAt } from './valley.js'
-import { grove, limit } from './planting.js'
+import { grove, limit, openAt } from './planting.js'
 
 const by = (far, reach) => ease(reach, 0, far)                // 1 right at it, and 0 so many meters away
 const elder = kit.elder({ height: 20, leaves: 5 }), giantLeaf = kit.broadleaf({ height: 1.35 }), cup = kit.cupflower({ height: .75 }), grass = kit.grass({ length: .62 })
@@ -150,13 +150,13 @@ export class Growth {
   *square(a, b) {
     const box = [a * SIDE, b * SIDE, (a + 1) * SIDE, (b + 1) * SIDE], [x0, z0, x1, z1] = [box[0] - MARGIN, box[1] - MARGIN, box[2] + MARGIN, box[3] + MARGIN], N = Heights.SIDE, near = (x, z, r) => x + r > x0 && x - r < x1 && z + r > z0 && z - r < z1
     for (let j = Math.floor(z0 / N); j * N <= z1; j++) for (let i = Math.floor(x0 / N); i * N <= x1; i++) yield* this.heights.fill(i, j)
-    const marks = this.marks.filter(m => near(...m.at, 150)), windows = [...marks.flatMap(m => this.windows(m, near)), { shuts: (x, y, z, top, crown, size) => size !== 'cover' && top - y > limit(x, z) }], keep = this.rooms.filter(([x, z, r]) => near(x, z, r + 8)); yield
+    const marks = this.marks.filter(m => near(...m.at, 150)), windows = [...marks.flatMap(m => this.windows(m, near)), { shuts: (x, y, z, top, crown, size) => size !== 'cover' && top - y > Math.min(limit(x, z), openAt(x, z, size === 'giant' ? 0 : .5 * crown)) }], keep = this.rooms.filter(([x, z, r]) => near(x, z, r + 8)); yield
     yield* squareOf(ALL, this.land, {
       box, margin: MARGIN, seed: this.seed, keep, windows, wide: 1,
-      measure: (x, z) => { const w = toWay(x, z); return [w.far, 1.2, w.meters] },
+      measure: (x, z) => { const w = toWay(x, z); return [w.far, 1.2, w.meters, -w.side * w.far, grove(x, z)] },
       where: s => { const w = toWay(s.at.x, s.at.z), id = landOf(s.at.x, s.at.z, w); return BIOTOPES[id] ? IDS.indexOf(id) : -1 },
       // Thick and open are felt near the way. Farther away than thirty meters, it is always thick. Where somebody has composed the land, it is thick in the groups, and thinner between them.
-      rhythm: s => { if (composedAt(s.second)) return .3 + .7 * grove(s.at.x, s.at.z); const v = Math.max(.15, .3 + .7 * beat(s.second)) * (1 - .8 * opening(s.second, marks)); return v + (1 - v) * ease(18, 32, s.way) * .85 },
+      rhythm: s => { if (composedAt(s.second)) return .3 + .7 * s.group; const v = Math.max(.15, .3 + .7 * beat(s.second)) * (1 - .8 * opening(s.second, marks)); return v + (1 - v) * ease(18, 32, s.way) * .85 },
     })
   }
   /** Views to a landmark, from three places before it. Nothing that grows there rises above the line from the eye to a little over its foot. */

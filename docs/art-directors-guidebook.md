@@ -6,7 +6,7 @@
 
 Worlds is a hand-drawn world that you walk through in stereo glasses. The way is 3.7 kilometres long and has twelve chapters. Nobody can win or lose here. People come to wander, to look, to take a photograph and to leave a note.
 
-This book explains how to compose a place in this world. Everything in it was tried out on one chapter, *First Light*, which was rebuilt in December 2026. Each rule comes with a picture, the reason for it, the lines that make it happen, and a way to check it.
+This book explains how to compose a place in this world. Everything in it was tried out on one chapter, *First Light*, and then on all twelve, in December 2026. Each rule comes with a picture, the reason for it, the lines that make it happen, and a way to check it.
 
 | If you | read |
 | --- | --- |
@@ -17,7 +17,7 @@ This book explains how to compose a place in this world. Everything in it was tr
 **Contents**
 
 1. [The world in ten minutes](#1-the-world-in-ten-minutes)
-2. [Twenty rules](#2-twenty-rules)
+2. [Twenty-three rules](#2-twenty-three-rules)
 3. [Recipes](#3-recipes)
 4. [When something looks wrong](#4-when-something-looks-wrong)
 5. [All words and their numbers](#5-all-words-and-their-numbers)
@@ -34,6 +34,39 @@ This book explains how to compose a place in this world. Everything in it was tr
 Visitors have a pair of glasses that show one picture to each eye, and a head that they can turn. The window of the glasses is 52 degrees wide from corner to corner. That is as much as a 25-inch monitor at arm's length. But when the head turns, the window turns with it, and the world goes on in every direction.
 
 So nobody ever sees "the picture" that you have composed. They stand in the middle of a place and see one piece of it at a time. Keep this in mind for everything that follows.
+
+### What we are after
+
+![Six full places of the walk](pictures/guidebook/full.jpg)
+
+This is how a place should feel: you stand *in* it, and not in front of it. Look at the six pictures for a minute before you read on. They have five things in common:
+
+1. **Something is so close that you could touch it.** A leaf, a flower, a fern. It covers a part of what is behind it.
+2. **Between here and the horizon there is no gap.** Behind the near things stand others, and behind those come trees.
+3. **One sees little bare ground.** It is about a quarter of the picture, and most of that is the trail.
+4. **One colour rules, and a second one answers it.** Violet and turquoise in the Night Bloom, orange and blue sky where the large ones lay down. A third one, such as the pink of the flowers, only appears in small spots.
+5. **The eye knows where to go.** To the sun, to the wheel, to the giant flower. Nothing else there is as bright, as large or of the same colour.
+
+`look.mjs` measures the first four, and prints a line below each picture:
+
+```text
+2998         bare ground 21  rock  0  water  0 | near 16  middle 19  far 14 | sky 30 %   violet 41, blue 33, turquoise 17, pink 5
+```
+
+`near` is everything closer than 4 metres. `middle` goes up to 16. This is what we have measured at our full places:
+
+| | Full places | If your number is |
+| --- | --- | --- |
+| bare ground | 17 to 28 | above 32, it looks like a lawn with things on it |
+| near | 7 to 16 | below 5, one looks *at* the place, as at a picture on a wall |
+| middle | 15 to 24 | below 9, everything far away looks cut out |
+| the first colour | 40 to 65 | above 70, there is no second colour |
+
+These numbers are no law. The Long White has 56 percent of bare ground, because emptiness is what it is about. But if you leave them, do it on purpose, and be able to say why.
+
+The world comes from a book of scenes. This is the level that we want to reach:
+
+![Scenes from the book](pictures/guidebook/book.jpg)
 
 ### Every place has two numbers
 
@@ -61,7 +94,7 @@ This holds for places and for all directions:
 
 There is one exception. If you turn a *thing* that stands somewhere, a larger number turns it to the left, seen from above. You rarely need that number, since `facing` turns things towards the way ([recipe 8](#recipe-8-a-single-thing)).
 
-### Three files are yours
+### Four files are yours
 
 All of them are in the folder `worlds/luma/`. They contain lists of numbers and words, with a comment above each list. You change a number, take a picture, and look. You do not have to build anything in between.
 
@@ -70,12 +103,14 @@ All of them are in the folder `worlds/luma/`. They contain lists of numbers and 
 | `compose.js` | `COMPOSED` | For one chapter: the floor, the rock, rooms, water, lines of sight, groups of plants, and the course of the sun |
 | | `MOODS` | What the light does to all colours |
 | | `COLORS` | The palette of a chapter: 29 colours with names |
-| `planting.js` | `PLANTINGS` | Which plant may grow where |
+| `ecology.js` | `BIOTOPES` | What grows in a chapter: layers from giants down to moss, and who grows next to whom |
 | `cast.js` | `KINDS` | All plants, stones and buildings that exist |
 | | `FIXED` | Single things, each at its own place |
 | | the lines with `live_` and `fall` | What moves: people, animals, falling water |
 
-A stretch of the way that has an entry in `COMPOSED` is **composed**. Its land follows your numbers. All other land follows from one line for each chapter, and chance does the rest.
+A stretch of the way that has an entry in `COMPOSED` is **composed**. Its land follows your numbers. All other land follows from one line for each chapter. Plants grow on both.
+
+(There is a fifth file, `planting.js`. It is older than `ecology.js`, and only First Light uses its rows. You do not need it.)
 
 ### Your first picture
 
@@ -101,18 +136,19 @@ Everything after the metres can be left out.
 
 | Command | What it gives you |
 | --- | --- |
-| `node studio/look.mjs <folder> <pose> …` | Pictures at eye height. `--glasses` takes them through the small window of the glasses. |
+| `node studio/look.mjs <folder> <pose> …` | Pictures at eye height, and below each of them a line that says what is in it. `--glasses` takes them through the small window of the glasses. |
 | `node studio/around.mjs <folder> <metres>[:<aside>] …` | A strip of *everything* around a place. Its middle is straight ahead, both ends are behind you. |
 | `node studio/plan.mjs plan.png <from> <to>` | The plan from above. With `@190` at the end, it shows what lies in the sun for somebody who stands at 190 metres. With `11@164`, it draws a line in the direction 11 through the place at 164 metres. |
 | `node studio/cut.mjs <metres>` | A cut across the way, with the height of each metre. It finds ledges for you. |
-| `node studio/groups.mjs map.png <from> <to>` | A map of all plants, their groups and the free lines of sight. |
+| `node studio/groups.mjs map.png <from> <to>` | A map of everything that grows, with a legend that counts all kinds. On composed land you also see groups and free lines of sight. |
 | `node studio/sky.mjs <metres> …` | The usual light at a place, as lines that you can copy. |
 | `node studio/catalogue.mjs --names [text]` | The names of all 238 models, with their options. |
 | `node studio/catalogue.mjs --colors <name> …` | Which colours a model uses. |
-| `node studio/catalogue.mjs <folder> 'First Light' <name> …` | A picture of each model, in the colours of a chapter. |
+| `node studio/catalogue.mjs <folder> 'First Light' <name> …` | A picture of each model. Instead of `'First Light'` you can write any palette, such as `'Moss Cathedral'`. |
 | `studio/pair.sh out.jpg "word" <picture> "word" <picture>` | Two or more pictures next to each other, with a word below each. |
 | `studio/squint.sh out.jpg <picture> …` | What is left of a picture when you squint. |
 | `studio/sheet.sh <folder> [columns] [width]` | All pictures of a folder on one sheet. |
+| `studio/same.sh <folder> <other folder>` | How many points differ between two sets of pictures. For programmers: all other places must stay as they are. |
 | `node studio/stroll.mjs "172,0 180,24 194,27"` | Whether one can really walk from place to place. |
 
 ![Models of the library in the colours of First Light](pictures/guidebook/models.jpg)
@@ -127,7 +163,10 @@ Every change to First Light went through the same five steps.
 2. **Say in one sentence what is wrong.** "Everything is equally bright." "There is nothing close to me." If you cannot say it, look longer.
 3. **Change one thing.** Two changes at once hide each other.
 4. **Take the same pictures again,** and put them next to the old ones.
-5. **Write down** what you did and what came of it, also when it did not work. A text file next to your pictures is enough. We call it the log.
+5. **Put your best picture next to one of the six above,** with `pair.sh`. Which one would you hang on your wall? Write down three reasons, and repair the first one.
+6. **Write down** what you did and what came of it, also when it did not work. A text file next to your pictures is enough. We call it the log.
+
+A place without faults is not yet a good place. So do not stop when nothing is wrong any more. Our places took ten to twenty rounds.
 
 One round takes less than a minute, so you can afford to be wrong often. You can also try several values *at the same time*, without changing a file:
 
@@ -147,7 +186,7 @@ studio/pair.sh /tmp/three.jpg "now" /tmp/a/142.jpg "darker" /tmp/b/142.jpg "ligh
 
 ---
 
-## 2. Twenty rules
+## 2. Twenty-three rules
 
 ### Space
 
@@ -208,13 +247,13 @@ Think of things overhead as well. Before the gate of First Light, a fallen tree 
 
 ![A fallen tree across the narrow part](pictures/guidebook/overhead.jpg)
 
-**How.** For the front, ask for a group of plants near the trail ([recipe 7](#recipe-7-a-group-that-has-to-be-there)). For something overhead, put a line into `FIXED` ([recipe 8](#recipe-8-a-single-thing)):
+**How.** For the front, let large leaves grow right beside the trail: `.bushes(...front())` in the biotope of your chapter ([recipe 6](#recipe-6-a-biotope)). For something overhead, put a line into `FIXED` ([recipe 8](#recipe-8-a-single-thing)):
 
 ```js
 ['crossing', 107, beside(107, -.8, 4), { seen: 110, up: 7.5, lean: -6 }]    // at 107 metres, 7.5 metres above the ground. It leans, so it has fallen, and nobody has built it
 ```
 
-**Check.** In each picture, name one thing in front, one in the middle and one far away.
+**Check.** In each picture, name one thing in front, one in the middle and one far away. The numbers `near` and `middle` should not be below 5 and 9.
 
 #### Rule 4. Keep the lines of sight free
 
@@ -332,7 +371,7 @@ This is what the last two numbers do:
 
 **Why.** Morning is not a matter of brightness. The sun is orange, and what it does not reach gets its light from the blue sky. A picture with white light and grey shade has no time of day.
 
-**How.** A **mood** changes the colours of the air, and multiplies every other colour in the world, as `[red, green, blue]`. This is a whole one, from `MOODS`:
+**How.** A **mood** does two things. Its `colors` are paint, and they hold for *everything* that stands there: the air, the ground, the plants and the things. Whatever you do not write stays as in the palette. Its `sunlight` and `shade` are light, and they multiply all of these colours, as `[red, green, blue]`. This is a whole mood, from `MOODS`:
 
 ```js
 gate: { of: 'First Light',                                               // the palette that it starts from
@@ -383,7 +422,23 @@ Each colour moves one or two steps towards ink. None of them is black. `node stu
 
 **Check.** `studio/squint.sh /tmp/squint.jpg <picture>`. There should be black, grey and white, and the white should be where you want people to look.
 
-#### Rule 11. Put thin things between the eye and the sun
+#### Rule 11. Let a second colour answer the first
+
+**Why.** A place in one colour looks like a picture through coloured glass. After a few seconds the eye has got used to it, and then it sees grey. A second colour, far away from the first one, keeps it awake. The orange mushrooms make the blue of the Hollow deeper than any blue paint could.
+
+**How.** Give the first colour about two thirds of the picture, the second one a quarter, and a third one only a few spots. The first colour comes from the light and the ground. The second one comes from *plants*, because they are everywhere. The third one belongs to the one thing that matters, and to nobody else there.
+
+| Chapter | rules | answers | only in spots |
+| --- | --- | --- | --- |
+| The Hollow | blue | orange mushrooms | yellow lights |
+| The Night Bloom | violet | turquoise leaves | pink flowers |
+| First Light | violet rock | the orange trail and the sun | coral: the old tree, and the one who lives there |
+
+An artist once laid a yellow straw hat on a yellow-green lawn, in the middle of a clearing. It was the heart of the place, and one could hardly find it.
+
+**Check.** The colours at the end of the line that `look.mjs` prints. Then cover the most important thing with your thumb. Does anything else in the picture have its colour?
+
+#### Rule 12. Put thin things between the eye and the sun
 
 ![The same crown without and with light through its leaves](pictures/guidebook/leafy.jpg)
 
@@ -397,7 +452,7 @@ Each colour moves one or two steps towards ink. None of them is black. `node stu
 
 **Check.** Stand so that the plants are between you and the sun. They should be brighter than from the other side.
 
-#### Rule 12. Still water shows everything twice
+#### Rule 13. Still water shows everything twice
 
 ![The sun in the gate, and again in a small pool](pictures/guidebook/sun-twice.jpg)
 
@@ -422,24 +477,55 @@ mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
 
 ### Plants and things
 
-#### Rule 13. Plants stand in groups, each kind where it belongs, with empty places between them
+#### Rule 14. Fill the place from large to small
 
-**Why.** An even carpet has no shape. In nature, seeds fall near their mother, and stones lie below the wall from which they fell. So there are crowded places and empty ones. The empty ones matter just as much, because the eye rests there.
+![A wood, layer by layer](pictures/guidebook/layers.jpg)
 
-**How.** In `PLANTINGS`, each kind has one line ([recipe 6](#recipe-6-a-kind-of-plant-and-its-place) explains all of it). It says how many are *tried* on 1000 square metres, and then a small rule says how large the plant is at this place, or 0 for not at all:
+*The same place six times. Each picture has one more layer. The largest step is the fourth one: the bushes, everything between the knee and the head.*
+
+**Why.** If you begin with grass and flowers, you get a lawn with things on it. A wood begins with its largest trees. They say how large everything is, they give shade, and they leave gaps. Then comes what stands between them.
+
+**How.** Each chapter has a **biotope** in `ecology.js`, which is a list of layers. The large ones take their place first, and the small ones get what is left.
+
+| Layer | What it is | How far apart |
+| --- | --- | --- |
+| `.giants` | what stands above everything else | 12 to 35 metres |
+| `.rocks` | stones, and small finds beside the trail | 3 to 17 |
+| `.trees` | somewhat higher than you | 3 to 9 |
+| `.bushes` | between the knee and the head | 1 to 3 |
+| `.herbs` | flowers, mushrooms, high grass | .7 to 2 |
+| `.hanging` | ivy and roots, over every edge | 1.5 to 3 |
+| `.cover` | grass, moss and pebbles | .6 to 1 |
+
+**Do not forget the bushes.** They were missing in every weak picture that we have seen so far, also in our own. Put some of them right beside the trail.
+
+**Give each chapter a grass of its own.** Our first version had the same brown oats in six chapters. What one meets everywhere, nobody sees any more.
+
+**Check.** `near` and `middle` in the line of `look.mjs`.
+
+#### Rule 15. Plants have neighbours
+
+![The same three places before and after the biotopes](pictures/guidebook/grown.jpg)
+
+*Before, each kind was scattered on its own. Now the small ones seek the large ones. Land, light and colours are the same.*
+
+**Why.** In nature nothing stands just anywhere. Mushrooms sit at the foot of old trees, ferns like the shade, reeds have their feet in the water, and stones lie below the wall from which they fell. If every plant knows its neighbours, a place looks right, although nobody has placed anything by hand. And if you move a tree, its mushrooms go with it.
+
+**How.** Write relations, and not only numbers. `dense` says how much a plant wants to be at a place, from 0 to 1, and it may ask what is there:
 
 ```js
-['fernlet', 300, { dice: 1, off: 2, size: [.8, 1.4], where: place(.7, g =>
-    floor(g) && g.group > .22 ? .8 + .5 * g.group     // on the floor, inside of a group. The deeper inside, the larger
-  : foot(g) > .4 ? 1                                  // or along the foot of the rock
-  : 0) }],                                            // and nowhere else
+.herbs(kit.toadstool(), { around: 'elder', within: 3.4, apart: 1.5 })             // at the foot of the old trees
+.trees(kit.fernpalm(),  { apart: 3.6, dense: ({ shade }) => .15 + .8 * shade })   // likes the shade
+.bushes(kit.fernlet(),  { apart: 1, dense: ({ foot }) => by(foot, 3) })           // along the foot of the rock
+.bushes(kit.fernlet(),  { around: 'step', on: 'top', apart: 1.1 })                // on top of the ledges
+.herbs(kit.blooms(),    { apart: .75, patches: 7, share: .2 })                    // in patches of seven metres, on a fifth of the land
 ```
 
-`g.group` is the important word. It is 0 in the open and 1 in the middle of a group, and *all kinds ask the same map*. So the tall ones stand in the middle, ferns stand around them, and grass takes the edge, although none of them knows of the others.
+`patches` gives what an even carpet never has: crowded places and empty ones. The empty ones matter just as much, because the eye rests there.
 
-**Check.** In the map of `groups.mjs`, more than half of the floor should be empty.
+**Check.** Choose five plants in your picture, and say for each of them why it stands there. "By chance" is allowed once.
 
-#### Rule 14. Take fewer, and make them rich
+#### Rule 16. Take fewer, and make them rich
 
 ![Twelve small curtains of ivy, and five large ones](pictures/guidebook/ivy.jpg)
 
@@ -456,7 +542,7 @@ The bare wall between them is worth as much as the ivy.
 
 **Check.** Take one of them away. If nobody notices, you still have too many.
 
-#### Rule 15. Decide what is drawn and what is painted
+#### Rule 17. Decide what is drawn and what is painted
 
 ![Grass with ink and grass whose ink fades](pictures/guidebook/ink.jpg)
 
@@ -464,16 +550,15 @@ The bare wall between them is worth as much as the ivy.
 
 **Why.** Every thing in this world gets a dark outline of ink. A line is about two dots of the picture wide. A blade of grass that is twenty metres away is *one* dot wide. So nothing is left of it but its outline, and a golden meadow turns brown.
 
-**How.** For masses of thin things, set `soft: true` in `cast.js`. Close by, they keep their ink. From three to ten metres it fades. Leave the ink on everything that should be a dark mass, such as ferns at the foot of a wall.
+**How.** For masses of thin things, write `soft: true` into the list `DRESS` in `ecology.js`. Close by, they keep their ink. From three to ten metres it fades. Leave the ink on everything that should be a dark mass, such as ferns at the foot of a wall.
 
 ```js
-goldgrass: { layer: 'small', variants: 3, soft: true,
-             make: (i, d) => fine(kit.feathergrass({ height: .9 + .12 * i, stalks: 9 }), .7 * d) },
+const DRESS = { oats: { soft: true, swap: { stain: 'wood', lawn: 'straw' } }, feathergrass: { soft: true }, … }
 ```
 
 **Check.** Look at the plant from 2 metres and from 20 metres. Is it still the same colour?
 
-#### Rule 16. You write the rules, chance makes suggestions, and you choose
+#### Rule 18. You write the rules, chance makes suggestions, and you choose
 
 ![Four throws of the palms](pictures/guidebook/dice.jpg)
 
@@ -481,15 +566,15 @@ goldgrass: { layer: 'small', variants: 3, soft: true,
 
 **Why.** Placing each plant by hand takes days and looks placed. Pure chance looks like chance. The best places come from rules that leave some room.
 
-**How.** Give each row in `PLANTINGS` a number called `dice`. Another number throws this kind again and leaves all others where they are. Without `dice`, a row depends on how many rows stand above it, and a new row moves everything below. Try some numbers with `--try`:
+**How.** The dice of a layer belong to its `name`. Another name throws this layer again and leaves all others where they are. Try some with `--try`:
 
 ```sh
-node studio/look.mjs /tmp/d21 --try luma/planting.js "['fernpalm', 26, { dice: 7," "['fernpalm', 26, { dice: 21," 130 144
+node studio/look.mjs /tmp/b --try luma/ecology.js "name: 'parasol' }" "name: 'parasol b' }" 20 34
 ```
 
-No two rows of a chapter should have the same number.
+If something grows `around` this layer, it has to ask for the new name.
 
-#### Rule 17. Where two things touch, something has to happen
+#### Rule 19. Where two things touch, something has to happen
 
 ![Water, stones, ferns and foam](pictures/guidebook/shade.jpg)
 
@@ -501,7 +586,7 @@ No two rows of a chapter should have the same number.
 
 ### Craft
 
-#### Rule 18. If you change a colour and nothing changes, it is not about the colour
+#### Rule 20. If you change a colour and nothing changes, it is not about the colour
 
 ![Six colours for the crown, from two places](pictures/guidebook/crowns.jpg)
 
@@ -511,7 +596,7 @@ No two rows of a chapter should have the same number.
 
 **How.** Paint it red, with `swap: { deep: 'red', moss: 'red' }` or whatever names the model uses. If the picture hardly changes, look for the real reason. Is it in the shade? Is it covered by its outline? Does something else stand in front of it? Is it the simple form for far away?
 
-#### Rule 19. Do not repair what you cannot explain
+#### Rule 21. Do not repair what you cannot explain
 
 ![126 metres, with a wedge of rock and without it](pictures/guidebook/net-126.jpg)
 
@@ -523,7 +608,15 @@ No two rows of a chapter should have the same number.
 
 **How.** Before you hide something, say in one sentence why it is there. If you cannot, ask a programmer. When the real reason is found, take the old repair out again.
 
-#### Rule 20. First make it look good, then make it fast
+#### Rule 22. Make it too strong first, then take half of it back
+
+**Why.** While you work on something, you see it everywhere, because you know where to look. Others do not. A mist that is correct and that nobody notices is no mist.
+
+**How.** Go to twice what seems right, and take a picture. Now it is surely too much. Then go back in halves until it is good. If you come from the other side, from too little, you stop at the first sign of it, and that is too early.
+
+**Check.** Show somebody the picture before and the picture after, and do not say what you have changed. If they have to search, it is too weak. If you are alone, make both pictures as small as a stamp. Can you still tell them apart?
+
+#### Rule 23. First make it look good, then make it fast
 
 **Why.** Speed can be repaired later, and a boring place cannot. If you think about the graphics chip with every plant that you set, you will build small and careful places. Nearly everything that was slow in First Light became fast later without anyone seeing a difference.
 
@@ -560,9 +653,9 @@ pasture: {
 
 Everything else stays as it was, until you say something about it:
 
-- **Plants.** As soon as `PLANTINGS` has rows for `pasture`, they hold between `from` and `to`, and the old plants only grow outside of it.
+- **Plants.** The biotope of the chapter grows on your land as well. It knows your walls, ledges and pools. In `groves` it is thick, and between them it is thinner. In `views` nothing rises above `high`, and in a clearing (`open`) only low herbs grow ([recipe 7](#recipe-7-groups-and-clearings)).
 - **Light.** Add `sky` and `moods` ([recipe 4](#recipe-4-the-course-of-the-sun)).
-- **Colours.** A chapter keeps its palette. If it needs a new one, add it to `COLORS`, and let a programmer write its name into the line of the chapter in `valley.js`.
+- **Colours.** If your place needs other colours, write them into the `colors` of a mood ([recipe 5](#recipe-5-a-mood)). They hold for the ground, the plants and the things between the metres of this mood.
 
 | Chapter | Its name | Its middle |
 | --- | --- | --- |
@@ -594,7 +687,7 @@ A room must overlap the floor, or nobody gets in. Here the middle of the round r
 pools: [{ at: [[189, 12], [203, 15]], r: 7.5, deep: 1.3, bank: 4 }],
 ```
 
-The pool lies along a line between two places. `r` is how far it reaches on each side of this line. Keep 1.5 metres between the water and the trail. If the water should reflect, add `mirror` ([rule 12](#rule-12-still-water-shows-everything-twice)).
+The pool lies along a line between two places. `r` is how far it reaches on each side of this line. Keep 1.5 metres between the water and the trail. If the water should reflect, add `mirror` ([rule 13](#rule-13-still-water-shows-everything-twice)).
 
 ### Recipe 4. The course of the sun
 
@@ -611,63 +704,89 @@ The pool lies along a line between two places. `r` is how far it reaches on each
 
 If something feels wrong along a whole stretch, look for the places where you have *not* written a line. There, the lines before and after decide for you.
 
+`sky.mjs` usually prints the name of a palette as the mood. A palette has white light, and its crowns do not glow. So write a mood of your own soon.
+
+**A side gorge for a low sun** lights only a strip: as wide as itself, along its own middle line. So this line has to go *through the thing* that you want to light. Take the place of that thing for `at`, and the direction of the sun for `turn`. The gorge also has to be long, because a low ray meets the rock at its far end:
+
+```text
+long  ≥  (height of the rock at the far end − height of the thing) / tan(high)
+```
+
+With rock of 20 metres, a thing of 8 metres and the sun at 9 degrees, that makes 76 metres. At 4.5 degrees it is 152. And where your land ends, the usual land goes on, with walls of its own. The plan with `@metres` shows the light on the *ground*. A tall thing may stand in the sun although its feet are in the shade.
+
 ### Recipe 5. A mood
 
-Copy the mood `gate` in `MOODS` ([rule 9](#rule-9-give-the-light-a-colour-and-the-shade-another-one) shows all of it). Give it a name, write the palette of your chapter behind `of`, and change one line at a time. This order works best:
+Copy the mood `gate` in `MOODS` ([rule 9](#rule-9-give-the-light-a-colour-and-the-shade-another-one) shows all of it). Give it a name, write the palette of your chapter behind `of` (`sky.mjs` prints it), and change one line at a time. This order works best:
 
 1. `colors.haze` and `colors.sky`. They decide the time of day.
 2. `sunlight`, and then `shade` as its opposite. If the sunlight has little blue, the shade gets a little more of it.
 3. `dusk`, the colour of the horizon on the side away from the sun.
 4. `halo`, last of all, if the sun is too large or too small.
+5. If the ground, the rock or the plants need other colours: `lawn`, `under` and `turf` for the grass, `stone`, `slate` and `wood` for the rock. Change few of them. Many models share these names.
 
 Then add it to the list `moods` twice, with the metres where it begins and where it ends. Between two different names, one goes over into the other.
 
-### Recipe 6. A kind of plant, and its place
+### Recipe 6. A biotope
 
-First the model, in `KINDS` in `cast.js`:
-
-```js
-fernlet: { layer: 'small', variants: 3, make: (i, d) => fine(kit.fernlet({ height: .6 + .15 * i }), .8 * d) },
-```
-
-- `kit.fernlet` is a model of the library. `node studio/catalogue.mjs --names fern` lists all that have "fern" in their name, with their options. Names without `kit.` have to be imported from the file that is printed next to them.
-- `layer` says from how far away it is seen: `small` 44 metres, `middle` 95, `large` 190.
-- `variants: 3` makes three different ones. `i` is 0, 1 or 2, so each can have another height.
-- `d` says how many details are wanted. It is 1 for the form close by, and less for the simple forms far away. `fine(model, .8 * d)` passes it on.
-
-Then its place, in `PLANTINGS` in `planting.js`. A row has a kind, a number of tries, and some words:
+`BIOTOPES` in `ecology.js` has one for each chapter. It could look like this:
 
 ```js
-['fernlet', 300, { dice: 1, off: 2, size: [.8, 1.4], where: place(.7, g => foot(g) > .4 ? 1 : 0) }],
+ladder: book.moor                                                                       // begin with one of the book
+  .change('reedbed', { dense: ({ water }) => .9 * by(water, 1.2) })                     // change a layer
+  .without('bramble')                                                                   // leave one out
+  .trees(kit.pagoda({ height: 4.4 }), { apart: 6, size: [.7, 1.4], patches: 18, share: .3, name: 'pagoda' })      // add one
+  .bushes(...front())                                                                   // large leaves beside the trail
+  .rocks(...finds(kit.ringstone(), kit.waymark({ high: 3 }), kit.oldlamp())),           // a small find every thirty steps
 ```
 
-- 300 ferns are *tried* on 1000 square metres. Most of them fall on places where the rule says no.
-- `off: 2` keeps them 2 metres away from the middle of the trail.
-- `size` makes each one between .8 and 1.4 times as large as the model.
-- `where` asks the rule. Its answer is a number: 0 is "not here", 1 is "here, in the usual size", and 1.3 is "here, and larger".
+The book has twelve that you can begin with: `forest`, `gorge`, `meadow`, `shore`, `moor`, `marsh`, `steppe`, `night`, `hanging`, `stacks`, `cliffs` and `edge`. All of their layers stand in `lib/biotopes.js`. Do not change that file, change your copy of it.
 
-`place(tall, rule, least)` wraps every rule. `tall` is the height of the kind in metres, so that it keeps out of the lines of sight. `least` can be left out. With `place(1.9, g => …, .4)` a reed of 1.9 metres may shrink to two fifths of its height, if that lets it stand in a line of sight.
+`kit.pagoda` is a model of the library. `node studio/catalogue.mjs --names fern` lists all that have "fern" in their name, with their options.
 
-A rule can ask these questions. `floor`, `foot`, `ledge` and others are written at the top of `planting.js`, and you can add your own there:
+**What you can say about a layer:**
 
-| Question | Answer |
+| Word | What it means | Usual |
+| --- | --- | --- |
+| `apart` | metres from one to the next | see [rule 14](#rule-14-fill-the-place-from-large-to-small) |
+| `size` | the smallest and the largest, as a share of the model | `[.75, 1.25]` |
+| `dense` | how much it wants to be there: a number from 0 to 1, or a rule | 1 |
+| `patches`, `share` | it grows in patches of so many metres, on such a share of the land | everywhere |
+| `around`, `within` | it only grows around another layer, not farther away than so many metres | |
+| `on` | `'top'` or `'front'` of the layer in `around`, or `'wall'`, `'rim'`, `'water'` | the ground |
+| `clear` | how far it stays away from the edge of the trail. Below 0 it may hang over it. | bushes .45 |
+| `reach` | from how far away one sees it | bushes 75, herbs 42, cover 25 |
+| `thick` | how much it follows the thick and open places along the way, from 0 to 1 | bushes .85 |
+| `name` | its name, for `around`, `change` and `without`, and for the dice | the model |
+
+**What a rule in `dense` can ask:**
+
+| Fact | What it is |
 | --- | --- |
-| `g.group` | 0 in the open, 1 in the middle of a group |
-| `g.meters`, `g.off` | where it is: along the way, and to the right of it |
-| `g.shore` | how far the nearest water is, in metres. Below 0 it is in the water. |
-| `g.beyond` | how far behind the edge of the floor, in metres. Below 0 it is on the floor. |
-| `g.steep` | 0 on flat ground, nearly 1 at a wall |
-| `floor(g)` | yes, if it is on the open floor |
-| `foot(g)` | 1 right at the foot of the rock, 0 on the open floor |
-| `ledge(g)` | yes, if it is on a ledge or at the upper edge of the rock |
+| `way` | how far the trail is, in metres |
+| `meters`, `aside` | where it is: along the way, and to the right of it |
+| `foot`, `rim`, `wall` | how far it is to the foot of a wall, to the edge above one, and to any wall |
+| `water`, `deep`, `high` | how far to the water, how deep the water is here, and how high it lies above it |
+| `trunk`, `shade` | how far to the next trunk, and how much of the sky the crowns cover, from 0 to 1 |
+| `slope` | 0 on flat ground, 1 at 45 degrees |
+| `group` | how deep inside of a group it lies, from 0 to 1, on composed land |
+| `noise(8)` | a number from 0 to 1 that changes in patches of eight metres |
 
-### Recipe 7. A group that has to be there
+Two small helpers make most rules short. `by(far, reach)` is 1 right at something and 0 so many metres away. `ease(a, b, x)` goes from 0 at `a` to 1 at `b`.
+
+![What grows between 810 and 880 metres](pictures/guidebook/plants-map.jpg)
+
+*The map of `groups.mjs`. The large circles are crowns, and the legend counts everything.*
+
+### Recipe 7. Groups and clearings
+
+Both are words of `COMPOSED`, so they only work on composed land:
 
 ```js
-groves: [{ at: [190.5, -13], r: 5.5, deep: 1 }],
+groves: [{ at: [190.5, -13], r: 5.5, deep: 1 }],      // here there HAS to be a group: 13 metres to the left, 5.5 metres to each side
+open:   [{ at: [520, -6], r: 14, high: .5 }],         // a clearing: nothing higher than half a metre, 14 metres to each side
 ```
 
-This is a word of `COMPOSED`. Chance decides where most groups are. Here there *has* to be one, 13 metres to the left of the way, and 5.5 metres large to each side. With `deep: 1` the tall kinds may stand in its middle. With `deep: .5` only ferns and grass come.
+A clearing needs an edge. Put groups around it, or it looks like a place where something has been forgotten. And put one thing into it, but only one.
 
 ### Recipe 8. A single thing
 
@@ -687,6 +806,12 @@ Add a line to `FIXED` in `cast.js`: the kind, its metres, its place, and some op
 The metres in the second place decide the colours. Usually they are the same as in the place.
 
 The kind must exist in `KINDS`. Kinds that only stand alone, such as a house, have `layer: 'fixed'`. With `walls: true`, people cannot walk through them.
+
+If the model that you want is not in `KINDS`, add it. Three words are enough. `d` is how many details are wanted:
+
+```js
+oldbell: { layer: 'fixed', variants: 1, make: (i, d) => fine(kit.oldbell({ size: .9 }), .55 * d) },
+```
 
 ### Recipe 9. A thing made of several models
 
@@ -734,7 +859,7 @@ It falls from the first place to the second. Both are `[metres, aside]`, and it 
  -13   -0.4 m   ~ water
 ```
 
-The upper place lies on the edge of the ledge, and the lower one in a pool, two or three metres in front of the wall. Put stones and ferns next to both ends ([rule 17](#rule-17-where-two-things-touch-something-has-to-happen)).
+The upper place lies on the edge of the ledge, and the lower one in a pool, two or three metres in front of the wall. Put stones and ferns next to both ends ([rule 19](#rule-19-where-two-things-touch-something-has-to-happen)).
 
 ---
 
@@ -744,19 +869,24 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 
 | What you see | Why | What to do |
 | --- | --- | --- |
-| **1.** A wedge or a triangle of rock where the ground should be flat | The coarse ground sticks out of the fine one ([rule 19](#rule-19-do-not-repair-what-you-cannot-explain)) | This is repaired. If you see it again, tell a programmer the pose. |
-| **2.** Grass or reeds look burnt from a distance | Their outlines cover them | `soft: true` ([rule 15](#rule-15-decide-what-is-drawn-and-what-is-painted)) |
+| **1.** A wedge or a triangle of rock where the ground should be flat | The coarse ground sticks out of the fine one ([rule 21](#rule-21-do-not-repair-what-you-cannot-explain)) | This is repaired. If you see it again, tell a programmer the pose. |
+| **2.** Grass or reeds look burnt from a distance | Their outlines cover them | `soft: true` ([rule 17](#rule-17-decide-what-is-drawn-and-what-is-painted)) |
 | **3.** Leaves turn into flat strips from a distance | The simple form has lost its leaves | Give it more details: `Math.max(LEAFY, .7 * d)` |
 | **4.** A crown or a bush is nearly black from below | The model comes from a dark place and paints its lower sides `deep` | `swap: { deep: 'flower' }`, and `leafy: 1` in the mood |
 | **5.** Something ends in the air above the water | Its height was counted from another ground | Compare it with its reflection. Look at `high` in [recipe 10](#recipe-10-somebody-who-lives-there). |
-| **6.** The reflection is torn, or there is none | Water only lies still and reflects where `mirror` says so | Add `mirror` to your chapter ([rule 12](#rule-12-still-water-shows-everything-twice)) |
-| Something seems to float, but the numbers are right | Nothing marks the place where it touches | [Rule 17](#rule-17-where-two-things-touch-something-has-to-happen) |
-| A plant that you want does not appear at all | A rule forbids it. Often it is taller than a line of sight allows. | Look at the map of `groups.mjs`. Then give `place` a third number: `place(1.9, g => …, .4)`. |
-| After a small change, plants have moved somewhere else | A row has no `dice` | Give each row its own number ([rule 16](#rule-16-you-write-the-rules-chance-makes-suggestions-and-you-choose)) |
-| The ground of a chapter is bare in places | `place` answers 0 where the land is not composed | Make `from` and `to` larger, or leave that part to the old plants |
+| **6.** The reflection is torn, or there is none | Water only lies still and reflects where `mirror` says so | Add `mirror` to your chapter ([rule 13](#rule-13-still-water-shows-everything-twice)) |
+| Something seems to float, but the numbers are right | Nothing marks the place where it touches | [Rule 19](#rule-19-where-two-things-touch-something-has-to-happen) |
+| A plant that you want does not appear at all | A rule forbids it. Often it is taller than a line of sight allows. | Look at the legend of `groups.mjs`. If it is not there, ask for `dense: 1` once. If it comes now, your rule is too strict. If not, look for `views`, `open`, `clear` or a landmark that keeps its room. |
+| It looks like a lawn with things on it | There are no bushes, and nothing stands close to the trail | [Rule 14](#rule-14-fill-the-place-from-large-to-small) |
+| It looks like a picture through coloured glass | There is no second colour | [Rule 11](#rule-11-let-a-second-colour-answer-the-first) |
+| The rock looks as if it had a rash | Many small things are spread evenly over it | A few lush places, and calm between them: `patches: 15, share: .2` |
+| You see your effect, and nobody else does | You know where to look | [Rule 22](#rule-22-make-it-too-strong-first-then-take-half-of-it-back) |
+| A trunk hangs in the air in front of a wall | A single thing stands on steep ground | Take a place from `cut.mjs` that is flat for as many metres as the trunk is wide |
+| A small pool looks like a grey plate | Its shore is too steep, and nothing stands at its edge | `bank` 4 to 5, less `deep`, and a layer with `dense: ({ water }) => by(water, 2)` |
+| After a small change, plants have moved somewhere else | A layer has got another name, or something larger takes the place | [Rule 18](#rule-18-you-write-the-rules-chance-makes-suggestions-and-you-choose) |
 | `kit.something is not a function` | The model is not part of `kit` | `catalogue.mjs --names` prints from which file to import it |
 | Everything is equally bright | There is no dark thing | [Rule 10](#rule-10-a-dark-frame-makes-a-bright-picture) |
-| `--try` says "not exactly once" | The old text occurs twice, or not at all | Take a longer piece of the line |
+| `--try` says that a text stands 0 or 2 times in a file | It has to stand there exactly once | Copy it from the file, and take a longer piece of the line |
 
 ---
 
@@ -767,7 +897,7 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | Word | What it means | Values that work | If it is too large |
 | --- | --- | --- | --- |
 | `from`, `to`, `fade` | Where the composed land begins and ends, and how fast it takes over | `fade` 15 to 30 | The new land never fully arrives |
-| `left`, `right` | How far the floor reaches | narrow 3 to 5, wide 12 to 20 | It feels empty |
+| `left`, `right` | How far the floor reaches | narrow 3 to 5, wide 12 to 20. In a forest 20 to 30, since trunks are its walls. | It feels empty |
 | `rise` | Within how many metres the side goes up | wall 8, slope 20 | It is no longer a wall |
 | `wall` | How high the side goes | 13 to 25 | Nothing of the sky is left |
 | `low` | How high the floor lies above the water | .6 to 1.5 | Pools become deep holes |
@@ -777,6 +907,7 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | `pools` | `at` two places, `r`, `deep`, `bank` | `bank` 1.5 to 4 | There is more shore than water |
 | `groves` | `at`, `r`, `deep` | `r` 3 to 6 | It becomes a wall of plants |
 | `views` | `from`, then `to` or `turn` and `long`, then `wide` and `high` | `wide` 2 to 9 | The place becomes bare |
+| `open` | a clearing: `at`, `r`, and `high`, the tallest that may grow in it | `r` 8 to 18 | It looks forgotten |
 
 ### `compose.js`: the light
 
@@ -786,7 +917,7 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | `high` | How high it stands, in degrees | sunrise 5, morning 15, noon 40 |
 | `power` | How strong it is | night .1 to .3, day 1 |
 | `mist` | How thick the air is | clear .5, morning .9, thick 1.5 |
-| `mirror` | How much still water reflects | 0 or 1, with 10 metres between |
+| `mirror` | How much still water reflects | 0 or 1, with 10 metres between. Leave it out if there is no still water. |
 | `sunlight`, `shade` | `[red, green, blue]`, multiplied with every colour | .5 to 1.15 |
 | `dusk` | The horizon away from the sun: `[colour, how much]` | how much: .7 to .9 |
 | `halo` | More or less light around the sun: `[far from it, close to it]` | each -.2 to 0 |
@@ -805,16 +936,9 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | `swap` | Other colours, such as `{ deep: 'stain' }` |
 | `soft: true` | The ink fades from three to ten metres |
 
-### `planting.js`: a row
+### `ecology.js`: a layer
 
-| Word | What it means |
-| --- | --- |
-| the first number | How many are *tried* on 1000 square metres. Most tries fail, because the places are few. |
-| `dice` | The number of this throw |
-| `off` | How far it stays away from the middle of the trail. Take 1.2 metres or more. Things closer to the eyes are unpleasant in glasses. |
-| `size` | From the smallest to the largest |
-| `where` | The rule |
-| `wet` | For plants in water: from which height to which, such as `[-.7, 2]` |
+All of its words stand in [recipe 6](#recipe-6-a-biotope).
 
 ---
 
@@ -825,7 +949,7 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 ```mermaid
 flowchart LR
   compose["<b>compose.js</b><br>land, light, lines of sight"] --> valley["<b>valley.js</b><br>height and sky<br>for every place"]
-  compose --> planting["<b>planting.js</b><br>what may grow where"]
+  compose --> planting["<b>ecology.js</b><br>what grows where"]
   valley --> planting --> cast["<b>cast.js</b><br>models, single things,<br>who lives there"]
   cast --> vast["<b>vast.js</b><br>places them, makes simple<br>forms, sorts them"]
   valley --> vast
@@ -874,11 +998,33 @@ A number of a **mood** takes a longer path. This is the one of `leafy`:
 | It exists on the graphics chip | `stage.js` | `leafy: uni(0)` in the list of uniforms, and `uniform float leafy;` in `SHARED` |
 | It does something | `stage.js` | the line with `leafy` in `SURFACE` |
 
-A word for a **place**, such as `groves` or `mirror`, begins in `COMPOSED`. If it is a list along the way, `keyed(list, metres, column)` gives the value between two lines.
+A word for a **place** begins in `COMPOSED`, and it may need its own way to the graphics chip. This is the one of `mirror`:
+
+| Step | File | Line |
+| --- | --- | --- |
+| Artists write it, in metres | `compose.js` | `mirror: [[100, 0], [112, 1], …]` |
+| Metres become parts, once, at the beginning | `valley.js` | `LIT`: `[wayAt(m).part, …]` for each line |
+| It is 0 for everybody else | `valley.js` | `mirror: 0` in `PLAIN` |
+| It is read for a part of the way | `valley.js` | `sky.air.mirror = keyed(c.mirror, part, 1)` in `skyAt()` |
+| It is sent for each picture | `vast.js` | in `weather()` or, as here, in `draw()` |
+
+Five things cost others an hour each:
+
+- `skyAt()` asks for a *part*, and artists write *metres*. `keyed(list, x, column)` needs a list in the same measure as `x`.
+- `PLAIN` is one object for all places that are not composed. Never write into `sky.air` outside of the composed branch, or you change every chapter.
+- In `stage.js`, everything between `//AIR` and `//END` is replaced for scenes that bring their own air. Helpers belong before `//AIR`.
+- `air()` runs once for each eye, and once more for the mirror of the water. So work from the point in the world and from `eye`, never from the screen. Then your air is right for both eyes, and it is reflected too.
+- Look for your word in `stage.js` before you take it. Many short words are already the name of a setting.
+
+The places of the pools are in `POOLS` in `valley.js`.
+
+### How plants grow while somebody walks
+
+`Growth` in `ecology.js` cuts the land into squares of 64 metres. `squareOf()` in `lib/biotope.js` lets one of them grow, with a margin of 18 metres around it. The dice of a plant belong to its place and to the name of its layer, so two neighbours find the same plants in their common margin. It is a `function*` that pauses often, and the large layers come first. The scenery asks for the giants of a square from 190 metres away, and for its moss only from 44.
 
 ### What must stay true
 
-- **A new word is neutral if nobody uses it.** All other chapters must look exactly as before. A number is 0 then, and a switch is off.
+- **A new word is neutral if nobody uses it.** All other chapters must look exactly as before. A number is 0 then, and a switch is off. Prove it: take the same five pictures before and after your change, and let `studio/same.sh` compare them.
 - **Nothing sticks to the display.** Grain, paper, dots and strokes must be fixed to things in the world. If they are fixed to the screen, both eyes see them at the same place, and they float like dirt on the glasses.
 - **Nothing is worked out for what nobody sees.** The mirror asks whether water is in view. Plants on top of the rock end 14 metres behind its edge.
 - **Chance is always the same.** The same numbers give the same world, today and on another computer. Never use `Math.random()`.
@@ -915,7 +1061,9 @@ What we found in First Light, and what helped:
 - [ ] From the main places, I have a picture through the small window (`look.mjs --glasses`).
 - [ ] I have turned around once at each of these places (`around.mjs`). No side is empty by accident.
 - [ ] When I squint, there is dark, middle and light, and the light is where people should look.
-- [ ] There is something near, something in the middle and something far away.
+- [ ] `look.mjs` prints no line with `->` below my main pictures. Where it does, I can say why that is right here.
+- [ ] A second colour answers the first, and the most important thing has a colour that nobody else has.
+- [ ] I have put my best picture next to one of the six in part 1, and I would hang mine on the wall as well.
 - [ ] Every large thing has something small where it touches the ground.
 - [ ] There is a place where nothing happens.
 - [ ] I have walked to everything that looks as if one could walk to it (`stroll.mjs`).
@@ -930,7 +1078,13 @@ What we found in First Light, and what helped:
 
 ## 8. How this book stays true
 
-This is the second version, from 28 December 2026. The first one was read by two critical readers, and about forty places were repaired because of them. It grows with the work. Each rule in it was paid for with at least one mistake, and the long story of all of them is told in the workshop journal of First Light.
+This is the third version, from 28 December 2026. The first one was read by two critical readers. The second one was given to three people who had never seen this project: an environment artist, a lighting artist and a programmer. Each of them had a task and nobody to ask. This is what they built:
+
+![What three people built with the second version of this book](pictures/guidebook/first-pass.jpg)
+
+They noted 33 places where the book or a tool let them down. Most of them were repaired in the tools. And we compared their pictures with ours. Their ideas were as good as ours, and some were better. What was missing in them was missing in the book: a picture to aim for, something close to the eye, a second colour, and the courage to do too much. Parts of our own work had the same faults.
+
+It grows with the work. Each rule in it was paid for with at least one mistake, and the long story of all of them is told in the workshop journal of First Light.
 
 From time to time, people who have never seen this project get this book and a task, and nothing else. We watch where they get stuck, and then we repair the book.
 

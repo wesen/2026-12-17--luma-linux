@@ -211,15 +211,19 @@ function* steps(what, land, how) {
 }
 // #region square
 // One square of a land that has no end (../luma/ecology.js). It grows with a margin around it. Every spot has random numbers of its own, so two neighbors find the same plants in their common margin, and nobody has to know more of the land.
-// box: [x0, z0, x1, z1]. measure(x, z): how far the way is from there, how high it lies, and how many meters after its beginning, as an array. where(spot): which of the biotopes grows there, as its number, or -1 for none. rhythm(spot): how thick it is, from 0 to 1.
+// Along a way without an end, the rules know three more facts about a spot: meters after the beginning, aside: meters to the right of the way, and group: how deep it lies in a group of plants, from 0 to 1.
+class Here extends Spot { meters = 0; aside = 0; group = 0; constructor() { super(null) } read(g, x, z) { if (!super.read(g, x, z)) return false; this.meters = this.second; this.aside = g.aside[this.q]; this.group = g.group[this.q]; return true } }
+// box: [x0, z0, x1, z1]. measure(x, z): how far the way is from there, how high it lies, and then these three, as an array. where(spot): which of the biotopes grows there, as its number, or -1 for none. rhythm(spot): how thick it is, from 0 to 1.
 // Each step gives the layer that is complete, or nothing if it only needs a pause. The large ones come first. So whoever needs only the trees of a far square stops after them, and goes on when somebody comes nearer.
 export function* squareOf(biotopes, land, { box: [x0, z0, x1, z1], margin = 18, measure, where, rhythm = null, seed = 1, water = 0, wide = 1, keep = [], windows = [], wind = [-1, 0] }) {
-  const box = [x0 - margin, z0 - margin, x1 + margin, z1 + margin], cells = (box[2] - box[0]) * (box[3] - box[1]), g = yield* new Ground().work(land, { ways: [], water, box, side: 0, wide, wind, cells }), spot = new Spot(null), things = new Room(), layers = []
-  for (let q = 0; q < g.n * g.m; q++) { if (q % 1024 === 0) yield; const [far, high, meters] = measure(...g.middle(q)); g.way[q] = far; g.level[q] = high; g.T[q] = meters }
+  const box = [x0 - margin, z0 - margin, x1 + margin, z1 + margin], cells = (box[2] - box[0]) * (box[3] - box[1]), g = yield* new Ground().work(land, { ways: [], water, box, side: 0, wide, wind, cells }), spot = new Here(), things = new Room(), layers = []; g.aside = new Float32Array(g.n * g.m); g.group = new Float32Array(g.n * g.m)
+  for (let q = 0; q < g.n * g.m; q++) { if (q % 1024 === 0) yield; const [far, high, meters, aside, group] = measure(...g.middle(q)); g.way[q] = far; g.level[q] = high; g.T[q] = meters; g.aside[q] = aside; g.group[q] = group }
   yield* g.settle(spot, rhythm, where); for (let q = 0; q < g.n * g.m; q++) if (g.region[q] < 0) g.use[q] = 0
+  // The dice of a layer belong to its name. So another layer above it changes nothing, and another name throws only this one again.
+  const often = {}
   for (const l of rulesIn(biotopes)) {
     if (!g.boxes[l.region]) continue
-    const made = yield* grow(l, { g, spot, seed: seedOf(seed, l), windows, things, layers, wide, keep, ways: 1, regions: true }); layers.push(made); yield Object.assign(made, { order: l.order })
+    const key = l.region + l.name, nth = often[key] = (often[key] ?? 0) + 1, made = yield* grow(l, { g, spot, seed: hash(`${seed} ${l.region} ${l.name} ${nth}`), windows, things, layers, wide, keep, ways: 1, regions: true }); layers.push(made); yield Object.assign(made, { order: l.order })
   }
 }
 // #endregion

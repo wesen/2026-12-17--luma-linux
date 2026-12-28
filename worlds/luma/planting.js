@@ -11,12 +11,15 @@ import { groundAt, spotOf } from './valley.js'
 const all = name => Object.values(COMPOSED).flatMap(c => c[name] ?? []), views = all('views'), groves = all('groves'), smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k) }
 const LINES = views.map(({ from, to, turn = 0, long = 0, wide, high }) => { const a = spotOf(...from), k = turn * Math.PI / 180; return { a, b: to ? spotOf(...to) : [a[0] + long * Math.sin(k), a[1] - long * Math.cos(k)], wide, high } })
 const GROVES = groves.map(({ at, r, deep = 1 }) => ({ p: spotOf(...at), r, deep }))
+const CLEARINGS = Object.values(COMPOSED).flatMap(c => (c.open ?? []).map(({ at, r, high = .6 }) => ({ p: spotOf(...at), r, high })))
 /** How tall a plant may be here, in meters. */
 export function limit(x, z) {
   let most = 99
   for (const { a: [ax, az], b: [bx, bz], wide, high } of LINES) { const u = bx - ax, v = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * u + (z - az) * v) / (u * u + v * v))), d = Math.hypot(x - ax - t * u, z - az - t * v); if (d < wide + 2) most = Math.min(most, high + 6 * Math.max(0, d - wide)) }
   return most
 }
+/** Clearings (`open` in compose.js): how tall something may be that grows here. reach: how far it reaches to the side. */
+export function openAt(x, z, reach = 0) { let most = 99; for (const { p: [a, b], r, high } of CLEARINGS) if (Math.hypot(x - a, z - b) - reach < r) most = Math.min(most, high); return most }
 /** How deep inside of a group of plants a place lies: 0 in the open, 1 in the middle. About a third of the ground belongs to a group. */
 export const grove = (x, z) => GROVES.reduce((most, { p: [a, b], r, deep }) => Math.max(most, deep * (1 - smooth(.25, 1, Math.hypot(x - a, z - b) / r))), smooth(.56, .8, .7 * noise(x / 11 + 3.1, z / 11 - 7.7) + .3 * noise(x / 4.3 + 9.2, z / 4.3 + 1.4)))
 
