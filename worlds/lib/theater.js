@@ -115,7 +115,7 @@ class Visit {
   }
   leave() {
     if (this.film) this.film.cancel(); this.film = null; forced.size = null; forced.most = 0; perform(null); clearTimeout(this.hush)
-    if (document.pointerLockElement) document.exitPointerLock(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     if (this.stage) { this.stage.eyes = null; Object.assign(this.stage.orbit, this.mode === 'turn' ? {} : this.home) } if (this.session) this.session.visitor = null
     this.places?.forEach(([k, mark]) => mark.replaceWith(k)); this.actor.box.setAttribute('style', this.shape); this.gap.replaceWith(this.actor.box)
     this.ends.abort(); this.watch.disconnect(); this.items.forEach(i => URL.revokeObjectURL(i.url)); this.quiet.forEach(k => { k.inert = false }); document.documentElement.classList.remove('in-theater')
@@ -302,14 +302,13 @@ class Visit {
     this.ends = new AbortController(); const { signal } = this.ends, box = this.house, on = (target, name, act, more = {}) => target.addEventListener(name, act, { signal, ...more })
     const writes = e => e.target.closest?.('[contenteditable], input, select, textarea')
     on(this.el, 'keydown', e => {
-      if (e.key === 'Escape') { if (writes(e) && !e.target.matches('select, input')) return; e.stopPropagation(); const v = this.house.querySelector('.viewer'); if (v) v.remove(); else if (!this.sheet.hidden) this.unfold(false); else if (performance.now() - (this.freed ?? -1e9) > 400) this.film ? this.cut() : this.leave(); return }
+      if (e.key === 'Escape') { if (writes(e) && !e.target.matches('select, input')) return; e.stopPropagation(); const v = this.house.querySelector('.viewer'); if (v) v.remove(); else if (!this.sheet.hidden) this.unfold(false); else this.film ? this.cut() : this.leave(); return }
       if (e.ctrlKey || e.metaKey || e.altKey || writes(e) || e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return
       const act = { ' ': () => this.pause(!this.paused), p: () => this.picture(), r: () => this.film ? this.cut() : this.record(), f: () => this.fill(), h: () => this.el.classList.toggle('bare'), n: () => { if (this.mode === 'follow') this.follow((this.creatures.indexOf(this.led) + 1) % this.creatures.length) }, 1: () => this.mode_('turn'), 2: () => this.mode_('walk'), 3: () => this.mode_('fly'), 4: () => this.creatures.length && this.mode_('follow') }[e.key.toLowerCase()]
       if (act && !e.repeat) { e.preventDefault(); act(); return }
       if (this.mode === 'walk' || this.mode === 'fly') { if (/^(Key[WASDQE]|Arrow\w+|Shift\w+)$/.test(e.code)) { e.preventDefault(); e.stopPropagation(); this.held.add(e.code) } }
     }, { capture: true })
     on(window, 'keyup', e => this.held.delete(e.code)); on(window, 'blur', () => this.held.clear())
-    on(document, 'pointerlockchange', () => { if (!document.pointerLockElement) this.freed = performance.now() })
     // On foot and in the air, dragging looks around. Behind a creature it goes around it. While the scene is only turned, it hears everything itself.
     const fingers = new Map(); let drag = null, wide = 0
     const mine = e => e.target === this.canvas && !e.target.closest('.viewer')
@@ -324,7 +323,6 @@ class Visit {
       e.stopPropagation(); if (e.button) return; this.canvas.setPointerCapture(e.pointerId); this.hold(); drag = { x: e.clientX, y: e.clientY, far: 0, id: e.pointerId }
     }, { capture: true })
     on(box, 'pointermove', e => {
-      if (document.pointerLockElement === this.canvas) { e.stopPropagation(); look(-e.movementX, -e.movementY, .0022); return }
       if (fingers.has(e.pointerId)) {
         fingers.set(e.pointerId, [e.clientX, e.clientY])
         if (fingers.size === 2) { e.stopPropagation(); const [a, b] = [...fingers.values()], now = Math.hypot(a[0] - b[0], a[1] - b[1]); this.zoom(wide / Math.max(20, now)); wide = now; return }
@@ -338,7 +336,6 @@ class Visit {
       if (mine(e)) e.stopPropagation(); if (!drag || drag.id !== e.pointerId) return
       const click = drag.far < 5 && e.type === 'pointerup'; drag = null
       if (click && this.mode === 'follow') this.actor.click?.(e)
-      else if (click && e.pointerType === 'mouse' && document.pointerLockElement !== this.canvas) { try { this.canvas.requestPointerLock()?.catch?.(() => {}) } catch {} }
     }
     on(box, 'pointerup', up, { capture: true }); on(box, 'pointercancel', up, { capture: true })
     on(box, 'wheel', e => { if (!mine(e)) return; e.preventDefault(); e.stopPropagation(); this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0016)) }, { capture: true, passive: false })

@@ -300,7 +300,7 @@ function about(thing:Thing) {
 // ---------------------------------------------------------------- wishes, whichever device they came from
 
 const DO:Partial<Record<Act, () => void>> = {
-  use: () => { if (reading) reading = null; else if (target) about(target) }, back: () => { reading = null },
+  use: () => { if (reading) reading = null; else if (target) about(target) }, back: () => { if (reading) reading = null; else if (mode === 'walk') gate?.show(true) },
   left: () => { if (!mouse) pilot.body.turn += mine.turn * Math.PI / 180 }, right: () => { if (!mouse) pilot.body.turn -= mine.turn * Math.PI / 180 },          // in a window, the arrows turn the head evenly
   recenter: () => { if (mouse) return mouse.level(); pilot.recenter(); note('Straight ahead is here', '', 1.5) }, level: () => { if (mouse) return mouse.level(); pilot.recenter(true); note('Your head is level', '', 1.5) },
   look: () => { if (trip) { trip.lamp?.toggle(); return } mine.look = next(names, mine.look, 1); keep(); note(mine.look, '', 1.5) },
@@ -429,7 +429,7 @@ let fresh = true
   else enter(!LONG && ORDER.includes(mine.region) ? mine.region : ORDER[0])
   if (mouse) {
     const words = trip ? {title:trip.land.title,text:trip.land.saying,other:trip.chapter ? "Back to chapter" : "Collection", visit:true} : LONG ? {title: 'The Long Waking', text: 'A walk from before dawn to the next morning. Nothing has to be done.', other: 'Six small lands'} : {title: 'Six Small Lands', text: 'Each one leads to the next through an arch.', other: 'The Long Waking'}
-    gate = new Gate(mouse, words, !fresh && LONG, anew => { if (anew) { fresh = true; if (coming) coming = {name: ORDER[0], to: {door: 0}}; else enter(ORDER[0]) } }, () => leave())
+    gate = new Gate(words, !fresh && LONG, anew => { if (anew) { fresh = true; if (coming) coming = {name: ORDER[0], to: {door: 0}}; else enter(ORDER[0]) } }, () => leave())
     if (!LONG) gate.ready(1)
   }
 }

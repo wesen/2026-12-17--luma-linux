@@ -1,0 +1,10 @@
+  1 s  the title is there
+ 12 s  walked 4.1 m at 60 pictures and 30 moments a second, sharpness 0.5
+ 14 s  paused and resumed with a free cursor
+ 16 s  read about Nest
+ 22 s  a photo and a note are in the journal
+ 29 s  opened again, at the same place, with the journal
+ 31 s  the six lands
+ 39 s  and back to the note
+The page works without glasses, server and network.
+exit=0

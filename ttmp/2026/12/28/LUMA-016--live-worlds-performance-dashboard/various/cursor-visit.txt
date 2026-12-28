@@ -1,0 +1,11 @@
+ready/walk/visit.html?mouse=1
+{
+  borrowed: false,
+  name: 'book/valley28-4',
+  pos: [ -4.6, 6.49350715350702, 72 ],
+  separation: null,
+  varied: true,
+  different: null
+}
+photographed and returned through journal
+exit=0

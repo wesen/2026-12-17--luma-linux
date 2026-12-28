@@ -92,6 +92,7 @@ try {
         }
         if (path.includes('mouse')) {
           await page.locator('#gate button').first().click()
+          assert.ok(await page.evaluate(()=>!document.pointerLockElement && getComputedStyle(document.querySelector('canvas')).cursor !== 'none'))
           await page.keyboard.press('p')
           await page.waitForFunction(()=>worlds.mode==='camera')
           await page.keyboard.press('e')

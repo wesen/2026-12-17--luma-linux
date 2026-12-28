@@ -27,6 +27,15 @@ def change(data, before, after):
         raise ValueError(f"Expected one occurrence of {before}")
     return data.replace(before.encode(), after.encode())
 
+def browser_input(path, data):
+    # Both the standalone titles and the visit modules already support dragging.
+    if path.endswith('/lib/theater.js'):
+        lock, = [line for line in data.splitlines(keepends=True) if b'this.canvas.requestPointerLock()' in line]
+        data = data.replace(lock, b'')
+    if path in ('ready/ninety-nine/index.html', 'ninety-nine/lib/ninelook.js'):
+        data = change(data, ';cursor:none}', '}')
+    return data
+
 def stage(data):
     # Render the finished print directly to the selected eye. Warmup still uses the native path.
     data, rest = data.split(b"\n  hand(canvas, wide, high) {",1)
@@ -74,7 +83,7 @@ with ZipFile(zip_path) as archive:
         if info.is_dir(): continue
         path = info.filename.removeprefix('worlds-workspace/')
         if path.startswith('ready/'):
-            write(root/'collection'/path, archive.read(info))
+            write(root/'collection'/path, browser_input(path, archive.read(info)))
     for product in ['book','understorey','ninety-nine']:
         source = 'worlds-workspace/source/'+product+'/'
         for info in archive.infolist():
@@ -86,7 +95,7 @@ with ZipFile(zip_path) as archive:
                 data = change(data,'new Stage(shown.where)', 'new this.Stage(shown.where)')
             if path.endswith('.js'):
                 data = data.replace(b"../vendor/three.module.min.js",b"../../vendor/three.module.min.js")
-            write(base/product/path,data)
+            write(base/product/path,browser_input(product+'/'+path, data))
         write(base/product/'vendor/ctk.min.js',archive.read(source+'site/vendor/ctk.min.js'))
     for name in scenes:
         write(base/'book/scenes'/(name+'.js'),archive.read('worlds-workspace/source/book/src/demos/'+name+'.js'))
