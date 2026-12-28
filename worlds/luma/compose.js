@@ -12,7 +12,9 @@ export function keyed(list, m, k) {
 const all = Object.entries(places)
 /** A mood belongs to its chapter, so two chapters can both have an 'evening'. In the lists of its own chapter one says only its name, and elsewhere 'gorge/gate'. What is not a mood is a palette. */
 const moodOf = (id, name) => places[id].moods?.[name] ? id + '/' + name : name
+/** Somebody may say only one thing about the light, such as where still water mirrors the sky. Everything else about it is then as usual. */
+const lightOf = ({ light }) => { if (!light) return null; const at = Object.values(light).flat().map(line => line[0]), usual = [[Math.min(...at), 'usual'], [Math.max(...at), 'usual']]; return { sky: usual, moods: usual, ...light } }
 /** The land and the light of each part that says something about them. */
-export const COMPOSED = Object.fromEntries(all.filter(([, p]) => p.land || p.light).map(([id, p]) => [id, { ...p.land, ...p.light, moods: p.light?.moods.map(([m, name]) => [m, moodOf(id, name)]) }]))
+export const COMPOSED = Object.fromEntries(all.filter(([, p]) => p.land || p.light).map(([id, p]) => [id, { ...p.land, ...lightOf(p), moods: lightOf(p)?.moods.map(([m, name]) => [m, moodOf(id, name)]) }]))
 /** All moods, as 'chapter/name', and the palettes that somebody has mixed. */
 export const MOODS = Object.fromEntries(all.flatMap(([id, p]) => Object.entries(p.moods ?? {}).map(([name, m]) => [id + '/' + name, m]))), COLORS = Object.assign({}, ...all.map(([, p]) => p.colors ?? {}))

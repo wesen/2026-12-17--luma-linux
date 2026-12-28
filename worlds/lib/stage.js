@@ -251,7 +251,7 @@ void main(){
   vec3 p=placed(position,along);
   vec3 sx=vec3(iA.x,iB.x,iC.x),sy=vec3(iA.y,iB.y,iC.y),sz=vec3(iA.z,iB.z,iC.z);
   vec3 s2=vec3(dot(sx,sx),dot(sy,sy),dot(sz,sz));vec3 n=normal/s2;
-  vN=normalize(sx*n.x+sy*n.y+sz*n.z);
+  vec3 out_=sx*n.x+sy*n.y+sz*n.z;float long_=dot(out_,out_);vN=long_>1e-12?out_/sqrt(long_):vec3(0.,-1.,0.);      // the closed end of a thin form may have no direction at all. That was a black dot, and one saw it only from below, in a mirror
   vLocal=position*sqrt(s2)+(iData.x<.03?vec3(iA.w,iB.w,iC.w):vec3(0.));      // the marks of land are measured in the world, so that they go on in the next tile
   vP=p;vRaw=vec2(along,across);vPace=pace/sqrt(dot(s2,vec3(.3333)));vData=iData;
   if(iData.z<0.){float lit=0.;for(int i=0;i<24;i++)lit=max(lit,steps[i].z*(1.-smoothstep(.6,2.6,distance(steps[i].xy,vec2(iA.w,iC.w)))));vData.z=-iData.z*lit;}      // a glow below 0 is asleep until somebody steps near it (../luma/vast.js)

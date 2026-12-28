@@ -57,7 +57,7 @@ export default {
 | … `left`, `right` | How far the floor reaches | narrow 3 to 5, wide 12 to 20, in a forest 20 to 30 | It feels empty |
 | … `rise` | Within how many meters the side goes up | wall 8, slope 20 | It is no longer a wall |
 | … `wall` | How high the side goes. If it is less than half of `rise`, the side is a hill, and grass grows on it. | 13 to 25 | Nothing of the sky is left |
-| … `low` | How high the floor lies above the water, which is at 0 everywhere | .6 to 1.5, on a crest 5 to 14 | Pools become deep holes |
+| … `low` | How high the floor lies above the water, which is at 0 everywhere. Below 0 the whole floor is flooded, the trail as well, and one wades through a mirror (`light.mirror`). | .6 to 1.5, on a crest 5 to 14, to wade -.15 to -.3 | Pools become deep holes |
 | … `rough` | How high its bumps are | .3 to .8 | The horizon jumps while one walks |
 | `ledges` | Steps in the rock. 3 if you do not say anything | 1 to 3 | It looks like stairs |
 | `terraces` | The steps of `ledges` look as if somebody had dug them: this share of each step is flat, and the edges run straight | .5 to .7, with `ledges` 3 or 4 and a `wall` of 3 to 4 meters for each step | The walls between them get too steep for plants |

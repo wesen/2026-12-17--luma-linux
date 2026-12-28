@@ -130,18 +130,20 @@ const hum = (x, z, size, seed) => { let v = 0, h = 1, s = size; for (let k = 0; 
 /** A place beside the way: [x, z]. off: meters to the right. */
 export function spotOf(meters, off = 0) { const w = wayAt(meters); return [w.x + off * Math.cos(w.turn), w.z - off * Math.sin(w.turn)] }
 // The composed chapters, with all their places as points on the map. Their light is a list along the way as well. Here it is counted in parts, as skyAt() is asked for these.
-const SHAPED = Object.values(COMPOSED).filter(c => c.floor).map(c => ({ ...c, ledges: c.ledges ?? 3, rooms: (c.rooms ?? []).map(r => { const a = spotOf(...r.at), k = (r.turn ?? 0) * Math.PI / 180, l = r.long ?? 0; return { ...r, on: [a, [a[0] + l * Math.sin(k), a[1] - l * Math.cos(k)]] } }), pools: (c.pools ?? []).map(p => ({ ...p, on: p.at.map(a => spotOf(...a)) })), mounds: (c.mounds ?? []).map(p => { const a = spotOf(...p.at), k = (p.turn ?? 0) * Math.PI / 180, l = (p.long ?? 0) / 2, x = l * Math.sin(k), z = -l * Math.cos(k); return { flat: .3 * p.r, ...p, on: [[a[0] - x, a[1] - z], [a[0] + x, a[1] + z]] } }) }))
+const SHAPED = Object.values(COMPOSED).filter(c => c.floor).map(c => ({ ...c, ledges: c.ledges ?? 3, rooms: (c.rooms ?? []).map(r => { const a = spotOf(...r.at), k = (r.turn ?? 0) * Math.PI / 180, l = r.long ?? 0; return { ...r, on: [a, [a[0] + l * Math.sin(k), a[1] - l * Math.cos(k)]] } }), pools: (c.pools ?? []).map(p => ({ ...p, on: p.at.map(a => spotOf(...a)) })), mounds: (c.mounds ?? []).map(p => { const a = spotOf(...p.at), k = (p.turn ?? 0) * Math.PI / 180, l = (p.long ?? 0) / 2, x = l * Math.sin(k), z = -l * Math.cos(k); return { flat: .3 * p.r, ...p, on: [[a[0] - x, a[1] - z], [a[0] + x, a[1] + z]] } }) })).sort((a, b) => a.from - b.from)
 // 'usual' in the light of a part: as it would be here if nobody had said anything. At the ends of the lists, so that nothing jumps there. Its colors may be a mixture of two palettes, so it becomes a palette of its own.
 const usual = (id, m) => { const s = usualSky(wayAt(m).part), name = `${id}, as usual at ${m}`; palettes[name] ??= s.t <= 0 ? palettes[s.a] : s.t >= 1 ? palettes[s.b] : paletteBetween(palettes[s.a], palettes[s.b], s.t); return { name, light: [...s.sun, s.mist] } }
 for (const [id, c] of Object.entries(COMPOSED)) if (c.sky) { c.sky = c.sky.map(([m, ...v]) => v[0] === 'usual' ? [m, ...usual(id, m).light] : [m, ...v]); c.moods = c.moods.map(([m, name]) => { const own = name === 'usual' ? usual(id, m).name : name; if (!palettes[own]) throw new Error(`places/${id}.js: at ${m} meters, 'moods' asks for '${name}'. There is no mood of this name in this file, and no palette either. A mood of another part is written as 'gorge/gate'.`); return [m, own] }) }
 const LIT = Object.values(COMPOSED).filter(c => c.sky).map(c => { const [sky, moods, mirror, lowmist] = [c.sky, c.moods, c.mirror, c.lowmist].map(l => l?.map(([m, ...v]) => [wayAt(m).part, ...v])); return { sky, moods, mirror, lowmist, from: sky[0][0], to: sky.at(-1)[0] } })
-/** Still water in the composed chapters: [x, z, radius], for whoever wants to know if it is in view. */
-export const POOLS = SHAPED.flatMap(s => s.pools.map(({ on: [[a, b], [c, d]], r }) => [(a + c) / 2, (b + d) / 2, Math.hypot(a - c, b - d) / 2 + r]))
+/** Still water in the composed chapters: [x, z, radius], for whoever wants to know if it is in view. A floor that lies below the water is one large pool, so it gets a circle every thirty meters. */
+export const POOLS = SHAPED.flatMap(s => [...s.pools.map(({ on: [[a, b], [c, d]], r }) => [(a + c) / 2, (b + d) / 2, Math.hypot(a - c, b - d) / 2 + r]), ...Array.from({ length: Math.ceil((s.to - s.from) / 30) }, (_, i) => s.from + 30 * i + 15).filter(m => keyed(s.floor, m, 5) < 0).map(m => [...spotOf(m), 40])])
 /** Clearings in the composed chapters: [x, z, radius], as far as the light can read them (at most eight). */
 export const CLEARINGS = SHAPED.flatMap(s => (s.open ?? []).map(({ at, r }) => [...spotOf(...at), r])).slice(0, 8)
 /** The same water as lines on the map, for the mist that lies on it: [x, z, x, z, radius], at most eight. */
 export const PONDS = SHAPED.flatMap(s => s.pools.map(({ on: [[a, b], [c, d]], r }) => [a, b, c, d, r])).slice(0, 8)
-const shapeAt = m => SHAPED.find(s => m > s.from && m < s.to), share_ = (s, m) => smooth(s.from, s.from + s.fade, m) * (1 - smooth(s.to - s.fade, s.to, m))
+const share_ = (s, m) => smooth(s.from, s.from + s.fade, m) * (1 - smooth(s.to - s.fade, s.to, m))
+/** The composed land at so many meters. Where two of them meet, it is the one that counts more there. planned() mixes both. */
+const shapeAt = m => { let best, most = -1; for (const s of SHAPED) if (m > s.from && m < s.to) { const k = share_(s, m); if (k > most) { most = k; best = s } } return best }
 /** The smaller of two distances, with a round corner of the size k where both are alike. */
 const nearer = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4 }
 const toLine = (x, z, [[a, b], [c, d]]) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v || 1)); return Math.hypot(x - a - t * u, z - b - t * v) }
@@ -200,6 +202,8 @@ export function wallEdge(x, z) {
 }
 /** Does somebody compose the land here (places/), or does it follow from the numbers of its chapter? */
 export const composedAt = meters => !!shapeAt(meters)
+/** Does an artist want one to wade here? Their floor lies below the water then, or it goes down to it within the next steps. */
+export const wadesAt = meters => { const s = shapeAt(meters); return !!s && [-24, -12, 0, 12, 24].some(d => keyed(s.floor, meters + d, 5) < 0) }
 /** How thick plants stand between the groups here, from 0 to 1. In the groups it is always 1. */
 export const thickAt = meters => shapeAt(meters)?.thick ?? .3
 /** How many meters beyond the place where one can still walk this is. Below 0 everything is fine. sides: how far one gets up the sides of the usual land. */
@@ -208,8 +212,9 @@ export function beyond(x, z, sides) {
 }
 /** The height as the plan has it. Everything else reads it from the grid of heights below. */
 export function planned(x, z) {
-  const w = toWay(x, z), s = shapeAt(w.meters), k = s ? share_(s, w.meters) : 0
-  return k >= 1 ? shaped(s, x, z, w) : k > 0 ? mix(usualLand(x, z, w), shaped(s, x, z, w), k) : usualLand(x, z, w)
+  const w = toWay(x, z), m = w.meters; let y = null
+  for (const s of SHAPED) if (m > s.from && m < s.to) { const k = share_(s, m); if (k > 0) y = k >= 1 ? shaped(s, x, z, w) : mix(y ?? usualLand(x, z, w), shaped(s, x, z, w), k) }      // one composed land goes over into the next. Without this, there was a step as high as a child where the first one ended
+  return y ?? usualLand(x, z, w)
 }
 function usualLand(x, z, w) {
   const part = w.part, wide = between(part, c => c.wide), wall = between(part, c => c.wall), low = between(part, c => c.low)

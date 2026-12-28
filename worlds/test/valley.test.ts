@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 // @ts-ignore: plain JavaScript
-import {CHAPTERS, Heights, LENGTH, MIDDLES, chapterAt, planned, skyAt, toWay, wayAt} from '../luma/valley.js'
+import {CHAPTERS, Heights, LENGTH, MIDDLES, chapterAt, planned, skyAt, toWay, wadesAt, wayAt} from '../luma/valley.js'
 // @ts-ignore: plain JavaScript
 import {PLACES} from '../luma/cast.js'
 // @ts-ignore: plain JavaScript
@@ -13,11 +13,11 @@ test('the way is long, and it leads through all parts in order', () => {
   for (let i = 1; i < MIDDLES.length; i++) assert.ok(MIDDLES[i] - MIDDLES[i - 1] > 120)
   MIDDLES.forEach((m:number, i:number) => assert.equal(chapterAt(wayAt(m).part).id, CHAPTERS[i].id))
 })
-test('one can walk all of it: dry, and nowhere steep', () => {
+test('one can walk all of it: nowhere steep, and dry, unless an artist wants one to wade, and then no deeper than to the knee', () => {
   const h = new Heights(); let last = null as null | number, steepest = 0
   for (let m = 0; m <= LENGTH; m++) {
     const {x, z} = wayAt(m), y = h.at(x, z)
-    assert.ok(y > .15, `${m} m: the way lies at ${y.toFixed(2)} m, in ${chapterAt(wayAt(m).part).id}`)
+    assert.ok(y > (wadesAt(m) ? -.4 : .15), `${m} m: the way lies at ${y.toFixed(2)} m, in ${chapterAt(wayAt(m).part).id}`)
     if (last !== null) steepest = Math.max(steepest, Math.abs(y - last)); last = y
   }
   assert.ok(steepest < .5, `a step of ${steepest.toFixed(2)} m within one meter`)
