@@ -10,8 +10,8 @@ import { places } from './places/index.js'
 
 // The palettes of the composed chapters, and their moods.
 Object.assign(palettes, COLORS)
-const PLAIN = { sunHue: [0, 0, 0], shadeHue: [0, 0, 0], dusk: [0, 0, 0, 0], halo: [0, 0], leafy: 0, mirror: 0, hills: 0, clouds: 0 }, AIRS = { }
-for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[m.of], ...m.colors }; AIRS[name] = { sunHue: m.sunlight.map(v => v - 1), shadeHue: m.shade.map(v => v - 1), dusk: [...color('#' + m.dusk[0], {}), m.dusk[1]], halo: m.halo, leafy: m.leafy ?? 0, mirror: 0, hills: m.hills, clouds: m.clouds ?? 0 } }
+const PLAIN = { sunHue: [0, 0, 0], shadeHue: [0, 0, 0], dusk: [0, 0, 0, 0], halo: [0, 0], leafy: 0, canopy: 0, mirror: 0, hills: 0, clouds: 0 }, AIRS = { }
+for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[m.of], ...m.colors }; AIRS[name] = { sunHue: m.sunlight.map(v => v - 1), shadeHue: m.shade.map(v => v - 1), dusk: [...color('#' + m.dusk[0], {}), m.dusk[1]], halo: m.halo, leafy: m.leafy ?? 0, canopy: m.canopy ?? 0, mirror: 0, hills: m.hills, clouds: m.clouds ?? 0 } }
 
 /**
  * The twelve parts of the way. at: the middle, in meters. wide: how far the open land reaches to each side, before the walls of the valley rise. wall: their height.
@@ -137,6 +137,8 @@ for (const [id, c] of Object.entries(COMPOSED)) if (c.sky) { c.sky = c.sky.map((
 const LIT = Object.values(COMPOSED).filter(c => c.sky).map(c => { const [sky, moods, mirror] = [c.sky, c.moods, c.mirror].map(l => l?.map(([m, ...v]) => [wayAt(m).part, ...v])); return { sky, moods, mirror, from: sky[0][0], to: sky.at(-1)[0] } })
 /** Still water in the composed chapters: [x, z, radius], for whoever wants to know if it is in view. */
 export const POOLS = SHAPED.flatMap(s => s.pools.map(({ on: [[a, b], [c, d]], r }) => [(a + c) / 2, (b + d) / 2, Math.hypot(a - c, b - d) / 2 + r]))
+/** Clearings in the composed chapters: [x, z, radius], as far as the light can read them (at most eight). */
+export const CLEARINGS = SHAPED.flatMap(s => (s.open ?? []).map(({ at, r }) => [...spotOf(...at), r])).slice(0, 8)
 const shapeAt = m => SHAPED.find(s => m > s.from && m < s.to), share_ = (s, m) => smooth(s.from, s.from + s.fade, m) * (1 - smooth(s.to - s.fade, s.to, m))
 /** The smaller of two distances, with a round corner of the size k where both are alike. */
 const nearer = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4 }

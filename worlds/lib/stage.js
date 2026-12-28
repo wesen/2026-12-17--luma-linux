@@ -151,7 +151,21 @@ uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 
 // The hue of a low sun. All of these are 0 by default, and then nothing changes. sunHue and shadeHue: how much redder, greener and bluer than white the sunlight and the shade are.
 // leafy: how much of the sun behind a crown shines through its leaves. dusk: the color of the horizon on the side away from the sun, and how much of it there is. halo: how much more light there is around the sun, far from it and close to it.
 uniform vec3 sunHue,shadeHue;uniform vec4 dusk;uniform vec2 halo;uniform float leafy,clouds;
+// canopy: how much of the sunlight the crowns take, from 0 to 1. clearings: up to eight holes in them, as x, z, radius, and 1. The rest comes through in slow flecks.
+uniform float canopy;uniform vec4 clearings[8];
 ${NOISE}
+// How much sun reaches a point through the crowns: clearings and the space above the crowns are open, and below them the rest comes in flecks.
+float canopySun(vec3 p){
+  if(canopy<=0.)return 1.;
+  float open=0.;
+  for(int i=0;i<8;i++){vec4 c=clearings[i];if(c.z>0.){float d=length(p.xz-c.xy)-c.z+4.+4.0*(fbm(p.xz*.12+7.3)-.5);open=max(open,1.-smoothstep(-2.,2.,d));}}
+  float high=smoothstep(21.,36.,p.y+1.4*(noise(p.xz*.19+3.)-.5));
+  vec2 g=p.xz/10.,cell=floor(g),f=fract(g);float fleck=0.,share=1.-canopy;
+  for(int i=0;i<3;i++){vec2 o=vec2(hash(cell+float(i)*7.31+11.2),hash(cell+float(i)*3.77+5.9));float h=hash(cell+float(i)*13.7+2.1);
+    float r=sqrt(max(share,.0001))*(.33+.06*sin(time*.21+h*6.283));vec2 d=f-o;
+    fleck=max(fleck,smoothstep(r,r*.40,length(d))*step(.30,hash(cell+float(i)*19.1+4.3)));}
+  return mix(mix(fleck,1.,open),1.,high);
+}
 vec3 skyColor(vec3 d){
   float up=clamp(d.y,0.,1.);
   vec3 rim=mix(c_haze,dusk.rgb,dusk.w*(1.-smoothstep(-.35,.85,dot(d.xz,sunDir.xz)/max(.001,length(d.xz)*length(sunDir.xz)))));
@@ -232,14 +246,18 @@ float sunlit(vec3 p,vec3 n){
   // measured, 3.7 in all. When the sun stands only 15 degrees high, its light goes 3.7 meters to the side for every meter that it falls: 3.7 * 3.7 = 14.
   // 3 of the 14 are a step away from the surface.
   vec4 h=sunView*vec4(p+n*.03*shadowing.x,1.);vec3 q=h.xyz*.5+.5;
-  float hills=overHills(p)*sunPower;if(max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>.999)return hills*cloudShade(p);      // outside of the map, only hills throw shadows, if somebody has measured them
+  float hills=overHills(p)*sunPower;bool beside=max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>.999;
+  if(beside&&canopy<=0.)return hills*cloudShade(p);      // outside of the map, only hills throw shadows, if somebody has measured them
   float sum=0.,a=hash(gl_FragCoord.xy)*6.283;
   for(int i=0;i<8;i++){                                     // eight questions around the place, for a soft edge
     float r=.0011*shadowing.y*sqrt((float(i)+.5)/8.),b=a+float(i)*2.4;vec2 u=q.xy+r*vec2(cos(b),sin(b));
     if(shadowing.z>0.)u=(floor(u*shadowing.z)+.5)/shadowing.z;
     sum+=step(q.z-.0012*shadowing.x,texture(shadowMap,u).r);      // 1 if the point is not farther away than the map says. The other 11 centimeters are taken off here
   }
-  return sum/8.*hills*cloudShade(p);
+  if(canopy<=0.)return sum/8.*hills*cloudShade(p);
+  // Below crowns. Up to .5, the shade of the crowns takes the place of all other shadows, slowly, so that nothing jumps while somebody walks into the forest. From .5 on, no tall plant is on the map any more (Scenery.sift),
+  // and what is left throws its shadow again: herbs and stones in the flecks, and whatever lies in a clearing.
+  float near=beside?1.:sum/8.,crowns=canopySun(p);return hills*cloudShade(p)*(canopy<.5?mix(near,crowns,smoothstep(0.,.5,canopy)):crowns*mix(1.,near,smoothstep(.5,.7,canopy)));
 }
 // #endregion
 // #region tone
@@ -750,7 +768,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wider: uni(1), wind: uni(1), windTurn: uni(new T.Vector2(1, 0)), windLean: uni(new T.Vector2()), unlined: uni(0), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), widen: uni(0), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), canopy: uni(0), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }

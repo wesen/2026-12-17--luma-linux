@@ -66,7 +66,7 @@ export default {
 | `pools` | Still water from one place to another: `at` two places, `r` to each side, `deep`, and `bank`, the width of the shore | `r` 3 to 8, `deep` .8 to 1.3, `bank` 4 | There is more shore than water |
 | `mounds` | Round hills: `at`, `r`, `high`, and `flat`, how wide the top is | `high` a sixth of `r` | It looks like a heap |
 | `groves` | Here there has to be a group of plants. `deep: 1`: tall ones may stand in its middle. | `r` 3 to 7 | It becomes a wall of plants |
-| `open` | A clearing: nothing that grows here is taller than `high` | `r` 8 to 18 | It looks forgotten |
+| `open` | A clearing: nothing that grows here is taller than `high`, and the sun reaches the ground whole | `r` 8 to 18 | It looks forgotten |
 | `views` | Free lines of sight: `from`, then `to` or `turn` and `long`. Within `wide` meters of it, nothing is taller than `high`. | `wide` 2 to 9, `high` .3 to 1 | The place becomes bare |
 | `grows` | What grows where, if the chapters do not say it: `[[2798, 'dark'], [2811, 'bloom']]` | 10 to 30 meters between two names | Both mix for a long time |
 
@@ -98,6 +98,7 @@ A mood paints everything that stands where it holds, and it colors the light. A 
 | `leafy` | How much sun shines through crowns | 0 or 1 |
 | `hills` | 1 if rock and hills far away throw shade. For a low sun you always want this. | 0 or 1 |
 | `clouds` | How dark the shade of passing clouds is. It drifts over the land in large patches and gives depth to a wide view. | 0, or .5 to .8 |
+| `canopy` | How much of the sunlight the crowns of a forest take. What is left comes through in small, slow flecks. In a clearing (`open` in `land`), the sun comes in completely. Give the mood a dark shade as well, about `[.42, .55, .52]`, or the forest stays bright. | .7 to .95, and 12 meters to go over |
 
 A mood cannot make shade where there is none. First the sun has to stand low, or something has to stand in its way.
 

@@ -11,7 +11,7 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, Heights, LENGTH, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
+import { CHAPTERS, CLEARINGS, Heights, LENGTH, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
 import { Ridge } from './ridge.js'
 
 const mix = (a, b, t) => a + (b - a) * t
@@ -237,7 +237,7 @@ export class Scenery {
   /** What cannot be seen is left out, and what looks small takes its simple form. One order for each kind, form and palette. */
   sift(camera, name, planes, spot) {
     for (const mesh of this.drawn_) mesh.visible = false
-    const key = camera.projectionMatrix.elements.join() + camera.matrixWorldInverse.elements.join() + this.news, had = (this.had ??= {})[name]
+    const key = camera.projectionMatrix.elements.join() + camera.matrixWorldInverse.elements.join() + this.news + !!this.crowns, had = (this.had ??= {})[name]
     if (had?.key === key) { for (const m of had.meshes) m.visible = true; return had }          // the second eye sees what was found for the first one
     // In the water everything is drawn at half the size, and the waves blur it. So small plants are left out there, and the others take a simpler form.
     const sun = name === 'sun', below = name === 'mirror', meshes = [], first = !(this.warmed ??= new Set()).has(name); let sent = 0, orders = 0; this.warmed.add(name)          // the first picture contains everything once, with the size 0. After that all of it is on the graphics chip
@@ -245,6 +245,7 @@ export class Scenery {
       if (below && this.kinds[look.v.name]?.layer === 'small' || sun && this.kinds[look.v.name]?.shadow === false) continue          // also in the first picture, or the first map of shadows would hold the shade of every blade
       const lists = [[], [], []]
       for (const one of look.list) {
+        if (sun && this.crowns && one.rise[3] > 5) continue          // below crowns, their shade comes from canopySun() in stage.js. Here are only the shadows of low things
         const { x, z, radius: r } = one, y = one.y + r * .5, dx = x - spot.x, dz = z - spot.z, d = Math.sqrt(dx * dx + dz * dz); if (d > one.seen) continue
         let out = false; for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * 1.25) { out = true; break }
         if (!out) lists[sun || below ? d < (below ? 1.6 * r + 9 : r + 4) ? 1 : 2 : d < (look.v.name === 'elder' ? .8 : 1.1) * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
@@ -402,7 +403,7 @@ const NEAR = 90, SEE = 270                                    // a place wakes u
 const MIRRORS = new Set(['mirror']), PLAIN = new Set(), m4 = new T.Matrix4(), seen = new T.Frustum(), ball = new T.Sphere()
 export class Vast extends TwoEyes {
   constructor(where, { kinds, table, fixed, clear, growth, heights = new Heights() }) {
-    super(where); this.waterU.mirroring = { value: 0 }; this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
+    super(where); this.waterU.mirroring = { value: 0 }; CLEARINGS.forEach(([x, z, r], i) => this.U.clearings.value[i].set(x, z, r, 1)); this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
     this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear, growth: growth?.(heights) }); this.soil = new Ground(this, heights, this.scenery.growth?.floor); this.spot = [NaN, NaN]; this.lampsAt = 0
@@ -436,7 +437,7 @@ export class Vast extends TwoEyes {
     const wave = Math.sin(this.time * Math.PI * 2 / 11), breath = this.breath = .5 + .5 * wave * (1 - .25 * wave * wave) / .75; U.mist.value = mist * HAZE * (1 + .1 * breath); U.wind.value = .45 + 1.25 * breath
     const [turn, high] = sun.map(d => d * Math.PI / 180), now = [turn, high, sun[2]].map(v => v.toFixed(4)).join(); if (now !== this.sunKey) { this.sunKey = now; U.sunDir.value.set(Math.sin(turn) * Math.cos(high), Math.sin(high), -Math.cos(turn) * Math.cos(high)).normalize(); this.dirtyShadow = true }
     U.sunPower.value = sun[2] * (.96 + .08 * breath); U.rise.value = hills; U.skyline.value = growths; U.tread.value = prints > .3 ? prints : 0; U.skySeed.value = SKIES[(this.sky.part > 3) + (this.sky.part > 8)]
-    const { air } = this.sky; U.sunHue.value.set(...air.sunHue); U.shadeHue.value.set(...air.shadeHue); U.dusk.value.set(...air.dusk); U.halo.value.set(...air.halo); U.leafy.value = air.leafy; U.clouds.value = air.clouds; this.overHills(turn, high, air.hills)
+    const { air } = this.sky; U.sunHue.value.set(...air.sunHue); U.shadeHue.value.set(...air.shadeHue); U.dusk.value.set(...air.dusk); U.halo.value.set(...air.halo); U.leafy.value = air.leafy; U.canopy.value = air.canopy; this.scenery.crowns = air.canopy >= .5; U.clouds.value = air.clouds; this.overHills(turn, high, air.hills)
     if (key !== this.shown) { this.shown = key; this.palette = t <= 0 ? palettes[a] : t >= 1 ? palettes[b] : paletteBetween(palettes[a], palettes[b], t); for (const n of NAMES) U['c_' + n].value.set(...color(n, this.palette)) }
   }
   /** Hills that stand in the way of a low sun, also far away. share: how much they count here. */

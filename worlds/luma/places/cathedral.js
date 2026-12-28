@@ -3,6 +3,24 @@
 //
 // Everything that an artist says about this chapter stands here. README.md explains the words. Places are [meters along the way, meters to the right of it], so the left side is below 0.
 export default {
+  // A stretch of the way for the canopy word: a corridor with one clearing at 848.
+  land: {
+    from: 800, to: 900, fade: 24, ledges: 2, thick: .35,
+    //        m   left right rise wall  low rough
+    floor: [[ 800, 26,  26,  14,  22,  2.6, .5],
+            [ 848, 26,  26,  14,  24,  2.5, .4],
+            [ 900, 26,  26,  14,  22,  2.6, .5]],
+    open: [{ at: [848, 0], r: 15, high: .5 }],
+  },
+  light: {
+    //      m    turn high power mist
+    sky:   [[800, 'usual'], [900, 'usual']],
+    moods: [[800, 'usual'], [812, 'beneath'], [888, 'beneath'], [900, 'usual']],
+  },
+  moods: {
+    // The crowns close over the path. The shade is dark green; only flecks and the clearing let the sun through.
+    beneath: { of: 'Moss Cathedral', sunlight: [1.02, .98, .82], shade: [.42, .55, .52], dusk: ['9fc5b8', .55], halo: [0, -.08], leafy: 0, hills: 1, clouds: 0, canopy: .8 },
+  },
   // Old trees, as thick as houses, and everything small at their feet.
   plants: ({ book, biotope, kit, front, finds, elder }) => biotope('Cathedral').giants(elder, { apart: 15.5, size: [.85, 1.35], dense: .85, clear: 1.6, triangles: 20000, name: 'elder' })
     .with(book.forest.without('oldest tree').change('greattree', { apart: 17, dense: .7 }))
