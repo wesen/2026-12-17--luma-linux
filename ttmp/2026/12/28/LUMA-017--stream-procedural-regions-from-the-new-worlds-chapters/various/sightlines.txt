@@ -1,0 +1,185 @@
+{
+  "span": 127.10236032426778,
+  "height": 18,
+  "eyes": 1.65,
+  "observations": [
+    {
+      "id": "hollow",
+      "m": 0,
+      "translated": {
+        "inWidth": false,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": false,
+        "midClearance": -1.41
+      }
+    },
+    {
+      "id": "gorge",
+      "m": 186,
+      "translated": {
+        "inWidth": true,
+        "top": true,
+        "mid": false,
+        "midClearance": -2.44
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "pasture",
+      "m": 496,
+      "translated": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "cathedral",
+      "m": 844,
+      "translated": {
+        "inWidth": false,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "gardens",
+      "m": 1152,
+      "translated": {
+        "inWidth": false,
+        "top": true,
+        "mid": false,
+        "midClearance": -6.03
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "shallows",
+      "m": 1510,
+      "translated": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "white",
+      "m": 1914,
+      "translated": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "basin",
+      "m": 2326,
+      "translated": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "dark",
+      "m": 2674,
+      "translated": {
+        "inWidth": false,
+        "top": false,
+        "mid": false,
+        "midClearance": -21.84
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "bloom",
+      "m": 2998,
+      "translated": {
+        "inWidth": false,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.65
+      }
+    },
+    {
+      "id": "ladder",
+      "m": 3336,
+      "translated": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.47
+      },
+      "route": {
+        "inWidth": true,
+        "top": true,
+        "mid": true,
+        "midClearance": 1.43
+      }
+    }
+  ]
+}
+translated inWidth=6 top=10 mid=8
+route inWidth=11 top=11 mid=10

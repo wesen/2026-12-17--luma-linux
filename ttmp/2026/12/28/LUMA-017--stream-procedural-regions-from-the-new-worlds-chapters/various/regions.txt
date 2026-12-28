@@ -1,0 +1,52 @@
+{
+  "planMs": 267.79999999701977,
+  "spots": 5234,
+  "unique": 5234,
+  "LENGTH": 3670,
+  "regions": 12,
+  "kits": {
+    "Tin": {
+      "ms": 98.79999999701977,
+      "total": 5234,
+      "explicit": 45,
+      "unique": 45,
+      "cells": 9,
+      "finite": true,
+      "reversed": true,
+      "sample": {
+        "id": "lamp 6.6 42.5",
+        "role": "lamp",
+        "x": 6.6,
+        "y": 1.28208420247339,
+        "z": 42.5,
+        "turn": 39.99999999999999,
+        "name": "lamp",
+        "from": "Tin"
+      },
+      "direct": "Cannot read properties of undefined (reading 'name')",
+      "bytes": 5466
+    },
+    "Understorey": {
+      "ms": 108,
+      "total": 5234,
+      "explicit": 45,
+      "unique": 45,
+      "cells": 9,
+      "finite": true,
+      "reversed": true,
+      "sample": {
+        "id": "lamp 6.6 42.5",
+        "role": "lamp",
+        "x": 6.6,
+        "y": 1.28208420247339,
+        "z": 42.5,
+        "turn": 39.99999999999999,
+        "name": "lamppost",
+        "from": "Understorey"
+      },
+      "direct": "Cannot read properties of undefined (reading 'name')",
+      "bytes": 5824
+    }
+  }
+}
+exit=0
