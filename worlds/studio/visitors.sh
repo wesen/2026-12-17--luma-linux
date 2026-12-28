@@ -20,4 +20,4 @@ k=0; for who in "$@"; do
   ( t=$(date +%s); timeout 600 pi -p --model "$MODEL" --no-tools --no-context-files --no-skills --no-mcp --no-session "${pictures[@]}" "$who $(cat ../docs/briefs/visitor.md)" < /dev/null > "$out/$name.txt" 2> "$out/$name.err" && echo "$name: $(($(date +%s) - t)) s, $(wc -w < "$out/$name.txt") words, $out/$name.txt" || echo "$name: failed. $(tail -c 200 "$out/$name.err")" ) &
 done; wait
 # What can be compared
-for f in "$out"/*.txt; do echo; echo "$(basename "$f" .txt)"; grep -E "^\**(ORDER|UNFINISHED|REMEMBERED|STORY)" "$f"; done
+for f in "$out"/*.txt; do echo; echo "$(basename "$f" .txt)"; grep -E "^\**(WALL|ORDER|UNFINISHED|REMEMBERED|STORY)" "$f"; done

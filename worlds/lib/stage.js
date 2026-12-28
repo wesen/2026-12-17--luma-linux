@@ -197,7 +197,7 @@ vec2 lowmistField(vec2 q){
     float reach=4.6+.8*noise(q*.37+7.),side=1.-smoothstep(reach*.45,reach,edge);if(side<=0.)continue;
     float shore=1.-smoothstep(-.1,.5,edge);                                       // the bands stay on the water, the bank goes out among the plants
     float bank=smoothstep(al*.40,al*.85,u+2.5*noise(q*.35+5.));                    // the far end, where the tree stands
-    bank*=.5+.5*noise(q*.7+17.);
+    float roll=noise(vec2(u*.55+t,v*.16)+3.)*.65+noise(vec2(u*1.7-t*2.,v*.42)+21.)*.35;bank*=.10+.90*smoothstep(.34,.68,roll);      // it lies in rolls, with thin places between them. Without these it looks like a hole in the picture
     float bent=u+1.9*(noise(vec2(v*.15+3.,u*.1+t))-.5)+.6*(noise(vec2(v*.55,u*.4-t))-.5),stripes=.5+.5*sin(bent*1.7+2.4*noise(vec2(bent*.21,11.))+t*3.);      // across the pond, in front of the bank. No stroke is straight, and no two gaps are alike
     float stroke=smoothstep(.3,.66,noise(vec2(bent*.6+9.,v*.13-t))),band=smoothstep(1.02-.62*stroke,1.02,stripes)*(1.-smoothstep(al*.42,al*.66,u));               // each is some meters long, and pointed at both ends
     band*=(.6+.4*noise(vec2(u*.8+3.,v*.15+t*2.)))*smoothstep(3.,10.,length(q-eye.xz));                                                                           // right in front of somebody it is too thin to be seen
@@ -213,7 +213,7 @@ float lowmistDepth(vec3 p){
   vec3 q=eye+(p-eye)*t;q.y=yr;vec2 f=lowmistField(q.xz);
   float bh=.95+.35*noise(q.xz*.55+31.);                                          // the bank's top rises and falls along the shore
   float bv=f.x*(1.-smoothstep(bh*.55,bh,low))*(.75+.25*exp(-low*1.6)),qv=f.y*(1.-smoothstep(0.,.28,low));
-  return 1.-(1.-(1.-exp(-lowmist*3.4*bv)))*(1.-(1.-exp(-lowmist*1.0*qv)));
+  return 1.-(1.-.72*(1.-exp(-lowmist*2.6*bv)))*(1.-.7*(1.-exp(-lowmist*1.0*qv)));      // never more than three quarters, so that one always sees what is behind it
 }
 vec3 lowmistColor(vec3 p,vec3 d){
   float lit=pow(max(dot(d,sunDir),0.),1.6);

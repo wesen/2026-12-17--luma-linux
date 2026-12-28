@@ -83,7 +83,8 @@ export default {
     .cover(kit.tussock(), { apart: .7, patches: 5, share: .52, reach: 30, name: 'tussock' }).cover(kit.shingle(), { apart: .8, size: [.5, .8], dense: ({ way }) => way > .8 && way < 1.9 ? .5 : 0, reach: 18, clear: -.2, name: 'pebbles', triangles: 420 }),
   things: [
     ['cablegate', [164, 0], { seen: 170, room: 9 }],
-    ['greattree', [214, 15], { seen: 230, room: 4 }],
+    // It stands on the slope of the bank, so it has to be a meter deep in the ground. Otherwise its foot hovers above the water on one side.
+    ['greattree', [214, 15], { up: -1, seen: 230, room: 4 }],
     ['spring', [191, -8.6], { faces: 'way', size: 1.25, seen: 70, room: 1.4 }],
     ['bench', [187, -6.4], { faces: 'way', size: 1.15, seen: 80, room: .9 }],
     ['stilthouse', [196, 28], { faces: 'way', seen: 200, room: 4 }],

@@ -78,13 +78,13 @@ export default {
   models: {
     coneback: ({ kit }) => kit.coneback({ size: 1, young: 0 }),
     youngback: ({ kit }) => kit.coneback({ size: .55, plates: 60, young: 1 }),
-    sitter: ({ kit }) => kit.neighbor({ tint: 'flower', wears: true }).state({ sits: 1, looks: .35 }),
+    onlooker: ({ kit }) => kit.neighbor({ tint: 'flower' }).state({ looks: .25 }),
   },
   things: [
     ['husk', [396, -25, 40], { room: 6 }],
-    // The cairn and the bench stand on the crest to the right of the trail, and somebody sits there looking down the valley.
+    // The cairn and the bench stand on the crest to the right of the trail, and somebody has just got up to look at the animals. Whoever sits looks like a mushroom from behind: one has to see the dark head between hat and cloak.
     ['bench', [402.4, 3.9, 180], { size: 1.1, seen: 90, room: 1.2 }],
-    ['sitter', [402.4, 3.9, 180], { up: .34, size: 1.35, seen: 110, room: 1 }],
+    ['onlooker', [404.2, 2.7, 290], { size: 1.5, seen: 110, room: 1 }],
     ['dish', [616, 25], { room: 6, seen: 170 }],
     // Two small families of conebacks stay far out on both sides.
     ['coneback', [485, 69, 80], { size: 1.1, seen: 260, room: 4 }], ['coneback', [488, 72, 220], { size: 1.2, seen: 260, room: 4 }], ['youngback', [486, 67, 10], { seen: 260, room: 4 }],
