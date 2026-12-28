@@ -11,7 +11,7 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 header{position:sticky;top:0;z-index:2;display:flex;gap:6px 30px;align-items:baseline;flex-wrap:wrap;padding:13px 28px;background:var(--band)}
 header .name{font-size:23px;font-weight:700;text-decoration:none}
-header nav{display:flex;gap:24px}
+header nav{display:flex;flex-wrap:wrap;gap:4px 24px}
 header nav a{text-decoration:none;padding-bottom:3px}
 header nav a[aria-current]{border-bottom:3px solid #fff}
 header .count{margin-left:auto}
@@ -20,20 +20,23 @@ h1,h2,h3{line-height:1.2;margin:0}
 .tape{display:inline-block;padding:4px 15px 5px;background:var(--tape,var(--paper));color:var(--ink);font-weight:600;text-decoration:none;clip-path:polygon(0 0,4px 14%,1px 30%,5px 47%,1px 66%,4px 84%,0 100%,100% 100%,calc(100% - 4px) 82%,calc(100% - 1px) 64%,calc(100% - 5px) 49%,calc(100% - 1px) 31%,calc(100% - 4px) 15%,100% 0)}
 img{display:block;width:100%;height:auto;background:var(--band)}
 /* who does what */
-.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 34px;margin-bottom:44px}
+.board{display:grid;grid-template-columns:var(--cols);gap:26px 34px;margin-bottom:44px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 28px;align-items:start}
 .board h2{font-size:19px;margin-bottom:14px}
 .card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 14px;margin-bottom:18px}
 .card .thumb{grid-row:1/9;display:block;height:70px;overflow:hidden}
 .card .thumb img{height:100%;object-fit:cover;object-position:0 0}
 .card>*{grid-column:2;justify-self:start}.card .thumb{grid-column:1;justify-self:stretch}
 .card small{font-size:15px;margin-top:3px}
+.board .said{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 /* a picture and its words */
 figure{margin:0}
 .set{display:grid;gap:6px;grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
 .set button{display:block;border:0;padding:0;background:none;cursor:zoom-in;min-width:0}
 figcaption{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:baseline;margin-top:11px}
 figcaption p{margin:3px 0 0;max-width:72ch;flex-basis:100%}
-figcaption .by,figcaption time,figcaption .links{font-size:15px}
+figcaption .by,figcaption time,figcaption .links,.from{font-size:15px}
+.from{display:block}
 .links{display:flex;flex-wrap:wrap;gap:4px 16px;flex-basis:100%;margin-top:3px}
 .first{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(300px,1fr);gap:28px;align-items:start}
 .first .set{width:min(100%,calc(80vh * var(--ratio)))}
@@ -60,6 +63,31 @@ figcaption .by,figcaption time,figcaption .links{font-size:15px}
 .sheet img{margin:.6em 0 .3em}.sheet hr{border:0;border-top:1px solid #cfccc3;margin:2em 0}
 .sheet figure{margin:1.4em 0 0}.sheet figure figcaption{display:block;font-size:.92em}
 .rounds{display:grid;gap:52px}
+/* what is to be done. No boxes: a line on top holds a task together, as on a list on the wall */
+.project{margin-top:52px}
+.project>h2,.part{font-size:23px}.project>p{margin:5px 0 0;max-width:76ch}
+.part{margin-top:56px}
+.columns{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:26px 26px;margin-top:20px;align-items:start}
+.columns h3{font-size:17px;margin-bottom:9px}
+.task{border-top:1px solid #b4b4b4;padding:9px 0 20px}
+.task .look{display:block;height:120px;overflow:hidden;margin:3px 0 10px}.task .look img{height:100%;object-fit:cover;object-position:0 0}
+.task .name{font-size:18px;font-weight:600;text-decoration:none}.task .name:hover{text-decoration:underline}
+.task small,.open small{display:block;font-size:15px;margin-top:4px}.task .people{margin-top:7px}
+.open{list-style:none;padding:0;margin:6px 0 0}.open li{margin-bottom:6px}.open small{display:inline}
+.acts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:12px;align-items:flex-start}
+.acts form{flex:1 1 100%}
+.do{border:0;padding:2px 0;background:none;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer;text-align:left}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px 22px;max-width:86ch;margin:10px 0 16px}
+form label{display:block;margin-bottom:3px}
+form .long,form .end{grid-column:1/-1}
+input,textarea,select{display:block;width:100%;font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:0;padding:7px 10px;min-height:40px}
+textarea{field-sizing:content;min-height:68px;max-height:60vh;resize:vertical}textarea.much{min-height:170px}
+.end{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.end p{margin:0;flex:1 1 100%;font-weight:600}.end p:empty{display:none}
+.save{border:0;padding:8px 22px;font-weight:600;background:var(--paper);color:var(--ink);cursor:pointer}
+.history{list-style:none;padding:0;margin:10px 0 0;max-width:70ch}.history li{padding:7px 0;border-top:1px solid #8f8f8f;overflow-wrap:anywhere}.history time{display:block;font-size:15px}
+.head h1{font-size:30px;max-width:40ch;overflow-wrap:anywhere}
+.free .left{position:static}.free .left .sheet{max-height:none}.free h2{font-size:19px;margin-top:30px}.free>:not(.left)>h2:first-child{margin-top:0}
 .add{color:#0b6a2b}.gone{color:#a3261b}
 /* the world */
 .world{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:40px 28px;margin-top:26px;align-items:start}
@@ -69,6 +97,8 @@ figcaption .by,figcaption time,figcaption .links{font-size:15px}
 .lead{max-width:68ch;font-size:19px;margin:0}
 .papers{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:22px;max-width:76ch}
 .papers a{font-size:21px;font-weight:600}.papers p{margin:2px 0 0}
+.works{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:44px 28px;margin-top:24px;align-items:start}
+.works p{margin:6px 0 0;max-width:62ch}.works .tape{margin-top:12px}.works .look{display:block}
 .book{max-width:84ch;margin:0 auto;font-size:18px}.book.sheet{padding:44px 52px 60px}
 .news{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3;border:0;padding:10px 22px;font-weight:600;background:var(--paper);color:var(--ink);cursor:pointer}
 .empty{max-width:52ch;font-size:19px}
@@ -79,70 +109,165 @@ dialog div{flex:none;padding:12px 28px 16px;background:var(--band);display:flex;
 dialog p{margin:0;flex:1 1 44ch}
 dialog.whole{display:block}dialog.whole img{width:auto;height:auto;max-width:none;object-fit:none;cursor:zoom-out}dialog.whole div{display:none}
 @media (prefers-reduced-motion:no-preference){.fresh .tape{animation:stick .38s cubic-bezier(.2,.8,.3,1) both;transform-origin:left}@keyframes stick{from{transform:scaleX(0)}to{transform:none}}}
-@media (max-width:1080px){.first,.two{grid-template-columns:minmax(0,1fr)}.left{position:static}.left .sheet{max-height:none}.board{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:640px){header,main{padding-left:14px;padding-right:14px}.book.sheet,.sheet{padding:22px 18px}}
+@media (max-width:1080px){.first,.two{grid-template-columns:minmax(0,1fr)}.left{position:static}.left .sheet{max-height:none}.board,.columns{grid-template-columns:minmax(0,1fr)}.task .look{max-width:370px}}
+@media (max-width:640px){header,main{padding-left:14px;padding-right:14px}header nav{gap:4px 17px}header .count{margin-left:0}.book.sheet,.sheet{padding:22px 18px}}
 </style>
-<header><a class="name" href="#/">The studio</a><nav aria-label="Pages"><a href="#/">Pictures</a><a href="#/world">World</a><a href="#/papers">Papers</a></nav><span class="count"></span></header>
+<header><a class="name" href="#/">The studio</a><nav aria-label="Pages"><a href="#/">Pictures</a><a href="#/tasks">Tasks</a><a href="#/personas">Personas</a><a href="#/world">World</a><a href="#/papers">Papers</a></nav><span class="count"></span></header>
 <main></main><dialog aria-label="One picture, large"><img alt=""><div></div></dialog>
 <script>
-const TAPES=['#e8b93a','#5fa3d9','#e58aa6','#7fbf7b','#f0894d','#a99be0','#58bdb3','#d6d25a','#e0a184','#9fc3e8'],main=document.querySelector('main'),box=document.querySelector('dialog'),big=box.querySelector('img')
+const TAPES=['#e8b93a','#5fa3d9','#e58aa6','#7fbf7b','#f0894d','#a99be0','#58bdb3','#d6d25a','#e0a184','#9fc3e8','#c9a9cf','#b9c9a2'],main=document.querySelector('main'),box=document.querySelector('dialog'),big=box.querySelector('img')
 let data=null,sum='',newest=null,waiting=null,row=[],at=0
 const el=(tag,how={},...kids)=>{const e=Object.assign(document.createElement(tag),how);e.append(...kids.filter(k=>k!==null&&k!==undefined&&k!==false));return e},cap=s=>s?s[0].toUpperCase()+s.slice(1):'',person=id=>data.people.find(p=>p.id===id)
-const others=()=>data.people.filter(p=>p.id!=='director').sort((a,b)=>(a.started||0)-(b.started||0)),tapeOf=id=>id==='director'?'#f8f7f3':TAPES[others().findIndex(p=>p.id===id)%TAPES.length]
-const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})},minutes=p=>Math.max(1,Math.round(p.seconds/60)),by=p=>cap(p.who)+(p.model?', '+p.model:'')
+const others=()=>data.people.filter(p=>p.id!=='director').sort((a,b)=>(a.started||0)-(b.started||0)),persona=id=>data.personas.find(q=>q.id===id),task=id=>data.tasks.find(t=>t.id===+id),project=id=>data.projects.find(p=>p.id===id),chapter=id=>data.chapters.find(c=>c.id===id)
+/** A color belongs to a persona, and everything that one does has it. Who has no persona gets one of the colors after them. */
+const colorOf=q=>TAPES[data.personas.indexOf(q)%TAPES.length],tapeOf=id=>{if(id==='director')return'#f8f7f3';const q=persona(person(id).personas[0]);return q?colorOf(q):TAPES[(data.personas.length+others().filter(p=>!p.personas.length).findIndex(p=>p.id===id))%TAPES.length]}
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':new Date(t).toLocaleString('en-GB',{...(new Date(t).toDateString()===new Date().toDateString()?{}:{day:'numeric',month:'short'}),hour:'2-digit',minute:'2-digit'})},minutes=p=>Math.max(1,Math.round(p.seconds/60)),mind=p=>(p.model?', '+p.model:'')+(p.thinking?', thinking: '+p.thinking:''),by=p=>cap(p.who)+mind(p)
 const tape=p=>{const a=el('a',{className:'tape',href:'#/who/'+p.id,textContent:p.title});a.style.setProperty('--tape',tapeOf(p.id));return a}
+const personaTape=q=>{const a=el('a',{className:'tape',href:'#/persona/'+q.id,textContent:q.name});a.style.setProperty('--tape',colorOf(q));return a},link=(href,textContent,className='')=>el('a',{href,textContent,className})
 const labelled=(label,text,cls='')=>el('p',{className:cls},el('b',{textContent:label+': '}),text)
-const status=p=>p.state==='works'?`At work for ${minutes(p)} min${p.round?', round '+p.round:''}`:p.state==='waits'?`Handed in ${ago(p.ended)}, after ${minutes(p)} min${p.steps?' and '+p.steps+' steps':''}`:p.state==='taken'?'In the world':p.state==='aside'?'Set aside':''
+const status=p=>p.state==='works'?`At work for ${minutes(p)} min${p.round?', round '+p.round:''}`:p.state==='waits'?`Handed in ${ago(p.ended)}, after ${minutes(p)} min${p.steps?' and '+p.steps+' steps':''}`:p.state==='taken'?'Accepted':p.state==='aside'?'Set aside':''
 function links(p){return el('span',{className:'links'},...p.papers.filter(x=>x.kind!=='rules').map(x=>el('a',{href:`#/who/${p.id}/${x.kind}-${x.n}`,textContent:x.title})))}
+/** The picture that stands for somebody's work: their newest numbered round. Pictures without a number are mostly technical comparisons. Who has made none is shown by a picture of the art director about them. */
+const lastOf=id=>data.items.find(i=>i.who===id&&i.round)??data.items.find(i=>i.who===id)??data.items.find(i=>i.about===id)
+/** Who has written the words below a picture. */
+const TOLD={artist:'In the artist\u2019s own words',director:'Described by the art director',nobody:'No description yet, only the places'},NEXT={artist:'What follows, in the artist\u2019s own words',director:'What follows, says the art director',later:'What followed, from the description of the next round'}
 /** One picture or one set, with everything that has to be said about it. */
 function figure(i,how){
-  const p=person(i.who),n=i.images.length,cols=n===1?1:n<5?2:3,ratio=i.images[0].w/i.images[0].h*cols/Math.ceil(n/cols),f=el('figure',{className:how||''}),set=el('div',{className:'set'}),about=i.about&&person(i.about);f.style.setProperty('--ratio',ratio.toFixed(3));set.style.setProperty('--n',cols)
+  const p=person(i.who),newest=lastOf(i.who)===i,n=i.images.length,cols=n===1?1:n<5?2:3,ratio=i.images[0].w/i.images[0].h*cols/Math.ceil(n/cols),f=el('figure',{className:how||''}),set=el('div',{className:'set'}),about=i.about&&person(i.about);f.style.setProperty('--ratio',ratio.toFixed(3));set.style.setProperty('--n',cols)
   for(const m of i.images){const k=row.push({...m,i})-1;set.append(el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:m.url,width:m.w,height:m.h,alt:i.what,loading:how==='first'?'eager':'lazy'})))}
-  f.append(set,el('figcaption',{},how==='mine'?null:tape(p),how==='mine'?null:el('span',{className:'by',textContent:by(p)}),el('time',{textContent:cap((i.round?'round '+i.round+', ':'')+ago(i.at))}),el('p',{textContent:i.what}),how!=='mine'&&p.id!=='director'&&p.why?labelled('What it is for',p.why):null,labelled('Verdict of the art director',i.verdict||'Not judged yet.'),labelled('What follows',i.follows||(p.state==='works'?'The artist has not said it yet.':'The art director has not decided it yet.')),how==='mine'?null:p.id==='director'?(about?el('span',{className:'links'},'About: ',tape(about)):null):links(p)));return f
+  f.append(set,el('figcaption',{},how==='mine'?null:tape(p),how==='mine'?null:el('span',{className:'by',textContent:by(p)}),el('time',{textContent:cap((i.round?'round '+i.round+', ':'')+ago(i.at))}),...i.told.map(t=>el('p',{},el('span',{className:'from',textContent:TOLD[t.by]}),t.text)),i.above?el('p',{textContent:'The round before is always above the new one.'}):null,how!=='mine'&&p.id!=='director'&&p.why?labelled('What it is for',p.why):null,i.verdict?labelled('Verdict of the art director',i.verdict):newest&&p.state==='waits'?labelled('Verdict of the art director','Not judged yet.'):null,...i.next.map(t=>labelled(NEXT[t.by],t.text)),!i.next.length&&newest&&['works','waits'].includes(p.state)?labelled('What follows',p.state==='works'?'The artist has not said it yet.':'The art director has not decided it yet.'):null,how==='mine'?null:p.id==='director'?(about?el('span',{className:'links'},'About: ',tape(about)):null):links(p)));return f
 }
 function card(p){
-  const last=data.items.find(i=>i.who===p.id),d=p.decision
-  return el('div',{className:'card'},last?el('a',{className:'thumb',href:'#/who/'+p.id,tabIndex:-1},el('img',{src:last.images[0].url,alt:'',loading:'lazy'})):null,tape(p),el('small',{textContent:by(p)}),el('small',{textContent:status(p)}),d&&(p.state===d.what)?el('small',{textContent:d.text}):null)
+  const last=lastOf(p.id),d=p.decision
+  return el('div',{className:'card'},last?el('a',{className:'thumb',href:'#/who/'+p.id,tabIndex:-1},el('img',{src:last.images[0].url,alt:'',loading:'lazy'})):null,tape(p),el('small',{textContent:by(p)}),el('small',{textContent:status(p)}),d&&(p.state===d.what)?el('small',{className:'said',textContent:d.text}):null)
 }
+const decided=()=>others().filter(p=>p.decision&&p.state===p.decision.what).sort((a,b)=>b.decision.at-a.decision.at)
+/** Who does what. A group with nobody in it is not shown, and the others get its place. */
 function board(){
-  const of=(...s)=>others().filter(p=>s.includes(p.state)),group=(title,list,none)=>el('section',{},el('h2',{textContent:title}),...(list.length?list.map(card):[el('p',{textContent:none})]))
-  return el('div',{className:'board'},group('At work',of('works'),'Nobody at the moment.'),group('Waiting for the art director',of('waits').reverse(),'Nothing. Everything has been looked at.'),group('Decided',of('taken','aside').sort((a,b)=>b.decision.at-a.decision.at),'Nothing yet.'))
+  const of=s=>others().filter(p=>p.state===s),done=decided(),groups=[['At work',of('works')],['Waiting for the art director',of('waits').reverse()],['Decided',done.slice(0,3)]].filter(g=>g[1].length),b=el('div',{className:'board'},...groups.map(([title,list])=>el('section',{},el('h2',{textContent:title}),el('div',{className:'cards'},...list.map(card)),title==='Decided'&&done.length>3?link('#/decided',`All ${done.length} decisions`):null)))
+  b.style.setProperty('--cols',groups.map(g=>`minmax(0,${Math.min(g[1].length,2)}fr)`).join(' '));return b
 }
+
+// ---------------------------------------------------------------- what is to be done
+const STATES={idea:'Ideas',ready:'Ready',works:'At work',waits:'Waiting for the art director',done:'Done',dropped:'Dropped'},STATE={...STATES,idea:'Idea'},isOpen=t=>!['done','dropped'].includes(t.state),chapterOf=t=>t.chapter||project(t.project)?.chapter
+/** The people of a task: its persona, or the one who carries it out. */
+const peopleOf=t=>{const p=t.person&&person(t.person),q=[t.persona,...(p?.personas??[])].map(persona).filter(Boolean);return q.length?[...new Set(q)].map(personaTape):p?[tape(p)]:[]}
+function blockedBy(t,tag='small'){const a=t.blocked&&task(t.blocked);return a?el(tag,{},'Blocked. First this has to be done: ',link('#/task/'+a.id,a.title),a.state==='dropped'?', but it was dropped.':'.'):null}
+function taskItem(t,moves){
+  const p=t.person&&person(t.person),last=p&&lastOf(p.id),people=peopleOf(t),step=(move,textContent)=>el('button',{className:'do',textContent,ariaLabel:`${textContent}: ${t.title}`,onclick:()=>send('task',{id:t.id,move})})
+  return el('div',{className:'task'},last?el('a',{className:'look',href:'#/task/'+t.id,tabIndex:-1},el('img',{src:last.images[0].url,alt:'',loading:'lazy'})):null,link('#/task/'+t.id,t.title,'name'),people.length?el('div',{className:'people'},...people):null,p&&isOpen(t)&&status(p)?el('small',{textContent:status(p)}):null,blockedBy(t),t.made_by==='user'?el('small',{textContent:'Added by the user'}):null,moves?el('div',{className:'acts'},step('up','Move up'),step('down','Move down')):null)
+}
+const past=list=>el('ol',{className:'history'},...list.map(e=>el('li',{},el('time',{textContent:cap(ago(e.at))+(e.what==='note'?`, a note of ${e.made_by==='user'?'the user':e.made_by==='art director'?'the art director':e.made_by}`:e.what==='changed'||e.what==='moved'?`, by ${e.made_by==='user'?'the user':'the art director'}`:'')}),e.text)))
+
+// ---------------------------------------------------------------- writing
+/** Every open form has its place here, with what has been typed into it and is not saved. So the page can be drawn again, or loaded again, and nothing is lost. */
+const drafts=JSON.parse(sessionStorage.getItem('drafts')||'{}'),keepDrafts=()=>sessionStorage.setItem('drafts',JSON.stringify(drafts)),typing=()=>!!document.activeElement?.closest('main form')
+/** Writes something and draws the page again. Gives what is wrong with it, or nothing. */
+async function send(kind,what){
+  try{const r=await fetch('/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(what)}),a=await r.json();if(!r.ok)return a.error||'This could not be saved.'}catch{return'The desk does not answer, so nothing is saved yet. Your words stay here. Try it again.'}
+  await look(true)
+}
+/** A button that becomes a form. fields: [name, label, 'line' | 'text' | 'much' | choices]. now: what stands there today. Only what has been touched is sent, so two people can change different things. */
+function form(key,label,kind,id,fields,now={}){
+  const toggle=on=>{if(on)drafts[key]={};else delete drafts[key];keepDrafts();document.activeElement?.blur();render();(on?document.getElementById(`${key}-${fields[0][0]}`):[...main.querySelectorAll('.do')].find(b=>b.dataset.key===key))?.focus()}
+  if(!drafts[key]){const b=el('button',{className:'do',textContent:label,onclick:()=>toggle(true)});b.dataset.key=key;return b}
+  const wrong=el('p',{role:'alert'}),save=el('button',{className:'save',textContent:id===null?'Add it':'Save'}),f=el('form',{ariaLabel:label,noValidate:true,async onsubmit(e){e.preventDefault();save.disabled=true;wrong.textContent='';const sent=drafts[key],bad=await send(kind,id===null?{...now,...sent}:{id,...sent});save.disabled=false;if(bad){wrong.textContent=bad;return}toggle(false)}})
+  for(const [name,title,type] of fields){
+    const i=Array.isArray(type)?el('select',{},...type.map(([value,textContent])=>el('option',{value,textContent}))):type==='line'?el('input',{type:'text',autocomplete:'off'}):el('textarea',{className:type})
+    i.id=`${key}-${name}`;i.name=name;i.value=drafts[key][name]??now[name]??'';i.oninput=()=>{if(drafts[key]){drafts[key][name]=i.value;keepDrafts()}};if(type==='text'||type==='much')i.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))f.requestSubmit()}
+    f.append(el('div',{className:Array.isArray(type)?'':'long'},el('label',{htmlFor:i.id,textContent:title}),i))
+  }
+  f.append(el('div',{className:'end'},wrong,save,el('button',{type:'button',className:'do',textContent:'Cancel',onclick:()=>toggle(false)})));return f
+}
+const chapters=()=>[['','No chapter'],...data.chapters.map(c=>[c.id,`${c.n}. ${c.name}`])]
+const taskForm=(key,label,t,now)=>form(key,label,'task',t?.id??null,[['title','Title','line'],['why','Why it matters','text'],['text','What is to be done. Markdown works here.','much'],['project','Project',data.projects.map(p=>[p.id,p.title])],...(t?.derived?[]:[['state','State',Object.entries(STATE)]]),['persona','Who could do it',[['','Nobody yet'],...data.personas.filter(q=>q.state==='active'||q.id===t?.persona).map(q=>[q.id,q.name])]],['after','What has to be done first',[['','Nothing'],...data.tasks.filter(o=>o.id!==t?.id&&(isOpen(o)||o.id===t?.after)).map(o=>[o.id,`${o.id}. ${o.title}`])]],['chapter','Chapter',chapters()]],now)
+const projectForm=p=>form(p?'project-'+p.id:'new-project',p?'Change this project':'Add a project','project',p?.id??null,[['title','Title','line'],['why','Why it matters','text'],['chapter','Chapter',chapters()],...(p?[['state','State',[['open','Open'],['done','Done'],['dropped','Dropped']]]]:[])],p??{})
+const personaForm=q=>form(q?'persona-'+q.id:'new-persona',q?'Change this persona':'Add a persona','persona',q?.id??null,[['name','Name','line'],['profession','Profession, such as \u201ca gardener who has never made a game\u201d','line'],['text','Who you are. This paragraph goes into the brief, and speaks to the persona.','much'],['looks','What they look for','text'],['hates','What they hate','text'],['unknown','What they do not know','text'],['model','Language model','line'],['thinking','How hard it should think',[['','As it is set up'],...['off','minimal','low','medium','high','xhigh','max'].map(l=>[l,l])]]],q??{})
+/** Papers of somebody as tabs. base: the page on which they are shown. */
+function tabsOf(list,now){return el('nav',{className:'tabs',ariaLabel:'Papers'},...list.map(([href,title,key])=>{const a=link(href,title);if(now===key)a.setAttribute('aria-current','page');return a}))}
+/** A piece of work of a persona: its newest picture, and what has become of it. */
+function piece(p){
+  const last=lastOf(p.id),judged=[last,...data.items.filter(i=>i.who===p.id),...data.items.filter(i=>i.about===p.id)].find(i=>i?.verdict),d=p.decision
+  return el('section',{},last?el('a',{className:'look',href:'#/who/'+p.id,tabIndex:-1},el('img',{src:last.images[0].url,width:last.images[0].w,height:last.images[0].h,alt:'',loading:'lazy'})):null,tape(p),el('p',{textContent:status(p)+mind(p)+'.'}),p.why?labelled('What it is for',p.why):null,judged?labelled('Verdict of the art director'+(judged.round&&judged!==last?` on round ${judged.round}`:''),judged.verdict):p.state==='waits'?labelled('Verdict of the art director','Not judged yet.'):null,d?labelled('The art director has decided',(d.what==='taken'?'Accepted. ':'Set aside. ')+d.text):null)
+}
+const worksOf=q=>others().filter(p=>p.personas.includes(q.id)).reverse(),count=(n,one,many)=>`${n} ${n===1?one:many}`
+function sumOf(q){const w=worksOf(q),n=s=>w.filter(p=>p.state===s).length;return w.length?`${count(w.length,'piece of work','pieces of work')}: ${[[n('works'),'at work'],[n('waits'),'waiting for the art director'],[n('taken'),'accepted'],[n('aside'),'set aside']].filter(x=>x[0]).map(x=>x.join(' ')).join(', ')}.`:'No work yet.'}
+const taskList=l=>el('ul',{className:'open'},...l.map(t=>el('li',{},link('#/task/'+t.id,t.title),el('small',{textContent:`. ${STATE[t.state]}${t.blocked?', blocked':''}.`}))))
+/** Shows the buttons with which a list is sorted, or takes them away. */
+const sorter=(id,label)=>{const key='order-'+id;return el('button',{className:'do',textContent:drafts[key]?'The order is right now':label,ariaPressed:String(!!drafts[key]),onclick(){if(drafts[key])delete drafts[key];else drafts[key]={};keepDrafts();render()}})}
+const wall=(id,how=9e9)=>{const lead=lastOf(id),mine=data.items.filter(i=>i.who===id);return(lead?.who===id?[lead,...mine.filter(i=>i!==lead)]:mine).slice(0,how).map(i=>figure(i,'mine'))}
 const VIEWS={
-  ''(){const [first,...rest]=data.items,fresh=first&&newest&&first.id!==newest;if(!first)return[board(),el('p',{className:'empty',textContent:'There is no picture yet. An artist usually shows the first round after five to ten minutes. Leave this page open, and it appears here.'})];newest=first.id;const f=figure(first,'first');if(fresh)f.classList.add('fresh');return[board(),f,el('div',{className:'older'},...rest.slice(0,90).map(i=>figure(i)))]},
+  ''(){const first=data.items.find(i=>i.round)??data.items[0],rest=data.items.filter(i=>i!==first),fresh=first&&newest&&first.id!==newest;if(!first)return[board(),el('p',{className:'empty',textContent:'There is no picture yet. An artist usually shows the first round after five to ten minutes. Leave this page open, and it appears here.'})];newest=first.id;const f=figure(first,'first');if(fresh)f.classList.add('fresh');return[board(),f,el('div',{className:'older'},...rest.slice(0,90).map(i=>figure(i)))]},
+  decided(){return[el('p',{className:'lead',textContent:'Everything that the art director has decided, the newest first.'}),el('div',{className:'works'},...decided().map(piece))]},
+  tasks(){
+    const cols=Object.keys(STATES).filter(s=>s!=='dropped'&&data.tasks.some(t=>t.state===s)),order=[...data.projects].sort((a,b)=>(a.state!=='open')-(b.state!=='open'))
+    return[el('p',{className:'lead',textContent:'Everything that is to be done in this studio, project by project. An idea becomes ready when somebody could begin with it.'}),el('div',{className:'acts'},projectForm(null),data.projects.length>1?sorter('projects','Change the order of the projects'):null),...order.map(p=>{
+      const mine=data.tasks.filter(t=>t.project===p.id),dropped=mine.filter(t=>t.state==='dropped'),sorts=drafts['order-'+p.id],grid=el('div',{className:'columns'},...cols.map(s=>{const l=mine.filter(t=>t.state===s);return l.length?el('section',{},el('h3',{textContent:STATES[s]}),...(s==='done'&&!sorts&&l.length>4?[...l.sort((a,b)=>b.changed-a.changed).slice(0,3).map(t=>taskItem(t)),taskList(l.slice(3))]:l.map(t=>taskItem(t,sorts)))):innerWidth>1080?el('div'):null})),step=(move,textContent)=>el('button',{className:'do',textContent,ariaLabel:`${textContent}: ${p.title}`,onclick:()=>send('project',{id:p.id,move})});grid.style.setProperty('--n',cols.length||1)
+      return el('section',{className:'project'},el('h2',{textContent:p.title+(p.state==='open'?'':p.state==='done'?' (done)':' (dropped)')}),p.why?el('p',{textContent:p.why}):null,p.chapter&&chapter(p.chapter)?el('p',{textContent:'Chapter: '+chapter(p.chapter).name}):null,el('div',{className:'acts'},...(drafts['order-projects']?[step('up','Move up'),step('down','Move down')]:[]),taskForm('new-task-'+p.id,'Add a task',null,{project:p.id,state:'idea'}),projectForm(p),mine.length>1?sorter(p.id,'Change the order'):null),mine.length?grid:el('p',{textContent:'No task yet.'}),dropped.length?el('p',{},'Dropped: ',...dropped.flatMap((t,i)=>[i?', ':'',link('#/task/'+t.id,t.title)])):null)
+    }),data.projects.length?null:el('p',{className:'empty',textContent:'There is no project yet. Add the first one, and then its tasks.'})].filter(Boolean)
+  },
+  task(id,which){
+    const t=task(id);if(!t)return[el('p',{className:'empty',textContent:'There is no task with this number.'})]
+    const p=t.person&&person(t.person),pr=project(t.project),c=chapter(chapterOf(t)),next=data.tasks.filter(o=>o.after===t.id),first=t.after&&task(t.after),people=peopleOf(t),base='#/task/'+t.id,papers=p?p.papers.filter(x=>x.kind!=='rules'):[]
+    const head=el('div',{className:'head'},el('h1',{textContent:t.title}),el('p',{},`Task ${t.id}. ${STATE[t.state]}. Project: `,link('#/tasks',pr?.title??t.project),c?`. Chapter: ${c.name}`:'','.',t.made_by==='user'?' Added by the user.':''),people.length?el('div',{className:'people'},...people):null,t.why?labelled('Why',t.why):null,blockedBy(t,'p')??(first?el('p',{},'It comes after: ',link('#/task/'+first.id,first.title),'.'):null),next.length?el('p',{},'After it comes: ',...next.flatMap((o,i)=>[i?', ':'',link('#/task/'+o.id,o.title)]),'.'):null,p?el('p',{},'This work carries it out: ',link('#/who/'+p.id,p.title),`. ${status(p)}${status(p)?'.':''}${t.derived?' The state of the task follows from it.':''}`):null,p?.decision&&p.state===p.decision.what?labelled('The art director has decided',p.decision.text):null,el('div',{className:'acts'},taskForm('task-'+t.id,'Change this task',t,t)))
+    const now=which||'task',sheet=el('div',{className:'sheet'}),told=[el('h2',{textContent:'What has happened'}),past(t.events)];if(now==='task'){if(t.html)sheet.innerHTML=t.html;else sheet.textContent='Nothing more has been written down about this task yet.'}else{const [kind,n]=now.split('-');fill(sheet,`/paper?who=${encodeURIComponent(p?.id)}&kind=${encodeURIComponent(kind)}&n=${encodeURIComponent(n)}`)}
+    if(!p)return[head,el('div',{className:'two free'},el('div',{className:'left'},sheet),el('div',{},...told))]
+    const pictures=wall(p.id,3);return[head,el('div',{className:'two free'},el('div',{className:'left'},papers.length?tabsOf([[base,'The task','task'],...papers.map(x=>[`${base}/${x.kind}-${x.n}`,x.title,`${x.kind}-${x.n}`])],now):null,sheet,...told),el('div',{className:'rounds'},...(pictures.length?[...pictures,link('#/who/'+p.id,'All pictures of this work')]:[el('p',{className:'empty',textContent:'No picture yet.'})])))]
+  },
+  personas(){
+    const one=q=>{const last=worksOf(q).map(p=>lastOf(p.id)).find(Boolean);return el('section',{},last?el('a',{className:'look',href:'#/persona/'+q.id,tabIndex:-1},el('img',{src:last.images[0].url,width:last.images[0].w,height:last.images[0].h,alt:'',loading:'lazy'})):null,personaTape(q),q.profession?el('p',{textContent:cap(q.profession)+'.'}):null,el('p',{textContent:sumOf(q)}))},active=data.personas.filter(q=>q.state==='active'),retired=data.personas.filter(q=>q.state!=='active')
+    return[el('p',{className:'lead',textContent:'The people whom we can ask. Each is a paragraph at the beginning of a brief, and a language model plays them. The picture is their newest work.'}),el('div',{className:'acts'},personaForm(null)),active.length?el('div',{className:'works'},...active.map(one)):el('p',{className:'empty',textContent:'There is no persona yet.'}),...(retired.length?[el('h2',{className:'part',textContent:'Retired'}),el('div',{className:'works'},...retired.map(one))]:[])]
+  },
+  persona(id){
+    const q=persona(id);if(!q)return[el('p',{className:'empty',textContent:'There is no persona of this name.'})]
+    const works=worksOf(q),plans=data.tasks.filter(t=>t.persona===q.id&&isOpen(t)),retired=q.state==='retired'
+    return[el('div',{className:'head'},personaTape(q),el('p',{textContent:(cap(q.profession||'')+mind(q)).replace(/^, /,'')+'. '+sumOf(q)+(retired?' Retired: this persona gets no new tasks.':'')}),q.text?el('p',{textContent:q.text}):el('p',{textContent:'Nothing is said about who they are. The language model answers without a persona.'}),q.looks?labelled('What they look for',q.looks):null,q.hates?labelled('What they hate',q.hates):null,q.unknown?labelled('What they do not know',q.unknown):null,el('div',{className:'acts'},personaForm(q),el('button',{className:'do',textContent:retired?'Bring back':'Retire',onclick:()=>send('persona',{id:q.id,state:retired?'active':'retired'})}))),...(plans.length?[el('h2',{className:'part',textContent:'Their open tasks'}),taskList(plans)]:[]),el('h2',{className:'part',textContent:'Their work'}),works.length?el('div',{className:'works'},...works.map(piece)):el('p',{textContent:'They have not got a brief yet.'})]
+  },
   who(id,which){
     const p=person(id);if(!p)return[el('p',{className:'empty',textContent:'There is nobody of this name in the studio.'})]
-    const mine=data.items.filter(i=>i.who===id),papers=p.papers,now=which||(papers[0]?papers[0].kind+'-'+papers[0].n:''),head=el('div',{className:'head'},tape(p),el('p',{textContent:by(p)+'. '+status(p)+(p.state==='director'?'':'.')}),p.persona?el('p',{textContent:p.persona}):null,p.why?labelled('What it is for',p.why):null,p.decision?labelled('The art director has decided',p.decision.text):null)
-    const rounds=el('div',{className:'rounds'},...(mine.length?mine.map(i=>figure(i,'mine')):[el('p',{className:'empty',textContent:'No picture yet.'})]));if(!papers.length)return[head,rounds]
-    const sheet=el('div',{className:'sheet'},'…'),tabs=el('nav',{className:'tabs'},...papers.map(x=>{const a=el('a',{href:`#/who/${id}/${x.kind}-${x.n}`,textContent:x.title});if(now===x.kind+'-'+x.n)a.setAttribute('aria-current','page');return a}),id==='director'||!papers.some(x=>x.kind==='brief')?null:(()=>{const a=el('a',{href:`#/who/${id}/changes`,textContent:'Changes'});if(now==='changes')a.setAttribute('aria-current','page');return a})())
+    const mine=wall(id),papers=p.papers,now=which||(papers[0]?papers[0].kind+'-'+papers[0].n:''),head=el('div',{className:'head'},tape(p),el('p',{textContent:by(p)+'. '+status(p)+(p.state==='director'?'':'.')}),p.personas.length?el('div',{className:'people'},...p.personas.map(persona).filter(Boolean).map(personaTape)):null,p.persona?el('p',{textContent:p.persona}):null,...data.tasks.filter(t=>t.person===id).map(t=>el('p',{},el('b',{textContent:'Task: '}),link('#/task/'+t.id,t.title),'.')),p.why?labelled('What it is for',p.why):null,p.decision?labelled('The art director has decided',p.decision.text):null)
+    const rounds=el('div',{className:'rounds'},...(mine.length?mine:[el('p',{className:'empty',textContent:'No picture yet.'})]));if(!papers.length)return[head,rounds]
+    const sheet=el('div',{className:'sheet'},'…'),tabs=tabsOf([...papers.map(x=>[`#/who/${id}/${x.kind}-${x.n}`,x.title,`${x.kind}-${x.n}`]),...(id==='director'||!papers.some(x=>x.kind==='brief')?[]:[[`#/who/${id}/changes`,'Changes','changes']])],now)
     if(now==='changes')fetch('/changes?who='+encodeURIComponent(id)).then(r=>r.json()).then(({text})=>{const pre=el('pre');for(const l of (text||'Nothing has been changed yet.').split('\n'))pre.append(el('span',{className:/^\+(?!\+\+)/.test(l)?'add':/^-(?!--)/.test(l)?'gone':'',textContent:l+'\n'}));sheet.replaceChildren(pre)})
     else{const [kind,n]=now.split('-');fill(sheet,`/paper?who=${encodeURIComponent(id)}&kind=${kind}&n=${n}`)}
     return[head,el('div',{className:'two'},el('div',{className:'left'},tabs,sheet),rounds)]
   },
-  world(){return[el('p',{className:'lead',textContent:'One day and one walk of 3.7 kilometres, from the last hour of a night to the next sunrise. These are its twelve chapters, in the order in which one comes through them.'}),el('div',{className:'world'},...data.chapters.map(c=>{const here=others().filter(p=>p.chapter===c.id),k=row.push({url:'/file?p='+encodeURIComponent(c.picture),i:{what:`${c.name}, ${c.meters} meters, ${c.hour}. ${c.sentence}`,follows:c.land,who:'director'}})-1;return el('section',{},el('div',{className:'set'},el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:row[k].url,alt:c.name,loading:'lazy'}))),el('h2',{textContent:`${c.n}. ${c.name}`}),el('p',{textContent:`${c.meters} meters, ${c.hour}. ${data.composed.includes(c.id)?'Composed':'Only plants so far'}: ${c.state}.`}),el('p',{className:'says',textContent:c.sentence}),labelled('What stays with you',c.stays),labelled('What follows',c.land),here.length?el('div',{className:'people'},...here.map(tape)):null)}))]},
+  world(){return[el('p',{className:'lead',textContent:'One day and one walk of 3.7 kilometres, from the last hour of a night to the next sunrise. These are its twelve chapters, in the order in which one comes through them.'}),el('div',{className:'world'},...data.chapters.map(c=>{const here=others().filter(p=>p.chapter===c.id),todo=data.tasks.filter(t=>isOpen(t)&&chapterOf(t)===c.id),k=row.push({url:'/file?p='+encodeURIComponent(c.picture),i:{what:`${c.name}, ${c.meters} meters, ${c.hour}. ${c.sentence}`,follows:c.land,who:'director'}})-1;return el('section',{},el('div',{className:'set'},el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:row[k].url,alt:c.name,loading:'lazy'}))),el('h2',{textContent:`${c.n}. ${c.name}`}),el('p',{textContent:`${c.meters} meters, ${c.hour}. ${data.composed.includes(c.id)?'Composed':'Only plants so far'}: ${c.state}.`}),el('p',{className:'says',textContent:c.sentence}),labelled('What stays with you',c.stays),labelled('What follows',c.land),here.length?el('div',{className:'people'},...here.map(tape)):null,todo.length?el('p',{},el('b',{textContent:'Open tasks:'})):null,todo.length?taskList(todo):null)}))]},
   papers(){return[el('p',{className:'lead',textContent:'Everything that is written down in this studio. The briefs and my directions stand with the people who have got them.'}),el('ul',{className:'papers'},...data.papers.map(p=>el('li',{},el('a',{href:'#/paper/'+encodeURIComponent(p.file),textContent:p.title}),el('p',{textContent:p.about}))))]},
   paper(file,part){const sheet=el('article',{className:'book sheet'},'…');fill(sheet,'/paper?file='+encodeURIComponent(file)).then(()=>part&&document.getElementById(part)?.scrollIntoView());return[sheet]},
 }
-async function fill(sheet,url){const p=await(await fetch(url)).json();if(!p.html){sheet.textContent='This paper is not here.';return}const was=sheet.scrollTop;sheet.innerHTML=p.html;for(const d of p.pictures||[]){const k=row.push({...d,i:{what:d.text||'A picture that belongs to this paper.',follows:'',who:'director'}})-1;sheet.append(el('figure',{},el('div',{className:'set'},el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:d.url,width:d.w,height:d.h,alt:d.text||''}))),el('figcaption',{textContent:d.text||''})))}sheet.scrollTop=was}
-const route=()=>location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent)
+const read=new Map()
+/** Puts a paper on a sheet. What has been read once is there at once, and is only written again if it has changed. */
+async function fill(sheet,url){
+  const put=t=>{const p=JSON.parse(t);if(!p.html){sheet.textContent='This paper is not here.';return}const was=sheet.scrollTop;sheet.innerHTML=p.html;for(const d of p.pictures||[]){const k=row.push({...d,i:{what:d.text||'A picture that belongs to this paper.',who:'director'}})-1;sheet.append(el('figure',{},el('div',{className:'set'},el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:d.url,width:d.w,height:d.h,alt:d.text||''}))),el('figcaption',{textContent:d.text||''})))}sheet.scrollTop=was}
+  const had=read.get(url);if(had)put(had);const t=await(await fetch(url)).text();if(t!==had){read.set(url,t);put(t)}
+}
+const route=()=>location.hash.replace(/^#\/?/,'').split('/').map(s=>{try{return decodeURIComponent(s)}catch{return s}})
+const keyOf=e=>e.tagName+(e.id||e.getAttribute('href')||e.getAttribute('aria-label')||e.textContent||e.title),alike=k=>[...main.querySelectorAll('a,button,input,select,textarea')].filter(e=>keyOf(e)===k)
+let drawn=null
+const counts=()=>{const n=s=>others().filter(p=>p.state===s).length;if(data)document.querySelector('.count').textContent=`${n('works')} at work, ${n('waits')} waiting for a decision`}
 function render(){
-  if(!data)return;row=[];const [view,...rest]=route(),y=scrollY,inner=document.querySelector('.left .sheet')?.scrollTop;main.replaceChildren(...(VIEWS[view]||VIEWS[''])(...rest))
-  for(const a of document.querySelectorAll('header nav a')){const mine=a.getAttribute('href').slice(2);mine===(view==='who'?'':view==='paper'?'papers':view)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
-  const works=others().filter(p=>p.state==='works').length,waits=others().filter(p=>p.state==='waits').length;document.querySelector('.count').textContent=`${works} at work, ${waits} waiting for a decision`;scrollTo(0,y);if(inner)requestAnimationFrame(()=>{const s=document.querySelector('.left .sheet');if(s)s.scrollTop=inner})
+  if(!data)return;const had=main.contains(document.activeElement)&&drawn===location.hash?document.activeElement:null,key=had&&keyOf(had),nth=had&&alike(key).indexOf(had);drawn=location.hash
+  row=[];const [view,...rest]=route(),y=scrollY,inner=document.querySelector('.left .sheet')?.scrollTop;main.replaceChildren(...(VIEWS[view]||VIEWS[''])(...rest))
+  for(const a of document.querySelectorAll('header nav a')){const mine=a.getAttribute('href').slice(2);mine===({who:'',decided:'',paper:'papers',task:'tasks',persona:'personas'}[view]??view)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+  counts();if(had)(alike(key)[nth]??alike(key)[0])?.focus({preventScroll:true});scrollTo(0,y);if(inner){const s=document.querySelector('.left .sheet');if(s)s.scrollTop=inner;requestAnimationFrame(()=>{if(s)s.scrollTop=inner})}
 }
-function show(k){const {i,url}=row[k];at=k;big.src=url;big.alt=i.what;const p=person(i.who);box.querySelector('div').replaceChildren(el('p',{},el('b',{textContent:i.id?`${p.title}. `:''}),(i.id?by(p)+'. ':'')+i.what),i.verdict?labelled('Verdict of the art director',i.verdict):'',i.follows?labelled('What follows',i.follows):'');box.classList.remove('whole');if(!box.open)box.showModal()}
+function show(k){const {i,url}=row[k];at=k;big.src=url;big.alt=i.what;const p=person(i.who);box.querySelector('div').replaceChildren(el('p',{},el('b',{textContent:i.id?`${p.title}. `:''}),(i.id?by(p)+'. ':''),...(i.told?i.told.flatMap((t,k)=>[k?' ':'',`${TOLD[t.by]}: ${t.text}`]):[i.what])),i.verdict?labelled('Verdict of the art director',i.verdict):'',...(i.next?i.next.map(t=>labelled(NEXT[t.by],t.text)):i.follows?[labelled('What follows',i.follows)]:[]));box.classList.remove('whole');if(!box.open)box.showModal()}
 big.onclick=()=>box.classList.toggle('whole');addEventListener('keydown',e=>{if(!box.open)return;if(e.key==='ArrowRight'&&at<row.length-1)show(at+1);if(e.key==='ArrowLeft'&&at>0)show(at-1)})
-function news(n){document.querySelector('.news')?.remove();document.title=n?`(${n}) The studio`:'The studio';if(n)document.body.append(el('button',{className:'news',textContent:n===1?'Show the new picture':`Show ${n} new pictures`,onclick(){data=waiting??data;waiting=null;news(0);render();scrollTo({top:0})}}))}
-async function look(){
+function news(n){if(+(document.querySelector('.news')?.dataset.n??0)===n)return;document.querySelector('.news')?.remove();document.title=n?`(${n}) The studio`:'The studio';if(n){const b=el('button',{className:'news',textContent:n===1?'Show the new picture':`Show ${n} new pictures`,onclick(){data=waiting??data;waiting=null;news(0);render();scrollTo({top:0})}});b.dataset.n=n;document.body.append(b)}}
+/** On the walls with pictures, new ones would push away what somebody is looking at, so they wait. While somebody types, everything waits. */
+const busy=()=>box.open||typing()||scrollY>300&&['','who','decided'].includes(route()[0])
+/** Asks the desk what is new. now: show it in any case. */
+async function look(now){
+  let t;try{t=await(await fetch('/state')).text();if(/not running/.test(document.title)){document.title='The studio';counts()}}catch{sum='';document.title='The studio (not running)';document.querySelector('.count').textContent='The desk is not running. Start it with: node studio/desk.mjs serve';return}
   try{
-    const t=await(await fetch('/state')).text();if(t!==sum){
-      const next=JSON.parse(t),busy=box.open||scrollY>300,old=new Set((data?.items??[]).map(i=>i.id+i.at)),n=data?next.items.filter(i=>!old.has(i.id+i.at)).length:0;sum=t
-      if(!data||!busy){data=next;waiting=null;const v=route()[0];if(v!=='paper'||!main.firstChild)render();if(n&&document.hidden)document.title=`(${n}) The studio`}else{waiting=next;if(n)news(n)}
-    }
-  }catch{document.title='The studio (not running)';document.querySelector('.count').textContent='The desk is not running. Start it with: node studio/desk.mjs serve'}
-  setTimeout(look,3000)
+    if(t!==sum){sum=t;waiting=JSON.parse(t)}if(!waiting)return
+    const old=new Set((data?.items??[]).map(i=>i.id+i.at)),n=data?waiting.items.filter(i=>!old.has(i.id+i.at)).length:0
+    if(!data||now||!busy()){data=waiting;waiting=null;news(0);if(route()[0]!=='paper'||!main.firstChild)render();if(n&&document.hidden)document.title=`(${n}) The studio`}else if(n)news(n)
+  }catch(e){console.error(e)}
 }
-addEventListener('hashchange',()=>{if(waiting){data=waiting;waiting=null;news(0)}render();const [v,,which]=route();if(!(v==='who'&&which))scrollTo(0,0)})
+const watch=async()=>{await look();setTimeout(watch,3000)}
+addEventListener('hashchange',()=>{if(waiting){data=waiting;waiting=null;news(0)}render();const [v,,which]=route();if(!((v==='who'||v==='task')&&which))scrollTo(0,0)})
 document.addEventListener('click',e=>{const a=e.target.closest?.('.sheet a[href^="#"]');if(a&&!a.getAttribute('href').startsWith('#/')){e.preventDefault();document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))?.scrollIntoView()}})
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!waiting)document.title='The studio'});look()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!waiting)document.title='The studio'});watch()
 </script></html>

@@ -2,13 +2,16 @@
 # Artists who build this world: language models (pi), each with a profession, a brief, and a copy of the project of their own. See ../docs/art-director-playbook.md. From worlds/:
 #   studio/crew.sh start <name> <brief.md>     makes a copy of the last commit and lets somebody work on the brief, until there is a report. Takes a while, so run it in the background.
 #                                              '<!-- frame: artist -->' in a brief adds ../docs/briefs/frame-artist.md. Pictures of the brief lie in a folder with its name, and arrive as tmp/brief/
+#                                              '<!-- task: 12 -->' and '<!-- persona: lighting-artist -->' link the work to a task and a persona on the desk (desk.mjs)
 #   studio/crew.sh notes <name> <notes.md>     the same one goes on with their own work, with notes of the art director. Pictures lie in a folder with the name of the notes
 #   studio/crew.sh state                       who has done how much, and what it has cost
 #   studio/crew.sh sheet <name> [round]        the pictures of the last round, or of another one, on one sheet: <copy>/sheet.jpg
 #   studio/crew.sh diff <name>                 what they have changed
 #   studio/crew.sh take <name>                 brings their changes into this project, where they fit. Nothing is committed
+# MODEL is the language model, and THINKING how hard it thinks: off, minimal, low, medium, high, xhigh or max. MODEL=lunaroute/deepseek-4.1-flash:high says both. Without it, pi decides, and the desk shows what it was.
 # Everybody can only write into their own copy, and sees neither this project nor the copies of the others.
 W=$(cd "$(dirname "$0")/.." && pwd); ROOT=$(dirname "$W"); CREW=$ROOT/.studio/crew; MODEL=${MODEL:-lunaroute/deepseek-4.1-flash}; VAULT=${VAULT:-$HOME/code/wesen/go-go-golems/go-go-parc}
+[[ -z $THINKING || $THINKING =~ ^(off|minimal|low|medium|high|xhigh|max)$ ]] || { echo "THINKING cannot be '$THINKING'. It can be: off, minimal, low, medium, high, xhigh, max"; exit 1; }
 act=$1; n=$2; C=$CREW/$n
 box() {
   bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --tmpfs "$ROOT" --ro-bind "$W/node_modules" "$W/node_modules" --bind "$C" "$C" --bind "$C/tmp" /tmp $([ -d "$VAULT" ] && echo --tmpfs "$VAULT") \
@@ -36,7 +39,7 @@ work() {
   for k in 1 2 3 4 5; do
     [ "$(cat "$report" 2>/dev/null | wc -w)" -gt 120 ] && break
     [ $k = 1 ] || { memory; ask="You are continuing a task, because one session can hold only 16 pictures and the last one was full. Read tmp/task.md$([ -f "$C/tmp/notes.md" ] && echo ' and tmp/notes.md, the notes of the art director'). Everything that you have built is still there: see 'git diff HEAD -- worlds'. What you have said and done so far is in tmp/so-far.md. Put several pictures on one sheet before you look at them. Go on where you stopped, and write persona/$1 at the end."; }
-    date +%s >> "$C/tmp/times"; timeout 2400 "$0" inside "$n" pi -p --model "$MODEL" --no-context-files --no-skills --no-mcp --session-dir "$C/sessions" --name "$n" "$ask" < /dev/null > "$C/tmp/answer.txt" 2> "$C/tmp/errors.txt"; date +%s >> "$C/tmp/times"
+    date +%s >> "$C/tmp/times"; timeout 2400 "$0" inside "$n" pi -p --model "$MODEL" ${THINKING:+--thinking "$THINKING"} --no-context-files --no-skills --no-mcp --session-dir "$C/sessions" --name "$n" "$ask" < /dev/null > "$C/tmp/answer.txt" 2> "$C/tmp/errors.txt"; date +%s >> "$C/tmp/times"
     echo "$n, session $k: exit $?, $(ls "$C/persona/pictures" | wc -l) pictures. $(tail -c 160 "$C/tmp/errors.txt" | tr '\n' ' ')"
   done
   echo "$n: $1 has $(cat "$report" 2>/dev/null | wc -w) words"
@@ -45,7 +48,7 @@ case $act in
   start)
     [ -f "$3" ] || { echo "there is no brief '$3'"; exit 1; }; [ -e "$C" ] && { echo "$n is already there: $C"; exit 1; }
     mkdir -p "$CREW" && git clone -q --no-hardlinks "$ROOT" "$C" && rm -rf "$C/ttmp" "$C/docs/art-director-playbook.md" "$C/docs/briefs" && ln -s "$W/node_modules" "$C/worlds/node_modules" && printf 'tmp/\nsessions/\npersona/\nsheet.jpg\nnode_modules\n' >> "$C/.git/info/exclude"
-    mkdir -p "$C/persona/pictures" "$C/tmp" "$C/sessions"; f=$(grep -o "frame: [a-z]*" "$3" | head -1 | cut -d" " -f2); sed -n "s/^<!-- \(who\|why\|chapter\): \(.*\) -->$/\1: \2/p" "$3" > "$C/tmp/about"; echo "model: ${MODEL##*/}" >> "$C/tmp/about"; { grep -v "^<!-- \(frame\|who\|why\|chapter\): " "$3"; [ -n "$f" ] && cat "$ROOT/docs/briefs/frame-$f.md"; } > "$C/tmp/task.md"; [ -d "${3%.md}" ] && cp -r "${3%.md}" "$C/tmp/brief"; git -C "$C" -c user.name=crew -c user.email=crew@localhost add -A && git -C "$C" -c user.name=crew -c user.email=crew@localhost commit -q -m 'A copy for somebody who works on it'
+    mkdir -p "$C/persona/pictures" "$C/tmp" "$C/sessions"; f=$(grep -o "frame: [a-z]*" "$3" | head -1 | cut -d" " -f2); sed -n "s/^<!-- \(who\|why\|chapter\|task\|persona\): \(.*\) -->$/\1: \2/p" "$3" > "$C/tmp/about"; echo "model: ${MODEL##*/}" | sed -E 's/:(off|minimal|low|medium|high|xhigh|max)$//' >> "$C/tmp/about"; { grep -v "^<!-- \(frame\|who\|why\|chapter\|task\|persona\): " "$3"; [ -n "$f" ] && cat "$ROOT/docs/briefs/frame-$f.md"; } > "$C/tmp/task.md"; [ -d "${3%.md}" ] && cp -r "${3%.md}" "$C/tmp/brief"; git -C "$C" -c user.name=crew -c user.email=crew@localhost add -A && git -C "$C" -c user.name=crew -c user.email=crew@localhost commit -q -m 'A copy for somebody who works on it'
     work report.md "$(cat "$C/tmp/task.md")";;
   notes)
     [ -f "$3" ] || { echo "there are no notes '$3'"; exit 1; }; k=2; while [ -e "$C/persona/report-$k.md" ]; do k=$((k + 1)); done; cp "$3" "$C/tmp/notes.md"; cp "$3" "$C/persona/notes-$k.md"; [ -d "${3%.md}" ] && mkdir -p "$C/tmp/brief" && cp -r "${3%.md}/." "$C/tmp/brief/"; memory
@@ -68,5 +71,5 @@ PY
     r=${3:-$(ls "$C/persona/pictures" | grep -o '^r[0-9]*' | tr -d r | sort -n | tail -1)}; montage "$C"/persona/pictures/r"$r"-*.jpg -tile 3x -geometry 640x400+4+4 -background '#222' "$C/sheet.jpg" && echo "$C/sheet.jpg: round $r, from left to right: $(cd "$C/persona/pictures" && ls r"$r"-*.jpg | tr '\n' ' ')";;
   diff) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD -- worlds docs;;          # new files count as well
   take) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD --binary -- worlds docs > "$C/tmp/work.patch" && git -C "$ROOT" apply --3way "$C/tmp/work.patch" && git -C "$ROOT" diff --stat HEAD | tail -8;;
-  *) sed -n 2,10p "$0";;
+  *) sed -n 2,11p "$0";;
 esac
