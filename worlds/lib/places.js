@@ -2,6 +2,7 @@
 // and what lives in it. The rest of this file looks at landmarks from outside: as a black shape, over the land, and in a picture.
 import { shape, Sheet } from './shapes.js'
 import { api, part, asks, live, one, arrangement, compose, multiply, identity, field, reader, compile, ease, mix, clamp, fail, kindOf, stateOf, tileOf, random, noise } from './core.js'
+import { Held } from './held.js'
 
 const TURN = Math.PI / 180
 const spotOf = (who, at) => { if (!Array.isArray(at) || at.length < 2 || !at.slice(0, 2).every(Number.isFinite)) fail('E149', `${who} takes a point as [x, z]`, 'For example [12, -5].'); return at }
@@ -36,8 +37,9 @@ export const stair = asks('stair', { radius: 4, rise: 6, turns: 2, from: 0, narr
 
 const roomy = asks('room', { soft: 8, raise: 0 }, (radius, { soft, raise }) => ({ radius: length('.room()', 'a radius', radius), soft: length('.room()', 'soft', soft), raise }))
 const timed = asks('clock', { minutes: 9, at: 0 }, how => how)
-// Guests exist only while somebody is near. In a tile that is far away, their spots are left out.
-const nearby = where => arrangement.from({ ...stateOf(where), frames: c => (tileOf(c)?.zone ?? 0) > 0 ? [] : stateOf(where).frames(c) })
+// Guests exist only while somebody is near. In a tile that is far away, their spots are left out. And they sit on their own landmark, also if something else in the world has the same name as one of its parts.
+const nearby = where => arrangement.from({ ...stateOf(where), frames: c => (tileOf(c)?.zone ?? 0) > 0 ? [] : stateOf(where).frames(atHome(c)) })
+const atHome = c => Object.create(c, { find: { value: (...asked) => { const all = c.find(...asked), own = all.filter(n => n.path.startsWith(c.path + '/')); return own.length ? own : all } } })
 
 // #region landmark
 export const landmark = api('landmark', {
@@ -118,10 +120,8 @@ const spaceFrom = (who, given) => given?.space ?? (kindOf(given) === 'object' &&
 // ---------------------------------------------------------------- how it looks from outside
 
 // The triangles of a part, without the guests of a landmark, as rows of nine numbers: three corners, each with x, y and z.
-const measured = new WeakMap()
-function trianglesOf(made) {
-  const s = stateOf(made)
-  if (measured.has(s)) return measured.get(s)
+const measured = new Held(10, new WeakMap()), trianglesOf = made => measured.get(stateOf(made), () => measure(stateOf(made)))
+function measure(s) {
   const body = part.from({ ...s, emits: s.emits.filter(e => !e.guest) }), found = []; let size = 0, q = 0
   compile(body, {}).each(n => { if (n.shape && n.paint.marks !== 'beam') { const mesh = n.shape.mesh(); found.push([n.matrix, mesh]); size += 3 * mesh.index.length } })
   const all = new Float32Array(size)
@@ -129,7 +129,6 @@ function trianglesOf(made) {
     const x = p[3 * i], y = p[3 * i + 1], z = p[3 * i + 2]
     for (let r = 0; r < 3; r++) all[q++] = m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]
   }
-  measured.set(s, all)
   return all
 }
 const boxOf = (t, turn = 0) => {

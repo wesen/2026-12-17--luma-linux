@@ -4,10 +4,13 @@ import * as Reverie from './reverie.js'
 import { compile, reader, Stage } from './reverie.js'
 import { partAndPlace } from './judge.js'
 import { sessionFor } from './tables.js'
-import { el, highlight, enroll, activate as first, pixels, calm, extras, count, run, Editor, large } from './lab.js'
+import { el, highlight, enroll, afresh, activate as first, pixels, calm, extras, count, run, Editor, large } from './lab.js'
 import { Asker } from './asker.js'
+import { touched } from './touch.js'
 // Somebody has touched this instrument. It looks at itself at least once, also for readers who asked for less motion: its ticks may have something to do now.
 const activate = play => { first(play); play.stale = true }
+// What on the page belongs to a control or a view of the kit. These tell the instrument themselves what somebody has done with them (note, own).
+const KNOWN = new WeakSet()
 
 // ---------------------------------------------------------------- a 3D view
 
@@ -18,13 +21,15 @@ class View {
     this.sheet = el('canvas', { class: 'sheet', 'aria-hidden': 'true' })            // drawings on top of the scene
     this.el = el('div', { class: 'view drawn', style: `aspect-ratio:${ratio}` }, this.canvas, this.sheet, large(this))
     this.pointer = { at: { x: 99, y: 0, z: 99 }, on: false }; this.clock = 3; this.ons = {}
-    this.listen()
+    this.listen(); KNOWN.add(this.el)
     play.scenes.push(this)
   }
+  leave() { this.session?.stop?.(); this.stage?.dispose(); this.stage = this.graph = this.session = this.shown = this.asker = this.over = null; this.ons = {}; this.gone = true }
   show(thing, place, values = {}) {
+    if (this.gone) return null          // something that was still under way when the instrument was let go
     const { part, where, tables } = this.shown = partAndPlace(thing, place), s = where.state
     this.graph = compile(part, { seed: s.seed, ground: s.ground ?? s.base, habitat: s.habitat, values, first: s.budget ? 120 : Infinity })
-    if (this.stage) this.stage.set(where); else this.stage = new Stage(where)
+    if (this.stage) this.stage.set(where); else this.stage = Object.assign(new Stage(where), { news: () => { this.play.stale = true } })          // news: a helper has made something that was missing in the picture
     this.stage.show(this.graph); this.begin()
     this.play.stale = true
     return this.graph
@@ -39,7 +44,7 @@ class View {
     if (!this.stage) return
     const box = this.el.getBoundingClientRect()
     if (!box.width) return
-    const [w, h] = pixels(box)
+    const [w, h] = pixels(box, this.share)          // share: an instrument may ask for fewer pixels than the page would give it
     if (!this.frozen) this.clock += dt
     this.stage.tick(this.clock, this.frozen ? 0 : dt, this.pointer); const drawn = this.stage.draw(this.canvas, w, h)
     if (this.over && drawn !== false) {          // where a picture was left out, the old drawing still belongs to the old picture
@@ -59,26 +64,7 @@ class View {
   }
   // Where does the line from the eye through the pointer meet the ground?
   aim(e) { if (!this.stage) return null; const b = this.canvas.getBoundingClientRect(); return this.stage.spot((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height) }
-  // Which copy is under the pointer? The nearest triangle that the line from the eye goes through belongs to it.
-  touched(e) {
-    if (!this.stage) return null
-    const b = this.canvas.getBoundingClientRect(), { from, to } = this.stage.ray((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height), found = { far: Infinity, node: null }
-    this.graph.each(node => {
-      if (!node.shape || node.paint.marks === 'beam') return
-      const { position: P, index: I } = node.shape.mesh(), m = node.matrix, n = P.length / 3, w = new Float64Array(n * 3)
-      let near = 0, r = 0; const c = [m[12], m[13], m[14]], mid = c.reduce((s, v, k) => s + (v - from[k]) * to[k], 0)
-      for (let i = 0; i < n; i++) { const [x, y, z] = [P[3 * i], P[3 * i + 1], P[3 * i + 2]]; for (let k = 0; k < 3; k++) w[3 * i + k] = m[k] * x + m[k + 4] * y + m[k + 8] * z + m[k + 12]; r = Math.max(r, Math.hypot(w[3 * i] - c[0], w[3 * i + 1] - c[1], w[3 * i + 2] - c[2])) }
-      near = Math.hypot(...c.map((v, k) => v - from[k] - mid * to[k])); if (near > r) return
-      for (let t = 0; t < I.length; t += 3) {
-        const [a, b, d] = [3 * I[t], 3 * I[t + 1], 3 * I[t + 2]], e1 = [w[b] - w[a], w[b + 1] - w[a + 1], w[b + 2] - w[a + 2]], e2 = [w[d] - w[a], w[d + 1] - w[a + 1], w[d + 2] - w[a + 2]]
-        const p = [to[1] * e2[2] - to[2] * e2[1], to[2] * e2[0] - to[0] * e2[2], to[0] * e2[1] - to[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2]; if (Math.abs(det) < 1e-12) continue
-        const s = [from[0] - w[a], from[1] - w[a + 1], from[2] - w[a + 2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det; if (u < 0 || u > 1) continue
-        const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (to[0] * q[0] + to[1] * q[1] + to[2] * q[2]) / det; if (v < 0 || u + v > 1) continue
-        const far = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; if (far > .1 && far < found.far) { found.far = far; found.node = node }
-      }
-    })
-    return found.node
-  }
+  touched(e) { return touched(this, e) }
   asked(e) { if (!this.asker) return false; const b = this.canvas.getBoundingClientRect(), at = this.aim(e); this.pointer = { at: at ?? { x: 99, y: 0, z: 99 }, on: !!at }; return this.asker.click(e.clientX - b.left, e.clientY - b.top) }
   listen() {
     let drag = null
@@ -88,7 +74,7 @@ class View {
       activate(this.play); c.setPointerCapture(e.pointerId)
       const o = this.stage.orbit
       drag = { x: e.clientX, y: e.clientY, turn: o.turn, tilt: o.tilt, far: 0, brush: this.ons.brush && !e.shiftKey }
-      if (drag.brush) { const at = this.aim(e); at && this.ons.brush(at, 'down') }
+      if (drag.brush) { const at = this.aim(e); if (at) { this.play.own = true; this.ons.brush(at, 'down') } }
     })
     c.addEventListener('pointermove', e => {
       const at = this.aim(e); this.pointer = { at: at ?? { x: 99, y: 0, z: 99 }, on: !!at }; this.ons.hover?.(at)
@@ -98,7 +84,7 @@ class View {
       drag.far = Math.max(drag.far, Math.hypot(dx, dy))
       this.stage.orbit.turn = drag.turn - dx * .006; this.stage.orbit.tilt = Math.min(1.2, Math.max(-.5, drag.tilt + (e.pointerType === 'touch' && !c.closest('.theater') ? 0 : dy * .004))); this.play.stale = true
     })
-    const end = e => { if (!drag) return; if (drag.brush) this.ons.brush(null, 'up'); else if (drag.far < 5 && e.type === 'pointerup' && !this.asked(e)) { const at = this.aim(e); at && this.ons.click?.(at); if (this.ons.tap) { const b = this.canvas.getBoundingClientRect(); this.ons.tap(this.touched(e), [e.clientX - b.left, e.clientY - b.top]) } } drag = null; this.play.stale = true }
+    const end = e => { if (!drag) return; if (drag.brush) this.ons.brush(null, 'up'); else if (drag.far < 5 && e.type === 'pointerup' && !this.asked(e)) { const at = this.aim(e); if (this.ons.click || this.ons.tap) this.play.own = true; at && this.ons.click?.(at); if (this.ons.tap) { const b = this.canvas.getBoundingClientRect(); this.ons.tap(this.touched(e), [e.clientX - b.left, e.clientY - b.top]) } } drag = null; this.play.stale = true }
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end)
     c.addEventListener('pointerleave', () => { this.pointer.on = false; this.ons.hover?.(null) })
   }
@@ -136,22 +122,23 @@ class Flat {
   // Handles that can be dragged. `all()` lists them as [x, y]; `move(i, x, y)` puts one somewhere else.
   handles({ all, move, reach = 22, done }) {
     let held = -1
-    this.at = 0
+    this.at = 0; KNOWN.add(this.el)
+    const note = this.play.knows(`drawing ${this.play.flats.indexOf(this)}`, this.el, ([i, u, v]) => { if (!this.w) this.draw(); move(i, u * this.w, v * this.h); this.draw(); done?.() }, true), put = (i, x, y) => { note([i, x / this.w, y / this.h], i); move(i, x, y) }
     const c = this.canvas
     c.tabIndex = 0; c.style.touchAction = 'none'
     const nearest = (x, y) => all().map(([a, b], i) => [Math.hypot(a - x, b - y), i]).sort((p, q) => p[0] - q[0])[0] ?? [99, -1]
     c.addEventListener('pointerdown', e => { const [d, i] = nearest(...this.place(e)); if (d > reach) return; held = this.at = i; c.setPointerCapture(e.pointerId); activate(this.play); this.draw() })
-    c.addEventListener('pointermove', e => { const p = this.place(e); c.style.cursor = held >= 0 ? 'grabbing' : nearest(...p)[0] <= reach ? 'grab' : 'default'; if (held >= 0) { move(held, ...p); this.draw() } })
+    c.addEventListener('pointermove', e => { const p = this.place(e); c.style.cursor = held >= 0 ? 'grabbing' : nearest(...p)[0] <= reach ? 'grab' : 'default'; if (held >= 0) { put(held, ...p); this.draw() } })
     const end = () => { if (held >= 0) { held = -1; done?.() } }
     c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end)
     c.addEventListener('keydown', e => {
       const step = { ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, -3], ArrowDown: [0, 3] }[e.key], list = all()
-      if (step) { e.preventDefault(); const [x, y] = list[this.at]; move(this.at, x + step[0], y + step[1]); this.draw(); done?.() }
+      if (step) { e.preventDefault(); const [x, y] = list[this.at]; put(this.at, x + step[0], y + step[1]); this.draw(); done?.() }
       if (e.key === ' ') { e.preventDefault(); this.at = (this.at + 1) % list.length; this.draw() }
     })
     return this
   }
-  on(name, fn) { this.canvas.addEventListener(name, e => fn(...this.place(e), e)); return this }
+  on(name, fn) { const does = /down|click|key/.test(name); this.canvas.addEventListener(name, e => { if (does && e.key !== 'Tab') this.play.own = true; fn(...this.place(e), e) }); return this }
 }
 
 // ---------------------------------------------------------------- controls
@@ -160,6 +147,7 @@ const icon = { first: 'M2.5 3h2v10h-2zM13 3 5.5 8l7.5 5z', back: 'M11 3 4 8l7 5z
 const glyph = name => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = `<path d="${icon[name]}"/>`; return s }
 let ids = 0
 
+// Every control notes what the reader has set with it. When an instrument has been let go and comes back, all of it is set once more (Play.again).
 function kit(play) {
   const id = () => `${play.id}-c${ids++}`
   const ui = {
@@ -174,41 +162,43 @@ function kit(play) {
     bar: (...kids) => el('div', { class: 'controls' }, ...kids.map(k => k.el ?? k)),
     slider(name, { min = 0, max = 1, value, step, unit = '' }, change) {
       const i = id(), out = el('output', { for: i }), show = v => +(+v).toFixed(2) + unit
-      const input = el('input', { id: i, type: 'range', min, max, step: step ?? (max - min) / 100, value, oninput: () => { out.textContent = show(input.value); activate(play); change(+input.value) } })
+      const input = el('input', { id: i, type: 'range', min, max, step: step ?? (max - min) / 100, value, oninput: () => { out.textContent = show(input.value); activate(play); note(+input.value); change(+input.value) } })
       out.textContent = show(value)
-      return { el: el('label', { for: i, class: 'dial-row' }, el('span', {}, name, ' ', out), input), get value() { return +input.value }, set(v) { input.value = v; out.textContent = show(input.value) }, limit(m) { input.max = m; out.textContent = show(input.value) } }
+      const state = { el: el('label', { for: i, class: 'dial-row' }, el('span', {}, name, ' ', out), input), get value() { return +input.value }, set(v) { input.value = v; out.textContent = show(input.value) }, limit(m) { input.max = m; out.textContent = show(input.value) } }
+      const note = play.knows(name, state.el, v => { state.set(v); change(v) }, true); return state
     },
     choice(name, options, value, change) {
-      const buttons = options.map(o => { const [v, label] = Array.isArray(o) ? o : [o, o]; const b = el('button', { type: 'button', onclick: () => { set(v); activate(play); change(v) } }, label); b.value = v; return b })
+      const buttons = options.map(o => { const [v, label] = Array.isArray(o) ? o : [o, o]; const b = el('button', { type: 'button', onclick: () => { set(v); activate(play); note(v); change(v) } }, label); b.value = v; return b })
       const set = v => { state.value = v; buttons.forEach(b => b.setAttribute('aria-pressed', b.value === String(v))) }, state = { value, set }
       state.el = el('div', { class: 'choice', role: 'group', 'aria-label': name }, el('span', {}, name), el('div', {}, ...buttons)); set(value)
-      return state
+      const note = play.knows(name, state.el, v => { set(v); change(v) }); return state
     },
     toggle(name, value, change) {
-      const i = id(), input = el('input', { id: i, type: 'checkbox', onchange: () => { activate(play); change(input.checked) } }); input.checked = value
-      return { el: el('label', { for: i, class: 'tick' }, input, name), get value() { return input.checked }, set(v) { input.checked = v } }
+      const i = id(), input = el('input', { id: i, type: 'checkbox', onchange: () => { activate(play); note(input.checked); change(input.checked) } }); input.checked = value
+      const state = { el: el('label', { for: i, class: 'tick' }, input, name), get value() { return input.checked }, set(v) { input.checked = v } }, note = play.knows(name, state.el, v => { input.checked = v; change(v) }); return state
     },
     // One of many named values.
     menu(name, options, value, change) {
-      const i = id(), input = el('select', { id: i, onchange: () => { activate(play); change(input.value) } }, ...options.map(o => el('option', { value: o }, o))); input.value = value
-      return { el: el('label', { for: i, class: 'menu' }, el('span', {}, name), input), get value() { return input.value }, set(v) { input.value = v } }
+      const i = id(), input = el('select', { id: i, onchange: () => { activate(play); note(input.value); change(input.value) } }, ...options.map(o => el('option', { value: o }, o))); input.value = value
+      const state = { el: el('label', { for: i, class: 'menu' }, el('span', {}, name), input), get value() { return input.value }, set(v) { input.value = v } }, note = play.knows(name, state.el, v => { input.value = v; change(v) }); return state
     },
     // The 29 colors of a palette, by name. A click chooses one.
     swatches(palette, choose) {
-      const box = el('div', { class: 'swatches' }), s = { el: box, set(name) { box.replaceChildren(...Object.entries(ui.palettes[name]).map(([word, hex]) => { const chip = el(choose ? 'button' : 'span', choose ? { type: 'button', onclick: () => { activate(play); choose(word) } } : {}, el('i', { style: `background:#${hex}` }), word); chip.dataset.color = word; return chip })) }, mark(words) { [...box.children].forEach(c => c.setAttribute('aria-pressed', words.includes(c.dataset.color))) } }
-      s.set(palette); return s
+      const box = el('div', { class: 'swatches' }), s = { el: box, set(name) { box.replaceChildren(...Object.entries(ui.palettes[name]).map(([word, hex]) => { const chip = el(choose ? 'button' : 'span', choose ? { type: 'button', onclick: () => { activate(play); note(word); choose(word) } } : {}, el('i', { style: `background:#${hex}` }), word); chip.dataset.color = word; return chip })) }, mark(words) { [...box.children].forEach(c => c.setAttribute('aria-pressed', words.includes(c.dataset.color))) } }
+      s.set(palette); const note = play.knows('colors', box, word => choose?.(word)); return s
     },
     // Code that the reader can change. `use` receives what the code gave to draw(…), or the part and the place that it gave to show(…). Behind them stands everything that show() was given, such as a film.
-    editor(text, use) {
+    // more(): names that only this program knows, made anew for every run, such as () => ({ points }).
+    editor(text, use, more = () => ({})) {
       const fault = el('p', { class: 'problem', hidden: '' }); let timer = 0, before = text
       const go = now => {
         let given
-        try { const out = run(now, play.id, { draw: x => { given = x } }, { silent: true }); given ??= out.part; if (given === undefined) throw Object.assign(new Error('nothing was drawn'), { hint: 'End with draw(…).' }); use(given, out.where, out); fault.hidden = true } catch (e) { fault.hidden = false; fault.textContent = `${e.line ? `Line ${e.line}: ` : ''}${e.message}${e.hint ? '. ' + e.hint : ''}` }
+        try { const out = run(now, play.id, { ...more(), draw: x => { given = x } }, { silent: true }); given ??= out.part; if (given === undefined) throw Object.assign(new Error('nothing was drawn'), { hint: 'End with draw(…).' }); use(given, out.where, out); fault.hidden = true } catch (e) { fault.hidden = false; fault.textContent = `${e.line ? `Line ${e.line}: ` : ''}${e.message}${e.hint ? '. ' + e.hint : ''}` }
       }
-      const ed = new Editor('A small program. You can edit it.', (now, ms) => { activate(play); clearTimeout(timer); timer = setTimeout(() => go(now), ms) })
+      const ed = new Editor('A small program. You can edit it.', (now, ms) => { activate(play); note(now); clearTimeout(timer); timer = setTimeout(() => go(now), ms) })
       const box = el('div', { class: 'desk small' }, el('pre', { class: 'scroll' }, ed.code), fault)
       const state = { el: box, set(t) { before = t; ed.write(t); go(t) }, get text() { return ed.text }, get start() { return before } }
-      state.set(text); return state
+      state.set(text); const note = play.knows('program', box, t => { ed.write(t); go(t) }); return state
     },
     // Put a text on the clipboard. Gives whether the browser has allowed it.
     async copy(text) {
@@ -243,12 +233,12 @@ function kit(play) {
       return el('p', { class: 'legend' }, ...pairs.map(([color, words, round]) => el('span', {}, el('i', { 'aria-hidden': 'true', style: `background:${tone[color] ?? color}${round ? ';border-radius:50%' : ''}` }), words)))
     },
     // A small goal. The box is ticked when the reader reaches it, and stays ticked.
-    task(text) { const p = el('p', { class: 'task' }, el('i', { 'aria-hidden': 'true' }), el('span', {}, text)), t = { el: p, done(yes) { if (yes && !t.ok) { t.ok = true; p.classList.add('done'); p.setAttribute('role', 'status') } } }; return t },
+    task(text) { const p = el('p', { class: 'task' }, el('i', { 'aria-hidden': 'true' }), el('span', {}, text)), k = play.goals++, t = { el: p, done(yes) { if (yes && !t.ok) { t.ok = true; play.done.add(k); p.classList.add('done'); p.setAttribute('role', 'status') } } }; if (play.done.has(k)) t.done(true); return t },
     // Buttons and a scrubber for a sequence of states.
     timeline({ n, at = 0, rate = 2, name = 'step', names }, change) {
       let playing = false, clock = 0
-      const input = el('input', { type: 'range', min: 0, max: n, step: 1, value: at, 'aria-label': name, oninput: () => { stop(); go(+input.value) } }), out = el('output')
-      const button = (g, label, act) => el('button', { type: 'button', 'aria-label': label, onclick: () => { activate(play); act() } }, glyph(g))
+      const input = el('input', { type: 'range', min: 0, max: n, step: 1, value: at, 'aria-label': name, oninput: () => { stop(); go(+input.value); note(t.k) } }), out = el('output')
+      const button = (g, label, act) => el('button', { type: 'button', 'aria-label': label, onclick: () => { activate(play); act(); note(t.k) } }, glyph(g))
       const run = button('play', 'Play', () => playing ? stop() : start())
       const label = () => { out.textContent = names ? names[t.k] : `${name} ${t.k} of ${t.n}` }
       const go = k => { t.k = Math.max(0, Math.min(t.n, k)); input.value = t.k; label(); play.stale = true; change(t.k) }
@@ -257,10 +247,11 @@ function kit(play) {
       const t = { k: at, n, go, start, stop, rate, limit(m) { t.n = m; input.max = m; if (t.k > m) go(m); label() } }
       play.ticks.push(dt => { if (!playing) return; clock += dt; if (clock < 1 / t.rate) return 'more'; const jump = Math.max(1, Math.floor(clock * t.rate)); clock = 0; go(t.k + jump); if (t.k >= t.n) stop(); return 'more' })          // whoever presses Play has asked for it, also with less motion
       t.el = el('div', { class: 'timeline' }, button('first', 'First', () => { stop(); go(0) }), button('back', 'Back', () => { stop(); go(t.k - 1) }), run, button('next', 'Next', () => { stop(); go(t.k + 1) }), button('last', 'Last', () => { stop(); go(t.n) }), input, out)
-      label()
+      label(); const note = play.knows(name, t.el, go)
       return t
     },
     tick: fn => play.ticks.push(fn),
+    gone: fn => play.ends.push(fn),                                                // for whatever this instrument has started outside of its board, such as a worker: what to do when it is let go
     // Run a function soon, and only once, however often it is asked for.
     soon(fn, ms = 60) { let timer = 0, last = 0; return () => { if (timer) return; timer = setTimeout(() => { timer = 0; last = performance.now(); fn() }, Math.max(0, ms - (performance.now() - last))) } },
     // The edges of a mesh, drawn over a view: only triangles that face the camera.
@@ -286,21 +277,56 @@ const plays = []
 class Play extends HTMLElement {
   connectedCallback() {
     if (this.ready) return
-    this.ready = true; this.view = this
-    this.scenes = []; this.flats = []; this.ticks = []
+    this.ready = true; this.view = this; this.log = []; this.done = new Set(); this.empty()
     this.board = el('div', { class: 'board' })
     this.querySelector('img')?.remove()
-    this.append(this.board)
+    this.append(this.board); for (const kind of ['click', 'input', 'change', 'keydown']) this.addEventListener(kind, e => this.heed(e), true)
     plays.push(this); enroll(this)
   }
+  empty() { this.scenes = []; this.flats = []; this.ticks = []; this.ends = []; this.controls = []; this.goals = 0 }
   async restart() {
     if (this.graph) return
-    this.graph = {}
+    const mine = this.graph = {}
     const kind = this.getAttribute('kind'), pack = this.getAttribute('pack')          // on the published page, the instruments of a chapter are one file
     const setup = pack ? (await import(`../plays/${pack}.js`))['p_' + kind.replace(/\W/g, '_')] : (await import(`../plays/${kind}.js`)).default
     try { await setup(kit(this)) } catch (e) { console.error(e); this.board.append(el('p', { class: 'problem' }, String(e.message))) }
-    this.set = true; this.stale = true
+    this.set = true; this.stale = true; if (this.log.length) await this.again(mine); this.style.minHeight = ''
   }
+
+  // #region log
+  // An instrument is a program that runs once, and nobody can look into it. So it is let go as a whole and made anew (leave), and what the reader has written into it comes from this log: which control, and the value.
+  // name, el: the control. again(v): set it to v, as the reader has done it. leaf: it is a number that changes nothing about the other controls. Gives the function that notes a value.
+  knows(name, el, again, leaf = false) {
+    const c = { name, el, again, leaf }; this.controls.push(c); KNOWN.add(el); if (this.controls.length > 160) this.controls = this.controls.filter((q, i, all) => q.el.isConnected || i > all.length - 40)
+    return (v, part = null) => this.note(c, v, part)
+  }
+  alike(name) { return this.controls.filter(c => c.name === name && c.el.isConnected) }
+  // Whoever drags a slider sends many values, and only the last one counts. If he has chosen something in between, the slider can mean something else from then on, and its older value is kept as well.
+  note(c, v, part) {
+    const { log } = this, q = { name: c.name, n: Math.max(0, this.alike(c.name).indexOf(c)), part, v, leaf: c.leaf }
+    for (let i = log.length - 1; i >= 0; i--) { const p = log[i]; if (p.name === q.name && p.n === q.n && p.part === q.part) { log.splice(i, 1); break } if (!q.leaf || !p.leaf) break }
+    log.push(q); if (log.length > 60) log.shift()
+  }
+  // Everything is set once more in the same order, one thing for every picture, so that the page goes on.
+  async again(mine) {
+    this.board.inert = true
+    for (const { name, n, v } of [...this.log]) { if (this.graph !== mine) return; const all = this.alike(name), c = all[n] ?? all.at(-1); if (c) try { c.again(v) } catch (e) { console.error(e) } this.stale = true; await new Promise(done => requestAnimationFrame(done)) }
+    if (this.graph === mine) this.board.inert = false
+  }
+  // Somebody has done something that no control has noted: he has painted, pressed a button, or chosen a place in a drawing. Nobody can do that again for him, so such an instrument stays as it is.
+  heed({ type, key, target }) {
+    if (this.own || !this.set || type === 'keydown' && (key === 'Tab' || !target.matches('canvas, [tabindex]'))) return
+    for (let e = target; e && e !== this; e = e.parentElement) if (KNOWN.has(e)) return
+    if (type !== 'click' || target.closest('button, input, select, textarea, canvas, svg, [tabindex]')) this.own = true
+  }
+  // all: also what no log knows.
+  leave(all = false) {
+    if (!this.set || this.own && !all) return false
+    for (const end of this.ends) try { end() } catch (e) { console.error(e) }
+    for (const v of this.scenes) v.leave(); if (this.tall) this.style.minHeight = `${Math.round(this.tall)}px`          // as high as before, so that nothing on the page moves while it is made again
+    this.board.replaceChildren(); this.board.inert = false; this.empty(); this.graph = this.probe = this.colors = this.last = null; this.set = this.near = this.blank = this.busy = this.stale = this.own = false; afresh(this); return true
+  }
+  // #endregion
   frame(now) {
     if (!this.set) return
     const t = now / 1000, dt = Math.min(.05, t - (this.last ?? t)); this.last = t

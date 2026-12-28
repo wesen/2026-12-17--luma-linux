@@ -127,8 +127,8 @@ function declare() {
     .op('give', { args: '*', terminator: true, control: args => ({ ret: args }) })
   for (const [name, b] of Object.entries(BOXES)) IR.op(name, { args: b.here.length || 1, eval: args => b.here(...args) })
   // What a rule for a crowd asks of all its neighbors at once (world.js): the sum of a number, the largest, and the number of whoever stands nearest.
-  IR.op('sum', { args: 1, attrs: { of: 'str' }, format: v => `sum ${v.arg(0).ref} over ${v.of}` }).op('largest', { args: 1, attrs: { of: 'str' }, format: v => `largest ${v.arg(0).ref} over ${v.of}` })
-    .op('nearest', { args: 3, attrs: { of: 'str' }, format: v => `nearest ${v.arg(0).ref} by ${v.arg(1).ref} if ${v.arg(2).ref} over ${v.of}` })
+  IR.op('sum', { args: 1, attrs: { crowd: 'str' }, format: v => `sum ${v.arg(0).ref} over ${v.crowd}` }).op('largest', { args: 1, attrs: { crowd: 'str' }, format: v => `largest ${v.arg(0).ref} over ${v.crowd}` })
+    .op('nearest', { args: 3, attrs: { crowd: 'str' }, format: v => `nearest ${v.arg(0).ref} by ${v.arg(1).ref} if ${v.arg(2).ref} over ${v.crowd}` })
   for (const [name, m] of Object.entries(MEANINGS)) IR.op(name, { args: read(m.means).takes.length, eval: args => m.here(...args) })
   OPEN = makePasses()
 }
@@ -228,7 +228,7 @@ export class Walk {
     if (w === 'Math.max' || w === 'Math.min') { if (!given.length) this.fail(t, `${w}() needs at least one number`); return given.map(v => this.num(v, t)).reduce((p, q) => w === 'Math.max' ? b.over(p, q) : b.under(p, q)) }
     if (w === 'noise') return given.length > 2 ? b.space(...given.slice(0, 3).map(v => this.num(v, t))) : b.noise(...given.map(v => this.num(v, t)))
     if (w === 'Math.hypot' || w === 'hypot') { const v = given.map(q => this.num(q, t)); if (v.length <= 3) return b.hypot(...v, ...Array(3 - v.length).fill(0).map(() => this.number(0))); return b.root(v.map(q => b.times(q, q)).reduce((p, q) => b.plus(p, q))) }
-    if (w in DIRECT) { const op = DIRECT[w], n = IR.ops().get(op).args; if (given.length < n) this.fail(t, `${w}() needs ${n} numbers, and got ${given.length}`); return b[op](...given.slice(0, n).map(v => this.num(v, t))) }
+    if (w in DIRECT) { const op = DIRECT[w], n = takesOf(op); if (given.length < n) this.fail(t, `${w}() needs ${n} numbers, and got ${given.length}`); return b[op](...given.slice(0, n).map(v => this.num(v, t))) }
     return this.say(w, given, t)
   }
   // A word that is explained by other words.
@@ -311,6 +311,8 @@ export class Walk {
   }
   // #endregion
 }
+// How many numbers does a box take?
+const takesOf = op => BOXES[op] ? BOXES[op].here.length || 1 : said(op).takes.length
 const plainValue = Walk.prototype.value; Walk.prototype.value = function (t, env) { return t.is === 'given' ? t.v : plainValue.call(this, t, env) }
 const kept = new Map(), said = text => { if (!kept.has(text)) kept.set(text, text.includes('=>') ? read(text) : read(MEANINGS[text].means)); return kept.get(text) }
 export const copied = env => env && { has: new Map(env.has), up: copied(env.up) }
@@ -319,7 +321,7 @@ export const returns = t => !t ? false : t.is === 'return' ? true : t.is === 'bl
 
 // What comes from outside: numbers are built in, lists and objects are taken apart, and lambdas are read like the first one.
 export function fromOutside(v, w, name) {
-  const own = w.special?.(v, name); if (own !== undefined) return own
+  const own = w.special?.(v, name); if (own !== undefined) return own; if (w.lenient && (v === undefined || v === null)) return v
   const kind = kindOf(v)
   if (kind === 'number' || kind === 'boolean') return kind === 'number' ? w.number(v) : w.b.truth(v)
   if (kind === 'list' || ArrayBuffer.isView(v)) return [...v].map((q, i) => fromOutside(q, w, `${name}[${i}]`))
@@ -413,6 +415,7 @@ function makePasses() {
     .rule('q || false').match('or(p, q)').when(({ p, q }) => p.is('truth') || q.is('truth')).to(({ p, q }) => all(p) || none(q) ? p : q)
     .rule('!true').match('not(q)').when(({ q }) => q.is('truth')).to(({ q }, b) => b.truth(!q.value))
     .rule('a < a').match('less(a, a)').to((_, b) => b.truth(false))
+    .rule('a sum of zeros').match('sum(a)').when(({ a }) => a.is('number', { value: 0 })).to((_, b) => b.number(0))
   const simpler = tk.pass('simpler').rules(rules)
   // #endregion
   // #region share

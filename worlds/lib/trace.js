@@ -5,6 +5,9 @@ import { palettes, color, shadowOf } from './palettes.js'
 import { MARKS } from './press.js'
 import { Stage, paces } from './stage.js'
 import { scene } from './judge.js'
+import { chartOf } from './chart.js'
+import { groundOf as soilsFor } from './soils.js'
+import { lookOf } from './planted.js'
 import { exactly, between, oneOf, known } from './shrink.js'
 
 // ---------------------------------------------------------------- boxes
@@ -102,7 +105,7 @@ function linesOf({ count, slots, over }, nodes, grid) {
 
 // What a surface is made of. The marks decide it, as they decide how a shadow is drawn (chapter 17). .matter(…) of a part has the last word.
 export const MATTERS = { matte: 0, leaf: 1, metal: 2, pane: 3, glass: 4, wax: 5, lacquer: 6 }
-export const MADE = { plain: 'matte', stone: 'matte', bark: 'matte', leaf: 'leaf', skin: 'matte', cap: 'wax', land: 'matte', opal: 'lacquer', agate: 'lacquer', film: 'pane', metal: 'metal', veil: 'leaf', mossy: 'matte', iron: 'metal', glass: 'pane' }
+export const MADE = { plain: 'matte', stone: 'matte', bark: 'matte', leaf: 'leaf', skin: 'matte', crown: 'matte', cap: 'wax', land: 'matte', opal: 'lacquer', agate: 'lacquer', film: 'pane', metal: 'metal', veil: 'leaf', mossy: 'matte', iron: 'metal', glass: 'pane' }
 const matterOf = (paint, table) => {
   const name = paint.matter ?? table[paint.marks ?? 'plain'] ?? 'matte'
   return MATTERS[name] ?? fail('E300', `there is no matter called '${name}'`, `Did you mean '${nearest(String(name), Object.keys(MATTERS)) ?? 'matte'}'? There are ${Object.keys(MATTERS).join(', ')}.`)
@@ -127,17 +130,24 @@ const rows = m => [m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6],
 //   sides    12 for each triangle: a corner and two sides once more, in steps of the grid
 // s is the place at this moment, and graph the compiled part. The boxes of each shape are kept, because shapes do not change.
 const kept = new WeakMap()
-export function lists(graph, s, { made = MADE, lamps: strength = 1, boxed = true } = {}) {
+// others: the throngs of the stage. grown: what has grown in the place (a Thicket). Its near() gives whatever the drawn picture shows from the eye, in the same forms. regions: the palette of each region, and a function that says which one holds at a point.
+export function lists(graph, s, { made = MADE, lamps: strength = 1, boxed = true, coarse = false, grown = null, others = null, eye = [0, 0, 0], regions = null } = {}) {
   const palette = typeof s.palette === 'string' ? palettes[s.palette] ?? palettes['Spore Reach'] : s.palette, table = { ...MADE, ...made }
   const shapes = new Map(), things = []
   const meshOf = (key, data, own) => { if (!shapes.has(key)) shapes.set(key, { data, own }); return shapes.get(key) }
-  if (s.ground !== null) things.push({ mesh: meshOf(s.ground, groundOf(s)), row: { m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], tint: color(s.tint[0], palette), shade: color(s.tint[1], palette), tip: color(s.tint[2], palette), id: .021, glow: 0, grain: 1, look: MARKS.land }, paint: { marks: 'land' } })
+  const chart = s.ground === null ? null : chartOf(s.ground), soil = chart && soilsFor(s.regions?.list[regions?.at(eye[0], eye[2]) ?? 0]?.ground), tints = soil ? [soil.soil.tint, soil.soil.shade, soil.rock.tint] : s.tint, printed = p => regions?.palettes[Math.min(p, regions.palettes.length - 1)] ?? palette
+  if (s.ground !== null) things.push({ mesh: meshOf(s.ground, chart ? landOf(chart, eye) : groundOf(s, coarse)), row: { m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], tint: color(tints[0], printed(regions?.at(eye[0], eye[2]) ?? 0)), shade: color(tints[1], printed(regions?.at(eye[0], eye[2]) ?? 0)), tip: color(tints[2], printed(regions?.at(eye[0], eye[2]) ?? 0)), id: .021, glow: 0, grain: 1, look: MARKS.land }, paint: { marks: 'land' } })
   const dress = Stage.prototype.dress
   graph.each(node => {
     if (!node.shape || node.paint.marks === 'beam' || node.paint.hidden) return
     const m = node.matrix; if (!(Math.abs(m[0]) + Math.abs(m[1]) + Math.abs(m[2]) > 1e-9)) return          // no size, or a place that nobody knows
     things.push({ mesh: meshOf(node.shape, node.shape.mesh(), node.shape), row: dress.call({ palette }, node), paint: node.paint, node })
   })
+  for (const { parts, region, number, m } of grown?.near([eye[0], eye[2]]) ?? []) for (const { paint, mesh } of parts) {
+    const P = printed(region), tint = paint.tint ?? 'stone'; things.push({ mesh: meshOf(mesh, mesh), paint, row: { m, tint: color(tint, P), shade: paint.shade !== undefined ? color(paint.shade, P) : shadowOf(tint, P), tip: color(paint.fade ?? tint, P), id: .05 + .9 * (number * .6180339887 % 1), glow: paint.glow ?? 0, grain: paint.grain ?? 1, look: lookOf(paint) } })
+  }
+  // Whoever is no copy brings his triangles himself, such as a throng, for which the card writes down where everybody is (throng.js).
+  for (const o of others ?? []) for (const { mesh, paint, row } of o.solids(eye)) things.push({ mesh: meshOf(mesh, mesh), paint, row })
   // The shapes, one behind the other.
   let nt = 0, nc = 0
   for (const q of shapes.values()) { q.tri = nt; q.corner = nc; nt += q.data.index.length / 3; nc += q.data.position.length / 3 }
@@ -215,9 +225,19 @@ function turnBox(b, m, out, at) { for (let k = 0; k < 3; k++) { let lo = m[12 + 
 const tears = ({ across }) => { for (let i = 0; i < across.length; i++) if (across[i] > 5) return true; return false }
 
 // The ground with the triangles of the drawn picture (stage.js, layLand). It is kept, with its boxes, as long as it is the same at every twentieth of its corners. A ground can move, if a slider or the time moves it.
-const grounds = new WeakMap(), level = new Map()
-function groundOf(s) {
-  const f = reader(s.ground), wet = reader(s.wet ?? 0), trail = reader(s.trail ?? 0), sheet = kindOf(s.ground) === 'ground' ? s.ground.sheet : null, rings = 150, n = 220, shelf = Object(s.ground) === s.ground ? grounds : level, old = shelf.get(s.ground)
+// coarse: a sixth of the triangles, which is enough for the ways of a sound (walls.js).
+const grounds = [new WeakMap(), new WeakMap()], levels = [new Map(), new Map()]
+// A land from tables, around the eye: rings that stand closer together near the middle, as far as 90 meters.
+function landOf(chart, [ex, , ez]) {
+  const rings = 130, n = 200, position = [], index = [], along = [], across = [], f = chart.finish().at, read = v => (x, z) => { const i = Math.min(chart.n - 1, Math.max(0, Math.round((x - chart.x0) / chart.cell))), j = Math.min(chart.n - 1, Math.max(0, Math.round((z - chart.z0) / chart.cell))); return v ? v[j * chart.n + i] : 0 }, trail = read(chart.trail), wet = read(chart.wet)
+  for (let j = 0; j <= rings; j++) { const u = j / rings, r = 24 * u + 66 * u ** 3; for (let i = 0; i < n; i++) { const a = (i + (j & 1) * .5) / n * Math.PI * 2, x = ex + r * Math.cos(a), z = ez + r * Math.sin(a); position.push(x, f(x, z), z); along.push(1 + clamp(trail(x, z))); across.push(wet(x, z)) } }
+  for (let j = 0; j < rings; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n, c = a + n, d = b + n; index.push(a, b, c, b, d, c) }
+  const normal = []; for (let i = 0; i < position.length; i += 3) { const x = position[i], z = position[i + 2], a = f(x - .3, z) - f(x + .3, z), b = f(x, z - .3) - f(x, z + .3), l = Math.hypot(a, .6, b); normal.push(a / l, .6 / l, b / l) }
+  return { position: Float32Array.from(position), normal: Float32Array.from(normal), along: Float32Array.from(along), across: Float32Array.from(across), index: Uint32Array.from(index) }
+}
+function groundOf(s, coarse = false) {
+  const level = levels[+coarse]
+  const f = reader(s.ground), wet = reader(s.wet ?? 0), trail = reader(s.trail ?? 0), sheet = kindOf(s.ground) === 'ground' ? s.ground.sheet : null, rings = coarse ? 60 : 150, n = coarse ? 90 : 220, shelf = Object(s.ground) === s.ground ? grounds[+coarse] : level, old = shelf.get(s.ground)
   const fades = (x, z) => 1 - .85 * clamp((Math.hypot(x, z) - 26) / 30)
   if (old) { let same = true; const { position: P, along, across } = old; for (let i = 0; i < along.length && same; i += 19) { const x = P[3 * i], z = P[3 * i + 2]; same = Math.abs(along[i] - 1 - clamp(trail(x, z))) < 1e-5 && Math.abs(across[i] - wet(x, z)) < 1e-5 && (!!sheet || Math.abs(P[3 * i + 1] - f(x, z) * fades(x, z)) < 1e-4) } if (same) return old }
   const position = sheet ? sheet.position : [], index = sheet ? sheet.index : [], along = [], across = []

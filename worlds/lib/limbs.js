@@ -429,7 +429,7 @@ export const limbs = asks('limbs', {
     const rise = Math.max(lift * k, ...[.2, .24, .29, .36, .43, .5, .57, .64, .71, .76, .8].map(q => high(across(q)) / arc(q) + .3 * lift * k))
     const facing = unit([world.height(to.x - .1 * k, to.z) - world.height(to.x + .1 * k, to.z), .2 * k, world.height(to.x, to.z - .1 * k) - world.height(to.x, to.z + .1 * k)])          // the way the ground faces there
     Object.assign(foot, { x: mix(from.x, to.x, e), y: mix(from.y, to.y, e) + rise * arc(q), z: mix(from.z, to.z, e), up: unit(between(from.up, facing, e)), turn: from.turn + shortWay(self.heading - from.turn) * e, base: mix(from.y, to.y, e) })
-    if (q === 1) { foot.from = null; self.node.part.ons.tread?.({ __proto__: context, at: { x: foot.x, y: foot.y, z: foot.z }, foot: i }) }
+    if (q === 1) { foot.from = null; self.node.part.ons.tread?.({ __proto__: context, at: { x: foot.x, y: foot.y, z: foot.z }, foot: i }); world.ear?.(self.node, 'tread', foot) }
   }
   // #endregion
 

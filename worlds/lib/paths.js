@@ -9,12 +9,14 @@ import { WORDS } from './stage.js'
 const between = (text, from, to) => { const a = text.indexOf(from), b = text.indexOf(to, a); if (a < 0 || b < 0) throw new Error(`paths.js misses "${a < 0 ? from : to}" in stage.js`); return text.slice(a, b) }
 
 // The marks of a surface are those of the drawn picture. This cuts them out of its program and makes a function of them.
-const marks = `
+// Painted foliage takes forty lines of its own, so they are only there if a scene has some.
+const marks = foliage => `${foliage ? `
+${between(WORDS.SURFACE, 'vec3 leafOf(', '// #endregion').replace('out vec3 turn_', 'OUT(vec3) turn_')}` : ''}
 struct Marks{vec3 tint,shade,n;float look,tone,glow,river,polish,grain;vec2 at;bool hole;};
 Marks marksOf(vec3 vP,vec3 vN,vec3 vTint,vec3 vShade,vec3 vTip,vec3 vLocal,vec2 vRaw,vec4 vData,vec3 eye,float foot){
   Marks M;M.hole=false;vec2 vAt;
-  ${between(WORDS.SURFACE, 'float code=floor(vData.w', '  // #region light')
-    .replace(/usual\[[^\]]*\]/, '0.').replace(/\)discard;/g, '){M.hole=true;return M;}').replace('!gl_FrontFacing', 'false').replace('fwidth(vP.y*3.)', '(3.*foot)')}
+  ${(foliage ? t => t : t => t.replace(/\n  else if\(look==16\.\)\{[\s\S]*?\n  \}(?=\n)/, ''))(between(WORDS.SURFACE, 'float code=floor(vData.w', '  // #region light'))
+    .replace(/usual\[[^\]]*\]/, '0.').replace(/\)discard;/g, '){M.hole=true;return M;}').replace('!gl_FrontFacing', 'false').replace('fwidth(vP.y*3.)', '(3.*foot)').replace('-(viewMatrix*vec4(vP,1.)).z*perPixel', 'foot')}
   M.tint=clamp(tint,0.,1.);M.shade=shade;M.n=n;M.look=look;M.tone=tone;M.glow=glow;M.river=river;M.polish=polish;M.grain=grain;M.at=vAt;return M;
 }`
 // The sky of the drawn picture, with its sun, clouds, planet and far hills.
@@ -27,12 +29,12 @@ vec3 heavenOf(vec3 ray,OUT(float) shine){
   shine=glow;return c;
 }`
 // The strokes of the printer, along and around a form.
-const strokes = between(WORDS.SURFACE, 'float ruled(', '// #endregion').replace(/gl_FragCoord\.xy/g, 'here') + between(WORDS.SURFACE, 'float paceOf(', '//LIGHT')
+const strokes = between(WORDS.SURFACE, 'float ruled(', '// #endregion').replace(/gl_FragCoord\.xy/g, 'here') + between(WORDS.SURFACE, 'float paceOf(', '// #region crown')
 
 // Everything that is the same for all paths. The names with c_ are the colors of the palette.
 export const GIVEN = ['vec2 here', 'uint path', 'uint address']
-export const follower = ({ sky = null } = {}) => `
-${marks}
+export const follower = ({ sky = null, foliage = false } = {}) => `
+${marks(foliage)}
 ${heaven(sky)}
 ${strokes}
 const float PI=3.14159265,FAR=1e4;

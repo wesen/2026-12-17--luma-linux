@@ -24,7 +24,7 @@ const arc = bend => { const a = bend * DEGREE; return u => { const t = a * u; re
 // A surface around a middle line. ring(u, a) says how far it is from the line in the direction a: [sideways, forwards].
 // The two ends are closed by surfaces of their own, so that pieces that follow each other look like one.
 function loft({ line, ring, rows, sides, dome = .5, streaks = 1, skirt = 0 }) {
-  const s = { position: [], along: [], across: [], index: [] }, first = skirt ? -1 : 0
+  const first = skirt ? -1 : 0, s = { position: [], along: [], across: [], index: [], nets: [[0, rows - first + 1, sides, true]] }
   const put = (p, u, v) => { s.position.push(...p); s.along.push(u); s.across.push(v); return s.along.length - 1 }
   const spot = (u, a) => { const { p, d, x } = line(u), z = cross(x, d), [w, t] = ring(Math.max(0, u), a), k = u < 0 ? .985 : 1; return [0, 1, 2].map(i => p[i] + x[i] * w * k + z[i] * t * k) }
   const share = j => j < 0 ? -skirt : j / rows              // a skirt reaches back into the piece before, and hides the seam

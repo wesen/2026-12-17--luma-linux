@@ -1,6 +1,6 @@
 // Circuits: what an animal feels, what it does, what it wants, and where all of this takes it.
 // A circuit is a value. It goes into .act(), it can be added to another one, and it can be run without any animal.
-import { api, asks, fail, nearest, kindOf, stateOf, resolve, reader, clamp, told } from './core.js'
+import { makerOf, api, asks, fail, nearest, kindOf, stateOf, resolve, reader, clamp, told } from './core.js'
 
 const DEGREE = Math.PI / 180
 // These names mean something else on self. A sense writes its value there, so it needs another one.
@@ -94,7 +94,9 @@ const usual = asks('feels', { memory: 0, soft: 0, from: null, until: null }, giv
 const steps = new WeakMap()                      // the lambda for .act(), one for each circuit
 let count = 0
 const fresh = change => ({ ...change, id: ++count })
+const DEEDS = ['seek', 'stroll', 'pilgrim', 'rolling']          // these move an animal by themselves. As an urge they would say nothing, and it would stand still
 const named = (kind, name, lambda) => {
+  if (kind === 'wants' && DEEDS.includes(makerOf(lambda))) fail('E298', `.wants('${name}') needs a direction, and ${makerOf(lambda)}() gives none`, `${makerOf(lambda)}() belongs into .act(). For an urge take wander() to look around, onward() to go on, or toward('…') with a name.`)
   if (typeof name !== 'string' || !name) fail('E280', `.${kind}() takes a name first`, `For example .${kind}('hunger', …).`)
   if (typeof lambda !== 'function') fail('E280', `.${kind}('${name}') takes a lambda, not a ${kindOf(lambda)}`, kind === 'wants' ? "Its second value says where to: toward('blossom'), or a lambda that returns { x, z }." : `For example .${kind}('${name}', ({ self }) => …).`)
 }

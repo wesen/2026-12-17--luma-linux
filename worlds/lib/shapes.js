@@ -1,6 +1,7 @@
 // Shapes: small programs that make triangles.
 // Every shape gives a mesh, and a spine that children can climb along.
-import { api, asks, random, noise, reader, mix, clamp, unit, cross, dot, stateOf, kindOf } from './core.js'
+import { api, asks, noted, random, noise, reader, mix, clamp, unit, cross, dot, stateOf, kindOf } from './core.js'
+import { Held } from './held.js'
 
 const TAU = Math.PI * 2
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
@@ -14,8 +15,9 @@ export class Sheet {
   twins = []                    // pairs of vertices in one place, where a surface closes: they share a normal
   given = []                    // normals that are known, as [vertex, normal, share]
   vertex(p, u = 0, v = 0) { this.position.push(p[0], p[1], p[2]); this.along.push(u); this.across.push(v); return this.along.length - 1 }
-  // Join a grid of rows into triangles. Rows have n vertices each.
+  // Join a grid of rows into triangles. Rows have n vertices each. The nets are remembered: whoever wants fewer triangles can take whole rows out of them (simpler.js).
   weave(first, rows, n, closed) {
+    (this.nets ??= []).push([first, rows, n, !!closed])
     for (let j = 0; j < rows - 1; j++) for (let i = 0; i < (closed ? n : n - 1); i++) {
       const a = first + j * n + i, b = first + j * n + (i + 1) % n, c = a + n, d = b + n
       this.index.push(a, c, b, b, c, d)
@@ -48,20 +50,34 @@ export function finish(sheet, facets) {
     normal[i] /= l; normal[i + 1] /= l; normal[i + 2] /= l
   }
   if (!facets) for (const [i, n, share = 1] of sheet.given ?? []) normal.set(unit([0, 1, 2].map(k => mix(normal[3 * i + k], n[k], share))), 3 * i)
-  return { position: new Float32Array(position), normal, along: new Float32Array(along), across: new Float32Array(across), index: new Uint32Array(index), ...!facets && sheet.hue && { hue: sheet.hue } }          // hue: colors of its own at every corner
+  const mesh = { position: new Float32Array(position), normal, along: new Float32Array(along), across: new Float32Array(across), index: new Uint32Array(index), ...!facets && sheet.hue && { hue: sheet.hue }, ...!facets && sheet.nets && { nets: sheet.nets } }          // hue: colors of its own at every corner
+  // Simpler surfaces of the same thing for far away (undergrowth.js), made when somebody asks for them. fine: how large the smallest things in each of them are, in meters.
+  if (!facets && sheet.far) { let far = null; mesh.fine = sheet.fine; Object.defineProperty(mesh, 'far', { get: () => far ??= sheet.far().map(q => Object.assign(finish(q), { fine: q.fine })) }) } return mesh
 }
 // #endregion
 
+// How fast along and across grow on the surface, in one meter: for every corner the average of the triangles around it. The strokes of the printer need it.
+// Where a tube closes, across jumps from its last corner to 0. There we count on past 1.
+export function paces({ position: P, along, across, index: I }) {
+  const n = along.length, out = new Float32Array(n * 2), weight = new Float32Array(n)
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2], x = P[3 * b] - P[3 * a], y = P[3 * b + 1] - P[3 * a + 1], z = P[3 * b + 2] - P[3 * a + 2], X = P[3 * c] - P[3 * a], Y = P[3 * c + 1] - P[3 * a + 1], Z = P[3 * c + 2] - P[3 * a + 2]
+    const aa = x * x + y * y + z * z, bb = X * X + Y * Y + Z * Z, ab = x * X + y * Y + z * Z, square = aa * bb - ab * ab
+    if (square < 1e-18) continue
+    const area = Math.sqrt(square), slope = v => { let [g, h] = [v[b] - v[a], v[c] - v[a]]; if (Math.max(0, g, h) - Math.min(0, g, h) > .6) { const on = q => q < .5 ? q + 1 : q; g = on(v[b]) - on(v[a]); h = on(v[c]) - on(v[a]) } return Math.sqrt(Math.max(0, g * g * bb - 2 * g * h * ab + h * h * aa) / square) }, u = slope(along) * area, w = slope(across) * area
+    for (const k of [a, b, c]) { out[2 * k] += u; out[2 * k + 1] += w; weight[k] += area }
+  }
+  for (let k = 0; k < n; k++) if (weight[k]) { out[2 * k] /= weight[k]; out[2 * k + 1] /= weight[k] }
+  return out
+}
+
 const straight = height => u => ({ p: [0, u * height, 0], d: [0, 1, 0], x: [1, 0, 0] })
 
-// Two shapes made from the same numbers have the same triangles. The last few hundred meshes are kept for the whole page.
-const meshes = new Map()
+// Two shapes made from the same numbers have the same triangles.
+const meshes = new Held(300)
 function known({ key, options }, make) {
   if (!key || Object.values(options).some(v => typeof v === 'function')) return make()
-  const name = key + JSON.stringify(options), old = meshes.get(name), mesh = old ?? make()
-  meshes.delete(name); meshes.set(name, mesh)
-  if (meshes.size > 300) meshes.delete(meshes.keys().next().value)
-  return mesh
+  return meshes.get(key + JSON.stringify(options), make)
 }
 
 export const shape = api('shape', {
@@ -128,7 +144,7 @@ const oval = r => typeof r === 'number' ? [r, r] : r
 // Sweep a cross-section along a curve. The radius is one number, or two for an oval: sideways and across.
 export const tube = (points, radius = .2) => {
   const at = typeof points === 'function' ? points : curve(points)
-  return shape('tube', o => {
+  return noted(shape('tube', o => {
     const s = new Sheet(), steps = some(o.steps ?? Math.max(8, (points.length ?? 4) * 5), o, 3), n = some(o.sides ?? 9, o, 3), ridge = ridged(o, n), frames = carry(at, steps)
     frames.forEach((f, j) => {
       const u = j / steps, y = cross(f.x, f.d), [wide, tall] = oval(call(o.radius, u))
@@ -157,7 +173,7 @@ export const tube = (points, radius = .2) => {
       for (let i = 0; i < n; i++) out > 0 ? s.index.push(first + i, top, first + i + 1) : s.index.push(first + i + 1, top, first + i)
     }
     return s
-  }, between(carry(at, 24)), { radius })
+  }, between(carry(at, 24)), { radius }), ['tube', [points, radius]])
 }
 // #endregion
 

@@ -1,16 +1,22 @@
 // Judge: ask the same questions about many seeds, because no one can look at all of them.
 // It knows nothing about what a generator makes. It hands each thing to the questions, and writes down the answers.
-import { api, asks, compile, reader, multiply, kindOf, stateOf, clamp, fail, nearest, hash, unit, dot, cross } from './core.js'
+import { api, asks, compile, reader, multiply, kindOf, stateOf, clamp, fail, nearest, hash, unit, dot, cross, instant } from './core.js'
 import { Session } from './session.js'
 import { hit } from './ground.js'
 import { palettes, color, shadowOf } from './palettes.js'
 import { fingerprint } from './tiles.js'
-import { place, placed } from './stage.js'
+import { place, placed, onWalk } from './stage.js'
+import { laid } from './ways.js'
+import { withGrowth, grownIn, growsIn, drawn, written } from './biotope.js'
+import { keyOf } from './same.js'
+import { chartOf as tablesOf, withMore } from './chart.js'
+import { isPage, regionIn, sceneOf, scenesOf } from './sceneof.js'
 
 // ---------------------------------------------------------------- a scene that can be asked questions
 
 // Most questions are about a few names, such as 'house'. Then only the lines that can lead to such copies are built, and everything else is left out.
-const build = ({ where: { state: w }, part }, only) => compile(part, { seed: w.seed, ground: w.ground ?? w.base, habitat: w.habitat, only })
+// What grows in the place belongs to the scene as well.
+const build = ({ where: { state: w }, part }, only) => compile(withGrowth(part, w), { seed: w.seed, ground: w.ground ?? w.base, habitat: w.habitat, only })
 const graphOf = s => s.memo.graph ??= build(s)
 const some = (s, name) => {
   const { memo } = s
@@ -53,7 +59,14 @@ function later(s, seconds) {
   const { state: w } = s.where, graph = build(s), memo = { graph, asked: new Map() }
   if (!graph.tree) return { memo }
   const session = new Session(graph, { height: reader(w.ground ?? w.base ?? 0), water: w.water ?? -Infinity, budget: Infinity })
-  session.warm(seconds)
+  // What stands on a moving deck, such as a lift, asks for its place at every step, so these few copies are put where they are now. And whoever reads walked is told how far the walk has come.
+  const land = w.ground ?? w.base, decks = (kindOf(land) === 'field' ? stateOf(land).decks : null)?.filter(d => d.name).flatMap(d => graph.find(d.name)) ?? [], were = decks.map(n => n.matrix), walked = instant.walked, away = { at: { x: 99, y: 0, z: 99 }, on: false }
+  instant.walked = 0
+  for (let t = 0; t < seconds; t += 1 / 30) {
+    session.tick(1 / 30, away); for (const d of decks) d.matrix = graph.settle(d)
+    if (w.walk) instant.walked = Math.max(instant.walked, (graph.find(w.walker ?? 'traveler')[0]?.self?.gone ?? 0) / w.walk.seconds)
+  }
+  decks.forEach((d, i) => { d.matrix = were[i] }); instant.walked = walked
   const carry = (node, by) => {                                      // by: how the copy below has moved, or null if it stands where it stood
     const before = node.matrix, moved = by || node.placed
     if (by) node.from = multiply(by, node.from)
@@ -98,7 +111,43 @@ export const scene = api('scene', {
 })
 
 // What show() gets: a part and a place, or a scene, which is both of them in one value. An exposure (trace.js) is a scene, and says how its light is followed. A film is many of them.
-export const partAndPlace = (thing, where = place()) => kindOf(thing) === 'film' ? { ...partAndPlace(thing.exposure), film: thing } : kindOf(thing) === 'exposure' ? { ...partAndPlace(thing.scene), exposure: thing.state } : kindOf(thing) === 'scene' ? { part: thing.part, where: thing.place } : kindOf(thing) === 'tables' || kindOf(thing) === 'share' ? { part: thing.part, where: thing.place, tables: thing } : { part: thing, where }
+// Other files can say how show() draws a value of theirs: showing.kit = (kit, where) => [part, place] (kits.js, bare.js).
+export const showing = {}
+// The same in small steps, for whatever takes a while: working.dressed = function* (value, where) { … return [part, place] }.
+export const working = {}
+export const partAndPlace = (thing, where = place()) => kindOf(thing) in showing ? partAndPlace(...showing[kindOf(thing)](thing, where)) : kindOf(thing) === 'region' ? partAndPlace(...regionIn(thing, where)) : isPage(thing) ? partAndPlace(...sceneOf(thing, where)) : kindOf(thing) === 'film' ? { ...partAndPlace(thing.exposure), film: thing } : kindOf(thing) === 'exposure' ? { ...partAndPlace(thing.scene), exposure: thing.state } : kindOf(thing) === 'scene' ? walkable(thing.part, thing.place) : kindOf(thing) === 'tables' || kindOf(thing) === 'share' ? { part: thing.part, where: thing.place, tables: thing } : walkable(thing, where)
+// A place through which a walk leads: the ground is laid along it, and the camera goes behind whoever takes it.
+const walkable = (part, where) => {
+  const s = stateOf(where); if (!s?.walk && !s?.grows || kindOf(part) !== 'part') return { part, where }; const now = s.walk ? onWalk(s) : s, land = s.ground, grown = s.grown ?? (s.grows ? grownIn(s) : null), more = { ...now, grown, grows: null, trail: now.trail === false ? null : now.trail }
+  if (grown?.layers.some(l => l.loose && l.rows.length)) part = drawn(grown, { only: l => l.loose })(part)
+  if (land === null) return { part, where: place.from(more) }; const trail = s.trail === false ? null : s.trail ?? (s.walk ? stripOf(s.walk) : null)
+  if (tablesOf(land)) return { part, where: place.from({ ...more, ground: s.walk ? withMore(land, { trail }) : land }) }          // a chart is drawn from its tables, and only gets the trodden strip of the walk
+  // What grows here has brought its soil. Then the land is written down as a chart, too.
+  if (grown?.soils && !s.regions) return { part, where: place.from({ ...more, ground: written(land, grown, { ...s, trail }), base: s.base ?? land, soils: { list: grown.soils.list, ragged: 1.6 } }) }
+  return s.walk ? { part: laid(land, s.walk, { ...s, floor: grown?.floor })(part), where: place.from({ ...more, ground: null, base: s.base ?? land }) } : { part, where: place.from(more) }
+}
+
+const strips = new WeakMap(), stripOf = walk => { if (!strips.has(walk)) strips.set(walk, walk.trail(1)); return strips.get(walk) }
+
+// #region ahead
+// What grows takes longer than everything else in a scene, and so does its land. ahead() works them out in small steps, before partAndPlace() asks for them. It gives the part and the place to go on with.
+// Whoever drags a number runs the whole program again, and it makes a new land, a new walk and new rules. said: what the program has said (same.js). If it is the same as in one of the last programs, the old ones take the place of the new ones, and nothing has to grow again.
+const last = new Map(), KEPT = 6, PARTS = ['grows', 'walk', 'base', 'ground', 'water', 'follow', 'trail']
+function settled(where, said, library) {
+  const s = stateOf(where), key = keyOf([...PARTS.map(k => s[k]), s.look?.[0], s.look?.[2]], said, library), was = last.get(key) ?? Object.fromEntries(PARTS.map(k => [k, s[k]]))
+  last.delete(key); last.set(key, was); if (last.size > KEPT) last.delete(last.keys().next().value); return place.from({ ...s, ...was })
+}
+// values: what the reader has chosen with the sliders. A page needs it before anything is made.
+export function* ahead(thing, where = place(), said = null, library = {}, values = {}) {
+  if (kindOf(thing) in working) [thing, where] = yield* working[kindOf(thing)](thing, where)
+  if (kindOf(thing) === 'region') [thing, where] = regionIn(thing, where)          // what grows in it takes some steps, like in any other place
+  if (isPage(thing)) return yield* scenesOf(thing, where, { values })
+  if (kindOf(thing) === 'scene') { where = thing.place; thing = thing.part } if (kindOf(thing) !== 'part' || !stateOf(where)?.grows) return [thing, where]
+  if (said) where = settled(where, said, library); const grown = yield* growsIn(stateOf(where)), land = stateOf(where).ground
+  if (land !== null && (grown.soils || tablesOf(land))) { const { ground } = stateOf(walkable(thing, where).where), chart = ground === null ? null : tablesOf(ground); while (chart?.work(0)) yield }
+  return [thing, where]
+}
+// #endregion
 
 // ---------------------------------------------------------------- a picture of 160 squares
 

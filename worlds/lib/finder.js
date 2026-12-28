@@ -39,6 +39,8 @@ export class Finder {
   }
   // A click, in pixels of the picture. Gives whether there was something.
   click(x, y) { const { stage, graph } = this.host, node = graph && copyAt(stage, graph, x / this.view.clientWidth, y / this.view.clientHeight); if (!node) return false; this.find(node.path === this.address ? null : node.path); return true }
+  // The scene is let go. The address is enough to find the copy again.
+  leave() { this.graph = this.node = this.seen = null }
   get open() { return this.scene && this.host.graph ? meaning(this.scene().part, this.scene().where, { text: this.scene().text, graph: this.host.graph }) : null }
   // The next copy that a line of this very program has put there.
   step() {

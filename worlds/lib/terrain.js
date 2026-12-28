@@ -1,6 +1,7 @@
 // Terrain: a piece of rock that rain has worked on.
 // It takes a field and gives fields, so everything that reads a field can stand on it.
 import { api, asks, field, reader, clamp, kindOf, hills, trough } from './core.js'
+import { Held } from './held.js'
 
 // #region basin
 // The land as a grid of cells. Each array holds one number per cell.
@@ -86,16 +87,14 @@ class Basin {
 
 // Run the rain up to a number of steps. States on the way are kept, so that a slider can move back and forth.
 // Rock that has been rained on before in the same way is not worked out twice.
-const remembered = new Map()
+const remembered = new Held(4)
 function begin(s) {
   const first = new Basin(s)
   const bits = new Int32Array(first.h.buffer)          // every single height counts
   let sum = 7
   for (const b of bits) sum = Math.imul(sum ^ b, 16777619)
   const key = [s.size, s.cells, s.rain, s.carve, s.settle, s.slide, sum].join()
-  if (!remembered.has(key)) remembered.set(key, [first])
-  if (remembered.size > 14) remembered.delete(remembered.keys().next().value)
-  return remembered.get(key)
+  return remembered.get(key, () => [first])
 }
 function weather(s) {
   const kept = s.sim.kept ??= begin(s)

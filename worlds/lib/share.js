@@ -11,12 +11,14 @@ import { onLand } from './habits.js'
 import { traveler } from './kit.js'
 import { isExact } from './exact.js'
 import { wire, several } from './wires.js'
+import { doubtsOf } from './doubts.js'
 
 export const RATE = 60, STEP = 1 / RATE                                   // so many steps make a second, on every computer
 const AWAY = 1e4, NOBODY = { at: { x: 99, y: 0, z: 99 }, on: false }      // an empty seat stands ten kilometers away
 const KEEP = 12, KEPT = 30, CHECK = 30, SURE = 90                         // steps from one copy of the world to the next, how many copies are kept, how often a print is made, and how old it has to be before anybody relies on it
 const tenth = t => Math.round(t * 10) / 10                                // times are sent in milliseconds, and a tenth of one is exact enough
 export const HUES = ['#ff5f7e', '#ffc04a', '#4fd0b8', '#5aa0ff', '#b58cff', '#ff8a3c', '#8fd14f', '#f4f0e6']                 // every seat has a color of its own: red, yellow, turquoise, blue, violet, orange, green and white
+const warned = new Set()
 const name6 = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('')
 
 // ---------------------------------------------------------------- the fingerprint of a world
@@ -43,10 +45,11 @@ const sharing = Base => class Shared extends Base {
   constructor(graph, options, given) {
     super(graph, options); if (graph.roaming?.size) fail('E345', 'a world without end cannot be shared', 'Every computer builds only the tiles around its own camera, so the animals would not be the same. Take a part without .roam().')
     const born = { at: Date.now() + (given.older ?? 0), id: given.me ?? name6() }
-    Object.assign(this, { given, id: born.id, born, clock: given.clock ?? given.over.clock ?? (() => performance.now()), skew: 0, begun: null, made: 0, deeds: new Map(), known: {}, plan: new Map(), mine: 0, own: new Map(), odd: new Set(), people: new Map(), kept: [], log: [], prints: new Map(), late: Infinity, lates: [], lost: false, asked: [], wanted: null, quiet: false, fresh: 0, added: new Map(), gone: new Set(), told: [], stats: { back: 0, again: 0, repairs: 0, refused: 0, late: 0 } })
+    Object.assign(this, { given, id: born.id, born, clock: given.clock ?? given.over.clock ?? (() => performance.now()), skew: 0, begun: null, made: 0, deeds: new Map(), known: {}, plan: new Map(), mine: 0, own: new Map(), odd: new Set(), people: new Map(), kept: [], log: [], prints: new Map(), late: Infinity, lates: [], lost: false, asked: [], wanted: null, quiet: false, fresh: 0, added: new Map(), gone: new Set(), told: [], missed: new Set(), redo: [], redone: new Set(), stats: { back: 0, again: 0, repairs: 0, refused: 0, late: 0 } })
     this.name = given.name ?? ''; const change = this.onChange; this.onChange = () => { if (this.quiet) this.changed = true; else change() }
     graph.each(n => { n.start = { from: n.from, matrix: n.matrix } }); const group = graph.find('visitors')[0]; this.seats = group ? group.lines.flatMap(l => l.kids) : []
     this.homes = this.seats.map(n => Object.fromEntries(Object.keys(n.self).filter(k => k !== 'node' && plain(n.self[k])).map(k => [k, structuredClone(n.self[k])]))); this.seats.forEach(n => { n.seat = true; this.empty(n) })
+    this.doubtful = doubtsOf(graph, given.can); for (const d of this.doubtful) if (!warned.has(d)) { warned.add(d); console.warn(`share(): ${d}. So the worlds will not stay the same.`) }          // a rule that asks its computer, and not the world (doubts.js)
   }
   get calm() { return false }                                              // everybody has to see the same world, also those who asked for less motion
   hands(node) { return node.seat && node.self.steer ? { ...NOBODY, steer: node.self.steer } : NOBODY }          // a pointer belongs to one computer. What is shared is what somebody has done with it
@@ -87,14 +90,25 @@ const sharing = Base => class Shared extends Base {
   // #region step
   tick(dt) {
     if (!this.line) this.connect()
-    const now = performance.now(), gap = now - (this.ticked ?? now); this.ticked = now; this.line.pass?.(dt); this.line.look?.(); this.talk(); for (const f of this.friends ?? []) f.tick(dt)
+    const now = performance.now(), gap = now - (this.ticked ?? now), stood = new Map(this.agents.map(n => [n, n.placed])); this.ticked = now; this.line.pass?.(dt); this.line.look?.(); this.talk(); this.sow(); for (const f of this.friends ?? []) f.tick(dt)
     if (!this.lost && this.wanted !== null && this.skew !== this.wanted) this.skew += Math.max(-2, Math.min(2, this.wanted - this.skew))          // no jumps: at most two milliseconds in every picture
-    const stood = new Map(this.agents.map(n => [n, n.placed]))
-    if (this.late < this.made) this.again(this.late)
+    const was = this.went; if (this.late < this.made) this.again(this.late)
+    this.slide(dt, this.went !== was || this.arrived ? stood : null); this.arrived = false
     if (this.due() - this.made > 10 * RATE && (gap > 5000 || this.falling(now))) this.sleep()
     const due = this.due(), until = performance.now() + (due - this.made > 40 ? 24 : 9); while (this.made < due) { this.one(); if (performance.now() > until) break }
-    this.behind = Math.max(0, due - this.made); for (const n of this.agents) if (n.placed !== stood.get(n)) n.still = false          // several steps in one picture: whoever has moved in any of them has to be drawn anew
+    this.behind = Math.max(0, due - this.made); for (const n of this.agents) if (n.placed !== stood.get(n) || n.slip) n.still = false          // several steps in one picture: whoever has moved in any of them has to be drawn anew
   }
+  // #region slide
+  // Whoever goes back finds somebody at another place than where the last picture has shown him. The world is right at once. Only the picture takes about a fifth of a second for the way: slip says how far beside his place he is still drawn.
+  slide(dt, stood) {
+    const less = Math.exp(-dt / .07)
+    for (const n of this.agents) {
+      let s = n.slip ?? null; if (s) { s = s.map(v => v * less); if (Math.hypot(...s) < .001) s = null }
+      const a = stood?.get(n), b = n.placed; if (a && b && a !== b) { s = [0, 1, 2].map(k => a[k] - b[k] + (s?.[k] ?? 0)); const far = Math.hypot(...s); if (far < .001 || far > 2.5) s = null }
+      n.slip = s
+    }
+  }
+  // #endregion
   // Does this computer fall behind more and more, although it works all the time? Then it is too slow for this world.
   falling(now) { const far = this.due() - this.made, was = this.wasFar; if (was && now - was.now < 3000) return false; this.wasFar = { now, far }; return !!was && now - was.now < 6000 && far > was.far }
   // The world is more than ten seconds behind. If somebody else is here, it is quicker to ask for a copy. Whoever is alone goes on from here.
@@ -113,7 +127,7 @@ const sharing = Base => class Shared extends Base {
     const lates = this.lates; this.late = Infinity; this.lates = []; const i = this.kept.findLastIndex(k => k.made <= step)
     if (i < 0) {                                                                      // it is older than all copies. The eldest does not believe it any more, and everybody else asks the eldest
       this.stats.late++; if (this.eldest) { this.lost = true; return }
-      const from = this.kept[0]?.made ?? 0; for (const d of lates) if (d.step < from) this.plan.set(d.step, this.plan.get(d.step).filter(q => q !== d)); const rest = lates.filter(d => d.step >= from); if (!rest.length) return; step = Math.min(...rest.map(d => d.step)); return this.again(step)
+      const from = this.kept[0]?.made ?? 0; for (const d of lates) if (d.step < from) { this.plan.set(d.step, this.plan.get(d.step).filter(q => q !== d)); this.miss(d) } const rest = lates.filter(d => d.step >= from); if (!rest.length) return; step = Math.min(...rest.map(d => d.step)); return this.again(step)
     }
     const { made, was, added, gone } = this.kept[i], until = this.made
     while (this.log.length && this.log.at(-1).made >= made) { this.log.pop().undo(); this.changed = true }
@@ -138,15 +152,24 @@ const sharing = Base => class Shared extends Base {
     this.doing = d; const who = this.seats.find(n => n.self.taken === d.id), c = { ...d.data, world: this, who: who?.self ?? null, id: d.id, rng: random(`deed ${d.id}.${d.n}`) }
     if (d.what === 'sit') { if (who) return; const free = this.seats.findIndex(n => !n.self.taken); if (free < 0) return; const { self } = this.seats[free]; Object.assign(self.at, this.homes[free].at); self.taken = d.id; return }
     if (d.what === 'leave') { const gone = this.seats.find(n => n.self.taken === d.data.id); if (gone) this.empty(gone); return }
-    if (!who) return                                                       // whoever has no seat only watches
+    if (!who) return void (d.what === 'put' && this.miss(d))               // whoever has no seat only watches. If he has one again, he can still plant what he wanted to plant
     if (d.what === 'steer') { who.steer = null; who.self.steer = d.data.x || d.data.z ? { x: d.data.x, z: d.data.z } : null; return }
     if (d.what === 'click') { const say = n => { if (!n.seat || n === who) n.part.ons.click?.({ __proto__: n.context, at: { ...d.data.at }, world: this, self: n.self, who: who.self }) }; this.graph.each(n => { if (n.part.ons.click) say(n) }); return }
+    // Somebody has struck a bell. Whoever listens hears it, wherever he is, and nobody hears it twice if the world has to go back (listen.js).
+    if (d.what === 'hit') { let hit = null; this.graph.each(n => { if (n.path === d.data.path) hit = n }); if (hit) { hit.part.ons.hit?.({ __proto__: hit.context, at: { ...d.data.at }, world: this, self: hit.self, who: who.self, t: this.now }); this.ear?.(hit, 'hit', d.data.at) } return }
     if (d.what === 'put') {                                                // at most eight things in five seconds, and 200 in all. That is a rule of the world: it follows from the diary, so all computers agree on it
       const lately = (who.self.lately ?? []).filter(m => this.made - m < 5 * RATE); if (lately.length >= 8 || this.added.size >= 200) return; who.self.lately = [...lately, this.made]
       return void this.add(d.data.thing, d.data.at, { turn: Number.isFinite(d.data.turn) ? d.data.turn : 0 })
     }
     this.given.can[d.what]?.(c)
   }
+  // #endregion
+  // #region missed
+  // Something was planted, and the others have heard of it too late: its step is older than all copies. So it is in nobody's world.
+  // The eldest keeps the number and sends it along with the copy of the world, and then its author does the same thing again, now. One thing in 45 steps, and each of them only once.
+  miss(d) { if (d.id === this.id) this.plant(d); else if (this.missed.size < 400) this.missed.add(`${d.id}.${d.n}`) }
+  plant(d) { if (d?.what === 'put' && !this.redone.has(d.n) && this.redo.length < 40) { this.redone.add(d.n); this.redo.push(d.data) } }
+  sow() { if (!this.redo.length || this.lost || !this.seat || this.made < (this.sown ?? 0)) return; this.sown = this.made + 45; const d = this.do('put', this.redo.shift()); if (d) this.stats.redone = (this.stats.redone ?? 0) + 1 }
   // #endregion
   // Put down one of the things that this world knows by name. Its address says who did it, and when.
   add(thing, at, { turn = 0, seconds } = {}) {
@@ -198,7 +221,7 @@ const sharing = Base => class Shared extends Base {
     if ((m.k === 'do' || m.k === 'want') && m.world !== this.born.id) return          // that happened in another world
     if (m.k === 'do') { for (const d of [].concat(m.deeds).slice(0, 200)) if (this.fits(d, m.id)) this.write(d); else if (d?.id === m.id && this.odd.size < 5000) this.odd.add(`${d.id}.${d.n}`); return }          // whatever is not believed is not asked for again
     if (m.k === 'want') { const list = [].concat(m.list).slice(0, 60).map(n => this.own.get(n)).filter(Boolean); if (list.length) this.say({ k: 'do', world: this.born.id, deeds: list }); return }
-    if (m.k === 'whole') return this.say({ k: 'world', to: m.id, ...this.pack() })
+    if (m.k === 'whole') return this.say({ k: 'world', to: m.id, ...this.pack(m.id) })
     if (m.k === 'world') return this.unpack(m)
     if (m.k === 'bye') { this.people.delete(m.id); if (!this.eldest) this.do('leave', { id: m.id }) }
   }
@@ -225,7 +248,8 @@ const sharing = Base => class Shared extends Base {
     if (!KNOWN.has(d.what) && !Object.hasOwn(this.given.can, d.what)) return 'this world does not know what that is'
     if (!d.data || typeof d.data !== 'object' || JSON.stringify(d.data).length > 600) return 'it is too long'
     if (d.what === 'put' && !Object.hasOwn(this.given.things, d.data.thing)) return 'this world has no such thing'
-    if ((d.what === 'put' || d.what === 'click') && !this.inside(d.data.at)) return 'that is outside of this world'
+    if ((d.what === 'put' || d.what === 'click' || d.what === 'hit') && !this.inside(d.data.at)) return 'that is outside of this world'
+    if (d.what === 'hit' && typeof d.data.path !== 'string') return 'nobody has been hit'
     if (d.what === 'steer' && !(Math.abs(d.data.x) <= 2 && Math.abs(d.data.z) <= 2)) return 'nobody walks like that'
     return null
   }
@@ -236,22 +260,24 @@ const sharing = Base => class Shared extends Base {
   // ---- for a latecomer
   // #region whole
   // The whole world as text: what is different from the beginning. The last copy that is old enough to be certain is taken, and with it everything in the diary since then.
-  pack() {
+  pack(id) {
     if (this.late < this.made) this.again(this.late)                         // news from the past has come together with this question: first put the own world right
     const known = { ...this.known }; for (const { id } of this.deeds.values()) { let n = known[id] ?? 0; while (this.deeds.has(`${id}.${n + 1}`)) n++; known[id] = n }          // of each visitor, everything up to this number is in the copy or in the list
-    const head = { born: this.born, begun: this.begun, first: this.first, known }
+    const head = { born: this.born, begun: this.begun, first: this.first, known, missed: [...this.missed].filter(k => k.startsWith(id + '.')).map(k => +k.slice(id.length + 1)).slice(-40) }
     const k = this.unnamed ? null : this.kept.findLast(k => k.made <= this.made - 40) ?? this.kept[0]; if (!k) return { ...head, deeds: [...this.deeds.values()] }
     return { ...head, made: k.made, whole: written(this, k), deeds: [...this.deeds.values()].filter(d => d.step >= k.made) }
   }
   unpack(m) {
     if (!this.lost || m.first !== this.first || m.id !== this.eldest?.id || m.id !== this.teller || !this.asked.length) return          // without a clock, nobody would know which step it is now
     // My own deeds have numbers, and nobody may give a number twice. So in the same world I go on counting, and whoever has missed one of my deeds can still ask me for it.
-    const same = m.born.id === this.born.id && m.born.at === this.born.at, mine = same ? this.mine : 0; if (!same) this.own = new Map()
+    const same = m.born.id === this.born.id && m.born.at === this.born.at, mine = same ? this.mine : 0
+    // What nobody has heard of in time is planted again: in the same world whatever the eldest names, and in another world what I have put down there in the last ten seconds.
+    const lately = same ? [].concat(m.missed ?? []).map(n => this.own.get(n)) : [...this.own.values()].filter(d => d.step > this.made - 10 * RATE); if (!same) { this.own = new Map(); this.redone = new Set(); this.redo = []; this.missed = new Set() } lately.forEach(d => this.plant(d)); if (!same) this.redone = new Set()
     this.quiet = true; while (this.log.length) this.log.pop().undo(); this.back(this.root)
     Object.assign(this, { born: m.born, begun: m.begun, skew: this.wanted, made: 0, deeds: new Map(), plan: new Map(), kept: [], prints: new Map([[0, this.first]]), added: new Map(), gone: new Set(), late: Infinity, lates: [], told: [], odd: new Set(), lost: false, wishing: -1e9 }); this.since = this.time()
     if (m.whole) { readBack(this, m.whole); this.made = m.made } this.known = {}; for (const d of [].concat(m.deeds)) if (this.fits(d)) this.write(d); this.known = Object.fromEntries(Object.entries(m.known ?? {}).filter(([, n]) => Number.isInteger(n))); this.mine = Math.max(mine, this.known[this.id] ?? 0); for (const d of this.own.values()) this.write(d)
     for (const p of this.people.values()) p.since += p.since < -1e14 ? 1e15 : 0
-    this.quiet = false; this.changed = false; this.onChange(); if (!this.seat) { this.sat = this.clock(); this.do('sit') }
+    this.quiet = false; this.changed = false; this.arrived = true; this.onChange(); if (!this.seat) { this.sat = this.clock(); this.do('sit') }
   }
   // #endregion
   // The arrow keys and the camera belong to one computer. What is sent is the direction, and only when it has changed.
@@ -293,7 +319,7 @@ function readBack(world, { who, lists, now, steps, columns, heap, added, gone })
 // The place of m in the frame f: how far to the right, up and ahead.
 const within = (f, m) => [0, 4, 8].map(k => ((m[12] - f[12]) * f[k] + (m[13] - f[13]) * f[k + 1] + (m[14] - f[14]) * f[k + 2]) / (f[k] ** 2 + f[k + 1] ** 2 + f[k + 2] ** 2))
 const inOrder = (a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : a.n - b.n
-const KNOWN = new Set(['sit', 'leave', 'steer', 'click', 'put']), text = v => String(v ?? '').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 24)
+const KNOWN = new Set(['sit', 'leave', 'steer', 'click', 'hit', 'put']), text = v => String(v ?? '').replace(/[^\p{L}\p{N} _.-]/gu, '').slice(0, 24)
 // Numbers, texts, yes and no, and lists and plain objects of them. Nothing else can be sent, so nothing else is believed.
 const plain = v => v === null || typeof v === 'boolean' || typeof v === 'string' || typeof v === 'number' && Number.isFinite(v) || (Array.isArray(v) ? v.every(plain) : typeof v === 'object' && Object.entries(v).every(([k, w]) => k !== '__proto__' && plain(w)))
 const turned = (at, turn) => frame(at, [0, 1, 0], [Math.sin(turn * Math.PI / 180), 0, Math.cos(turn * Math.PI / 180)])

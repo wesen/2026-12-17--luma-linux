@@ -56,7 +56,8 @@ const w = { ...Object.fromEntries(Object.keys(WORDS).map(name => [name, plain(na
 // #region wasm
 // One loop for each kernel: read four points, work out every box, write four results, go on. A program gets the number of bytes to
 // work on, the place of the fixed numbers, the places of its results, and the places of the inputs that vary from point to point.
-function programOf({ f, vary }, boxes) {
+// lazy: skip what none of the four points needs. watch: boxes that must not be without an answer. If one of them is, for any of the four, then the result is no number either.
+function programOf({ f, vary, lazy = false, watch = null }, boxes) {
   const inputs = inputsOf(f), fixed = inputs.filter(n => !vary.includes(n)), results = resultOf(f), outs = results.length, takes = 2 + outs + vary.length, I = takes, K = takes + 1; let locals = takes + 2
   const code = [], put = (...bytes) => { for (const b of bytes) code.push(b) }, get = n => put(0x20, ...whole(n)), set = n => put(0x21, ...whole(n)), address = p => { get(p); get(I); put(0x6a) }
   // The inputs. They are read at the beginning of a round, because the results may be written to the same place.
@@ -68,9 +69,30 @@ function programOf({ f, vary }, boxes) {
   const write = n => {
     if (n.done) { get(n.local); return }
     if (n.more === 'loop') { round(n); get(n.local); return }
-    n.args.forEach(write); put(...n.code)
+    if (parted.has(n)) skip(n, parted.get(n)); else { n.args.forEach(write); put(...n.code) }
     if (n.uses > 1 && n.more !== 'fixed') { n.local = locals++; n.done = true; put(0x22, ...whole(n.local)) }
+    if (watched.has(n)) { get(n.local); get(n.local); put(0xfd, 0x42); if (needs !== null) { get(needs); put(0xfd, 0x4e) } get(lost); put(0xfd, 0x50); set(lost) }
   }
+  // #region skip
+  // A choice needs one of its two sides, and a question that is joined by “and” to another one needs its answer only where the other one says yes. So the side that costs more is put behind an if: if none of the four points needs it, the whole side is skipped.
+  // It may only be skipped if nobody else needs it. So first we look for all boxes that lead to this side alone, and whatever they take from outside is worked out before.
+  let needs = null; const parted = new Map(), watched = new Set(), lost = watch?.length ? locals++ : 0; if (watch) for (const v of watch) { const n = value.get(v); if (n.more !== 'fixed' && n.more !== 'slot') { watched.add(n); n.uses = Math.max(2, n.uses) } }
+  if (lazy) {
+    const users = new Map(), all = [], see = n => { if (users.has(n)) return; users.set(n, []); all.push(n); n.args.forEach(a => { see(a); users.get(a).push(n) }) }; ends.forEach(see)
+    const alone = (top, by) => { const own = new Set(); if (ends.includes(top) || users.get(top).some(u => u !== by)) return own; own.add(top); for (const n of all.filter(n => n.id < top.id).sort((a, b) => b.id - a.id)) if (!ends.includes(n) && users.get(n).length && users.get(n).every(u => own.has(u))) own.add(n); return own }
+    const cost = own => [...own].filter(n => n.more !== 'fixed' && n.more !== 'slot').length
+    if (!all.some(n => n.more === 'loop')) for (const n of all) { const kind = n.code[0] === 0xfd && n.code.length === 2 ? n.code[1] : 0; if (kind !== 0x52 && kind !== 0x4e) continue; const sides = [0, 1].map(i => ({ i, own: alone(n.args[i], n) })).sort((a, b) => cost(b.own) - cost(a.own)); if (n.args[0] !== n.args[1] && cost(sides[0].own) >= 12) parted.set(n, { ...sides[0], pick: kind === 0x52 }) }
+  }
+  const skip = (n, { i, own, pick }) => {
+    for (const m of own) for (const a of m.args) if (!own.has(a) && a.more !== 'fixed') keep(a)
+    const now = locals++, other = n.args[1 - i]; write(other); set(now); const q = pick ? n.args[2] : null, ask = pick ? locals++ : now; if (pick) { write(q); set(ask) }
+    // all of them say yes, so nobody needs the second side. Or none of them does, and nobody needs the first one
+    get(ask); if (pick && i === 1) put(0xfd, 0xa3, 0x01, 0x45); else put(0xfd, 0x53); put(0x04, 0x40)
+    const before = needs; if (lost && [...own].some(m => watched.has(m))) { const who = locals++; get(ask); if (pick && i === 1) put(0xfd, 0x4d); if (before !== null) { get(before); put(0xfd, 0x4e) } set(who); needs = who }          // who of the four needs this side? Only they may miss an answer
+    if (pick) { if (i === 1) { get(now); write(n.args[1]) } else { write(n.args[0]); get(now) } get(ask); put(0xfd, 0x52) } else { get(now); write(n.args[i]); put(0xfd, 0x4e) }
+    set(now); put(0x0b); get(now); needs = before
+  }
+  // #endregion
   const keep = n => { if (n.done) return; n.uses = Math.max(2, n.uses); if (n.more === 'loop') { round(n); return } write(n); put(0x1a) }
   // t begins with t0. Every round gives a better t, until nobody is busy any more.
   const round = n => {
@@ -80,16 +102,17 @@ function programOf({ f, vary }, boxes) {
   fixed.forEach((n, i) => { get(1); put(0x2a, 2, ...whole(4 * i), 0xfd, 0x13); set(read.get(n).local) })
   put(0x41, 0); set(I); put(0x02, 0x40, 0x03, 0x40); get(I); get(0); put(0x4f, 0x0d, 1)                 // a block with a loop in it: leave it when all bytes are done
   vary.forEach((n, i) => { if (!read.has(n)) return; address(2 + outs + i); put(0xfd, 0, 2, 0); set(read.get(n).local) })
-  ends.forEach((n, i) => { address(2 + i); write(n); put(0xfd, 0x0b, 2, 0) })
+  if (lost) { put(...w.i(0).code); set(lost) }
+  ends.forEach((n, i) => { address(2 + i); if (lost) put(...w.k(NaN).code); write(n); if (lost) { get(lost); put(0xfd, 0x52) } put(0xfd, 0x0b, 2, 0) })
   get(I); put(0x41, 16, 0x6a); set(I); put(0x0c, 0, 0x0b, 0x0b, 0x0b)
   const own = [2, 2, 0x7f, ...whole(locals - takes - 2), 0x7b]                                           // two whole numbers, and the rest are places for four numbers
   return { takes, code: [...own, ...code] }
 }
-// What stands around the programs: their types, their names, the memory, and how long everything is.
-export function wasmOf(list, boxes, { pages = 4 } = {}) {
+// What stands around the programs: their types, their names, the memory, and how long everything is. shared: they work in a memory that somebody else has made, and hands over as m.memory.
+export function wasmOf(list, boxes, { pages = 4, shared = false } = {}) {
   const all = list.map(p => programOf(p, boxes)), types = [...new Set(all.map(p => p.takes))]
-  return Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, ...part(1, listOf(types.map(n => [0x60, ...listOf(Array.from({ length: n }, () => [0x7f])), 0]))), ...part(3, listOf(all.map(p => whole(types.indexOf(p.takes))))), ...part(5, [1, 1, ...whole(pages), ...whole(pages)]),
-    ...part(7, listOf([[...named('memory'), 2, 0], ...list.map((p, i) => [...named(p.name), 0, ...whole(i)])])), ...part(10, listOf(all.map(p => [...whole(p.code.length), ...p.code])))])
+  return Uint8Array.from([0, 97, 115, 109, 1, 0, 0, 0, ...part(1, listOf(types.map(n => [0x60, ...listOf(Array.from({ length: n }, () => [0x7f])), 0]))), ...shared ? part(2, listOf([[...named('m'), ...named('memory'), 2, 0, ...whole(pages)]])) : [], ...part(3, listOf(all.map(p => whole(types.indexOf(p.takes))))), ...shared ? [] : part(5, [1, 1, ...whole(pages), ...whole(pages)]),
+    ...part(7, listOf([...shared ? [] : [[...named('memory'), 2, 0]], ...list.map((p, i) => [...named(p.name), 0, ...whole(i)])])), ...part(10, listOf(all.map(p => [...whole(p.code.length), ...p.code])))])
 }
 // #endregion
 

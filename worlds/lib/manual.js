@@ -3,6 +3,7 @@ import { registry, nearest } from './core.js'
 import * as kit from './kit.js'
 import * as gear from './gear.js'
 import * as flora from './flora.js'
+import * as voices from './voices.js'
 import { FACTS, TOOLS } from './press.js'
 import { KNOWS, LIGHT_TOOLS } from './light.js'
 
@@ -12,6 +13,13 @@ export const manual = {
   press: ['press(name)', 'A way to print: paper, and plates that put ink on it. place(…).print(mine) uses it'],
   prints: ['prints', 'The ready-made prints, such as prints.manga or prints.woodcut. The menu Print at the top of the page shows them all, with their text'],
   trial: ['trial(kind, lambda, facts)', "Run a lambda of .light(), .air(), .water() or .sky() in JavaScript, for one pixel. facts says what this pixel knows: trial('light', mine, { facing: 0.5, sunlit: 1 })"],
+  cast: ['cast(part, { triangles: 600 })', 'All copies of a part as one surface, with their colors, marks and wind, and simpler forms of it for far away. It is a shape: part(name).shape(cast(…)). triangles: how many its best form may have. seed: which copy of the part. near: from which distance on it may get simpler'],
+  chalk: ["chalk([['giant', 'asleep'], 'below', ['shell', 'breath']])", 'A drawing in chalk, made of a sentence: terms, and between them what holds between them. .by(sign) says who draws it: comb, ring, wave, leaf, dots or strokes. .also(sign): who has added the words that begin with a +. .aged(years), .wiped(0.7), .knows({ word: pen => … }). It gives .lines, .signs and .box, and in words .says (what one sees), .ours and .theirs (what two peoples read in it)'],
+  chalkrock: ['chalkrock(chalk(…), { seed: 3 })', 'A drawing in chalk on a rock that is as wide and as high as the drawing needs it. low: true draws it no higher than a knee'],
+  chalksheet: ['chalksheet(chalk(…), { wide: 1 })', 'A drawing in chalk on a flat dark sheet, so many meters wide'],
+  chalksvg: ['chalksvg(chalk(…))', 'A drawing in chalk as the text of an SVG, for a page. With ground: null it takes the color of the text around it'],
+  chalkcanvas: ['chalkcanvas(g, chalk(…), { x, y, scale: 60, upTo })', 'Draws a drawing in chalk on a canvas, with its foot at x, y. upTo: how much of the chalk has been used, so that it can write itself. .long of the drawing is all of it'],
+  chart: ['chart(land, { side: 200, cell: 0.5 })', 'A land written down as tables: heights, and if you like a trail, how wet it is, and regions. It is a field like any other, and .ground(chart(…)) of a place draws it straight from the tables, fine near the eye and coarse far away'],
   timetable: ['timetable({ hour: value, … })', 'A function of the hour. Between two hours it mixes the values: numbers, points, colors or whole palettes'],
   usualSun: ['usualSun(hour)', 'The sun of the library at an hour of the day, for .sun(): its direction and height in degrees, and how strong it is. At night it is the moon'],
   record: ['record(lambda)', 'Call a lambda of a press once, with pictures in place of numbers, and return what it leaves behind'],
@@ -28,7 +36,7 @@ export const manual = {
   unfold: ['unfold(part, { seed, fields, p })', 'What a part means, as a plain list of copies: address, matrix and what was said about each. A small interpreter that can be read on one page. It gives the same copies as compile(), but it knows no tiles and no sliders that move'],
   share: ['share(part, place)', "A scene for several people. show() takes it, and share() also takes tables(…). .visitors(4) says how many may come, .things({ flower: part }) what they can put down, .can('ring', ({ who, world }) => …) what else they can do, .over(wire) what connects them, and .with(friend()) who is made up"],
   friend: ["friend({ name: 'Mira' })", 'A visitor who does not exist, for share(…).with(). every: seconds between two deeds, near: how far it walks from the others, likes: words of .things, since: for how many seconds it has been here already, does: a lambda that decides what it does'],
-  wire: ['wire({ delay: 120, vary: 40, lose: 0.02 })', 'A wire that is made up, for share(…).over(). The delay and its variation in milliseconds, and the share of messages that are lost'],
+  wire: ['wire({ delay: 120, vary: 40, lose: 0.02 })', 'A wire that is made up, for share(…).over(). The delay and its variation in milliseconds, and the share of messages that are lost. While cut is true, nothing arrives'],
   tabs: ["tabs('garden')", 'Connects all windows of this browser in which the same scene is open'],
   room: ["room('garden')", 'Connects everybody who has been invited to this page on claude.ai, is signed in, and has the same scene open'],
   server: ["server('ws://localhost:8023/garden')", 'Connects everybody over a small server of your own (chapter 23 has one)'],
@@ -51,13 +59,23 @@ export const manual = {
   climb: ['climb(n, { from, to, turn })', 'Copies along the length of the parent, such as leaves on a stem'],
   tip: ['tip(n, { spread })', 'Copies at the far end of the parent'],
   over: ["over(name, n, { face, grow, above, below })", 'Copies on the surface of another part. face chooses which side: up, side, down or any. The name can be a longer one: islet/land is the land in the nearest islet around this line, and no other'],
-  points: ['points([[x, z, turn], …])', 'Copies at the spots you list. The third number turns the copy, in degrees'],
+  points: ['points([[x, z, turn], …])', 'Copies at the spots you list. The third number turns the copy, in degrees.'],
+  aloft: ['aloft([[x, y, z, turn], …])', 'Copies at spots in the air. They have a height of their own, and do not follow the ground'],
   one: ['one()', 'A single copy at the center'],
   pick: ['pick(a, b, …)', 'One of these values, chosen again for each copy'],
   variety: ['variety(n, seed => shape)', 'Build n versions once, then give each copy one of them'],
   param: ['param(name, { min, max, value, play })', 'A slider. With play, it can also run by itself for that many seconds'],
   sampled: ['sampled(cells, { side })', 'A field that reads a square grid of numbers'],
   trace: ['trace(land, [x, z])', 'The path of a drop that runs downhill from here, as a list of points'],
+  steep: ["steep('height')", 'For a line of a page: how steep the land is at every place. 1 is a slope of 45 degrees'],
+  undergrowth: ['undergrowth({ wood: biotope(…), heath: biotope(…) })', "For a line of a page: what grows between the trees and the stones, one biotope for each word of the map 'kind'"],
+  footpath: ["footpath('landing', 'hut', [0, 0])", 'For a line of a page: where people walk from one of these things to the next. A stop is the name of a line, or a point. Other rules can ask the path like a list of things: path.far, path.near(2)'],
+  layout: ["layout().rules({ … }).wants('moor', { lee: -1 }).shape('ring').at(7)", 'A grammar of islands: what an island is made of, what each region wants from its place, and how the land lies. Every number is one island of it'],
+  isles: ["isles.crescent({ opens: 'south' })", 'The shapes in which an island can be laid out: round, crescent, ring, ridge, twins, scatter, spiral. isles.shell({ turns: 4 }) is the shell that stands on it'],
+  region: ["region('Glass Flats').wants({ coast: 1 }).rise(({ noise }) => 2 + noise(9))", "A region of an island: what it wants from its place, how high its land is, what grows there and what one sees from afar. region.from('moor') begins as one of the ten usual ones. Rules know it by the first word of its name. show(region(…)) shows it by itself, as an islet, after about a second"],
+  island: ['island({ seed: 7, plan: layout().region(…) })', 'The large island of chapter 26, or one with a plan of your own. show(island({ … }), place().from(…).look(…)) shows it from one place, and .with(atlas(…)) lays a small page over it. It takes some seconds'],
+  sceneOf: ['sceneOf(world, place)', 'A picture of a page, or of a world that was made from one: a part and a place, as show() takes them. show(page) calls it for you'],
+  worldOf: ['worldOf(part)', 'The world from which sceneOf() has made this part'],
   curve: ['curve(points)', 'A smooth curve through the points, as a function of u from 0 to 1'],
   live: ['live(lambda)', 'A lambda that runs on every frame and never causes a rebuild'],
   field: ['field(({ at, noise }) => number)', 'One value for every place on the ground'],
@@ -91,6 +109,22 @@ export const manual = {
   stroll: ['stroll(path, { ahead, rest, until })', 'For .act(): choose a goal ahead on the line where a distance is 0, such as a path or a river. seek() goes there. After a click it rests, then goes on'],
   web: ['web().who(name, holds, it => it.takes(…))', 'Members that hold stocks, such as water and sugar, and the rules by which something moves between them in a day. .run(360) lets the days pass'],
   foodWeb: ['foodWeb({ grass: [\'sun\', \'water\'], coneback: [\'grass\'] }, rain)', 'A web out of a list of who eats whom. rain says how many liters fall on a day'],
+  animal: ["animal('moorling', { weighs: 16 })", "A kind of animal, by its body. weighs: kilograms. cold: true if it does not keep itself warm. mouth: 'hunts', 'picks', 'strains' or 'clears'. .lives(({ kind }) => kind === 'heath') says where it looks for food, .eats('plants') what it eats, .awake('dusk') when, .hides(0.2) how many of them nobody finds, .roams() that it is one band for the whole land"],
+  atlas: ["atlas('Islet')", 'A world as a page of lines that read each other: .param(), .map(), .things() and .once(). What a rule has to know stands in its brackets. .make() gives a world'],
+  downhill: ["downhill('height')", 'A map of the rain: how many square meters of land send their water through each place'],
+  farFrom: ['farFrom(({ water }) => water > 60)', 'A map of ways: how many meters it is from each place to the nearest one where the rule says yes'],
+  areas: ["areas('kind', { least: 12 })", 'The connected pieces of a map of words: a list with the word, the size in square meters, the middle, and who touches whom'],
+  inWords: ["inWords(world.why('trees', [1, -10]))", 'A chain of reasons as sentences, one for each step'],
+  sceneOf: ['sceneOf(world, place)', 'A picture of a world: heights become land, words become its soils, and things, plants, ways and what is in the air come along. It gives [part, place], for show(...sceneOf(world))'],
+  ruleOf: ["ruleOf(world, 'trees').text", 'What runs for a line of a page after the compiler has melted others into it, written as an ordinary rule'],
+  community: ['community([midge, moorling, stalker])', "Kinds that share a land: how many of each can live there, who eats whom, and two hundred years. A line for a page: .once('life', community([…])). The answer has .count('heath', { hour: 19 }), .arrows, .years, .without('midge'), .lasts, .gone and .says('stalker')"],
+  event: ["event('guest', ({ fire }) => fire?.ago > 2)", "Something that can happen in a history. Its rule is asked in every year and reads lines of the page and other events by name: nothing as long as they have not happened, then { year, ago, x, z }. .at(rule) says where, .takes(2, 5) how many years it takes, .leaves(part, { many: 4 }) what lies there today, .clears('guest') what is gone, .wears('hut') a trail"],
+  saga: ["saga([event(…), event(…)], { years: 40 })", "A history as a line of a page: .once('past', saga([…])). The answer has every event by its name, .told as sentences, .left with what lies there today, and .why('lamp') with the reasons back to the page. Nobody writes them down"],
+  hangsOn: ["hangsOn(world, w => !!w.get('past').lamp)", "At which value of each param does the answer to a question about the whole world change? The page is worked out again and again, away from today's values: [{ param, is, below, above }]"],
+  naming: ["naming({ most: 9 })", "Names for the places of a page, made of what is rarest there in the year in which somebody needs a word for them: .once('names', naming()). The answer has .list with the name, the place and the year"],
+  wear: ["wear('Farewell Point', 6)", 'A name after so many steps of being said every day'],
+  everybody: ["everybody(life, 'lodger')", 'Whole animals out of the numbers of a life. .many: how many. .near([x, z], 14, hour): who is within 14 meters, as [{ k, x, z, awake }]. .at(k, hour): where number k is. .left(k, [x, z], hour): he is out of sight there, and goes home by himself. .taken(k): he has been eaten. .account([x, z], 14, hour) always comes out even'],
+  need: ['need(16)', 'What a body of so many kilograms eats in a year, in kilograms without water: 25 · weight ** 0.75. need(16, { cold: true }) for one that does not keep itself warm'],
   pour: ['pour(from, to, stuff, amount)', 'Move something from one holder to another, never more than there is. Returns how much it was'],
   ease: ['ease(a, b, x)', '0 up to a, 1 from b on, and a soft passage in between'],
   noise: ['noise(x, z)', 'A smooth random value from 0 to 1'],
@@ -149,6 +183,27 @@ export const manual = {
   eat: ['eat(name, { within, seconds, feeds, lasts })', 'For .does(): eat from the nearest of these. One of them lasts for so many seconds and fills the share feeds of the stomach. A full stomach is empty again after lasts seconds. It changes self.full, and self.eating while the head is down'],
   graze: ['graze({ speed, range, eat })', 'Eat for a while, walk a few steps, and eat again'],
   stay: ['stay(name, { within, speed, around })', 'Stay near somebody, such as a mother. around is how many degrees around her it may choose its place'],
+  // Chapter 25: walks, realms and stories.
+  walk: ['walk(points, { speed })', 'A line over the land with a speed, so every place on it has a second. The points are [x, z] or [x, y, z], or stretches with names: walk({ shore: […], gorge: […] }). walk(node, lambda) visits all copies of a graph'],
+  felt: ['felt(list, { seconds })', 'How much more or less each number is than one is used to by then. After so many seconds, half of the way to something new is done'],
+  valley: ['valley(land, way, { floor, wide, soft })', 'The land, opened along a walk. wide: how far the level floor reaches to each side, in meters, as a number, a list, a lambda of { t, k, where }, or one of these for each stretch. soft: how many meters the walls need. floor: a land from which the way takes its height. Without it, the way climbs over every hill of the old land'],
+  floors: ['floors(land, deck(…), …)', 'A land with decks above it, so that one can walk below a bridge and on it. Whoever asks only for x and z gets the highest floor'],
+  deck: ['deck([x, y, z], [x, y, z], { wide })', "A straight strip above the land, for floors(). deck('cage', null, { wide }) is wherever the copy with this name is now"],
+  onFloors: ['onFloors(land)', 'For .keep(): stand on the floor that is under the feet, on a land made by floors()'],
+  chased: ['chased(way, { behind, turn, side })', 'Where the camera is that follows somebody along a walk, for every half second: { t, eye: [x, z], who: [x, z] }'],
+  biotope: ["biotope('Old wood')", 'What grows where, as a list of rules from large to small: .giants(kit.greattree(), { apart: 13 }).bushes(kit.fernlet(), { apart: 1.2, patches: 5 }).herbs(kit.toadring(), { around: \'greattree\', within: 1.5 }).cover(kit.tussock()). dense is a share or a lambda with facts about the spot: slope, foot and rim (meters to a wall above and below), wall (the nearer one of both), water, high (above it), way, second, trunk, shade, lee, thick, noise(8). .ground({ soil, patch, share, size }) is the color of the earth. A place lets it grow with .grow(wood)'],
+  biotopes: ['biotopes.forest', 'Ready-made biotopes: forest, gorge, meadow, shore, moor, marsh, steppe, night, hanging, and the smaller stacks, cliffs and edge. .with(), .without() and .change() make others out of them'],
+  vista: ["vista(['lake', 6], [0, 12, -70], { wide, frame, calm })", 'A composed view, for .grow(…, { views: [vista(…)] }). From a second of the walk, or a point, to a point [x, y, z]: nothing grows into it. frame: a part that stands dark at its sides. calm: so many meters around the middle of the way there, where only grass grows. who: somebody small beside what one looks at'],
+  growing: ['growing(wood, land, { way, side, seed })', 'What grows on a land, as plain numbers: ten for every plant. .grow() of a place calls it'],
+  going: ['going(way, { stops, when, again, rest })', "For .act(): go along a walk, as fast as the walk says. A click leads somebody away for a while. stops: [second, how long, { faces: [x, z] }] or ['bridge', second, how long]. when: a lambda that says when to set out. again: begin anew after so many seconds"],
+  realm: ['realm(from, to)', 'Locations and the ways between them, as a graph. .longer() makes a way longer and opens a short cut at its end, .gate(), .rest(), .shows(), .way() and .pit() are other rules, .grown(n, { seed }) applies some by chance, and .laid({ seed }) finds a point in space for every location'],
+  story: ['story(title)', "Events with causes and with what they have left behind: .event(name, { after, years, leaves }). .asks(words, { at, until }) is a question that a visitor has. at and until are seconds, names of stretches, or { sees: 'hat', within: 6 }. Gives .why(name), .traces(year), .when(way, scene) and .unanswered(way, scene)"],
+  chronicle: ['chronicle(title, rules, { seed, years, begin })', 'A story by chance. A rule says what an event needs, takes and gives, and how often it happens: { needs, without, takes, gives, every }. The causes are found afterwards'],
+  habit: ['habit([[where, seconds, { … }], …], { speed, until, then })', 'For .act(): do the same few things over and over again. The values go into self as long as one is there; sends is a word that is said once, and faces a point to turn to. When until says yes, the lines of then are done once'],
+  trust: ['trust(name, { within, seconds, close, wide, speed, then })', 'For .act(): get used to somebody, and go as near to them as it feels like. then: a lambda that says where a friend goes, once the trust is complete. self.trust goes from 0 to 1 while the guest is near and keeps still, and falls four times as quickly when the guest runs'],
+  striking: ['striking(picture, wide, { near, round })', 'What stands out in a picture, a list of numbers from 0 to 1 with so many in a row: the average of a small window minus the average of a large one around it'],
+  stops: ['stops(picture, wide, { many, apart })', 'The strongest points of a picture, one after the other, as [x, y, how strong], with x and y from 0 to 1'],
+  album: ['album(shots, wish, { many, unlike })', 'A few pictures out of many. wish gives a number to each. The best one is taken first, and each of the others counts only as much as it is unlike those that are taken already'],
   shy: ['shy(name, { within, speed, calm })', 'Keep away from somebody, and come home when nobody is near'],
   sitOn: ['sitOn(name, { rest, speed })', 'Fly to a back, sit there for a while, and fly to the next'],
   sail: ['sail({ reach, seconds, turn })', 'Go with the wind: out as far as reach, around, and back. Everybody turns at the same moment'],
@@ -224,8 +279,18 @@ export const manual = {
   vessel: ['vessel({ long, wide, high, from, to })', 'A surface to cut: the hull of a long body'],
   bowl: ['bowl({ wide, deep })', 'A surface to cut: a shallow bowl that opens upwards'],
   api: ['api(kind, { takes, start, methods, gives, docs })', 'Declare a new kind of value'],
-  kit: ['kit.name(options)', 'Ready-made parts, written with this library'],
+  kit: ["kit.name(options), kit('Mine')", 'Ready-made parts, written with this library: kit.lamp(). With brackets it begins a kit of your own: kit(\'Tin\').things({ crate, drum }).role(\'rock\', \'crate\'). A kit is a set of parts that fit each other, with names, measures, materials, roles and habits'],
+  asset: ["asset('stool', ({ high = 0.46 }) => part('stool')…)", 'A part that others can use. It measures itself: .high, .wide, .foot, .triangles. .check() says whether it keeps its promises, and .fits({ high: 0.46 }), .front(90), .stands() and .paints({ … }) mend what is wrong. Call it, and it gives a part: stool({ worn: 0.5 })'],
+  among: ['among([crate, drum], { crate: 2 })', 'A part that is somebody else at every spot. Each of the list draws a number for the spot, and the highest one wins, so if somebody new comes into the list, all others stay where they win. The second table says how often each of them should come'],
+  bare: ["bare('Yard'), bare.valley(), bare.room()", 'A place that is described only by roles: .asks(\'lamp\', spots) for chosen spots, .fills(\'bush\', { apart: 2 }) for many. show() draws it in plain blocks, and .in(kit) lets a kit play in it'],
+  blocks: ['blocks', 'The kit of plain blocks: for every role a body that is as large as the role promises'],
+  thumbnail: ['thumbnail(part, { size: 128, turn: 32 })', 'A small picture of a part, worked out without a graphics card: { width, height, pixels }. For lists of parts, and for tests that compare today with yesterday'],
+  said: ["said(c, 'out', 1)", 'What a place says to whoever plays a role in it: a number on the self of the role, such as how far out somebody shy has come. The last number holds as long as nobody has said anything'],
+  reed: ['reed', 'The parts of this book as a kit: what has grown, and what somebody has built from it'], understorey: ['understorey', 'The second world as a kit: cables that have taken root, tanks with round windows, and light only in what lives. It is loaded when a program names it'], paper: ['paper', 'A kit in which everything is pleated by the same three functions. It has pieces for houses and things for a room as well'], tin: ['tin', 'What a workshop has left behind: a small kit that borrows its plants from others'],
   gear: ['gear.name(options)', 'Modules that fit together, for machines'],
+  sound: ['sound(({ t, k, rng }) => …)', 'A sound: the lambda is asked for every one of 48,000 numbers in a second. t is the time in seconds, k goes from 0 to 1 while it runs, and the answer says where the skin of the loudspeaker stands, from -1 to 1. .long(s) says how long it lasts'],
+  voices: ['voices.name(options)', 'Ready-made sounds. Each is worked out from a few numbers: how large something is, what it is made of, how long a throat is'],
+  masses: ['masses(y, { pull, keep, dull })', 'A string as a row of small weights. y says how high each of them stands. It returns a function that takes one step, and says what the ear hears'],
 }
 
 // Words inside a lambda: ({ at, rng, i }) => …
@@ -246,16 +311,27 @@ export const inside = {
 export const parts = {
   traveler: 'A small figure with a hat and a lamp, a little over one meter tall', monolith: 'A standing stone, cut by random planes', boulder: 'A rounded stone',
   arch: 'A root that rises out of the ground and comes down again', canopy: 'A tree: a branch that emits branches', grass: 'A tuft of leaves',
-  moss: 'A soft cushion, for growing on something', fungus: 'A plate that grows out of the side of something', vine: 'A hanging stem with leaves', lantern: 'A glowing bulb on a thread',
+  moss: 'A soft cushion, for growing on something', fungus: 'A plate that grows out of the side of something', vine: 'A hanging stem with leaves', lantern: 'A glowing bulb on a thread', oldbell: 'A bell of metal, glass, stone or wood. It hangs, and swings and rings when somebody clicks on it. size: how wide it is, in meters. of: bronze, iron, glass, stone or wood',
   reed: 'A tall leaf with a seed head', lily: 'A floating leaf, sometimes with a flower. It appears only where there is water', fiddlehead: 'A frond that has not unrolled yet',
   trumpet: 'A stem that opens into a bell, with glowing threads inside', fan: 'A coral whose branches stay in one plane', pagoda: 'A tower of discs along a stem', toadstool: 'A small mushroom',
   pod: 'A round creature with one eye and lids that can open', medusa: 'A jellyfish: a dome with threads below it', glider: 'A flying creature with two wings and a long tail',
-  gourd: 'A house grown from a gourd, with a round door', shell: 'A house in an empty shell, with a light in its mouth', cairn: 'Stones that somebody piled up', ringstone: 'A standing stone with a ring and a light on its head',
+  gourd: 'A house grown from a gourd, with a round door', shell: 'A house in an empty shell, with a light in its mouth', whorl: 'The empty shell of the island of chapter 26, as a small one. wide says how many meters wide it is, light how brightly its openings glow', cairn: 'Stones that somebody piled up', ringstone: 'A standing stone with a ring and a light on its head',
   lamp: 'A stalk with a lit bell, for the side of a path', slate: 'A flat stone to step on', rootbridge: 'A bridge of three braided roots, along z. At a crossing it spans the water',
   eye: 'A dark eye with a light in it. It gives a body a direction to look in',
   elder: 'The oldest tree: a hollow bundle of strands that once grew around another tree', curtain: 'Moss that hangs from something', shelf: 'A fungus that grows out of a trunk like a step', spray: 'A cushion of leaves',
   beam: 'A shaft of light. Put it where the light lands, and it turns to the sun by itself', treefern: 'A fern as tall as a house', parasol: 'One large leaf on one stem', seedling: 'Two seed leaves, a few hand widths tall',
+  // What people have made, used and left behind (chapter 25).
+  hat: 'A hat without anybody below it. ribbon: a color', cup: 'A cup. full: whether something warm is in it', bench: 'A plank on two stones, for so many seats', fireplace: 'Stones around a fire. lit: false for a cold one', ropecoil: 'A rope that lies in rings', ladder: 'A ladder that leans against something. high: in meters',
+  pegs: 'A board with pegs for hats. hats says for every peg whether one hangs there', boat: 'A small boat for one, drawn up onto the sand', furrow: 'Something long has been dragged along a walk, by two who went beside it: kit.furrow(way, land, { from, to, lane, grass, stone, gone, ring }). from and to are seconds, or points beside the way, and lane is how far it leaves the middle in a bend', waymark: 'A tall stone beside a road, with a bowl on its head',
+  neighbor: 'Somebody of the size of a traveler. It reads sits, looks, holds and greets from its state, each from 0 to 1, so it goes well with habit()', terraces: 'A realm in stone and wood: a tower of rock for every location, stairs for every way, a ladder for every short cut. kit.terraces(realm)',
+  harp: 'A horn of stone with nineteen strings. tones: how often each of them swings in a second. without: the numbers of the missing ones. A gust runs along it now and then, and whoever walks past wakes the strings', halfbridge: 'An old bridge whose middle has fallen, mended with one string and planks. tone: how often the string swings', lift: 'A cage on a rope, with a wheel above and a stone as its counterweight. It waits above, and goes down when the traveler stands in it',
+  ropecorner: 'A rock at a corner, with the notches that something long has worn into it, and a log that was put there as a roller', nightcamp: 'A cold fire, two seats and a forgotten cup', lamptail: 'A small shy animal with a light on its tail. The more it trusts somebody (self.trust, from 0 to 1), the brighter the light is. Give it .act(trust(\'traveler\'), seek())',
+  seedflower: 'A small flower with a lit heart, for long rows', feathergrass: 'A tuft of high grass whose feathers catch the light', glowthread: 'A thread with drops of light that hangs from a rock', islet: 'A small island',
   nurselog: 'A fallen trunk on which the next trees grow', rootspan: 'Roots that arch from bank to bank',
+  tussock: 'A tuft of thin grass', broadleaf: 'A clump of broad leaves on bent stalks', fernlet: 'A low fern', bramble: 'Stems with thorns that touch the ground again', blooms: 'A few flowers in a group', oats: 'High grass whose heads hang over', reedbed: 'Reeds along water', thicket: 'A bush of leaves from the ground up',
+  fernpalm: 'A trunk with a crown of fronds', mosscushion: 'Moss in soft cushions', litter: 'Leaves that have fallen', shingle: 'Stones as a hand could hold them', toadring: 'Small fungi in a group', tubes: 'Hollow tubes, open at the top', stump: 'What is left of a tree', fallenbranch: 'A branch that has come down', creeproot: 'Roots that run over the ground',
+  climber: 'A plant that hangs down over an edge', hangroot: 'Roots that hang free in the air', vinespan: 'A root that has grown from one wall to the other', crag: 'Rock in layers that have slipped, with the marks of the land', crack: 'A crack in a wall', mossrock: 'A round stone with moss on its back', umbrella: 'A bent tree with its leaves in flat clouds', greattree: 'A tree as thick as a house',
+  stilttree: 'A tree that stands on its roots', bottletree: 'A trunk that is a sack full of water', spire: 'A tower of cups',
   raincarrier: 'A walker on five very long legs that carries a garden in a bowl. Give it .act(graze())', garland: 'A rope of floating sisters that comb the mist with their curtains', drowser: 'A giant that lies still and is taken for a hill. Its eyes open when the traveler comes near',
   fanneck: 'A grazer with a ring of ears. It shows self.fear (the ears open), self.eating (the head goes down) and self.full (the lights on its side)', nightcup: 'A flower with a drop of food in the middle: self.full. An empty one closes, fills up in fills seconds, and is ripe again when it is full', cart: "An old machine with two eyes and two wheels. wires is 'straight' or 'crossed'. Give it self.left and self.right, and .act(rolling({ width: 1.2 }))", oldlamp: 'A lamp on a bent pole. self.lit runs from 0 to 1',
   dart: 'A thin flyer for swarms, all of it in two surfaces. It leans into its turns', gleaner: 'A small gatherer. If self.loaded is 1, it carries a seed on its back', wick: 'A small animal with a lamp. The flame grows with self.ready, and self.light is the flash', snuffer: 'A hunter of lights on four stilts. It lowers its bell over the nearest of those that it seeks', granary: 'Three towers of mud with lids. self.full says how many of their windows are lit',
@@ -284,6 +360,8 @@ export const parts = {
   stranger: 'An animal from a dozen numbers, in one skin. length, belly, head, neck, height, thick, tail, back and folds are in meters, legs is 2, 4, 6 or 8, gills are counted, and color runs from 0 to 4', warmer: 'An old machine that heats a pond. puffs is how many puffs of steam it has',
   gate: 'An old gate: steps of stone blocks with a round iron doorway and a light in it', claw: 'An old machine: an iron arm with three fingers', creeper: 'A soft animal that glides on one foot. The old ones are large and carry a garden', relic: 'An old machine: a ring on legs, with a lit nest in its middle', watcher: 'An old mast with a lamp that looks for somebody', sparks: 'A row of sparks between two points. A lambda returns both points, again for every picture',
   patch: 'One square of an endless ground. In a tile it has the size of the tile', vigil: 'An old machine: a tall mast with a bud of metal leaves, which opens and shines when its state awake is 1', hoop: 'An old machine: a great broken ring, half sunk', strider: 'An old machine: a body on three long legs that stopped in the middle of a step',
+  chimney: 'A horn that has grown out of the rock, and breathes. Its mouth looks along z. height is 10 meters', hut: 'Somebody lives here, under a roof like an old straw hat. With { lit: false } nobody is at home', spring: 'Water between stones, and a cup for everybody', jetty: 'Boards on posts, and a boat with a patched sail. It goes out along z',
+  stilthouse: 'A house on posts above the water. seed gives it another roof and other washing', mill: 'A mill of wickerwork with five sails. It looks along z', capling: 'A toadstool as high as a tree. high and wide are in meters',
   axes: 'Three arrows: red is sideways (x), green is up (y), blue is forwards (z)', land: 'A piece of land, cut out so that its inside shows', drop: 'A drop of water and its way downhill', leaf: 'One leaf', pebbles: 'A small stone',
 }
 
@@ -325,6 +403,18 @@ function lit(word, isMethod, where) {
   const [, title, text] = LIGHT_TOOLS[word].match(/^(.*?\)): (.*)$/); return { title, text: text[0].toUpperCase() + text.slice(1) }
 }
 
+// The ready-made sounds. Their names come up elsewhere, too, so whoever asks has to say that he means voices.
+export const spoken = {
+  struck: 'Something that is struck. size: meters. form: bar, plate, bell, bowl, block or skin. of: bronze, iron, glass, shell, stone, bone, ice or wood. hard: a hard mallet wakes the high tones as well. lasts: seconds',
+  bell: 'A bell. size: how wide it is, in meters', bowl: 'A bowl that hums for a long time', plate: 'A sheet of metal', drum: 'A skin over a frame', string: 'A string that is plucked. long: meters. fast: how many meters a bend runs along it in a second. at: where it is plucked. bright: how sharp the finger is. lasts: seconds',
+  wind: "Wind. strong: from 0 to 1. where: 'open', 'reeds', 'leaves' or 'edge'", airs: 'A string in the wind. tone: its lowest tone in hertz. seed: another one gets other gusts',
+  drops: 'Bubbles. many: how many close in a second. small and large: their radius in millimeters', brook: 'Water that falls over stones. wide: how much of it', drip: 'Single drops. every: seconds between two of them', shore: 'Small waves at a shore. every: seconds between two of them', rain: 'Rain on leaves and stones. many: drops in a second', fire: 'A wood fire',
+  step: "A foot comes down. on: 'gravel', 'sand', 'moss', 'grass', 'stone', 'snow', 'water', 'wood' or 'metal'. size: how large the walker is, and the traveler is 1",
+  throat: 'A throat. long: from the folds to the mouth, in meters. pitch: how often the folds open in a second. wide: how wide the tube is, a lambda of { x, k, t }. open, breath, tense and rough can be lambdas of { k, t }',
+  call: "What an animal says. long: the length of its throat in meters. says: 'ask', 'answer', 'warn', 'moan', 'chatter', 'purr' or 'sigh'",
+  cricket: 'Two edges that are drawn over each other. tone: hertz. beats: how many in a row. every: seconds', wings: 'Air that wings push away. beats: in a second. size: meters', chirp: 'One short high tone that falls', glow: 'A lamp that hums, with tones that are nearly the same', engine: 'An old machine. tone: its hum in hertz. turns: how often something in it goes round in a second',
+}
+
 // #region meant
 // JavaScript only says that a name is not defined, or that something is not a function. Which word of the library, or of this program, is the nearest?
 // names are the names of the library, and code is the program.
@@ -336,7 +426,7 @@ export function meant({ message = '' }, code = '', names = Object.keys(manual)) 
     return answer(lost[1] ?? lost[2], [...own, ...names])
   }
   if (!call) return null
-  const [, owner, word] = call, shelf = { kit, gear, flora, Math }[owner]
+  const [, owner, word] = call, shelf = { kit, gear, flora, voices, Math }[owner]
   if (shelf) return answer(word, Object.getOwnPropertyNames(shelf), `${owner}.`)
   return answer(word, [...Object.values(registry).flatMap(r => [...r.methods, ...r.gives]), ...Object.getOwnPropertyNames(Array.prototype)], '.')
 }
@@ -345,6 +435,7 @@ export function meant({ message = '' }, code = '', names = Object.keys(manual)) 
 export function lookup(word, isMethod, where) {
   const own = KNOWS[where] && lit(word, isMethod, where); if (own) return own
   const print = where === 'press' && printed(word, isMethod); if (print) return print
+  if (where === 'voices' && spoken[word]) return { title: `voices.${word}(${voices[word]?.options ? `{ ${Object.keys(voices[word].options).join(', ')} }` : ''})`, text: spoken[word] }
   if (!isMethod) return manual[word] ? { title: manual[word][0], text: manual[word][1] } : inside[word] ? { title: word, text: inside[word] } : null
   if (gears[word]) return { title: `gear.${word}(${gear[word]?.options ? `{ ${Object.keys(gear[word].options).join(', ')} }` : ''})`, text: gears[word] + (parts[word] ? `\nkit.${word}: ${parts[word]}` : '') }
   if (plants[word]) return { title: `flora.${word}`, text: plants[word] }
