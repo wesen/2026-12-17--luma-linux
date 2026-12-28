@@ -187,6 +187,17 @@ export function wallField(x, z) {
   const d = beyondFloor(s, x, z, w), dug = s.terraces ?? 0, rise = keyed(s.floor, w.meters, 3), n = s.ledges
   return { s, w, k: share_(s, w.meters), u: clamp((d + (dug ? .3 : .8) * hum(x, z, 5, 73)) / rise) * n, n, rise, dug, wall: keyed(s.floor, w.meters, 4) }
 }
+/**
+ * Where something hangs that grows at the edge of a step with a wall of dry stone: [x, height, z, turn], right in front of its top stones, turned away from the wall.
+ * Null where no wall stands, or a low one. The land behind such a wall goes up in a slope, so the edge that one finds there lies a meter too far back.
+ */
+export function wallEdge(x, z) {
+  const here = wallField(x, z); if (!here || here.k < .05) return null
+  const foot = Math.max(1, Math.min(here.n, Math.round(here.u))) - 1 + here.dug, e = .24, u = (a, b) => wallField(a, b)?.u ?? NaN; let gx, gz, m
+  for (let k = 0; k < 5; k++) { gx = (u(x + e, z) - u(x - e, z)) / (2 * e); gz = (u(x, z + e) - u(x, z - e)) / (2 * e); m = Math.hypot(gx, gz); if (!(m > 1e-4)) return null; gx /= m; gz /= m; const d = Math.max(-2, Math.min(2, (u(x, z) - foot) / m)); x -= gx * d; z -= gz * d }
+  const up = (1 - here.dug) / m, top = planned(x + gx * (up + .12), z + gz * (up + .12)); if (!(top - planned(x - .15 * gx, z - .15 * gz) > .8)) return null
+  return [x + .1 * gx, top, z + .1 * gz, Math.atan2(-gx, -gz)]
+}
 /** Does somebody compose the land here (places/), or does it follow from the numbers of its chapter? */
 export const composedAt = meters => !!shapeAt(meters)
 /** How thick plants stand between the groups here, from 0 to 1. In the groups it is always 1. */

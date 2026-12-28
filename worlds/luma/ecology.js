@@ -5,7 +5,7 @@ import { STEP, biotope, formsFor, matrixOf, rulesIn, squareOf } from '../lib/bio
 import { biotopes as book } from '../lib/biotopes.js'
 import { ease, field, noise, stateOf } from '../lib/core.js'
 import { kit, flora } from '../lib/reverie.js'
-import { CHAPTERS, Heights, composedAt, landsAt, paintAt, thickAt, toWay, wayAt } from './valley.js'
+import { CHAPTERS, Heights, composedAt, landsAt, paintAt, thickAt, toWay, wallEdge, wallField, wayAt } from './valley.js'
 import { grove, limit, openAt } from './planting.js'
 import { COMPOSED } from './compose.js'
 import { places } from './places/index.js'
@@ -20,8 +20,8 @@ const front = (more = {}) => [giantLeaf, { apart: 2.1, size: [.9, 1.8], patches:
 /** Everything that the file of a part may ask for in `plants`. book: the biotopes of the book. by(far, reach): 1 right at something, and 0 so many meters away. ease(a, b, x): from 0 at a to 1 at b. elder, giantLeaf, cup and grass are models that several parts share. */
 const WORDS = { book, biotope, kit, flora, by, ease, front, finds, elder, giantLeaf, cup, grass }
 /** What grows in each part of the way, by its id. It stands in places/. A part without plants keeps the rows of cast.js. */
-// A land with walls has no rock faces for plants: what grows on a wall or hangs over its rim would stand out of the dry stone. The steps keep everything else.
-const noWall = b => { const gone = stateOf(b).layers.filter(l => l.on === 'wall' || l.on === 'rim').map(l => l.name); return gone.length ? b.without(...gone) : b }
+// A land with walls has no rock faces for plants: what grows on them would stand out of the dry stone. What hangs over a rim (.hanging()) comes to the front of the wall, see take(). The steps keep everything else.
+const noWall = b => { const gone = stateOf(b).layers.filter(l => l.on === 'wall' || l.on === 'rim' && l.size !== 'hanging').map(l => l.name); return gone.length ? b.without(...gone) : b }
 export const BIOTOPES = Object.fromEntries(Object.entries(places).filter(([, p]) => p.plants).map(([id, p]) => { const b = p.plants(WORDS); return [id, COMPOSED[id]?.walls ? noWall(b) : b] }))
 /** What some models need in this walk, by the name of the model. A part can add to it (`dress`). soft: many thin blades, whose ink fades from ten meters on. swap: other colors. floats: it only exists on water. */
 const DRESS = { oats: { soft: true, swap: { stain: 'wood', lawn: 'straw' } }, feathergrass: { soft: true }, reedbed: { soft: true }, grass: { soft: true }, lily: { floats: true }, ...Object.assign({}, ...Object.values(places).map(p => p.dress ?? {})) }
@@ -104,9 +104,12 @@ export class Growth {
     })
   }
   /** Sorts what has grown into the squares of the scenery. */
-  take(s, { rows, forms, seeds, solids, reach, size }) {
+  take(s, { rows, forms, seeds, solids, reach, size, order }) {
+    const hangs = size === 'hanging' && RULES.find(r => r.order === order)?.on === 'rim'
     const layer = drawn(reach), side = { small: 16, middle: 32, large: 64 }[layer], x0 = s.a * SIDE, z0 = s.b * SIDE
     for (let i = 0; i < rows.length; i += STEP) {
+      // Over a wall of dry stone it hangs straight down, in front of the top stones
+      if (hangs && wallField(rows[i], rows[i + 2])) { const q = wallEdge(rows[i], rows[i + 2]); if (!q) continue; rows[i] = q[0]; rows[i + 1] = q[1]; rows[i + 2] = q[2]; rows[i + 3] = q[3] + .3 * (rows[i + 3] - q[3]); rows[i + 4] = -.06 * Math.sin(q[3]); rows[i + 5] = -.06 * Math.cos(q[3]) }
       const x = rows[i], z = rows[i + 2]; if (x < x0 || z < z0 || x >= x0 + SIDE || z >= z0 + SIDE) continue
       const k = rows[i + 7], q = matrixOf(rows, i), key = layer + ',' + Math.floor(x / side) + ',' + Math.floor(z / side), list = s.cells.get(key) ?? []; if (!list.length) s.cells.set(key, list)
       list.push({ kind: nameOf(forms[k], seeds[k]), palette: paint(x, z), m: [q[0], q[4], q[8], q[12], q[1], q[5], q[9], q[13], q[2], q[6], q[10], q[14]], x, z, size: rows[i + 6], solid: ['giant', 'tree', 'rock'].includes(size) ? solids[k] * rows[i + 6] : 0, reach })

@@ -12,7 +12,10 @@
 **Its sentence:**
 > Somebody planted this, and then let go.
 
-**Where we are.** There is a draft, and its idea has to stay: the way climbs three steps up to 11 meters, the sides rise in terraces, and the light is a noon with a blue sky. See `tmp/brief/today.jpg`. The new walls of dry stone are there as well (`walls: true` in the land).
+**Where we are.** There is a draft, and its idea has to stay: the way climbs three steps up to 11 meters, the sides rise in terraces, and the light is a noon with a blue sky. See `tmp/brief/today.jpg`. The new walls of dry stone are there as well (`walls: true` in the land). Three things that help you:
+- `.hanging(kit.climber({ long: 3.2, wide: 2.6 }), { on: 'rim', … })` hangs over the top stones of these walls. Other models can hang there as well.
+- A rule can ask `rim`, how far it is to the edge above a wall, and `meters`, where along the way this is. Both together make beds: `dense: f => f.rim < 1.6 && Math.floor(f.meters / 9) % 3 === 0 ? 1 : 0`.
+- The book has a biotope of its own for gardens on narrow rocks, `book.hanging`. So far, nobody has used it here.
 
 **What I want.** Look at `tmp/brief/paint-over.jpg`. The numbers belong to these points, the most important one first:
 1. **One sees at once that these are terraces,** from at least four of the pictures below. So no tall plants stand in front of the walls. Where one looks at a wall, it is free from its foot to its edge.
