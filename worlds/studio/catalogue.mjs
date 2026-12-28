@@ -36,6 +36,6 @@ for (const [i, name] of all.entries()) {
       return {url, high: hi[1], low: lo[1], wide: hi[0] - lo[0], deep: hi[2] - lo[2], tri, count}
     }, [name, palette])
     await writeFile(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64')); rows.push([name, r.high.toFixed(1), r.wide.toFixed(1), r.deep.toFixed(1), Math.round(r.tri), r.count].join('\t'))
-  } catch (e) { rows.push(name + '\tFAILED ' + e.message.slice(0, 90).replace(/\n/g, ' ')) }
+  } catch (e) { rows.push(name + '\tFAILED ' + e.message.slice(0, 90).replace(/\n/g, ' ')); console.log(`${name} could not be drawn: ${e.message.slice(0, 400)}`) }
 }
 await writeFile(`${out}/list-${k}.tsv`, rows.join('\n') + '\n'); console.log(rows.length, 'models'); await b.close(); process.exit()

@@ -25,6 +25,11 @@ export default {
     .cover(kit.lily(), { on: 'water', apart: 1.7, size: [.7, 1.5], patches: 11, share: .42, reach: 60, name: 'lily pad' })
     .herbs(grass, { apart: .85, patches: 7, share: .5, dense: ({ water }) => ease(1, 3, water), name: 'grass' })
     .rocks(...finds(kit.shell({ size: 1.2 }), kit.jar({ height: 1.8 }), kit.boat())),
+  // Three have gone into the water here, and left their shoes. One of them is a child. The note at 1664 meters, on the other side, is about these shoes.
+  things: [
+    ['shoes', [1377.2, 1.75, 200], { size: 1.15, seen: 60, room: .9 }],
+  ],
+  models: { shoes: ({ kit }) => kit.shoes() },
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [1664, 2, 'I took my shoes off this morning. I do not know where they are now, and I do not miss them.'],

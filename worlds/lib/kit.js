@@ -293,7 +293,7 @@ export * from './keepers.js'
 export * from './needle.js'
 
 // Chapter 25: what small people have made, used and left behind, and the harp, the bridge and the lift of the last walk.
-export { hat, furrow, cup, bench, fireplace, ropecoil, ladder, pegs, boat, seedflower, feathergrass, glowthread, waymark, neighbor, terraces, harp, halfbridge, lift, ropecorner, nightcamp, lamptail } from './belongings.js'
+export { hat, shoes, furrow, cup, bench, fireplace, ropecoil, ladder, pegs, boat, seedflower, feathergrass, glowthread, waymark, neighbor, terraces, harp, halfbridge, lift, ropecorner, nightcamp, lamptail } from './belongings.js'
 
 // Chapter 18: the small islands that are judged.
 export { islet } from './islets.js'

@@ -117,6 +117,17 @@ export const cup = asks('kit.cup', { size: 1, full: false, tint: 'petal' }, ({ s
     .emit(steam, times(2))
 })
 // #endregion
+// #region shoes
+// The shoes of people who have gone on barefoot: one pair for each size. Whoever is small has not put them down properly.
+export const shoes = asks('kit.shoes', { sizes: [1.15, .95, .6], tints: ['stain', 'red', 'straw'], apart: .42 }, ({ sizes, tints, apart }) => {
+  const sole = tube([[0, .05, -.13], [0, .055, 0], [0, .045, .15]], u => .056 + .018 * Math.sin(Math.PI * u) - .012 * u).sides(9).steps(8)
+  const shaft = turned([[.062, 0], [.058, .07], [.064, .15], [.074, .19], [.056, .185], [.044, .09]]).sides(11)
+  const one = i => part('shoe').marks('bark').tint(tints[i % tints.length]).shade('wine').shape(weld(sole, [shaft, { at: [0, .05, -.075] }]))
+    .emit(part('lace').tint('foam').shade('stone').shape(band(.062, .012, { sides: 5 }).steps(9)).follow([0, .165, -.075]))
+  return sizes.reduce((all, s, i) => { const small = s < .75
+    return all.emit(part('pair').size(s).emit(one(i), spots([-.085, 0, 0, 6])).emit(small ? one(i).roll(82).lift(.06) : one(i), spots([small ? .17 : .085, 0, small ? .1 : .01, small ? 48 : -5])), spots([(i - (sizes.length - 1) / 2) * apart, 0, .05 * Math.sin(5 * i), [4, -9, 14][i % 3]])) }, part('shoes'))
+})
+// #endregion
 // #region bench
 // A plank on two stones, for so many people.
 export const bench = asks('kit.bench', { seats: 2 }, ({ seats }) => {
