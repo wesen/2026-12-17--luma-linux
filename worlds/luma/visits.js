@@ -160,5 +160,5 @@ export async function visit(params, pilot) {
     }
   }
   document.querySelector('#loading').remove()
-  return {card:R.Stage.card,land,lamp,feet,next,ear,map,chapter,realm:{names:[name],titles:{[name]:title},open:()=>land,start:()=>spawn}}
+  return {watch:(await load('watch')).watch,card:R.Stage.card,land,lamp,feet,next,ear,map,chapter,realm:{names:[name],titles:{[name]:title},open:()=>land,start:()=>spawn}}
 }

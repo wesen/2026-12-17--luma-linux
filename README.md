@@ -8,6 +8,16 @@ Everything runs in a browser on an ordinary laptop. The glasses show one picture
 
 **[Play it in your browser](https://wesen.github.io/2026-12-17--luma-linux/)** · [As one web page](#as-one-web-page) · [Try it](#try-it-without-glasses) · [With the glasses](#with-the-glasses) · [Keys](#keys) · [If something does not work](#if-something-does-not-work) · [For developers](#for-developers)
 
+## Live performance dashboard
+
+Press **F3** in the Worlds viewer to show or hide the overlay. **Shift+F3** freezes the readout while the world runs. Resume to start a fresh history. You can also [open a mouse visit with telemetry](http://127.0.0.1:8080/walk/visit.html?mouse=1&perf=1) after starting the reader below. For a stereo visit add `&perf=1` to the visit URL or press F3 in the glasses. The panel appears in both eyes.
+
+- **Refresh**, **Steps** and **Pairs** count browser callbacks, simulated steps and completed stereo pairs per second. **Age** measures time since the displayed source's left job in callback timestamps. A mouse window reports completed views.
+- **S L R** means step, left and right. A plus joins work in the same callback. **Jobs** is the budget setting. **Join** is the scheduler level and only controls grouping in one-job stereo mode.
+- The bars cover up to 120 callback intervals. Orange indicates estimated missed periods relative to the learned callback cadence. P50/P95/P99 cover up to 60 reporting intervals. Scale history shows each interval's final render scale.
+- CPU medians include visual animation as a subset of the step. GPU pass medians pool eye jobs where the pass ran. Draw counts and triangles include all passes of each eye job. Visible objects count distinct left scene render objects, including an instanced batch as one. These measurements add overhead. Missing GPU queries show as unavailable.
+- Inspect `worlds.dashboard.latest` in the console for numeric samples. In `worlds/`, run `pnpm test` and serve `web/` on loopback port 8251 for `node test/dashboard.mjs`.
+
 ## Local textbook and games
 
 With the December 25 archive at `~/Downloads/worlds-workspace.zip`, build the collection once. Run these commands from the repository root.

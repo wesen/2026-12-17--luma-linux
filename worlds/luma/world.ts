@@ -7,6 +7,8 @@ import {prints} from '../lib/prints.js'
 import {BridgeGlasses, stereoControls} from '../../viture-web3d/web/xr.js'
 import {Pilot, rotate, yawOf, type Quat, type Vec} from '../../reverie/luma/pilot.ts'
 import {Budget, SIZES} from '../../reverie/luma/schedule.ts'
+import {Dashboard} from './dashboard.ts'
+import {watch as localHooks} from '../lib/watch.js'
 import {Stopwatch} from '../../reverie/luma/stopwatch.ts'
 import {BACK, Board, INK, QUIET, WARM, letters, lines, panel, px} from './board.ts'
 import {TwoEyes, type Head, type View} from './eyes.js'
@@ -80,13 +82,16 @@ const TITLES = {...realm.titles,...(await import('./six.ts')).TITLES, ...(await 
 let land:Land
 const watch = {dark: new Stopwatch(gl.getContext() as WebGL2RenderingContext), step: new Stopwatch(gl.getContext() as WebGL2RenderingContext), left: new Stopwatch(gl.getContext() as WebGL2RenderingContext), right: new Stopwatch(gl.getContext() as WebGL2RenderingContext), show: new Stopwatch(gl.getContext() as WebGL2RenderingContext)}
 
+const dashboard = new Dashboard(gl,trip?.watch ?? localHooks,watch)
+dashboard.toggle(params.get('perf')==='1')
+
 // How bright the world is shown, from 0 to 1. One arrives in the dark, and then it gets light.
 const light = {now: 0, quick: 1.2}
 let coming:{name:string, to:{door:number} | Spot} | null = null, loaded = 0
 // Keep a simulator's port and the selected eye spacing when changing documents.
 function address(query:string, goal?:Goal) {
   const q = new URLSearchParams(query)
-  for (const key of ['ws','ipd','tune']) if (params.has(key)) q.set(key, params.get(key)!)
+  for (const key of ['ws','ipd','tune','perf']) if (params.has(key)) q.set(key, params.get(key)!)
   return toward(q.toString(), goal)
 }
 
@@ -110,6 +115,7 @@ const leave = (goal?:Goal) => {
 }
 /** Goes to a land: through one of its arches, or to a place in it. A land that needs time to get ready is entered as soon as it is. */
 function enter(name:string, to:{door:number} | Spot = {door: 0}) {
+  dashboard.reset()
   land = realm.open(name); if (land.load && loaded < 1) { coming = {name, to}; return }
   pinNotes(); const p = 'door' in to ? realm.start(name, to.door) : to, [x, z] = land.ground.constrain(p.x, p.z)
   land.arrive?.({...p, x, z}); land.clock ||= 1; pilot.place(x, z, p.turn, land.ground); pilot.recenter(); mouse?.level(); was = [x, z]
@@ -326,7 +332,11 @@ function step(now:number) {
   if (!trip) land.stage.settings.style = LOOKS[mine.look]
   land.stage.tick(land.clock, dt, away)
   trip?.ear.step(dt)
-  aim(); if (turns.shadows) land.stage.sun()
+  aim()
+  if (turns.shadows) {
+    if (!trip && dashboard.active) watch.dark.lap('sun')
+    land.stage.sun()
+  }
 }
 // A browser makes no sound before the first key is pressed, unless the launcher allows it.
 const speaker = LONG ? new AudioContext({latencyHint: 'balanced', sampleRate: 32000}) : null, sound = speaker && new Sound(speaker)
@@ -347,9 +357,12 @@ const spent:Record<string, number[]> = {}
 const timed = (name:string, run:() => void) => { const from = performance.now(); run(); (spent[name] ??= []).push(performance.now() - from) }
 function work(now:number, jobs = [turns.next()]) { for (const job of jobs) timed(job, () => toil(now, job)) }
 function toil(now:number, job:'step' | 'left' | 'right') {
-  if (job === 'step') return watch[turns.shadows ? 'dark' : 'step'].run(() => step(now))
+  const stage = land.stage
+  if (job === 'step') return dashboard.run(job,watch[turns.shadows ? 'dark' : 'step'],stage.scene,() => step(now))
   if (job === 'left') aim()
-  watch[job].run(() => land.stage.world(job === 'left' ? 0 : 1)); if (job === 'right' || WINDOW) pairs++
+  if (job === 'left') dashboard.source(stage.pairs[1],now)
+  dashboard.run(job,watch[job],stage.scene,() => stage.world(job === 'left' ? 0 : 1))
+  if (job === 'right' || WINDOW) pairs++
 }
 
 let period = 0, quiet:number[] = [], last = 0, refreshes = 0, toldAt = 0, seenPose = false
@@ -370,7 +383,8 @@ function refresh(now:number) {
   else if (budget.jobs === 2) { work(now); work(now) }
   else work(now, turns.refresh())
   gate?.mark(mode === 'walk' && !reading); timed('front', () => arrange(now, dt)); signs.step(dt, pilot.head().position); light.now = Math.min(1, light.now + dt * light.quick)
-  watch.show.run(() => show(light.now * light.now * (3 - 2 * light.now)))
+  dashboard.run('show',watch.show,land.stage.scene,() => show(light.now * light.now * (3 - 2 * light.now)))
+  dashboard.frame(now,period,land.stage.pairs[0],budget.scale)
   if (land.spare && period) { gl.getContext().flush(); timed('spare', () => land.spare!(mode === 'walk' ? 1.6 : .8, x, z)) }                          // the land ahead, after the picture is on its way
   if (now - toldAt > 1000) tell(now)
 }
@@ -383,13 +397,17 @@ function wait(dt:number) {
   else if (!signs.now && (!gate || gate.begun)) { const {name, to} = coming!; coming = null; enter(name, to); if (LONG && fresh) note('Nothing has to be done here.', WINDOW ? 'W A S D walk   E or click: about what you look at' : 'W A S D walk   ← → turn   E about what you look at', 9) }
 }
 function tell(now:number) {
-  const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(), eye: watch.left.read(), right: watch.right.read(), show: watch.show.read()}
+  const disjoint = watch.left.disjoint()
+  const seconds = (now - toldAt) / 1000, cost = {step: watch.step.read(disjoint), eye: watch.left.read(disjoint), right: watch.right.read(disjoint), show: watch.show.read(disjoint)}
+  watch.dark.read(disjoint)
+  dashboard.report({name:land.name, stereo:state.stereo, single:WINDOW, borrowed:!!land.stage.pairs[0].borrowed,
+    pinned:!!budget.pinned, jobs:budget.jobs, level:turns.level, tracking:WINDOW?'mouse':status.tracking},period,disjoint)
   // The left eye is the longest job and decides how sharp the pictures are.
   if (period && pairs > 4 && WINDOW) {
     // A display with many refreshes a second does not need all of them. Where the chip does not tell its time, the late refreshes do.
     const pace = Math.max(period, 15), kept = Math.min(1, refreshes / seconds * pace / 1000), world = watch.left.chip ? cost.eye : guess.cost(budget.scale, SIZES[budget.size + 1] ?? 9, kept, pace)
     budget.judge(world, cost.show, pace, watch.left.chip || world)
-  } else if (period && pairs > 4) { budget.judge(cost.eye, cost.show, period, watch.left.chip || cost.eye); watch.dark.read(); turns.judge([watch.right.slow, watch.show.slow], watch.step.slow, watch.dark.slow, period, refreshes / seconds * period / 1000) }
+  } else if (period && pairs > 4) { budget.judge(cost.eye, cost.show, period, watch.left.chip || cost.eye); turns.judge([watch.right.slow, watch.show.slow], watch.step.slow, watch.dark.slow, period, refreshes / seconds * period / 1000) }
   const busy:Record<string, [number, number]> = {}; for (const [k, v] of Object.entries(spent)) { if (v.length) { v.sort((a, b) => a - b); busy[k] = [+v[v.length >> 1].toFixed(1), +v[v.length - 1].toFixed(1)] } v.length = 0 }
   const fresh = bridge.open && bridge.last && performance.now() - bridge.lastAt < 500
   Object.assign(status, {chip: +watch.left.chip.toFixed(1), quick: turns.level, fps: Math.round(refreshes / seconds), worlds: Math.round(pairs / seconds), scale: budget.scale, cost, busy, tracking: !fresh ? 'missing' : bridge.last.s ? 'unsteady' : 'steady'})
@@ -416,5 +434,5 @@ let fresh = true
   }
 }
 // For tests and for a look from the console.
-Object.assign(window, {worlds: {get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, turns, menu, mine, optics, status, slip, tag, card, album, print, enter, mouse, get gate() { return gate }, ORDER, spotAt: long?.spotAt, sound, speaker, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
+Object.assign(window, {worlds: {dashboard, get land() { return land }, get mode() { return mode }, get target() { return target }, get reading() { return reading }, get period() { return period }, get leaf() { return leaf }, shooter, journal, pilot, budget, turns, menu, mine, optics, status, slip, tag, card, album, print, enter, mouse, get gate() { return gate }, ORDER, spotAt: long?.spotAt, sound, speaker, T, view, signs, light, get coming() { return coming }, get loaded() { return loaded }}})
 requestAnimationFrame(refresh)

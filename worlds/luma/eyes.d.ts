@@ -7,6 +7,8 @@ export declare class TwoEyes {
   constructor(place:unknown)
   settings: {style:unknown, [key:string]:unknown}
   front: T.Scene
+  scene: T.Scene
+  pairs: {borrowed?:boolean}[]
   readonly pairReady: boolean
   /** In which direction the body stood in the pair that is shown. */
   readonly turn: number
