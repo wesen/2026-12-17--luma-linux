@@ -1,7 +1,7 @@
 // The stage draws a compiled part. It keeps one WebGL renderer for the whole page,
 // and copies each finished picture onto the 2D canvas of the demo that asked for it.
 import * as T from '../vendor/three.module.min.js'
-import { api, asks, fail, nearest, stateOf, reader, kindOf, resolve, walk, noise, clamp, mix, tileOf, bends, instant } from './core.js'
+import { api, asks, fail, nearest, stateOf, reader, kindOf, resolve, walk, noise, clamp, mix, tileOf, bends, instant, multiply } from './core.js'
 import { kernelOf, compilerReady, cardOf, inputsOf, CARD } from './kernel.js'
 import { hit } from './ground.js'
 import { shortWay } from './session.js'
@@ -186,7 +186,7 @@ vec3 placed(vec3 q,float along){
 }
 `
 const VERTEX = `
-in float along,across;in vec2 pace;in vec3 hue;out vec3 vP,vN,vTint,vShade,vTip,vLocal;out vec2 vRaw,vPace;flat out vec4 vData;
+in float along,across;in vec2 pace;in vec3 hue;out vec3 vP,vN,vTint,vShade,vTip,vLocal;out vec2 vRaw,vPace;flat out vec4 vData;uniform vec3 steps[24];
 ${PLACE}
 vec3 dye(float v){vec3 c=vec3(floor(v/65536.),mod(floor(v/256.),256.),mod(v,256.))/255.;return c*c;}      // a color that was packed into one number
 void main(){
@@ -195,13 +195,15 @@ void main(){
   vec3 s2=vec3(dot(sx,sx),dot(sy,sy),dot(sz,sz));vec3 n=normal/s2;
   vN=normalize(sx*n.x+sy*n.y+sz*n.z);
   vLocal=position*sqrt(s2)+(iData.x<.03?vec3(iA.w,iB.w,iC.w):vec3(0.));      // the marks of land are measured in the world, so that they go on in the next tile
-  vP=p;vRaw=vec2(along,across);vPace=pace/sqrt(dot(s2,vec3(.3333)));vData=iData;vec3 own=dye(hue.x);vTint=mix(iTint,own,hue.z);vShade=mix(iShade,dye(hue.y),hue.z);vTip=mix(iTip,own,hue.z);      // hue: a surface may have a color of its own at every corner (chapter 12)
+  vP=p;vRaw=vec2(along,across);vPace=pace/sqrt(dot(s2,vec3(.3333)));vData=iData;
+  if(iData.z<0.){float lit=0.;for(int i=0;i<24;i++)lit=max(lit,steps[i].z*(1.-smoothstep(.6,2.6,distance(steps[i].xy,vec2(iA.w,iC.w)))));vData.z=-iData.z*lit;}      // a glow below 0 is asleep until somebody steps near it (../luma/vast.js)
+  vec3 own=dye(hue.x);vTint=mix(iTint,own,hue.z);vShade=mix(iShade,dye(hue.y),hue.z);vTip=mix(iTip,own,hue.z);      // hue: a surface may have a color of its own at every corner (chapter 12)
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`
 // #region surface
 const SURFACE = SHARED + `
 layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;
-in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw,vPace;vec2 vAt;flat in vec4 vData;
+in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw,vPace;vec2 vAt;flat in vec4 vData;uniform vec3 steps[24];uniform float tread;
 uniform highp sampler2D shadowMap;uniform mat4 sunView,viewMatrix;uniform float mirror,perPixel,order,usual[16],widen;uniform vec3 shadowing;
 // #region shadow
 // Does the sun reach this point? p is the point, and n the way that its surface faces.
@@ -309,18 +311,36 @@ void main(){
     else{vec2 w=vec2(vAt.y*13.,vAt.x*9.);vec2 c=floor(w)+.5;float r=length(w-c-(vec2(hash(c),hash(c+3.))-.5)*.5);
       tint=mix(vTint,vTip,step(r,.12+.2*hash(c+vData.x*50.))*step(.35,vAt.x));}
   }else if(look==6.){                                       // land: turf where it is flat, rock where it is steep, beds where it is cut
+    // Most of the land is turf, far from any trail. What it would look like as rock or as a trail is worked out only where one can see it. (The same for turf saves nothing: it is almost everywhere.)
     vec2 g=vP.xz;float steep=1.-n.y,k=fbm(g*.9);
-    float side=1.-step(.99,vAt.x);
-    float bed=vP.y*2.6+.5*fbm(vec2(vP.x+vP.z,vP.y)*.6)+.35*side*fbm(vec2(vP.x+vP.z,2.)*.35)*4.;float layer=hash(vec2(floor(bed),3.));
-    vec3 rock=mix(vTip,c_slate,.70*layer);rock=mix(rock,c_wood,.55*step(.70,layer));rock=mix(rock,c_petal,.45*side*step(.40,layer)*step(layer,.55));rock=mix(rock,c_stain,.40*side*step(layer,.16));rock*=1.-.35*(1.-smoothstep(.03,.10,abs(fract(bed)-.5)*2.*.5));
+    float side=1.-step(.99,vAt.x),wet=vAt.y*(1.-side),bare=smoothstep(.20,.30,steep+.10*(k-.5));bare=max(bare*(1.-.6*smoothstep(.3,.6,wet)),side);
+    vec3 rock=vec3(0.);
+    if(bare>0.){float bed=vP.y*2.6+.5*fbm(vec2(vP.x+vP.z,vP.y)*.6)+.35*side*fbm(vec2(vP.x+vP.z,2.)*.35)*4.;float layer=hash(vec2(floor(bed),3.));
+    rock=mix(vTip,c_slate,.70*layer);rock=mix(rock,c_wood,.55*step(.70,layer));rock=mix(rock,c_petal,.45*side*step(.40,layer)*step(layer,.55));rock=mix(rock,c_stain,.40*side*step(layer,.16));rock*=1.-.35*(1.-smoothstep(.03,.10,abs(fract(bed)-.5)*2.*.5));}
     vec3 turf=mix(vTint,c_turf,.34+.30*step(.50,k));float close=1.-smoothstep(9.,26.,length(eye-vP));turf=mix(turf,mix(turf,c_mint,.5),.42*step(.70,noise(g*3.1+5.))*close);turf=mix(turf,vShade,.42*step(.83,noise(g*vec2(7.,13.)))*close);
     turf=mix(turf,vShade,.30*(1.-smoothstep(.02,.02+fwidth(vP.y*3.)*1.2,abs(fract(vP.y*3.+.4*k)-.5)))*step(.38,noise(g*1.7+20.)));
-    float bare=smoothstep(.20,.30,steep+.10*(k-.5));
-    float wet=vAt.y*(1.-side);bare=max(bare*(1.-.6*smoothstep(.3,.6,wet)),side);
     turf=mix(turf,mix(c_mint,c_moss,.5),.75*smoothstep(.34,.60,wet));
     tint=mix(turf,rock,bare);shade=mix(vShade,mix(c_ridge,c_slate,.35),bare);
-    float worn=clamp(vAt.x-1.,0.,1.)*(1.-side)+.20*(noise(g*2.3+9.)-.5)+.10*(noise(g*7.+4.)-.5),dust=smoothstep(.34,.52,worn)*(1.-smoothstep(.58,.62,wet));   // a trail: pale and trodden, with a dark rim
-    vec3 way=mix(c_wood,vTip,.30);way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn))*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);
+    float walked=clamp(vAt.x-1.,0.,1.),pressed=0.;
+    // In the long world (../luma/vast.js) a corner says how far the way is, 100 + meters to the right, how wide it is, and after how many meters it comes. All of these are
+    // straight lines between the corners, so the edge of the trail is smooth although the corners are a meter apart. vPace.y: how well the ground keeps footprints.
+    if(vAt.x>50.){
+      float off=vAt.x-100.,far_=length(eye-vP),fine=1.-smoothstep(9.,24.,far_);walked=clamp(.46-(abs(off)+vAt.y)*.62,0.,.95);
+      if(vPace.y>.01&&abs(off)<2.2)for(int i=0;i<3;i++){           // three have walked here before, each in a line of their own
+        float k=float(i),m=vPace.x/.74+k*.37,id=floor(m),line=(k-1.)*.46+.30*sin(vPace.x*.045+k*2.1)+.10*sin(vPace.x*.23+k*5.);
+        vec2 d=vec2((fract(m)-.5)*.74,off-line-(mod(id,2.)-.5)*.19),sole=(d-vec2(.045,0.))/vec2(.092,.047),heel=(d+vec2(.088,0.))/vec2(.044,.034);
+        pressed=max(pressed,mix(.5*(1.-smoothstep(.12,.30,abs(d.y))),(1.-smoothstep(.7,1.2,min(dot(sole,sole),dot(heel,heel))))*step(.07,hash(vec2(id,k+3.))),fine)*vPace.y);
+      }
+      if(tread>.01&&far_<26.)for(int i=0;i<22;i++){                // and the steps of the wearer, until the wind has taken them away
+        vec2 d=g-steps[i].xy;if(steps[i].z<=0.||dot(d,d)>.06)continue;
+        vec2 on=normalize(steps[i].xy-steps[i+2].xy+1e-5);d=vec2(dot(d,on),dot(d,vec2(-on.y,on.x)));vec2 sole=(d-vec2(.045,0.))/vec2(.092,.047),heel=(d+vec2(.088,0.))/vec2(.044,.034);
+        pressed=max(pressed,(1.-smoothstep(.7,1.2,min(dot(sole,sole),dot(heel,heel))))*tread*steps[i].z);
+      }
+    }
+    if(walked>.05){                                         // without it, chance alone never makes a trail
+    float worn=walked*(1.-side)+(vAt.x>50.?.24*(noise(g*.40+9.)-.5)+.02*(noise(g*7.+4.)-.5):.20*(noise(g*2.3+9.)-.5)+.10*(noise(g*7.+4.)-.5)),dust=smoothstep(.34,.52,worn)*(1.-smoothstep(.58,.62,wet));   // a trail: pale and trodden, with a dark rim
+    vec3 way=mix(c_wood,vTip,.30);way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn))*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);}
+    tint=mix(tint,mix(vShade,c_ridge,.45),.72*pressed);shade*=1.-.30*pressed;
     river=smoothstep(.605,.64,wet);bank=smoothstep(.55,.60,wet)*(1.-smoothstep(.615,.65,wet));
   }
 
@@ -410,7 +430,7 @@ void main(){
   }
   float wide=-(viewMatrix*vec4(vP,1.)).z*perPixel,close_=look==6.?1.:.5,fu=inPixels(gu,pace.x,wide,close_,px,py),fw=inPixels(gw,pace.y,wide,close_,px,py);
   float afar=1.+widen*smoothstep(35.,190.,wide/perPixel);fu*=afar;fw*=afar;      // on what is far away, the strokes of a place with .strokes() stand farther apart
-  float round_=ruled(u,fu,w,fw),along_=ruled(w,fw,u,fu),both=max(along_,round_-.42),lines=way==4.?along_:way==5.?both*min(1.,both+.42):round_;      // crossed strokes: the second direction begins where it is darker
+  float round_=way==4.?0.:ruled(u,fu,w,fw),along_=way==4.||way==5.?ruled(w,fw,u,fu):0.,both=max(along_,round_-.42),lines=way==4.?along_:way==5.?both*min(1.,both+.42):round_;      // crossed strokes: the second direction begins where it is darker
   float deep=mix(1.-.40*sky,clamp(.52-.95*facing,0.,1.),sun)*(1.-.8*glow);
   //DEEP
   outHint=vec4((way+16.*floor(code/512.))/255.,lines,clamp(deep,0.,1.),fract(atan(gw.x,-gw.y)/3.14159+1.));
@@ -489,21 +509,23 @@ void main(){
     float a=atan(d.x,-d.z),e=d.y;                            // three rows of far hills, each paler than the next
     float back=a-sign(a)*6.28319,seam=.5*smoothstep(2.4,3.14159,abs(a));      // behind the usual camera the row closes: both ends go over into each other
     for(int i=0;i<3;i++){float k=float(i);
-      float top=(.150-.045*k)*rise*mix(ridge(a,2.2+k*1.3,11.+k*5.+skySeed),ridge(back,2.2+k*1.3,11.+k*5.+skySeed),seam)+.012;
-      float some=step(.001,rise),in_=some*(1.-smoothstep(top-.0015,top+.0015,e));                     // hills: 0 leaves the horizon to the sea
-      vec3 h=mix(c_haze,mix(c_far,c_range,.15+.22*k),.40+.22*k);
-      h=mix(h,c_haze,.55*smoothstep(top,-.02,e));
+      float some=step(.001,rise),in_=0.,steep=(.150-.045*k)*rise;                                     // hills: 0 leaves the horizon to the sea
       float cells=7.+4.*k,ca=a*cells+k*3.7,id=floor(ca)+skySeed*7.,fx=fract(ca)-.5,g0=hash(vec2(id,k+2.))*step(abs(a),3.14159-1.5/cells);   // giant growths stand along each row
-      if(skyline>.5&&g0>.45){
-        float tall=(.10+.19*hash(vec2(id,k+9.)))*(1.-.22*k),lean=(hash(vec2(id,4.))-.5)*.5,y=e/tall,cx=(fx-lean*y*y*.5)/cells*6.2831/ .9,wide=tall*(.21+.15*hash(vec2(id,6.)));
+      if(skyline>.01&&g0>.45){
+        float tall=(.10+.19*hash(vec2(id,k+9.)))*(1.-.22*k)*min(1.,skyline),lean=(hash(vec2(id,4.))-.5)*.5,y=e/tall,cx=(fx-lean*y*y*.5)/cells*6.2831/ .9,wide=tall*(.21+.15*hash(vec2(id,6.)));
         float stem=step(abs(cx),wide*(.20+.30*pow(1.-clamp(y,0.,1.),3.)))*step(e,tall);
         float kind=hash(vec2(id,8.)),top2;vec2 cp=vec2(cx,e-tall);
         if(kind<.36)top2=step(length(cp/vec2(wide*1.9,wide*.62)),1.)*step(-wide*.10,cp.y);          // a cap
         else if(kind<.50)top2=step(abs(length(cp-vec2(wide*.9,0.))-wide*.9),wide*.24)*step(-wide*.8,cp.y+cp.x*.2);   // a curl
         else if(kind<.74){float b=length(cp/vec2(wide*1.1,wide*1.3));top2=step(b,1.);for(int j=0;j<2;j++){vec2 o2=cp-vec2((float(j)*2.-1.)*wide*1.5,-wide*(1.3+float(j)*.8));top2=max(top2,step(length(o2),wide*.72));}}   // bulbs
         else {top2=0.;for(int j=0;j<6;j++){float jj=float(j);vec2 o3=vec2(cx,e-tall*(1.-.15*jj));top2=max(top2,step(length(o3/vec2(wide*(.45+.32*jj),wide*.17)),1.));}}   // discs
-        in_=max(in_,max(stem,top2));
+        in_=max(stem,top2);
       }
+      if(in_<=0.&&e>1.3*steep+.014)continue;                 // a ridge is never higher than 1.3, so there is nothing of this row up here
+      float top=steep*mix(ridge(a,2.2+k*1.3,11.+k*5.+skySeed),ridge(back,2.2+k*1.3,11.+k*5.+skySeed),seam)+.012;
+      in_=max(in_,some*(1.-smoothstep(top-.0015,top+.0015,e)));
+      vec3 h=mix(c_haze,mix(c_far,c_range,.15+.22*k),.40+.22*k);
+      h=mix(h,c_haze,.55*smoothstep(top,-.02,e));
       c=mix(c,mix(h,h*.94+c_haze*.05,smoothstep(top,top+.2,e)),in_);glow*=1.-in_;c=mix(c,h*.72,some*.35*(1.-smoothstep(.0,.0018,abs(e-top))));
     }
   }else{float g=length(gl_FragCoord.xy*0.);c=mix(mix(c_haze,c_far,.30),mix(c_sky,c_haze,.45),smoothstep(-.3,.6,d.y))+g;}
@@ -578,7 +600,7 @@ void main(){
   float line=0.,crease=0.,shut=0.;
   vec3 pen=penOf(s);                                          // from the press: how wide the pen is, how dark it draws, and how strong the strokes in the shadows are
   float thick=nib*pen.x*(.75+.5*noise(gl_FragCoord.xy/47.));
-  for(int i=0;i<8;i++){
+  if(!sky)for(int i=0;i<8;i++){                               // the sky is never the nearer side
     float a=float(i)*.7854;vec2 u=xy+(vec2(cos(a),sin(a))*thick+wob*.35)/size;
     vec4 t=texture(shapes,u);float zt=t.w;
     if(zt>z+.0001||t.z==s.z){                                 // draw on the nearer side only
@@ -635,12 +657,17 @@ function renderer() {
   return gl
 }
 const half = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false }
+// The hidden picture that the scene is drawn into: colors, then directions, copies and distances, then hints for the printer.
+function hidden(w, h) {
+  const main = new T.WebGLMultipleRenderTargets(w, h, 3, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false })
+  main.texture[1].type = T.FloatType; main.texture[2].type = T.UnsignedByteType; main.texture[0].minFilter = main.texture[0].magFilter = T.LinearFilter
+  return main
+}
 function buffers(w, h) {
   const key = w + 'x' + h
   if (targets[key]) return targets[key]
   for (const k in targets) if (Object.keys(targets).length > 2) { for (const n of ['main', 'mirror', 'under_', 'a', 'b', 'shafts', 'print', 'meter']) targets[k][n]?.dispose(); delete targets[k] }
-  const main = new T.WebGLMultipleRenderTargets(w, h, 3, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false })
-  main.texture[1].type = T.FloatType; main.texture[2].type = T.UnsignedByteType; main.texture[0].minFilter = main.texture[0].magFilter = T.LinearFilter
+  const main = hidden(w, h)
   const q = [Math.ceil(w / 4), Math.ceil(h / 4)]
   return targets[key] = {
     main, mirror: new T.WebGLRenderTarget(Math.ceil(w / 2), Math.ceil(h / 2), { ...half, depthBuffer: true }),
@@ -679,7 +706,7 @@ const useOnce = ({ thing, material, camera, target, held }) => {
 const sheets = new Map()                                      // the programs that presses have written
 const screenPass = (fragmentShader, uniforms) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SCREEN, fragmentShader, uniforms, depthTest: false, depthWrite: false })
 
-export { renderer, buffers, pass, screenPass, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
+export { renderer, buffers, hidden, pass, screenPass, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
 
 // ---------------------------------------------------------------- the stage
 
@@ -687,6 +714,7 @@ const slid = (m, d) => d ? m.map((v, i) => i > 11 && i < 15 ? v + d[i - 12] : v)
 export class Stage {
   static sieves = true                                        // false: every copy is drawn, whether somebody can see it or not
   static skip = new Set()                                     // for stats.js: parts of a picture that are left out, 'shadows', 'mirror' or 'glow', to see how long they take
+  static ordered = true                                       // false: draw in the order of the scene, as before. Same picture, more work (test/pixels.mjs)
   static fine = 1                                             // how fine everything that has grown is drawn, and how far small things reach: 1 is usual, .5 for a slow computer (lab.js)
   static peek = null                                          // for stats.js: another look at the hidden pictures, such as 'triangles' or 'orders'
   static get card() { renderer(); return gl }                 // the renderer that all stages share
@@ -701,21 +729,24 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wider: uni(1), wind: uni(1), windTurn: uni(new T.Vector2(1, 0)), windLean: uni(new T.Vector2()), unlined: uni(0), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), widen: uni(0), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
+    // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
-    this.surface = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: SURFACE.replace('uniform mat4 sunView,viewMatrix;', 'uniform mat4 sunView;') })
-    this.beam = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: BEAM[0], fragmentShader: BEAM[1], transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
-    this.glass = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: GLASS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
-    this.rim = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: RIM })
+    this.surface = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: this.tailor(SURFACE.replace('uniform mat4 sunView,viewMatrix;', 'uniform mat4 sunView;')) })
+    this.beam = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: BEAM[0], fragmentShader: this.tailor(BEAM[1]), transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
+    this.glass = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: this.tailor(GLASS), transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
+    this.rim = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: this.tailor(RIM) })
     for (const m of [this.surface, this.glass, this.rim]) m.defaultAttributeValues = { hue: [0, 0, 0] }          // what a mesh without such colors gives
     this.depth = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: `in float along;${PLACE}void main(){gl_Position=projectionMatrix*viewMatrix*vec4(placed(position,along),1.);}`, fragmentShader: 'precision highp float;out vec4 o;void main(){o=vec4(1.);}', colorWrite: false })
-    const sky = this.heaven = new T.Mesh(new T.SphereGeometry(100, 32, 20), new T.ShaderMaterial({ ...common, uniforms: U, depthWrite: false, fragmentShader: SKY, vertexShader: 'out vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w;}' }))          // it lies as far away as anything can, and is drawn last, so nobody works out clouds that a tree hides
-    sky.frustumCulled = false; sky.renderOrder = 100; this.scene.add(sky)
+    const sky = this.heaven = new T.Mesh(new T.SphereGeometry(100, 32, 20), new T.ShaderMaterial({ ...common, uniforms: U, depthWrite: false, fragmentShader: this.tailor(SKY), vertexShader: 'out vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.9999999;}' }))
+    sky.frustumCulled = false; this.scene.add(sky)
     this.waterU = { ...U, reflection: uni(null), mirrorView: uni(new T.Matrix4()), landMap: uni(null), landSize: uni(40), landAt: uni(new T.Vector2()), hasLand: uni(0), under: uni(null) }
-    this.water = new T.Mesh(new T.CircleGeometry(95, 64).rotateX(-Math.PI / 2), new T.ShaderMaterial({ ...common, uniforms: this.waterU, fragmentShader: WATER.replace('uniform mat4 mirrorView,viewMatrix;', 'uniform mat4 mirrorView;'), vertexShader: 'out vec3 vP;out vec4 vSeen;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=vSeen=projectionMatrix*viewMatrix*p;}' }))
+    this.water = new T.Mesh(new T.CircleGeometry(95, 64).rotateX(-Math.PI / 2), new T.ShaderMaterial({ ...common, uniforms: this.waterU, fragmentShader: this.tailor(WATER.replace('uniform mat4 mirrorView,viewMatrix;', 'uniform mat4 mirrorView;')), vertexShader: 'out vec3 vP;out vec4 vSeen;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=vSeen=projectionMatrix*viewMatrix*p;}' }))
     this.water.frustumCulled = false; this.water.visible = false; this.scene.add(this.water)
     this.motes = this.makeMotes(); this.scene.add(this.motes)
+    // The same depths for a camera below the water, which must not see what lies under it.
+    this.depthAbove = new T.ShaderMaterial({ ...common, uniforms: U, colorWrite: false, vertexShader: this.depth.vertexShader.replace('void main(){', 'uniform float waterY;out float low_;void main(){low_=waterY-.02-placed(position,along).y;'), fragmentShader: 'precision highp float;in float low_;out vec4 o;void main(){if(low_>0.)discard;o=vec4(1.);}' })
     this.passes = {
       bright: screenPass(BRIGHT, { colors: uni(null), texel: uni(new T.Vector2()), amount: uni(1) }),
       blur: screenPass(BLUR, { colors: uni(null), dir: uni(new T.Vector2()) }),
@@ -727,6 +758,9 @@ export class Stage {
     this.pens = new Map()                                      // one for each program that a press has written
     this.usual = { surface: this.surface, beam: this.beam, glass: this.glass, rim: this.rim, water: this.water.material, sky: sky.material }; this.words = ''; this.rework = t => t; this.mine = {}
     this.orbit = { turn: 0, tilt: 0, zoom: 1 }; this.eyes = null          // eyes: { from, look, lens } of a visitor, or null
+    // For a stage that draws the same moment for two eyes (../luma/eyes.js). paper: print into this target, and leave the canvas alone. both: a camera that sees
+    // what either eye sees, so that what is out of sight is found only once. metered: the light was measured already, so that both eyes are printed equally light.
+    this.paper = this.both = null; this.metered = false; this.tiny ??= 0          // tiny: the smallest radius, in radians, that a copy may appear with before it is left out
     this.set(settings)
   }
 
@@ -879,7 +913,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     g.setAttribute('along', new T.Float32BufferAttribute(along, 1)); g.setAttribute('across', new T.Float32BufferAttribute(across, 1))
     this.instance(g, [{ m: [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1], tint: color(s.tint[0], this.palette), shade: color(s.tint[1], this.palette), tip: color(s.tint[2], this.palette), id: .021, glow: 0, look: MARKS.land, sway: [0, 0] }])
     const mesh = new T.Mesh(g, this.tide ? this.rolling(this.surface) : this.surface); mesh.frustumCulled = false; this.land.add(mesh)
-    const N = 256, size = 44, data = new Float32Array(N * N)
+    const N = 256, size = this.shoreline ?? 44, data = new Float32Array(N * N)
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) data[j * N + i] = f(((i + .5) / N - .5) * size, ((j + .5) / N - .5) * size)
     const map = heightMap(N, data, T.ClampToEdgeWrapping); map.needsUpdate = true; this.waterU.landMap.value?.dispose(); this.waterU.landMap.value = map; this.waterU.landSize.value = size; this.waterU.hasLand.value = 1
   }
@@ -1104,17 +1138,20 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     for (const [shape, mesh] of this.meshes) {
       const n = mesh.nodes.length, g = mesh.geometry, each = g.index.count / 3
       if (!mesh.visible && !mesh.forms) continue
-      if (mesh.forms && mesh.nodes[0]?.block?.off) { this.poured.leave(mesh, name); continue }          // a large square stands for its small ones, or the other way round
+      if (mesh.forms && mesh.nodes[0]?.block?.off) { this.poured.leave(mesh, this.groupOf(name)); continue }          // a large square stands for its small ones, or the other way round
       if ((!Stage.sieves || bends(shape)) && !mesh.forms) { this.sent += n * Math.min(g.index.count, g.drawRange.count) / 3; this.orders++; continue }
       if (mesh.frustumCulled) { const { center: q, radius: r } = g.boundingSphere; if (sides.every(p => p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] >= -r)) { this.sent += each; this.orders++ } continue }          // a tile of land knows where it lies, and three.js leaves it out
       const a = g.attributes, A = a.iA.array, B = a.iB.array, C = a.iC.array, W = a.iSway.array, { center: { x, y, z }, radius } = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere)
+      const { tiny, held_ } = this, spot = tiny && held_?.position          // for a visitor, what looks very small is left out as well
       const seen = i => {
         const o = 4 * i, X = A[o] * x + A[o + 1] * y + A[o + 2] * z + A[o + 3], Y = B[o] * x + B[o + 1] * y + B[o + 2] * z + B[o + 3], Z = C[o] * x + C[o + 1] * y + C[o + 2] * z + C[o + 3]
         const large = Math.sqrt(Math.max(A[o] ** 2 + B[o] ** 2 + C[o] ** 2, A[o + 1] ** 2 + B[o + 1] ** 2 + C[o + 1] ** 2, A[o + 2] ** 2 + B[o + 2] ** 2 + C[o + 2] ** 2)), r = radius * large + .3 + W[2 * i] + W[2 * i + 1]          // the wind moves it a little
+        // Every copy has a limit of its own, so that a meadow grows thinner with the distance and has no edge.
+        if (spot) { const u = X - spot.x, v = Y - spot.y, w = Z - spot.z, k = tiny * (.6 + .8 * (i * .618034 % 1)); if ((radius * large) ** 2 < k * k * (u * u + v * v + w * w)) return false }
         for (let s = 0; s < 6; s++) { const q = sides[s]; if (q[0] * X + q[1] * Y + q[2] * Z + q[3] < -r) return false }
         return true
       }
-      if (mesh.forms) { const [t, o] = this.poured.sift(shape, mesh, name, look, seen, this.high); this.sent += t; this.orders += o; continue }
+      if (mesh.forms) { const [t, o] = this.poured.sift(shape, mesh, this.groupOf(name), look, seen, this.high); this.sent += t; this.orders += o; continue }
       // A few triangles are not worth a set of their own. All of them are drawn, or none, if nobody is in the view.
       if (!((this.settings.through || this.held) && n > 1) && (each < 16 || n < 3 || n * each < 3000) || Array.isArray(mesh.material)) { let some = false; for (let i = 0; i < n && !some; i++) some = seen(i); if (some) { this.sent += n * each; this.orders++ } else { mesh.whole = g; mesh.visible = false } continue }
       const set = (mesh.sets ??= {})[name] ??= { g: new T.InstancedBufferGeometry() }
@@ -1128,7 +1165,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       }
       this.sent += set.g.instanceCount * each; this.orders += set.g.instanceCount > 0; mesh.whole = g; mesh.geometry = set.g; mesh.visible = set.g.instanceCount > 0
     }
-    for (const g of [this.charted, this.planted]) if (g) { const q = g.choose(g === this.charted && name === 'eye' && this.settings.through ? this.camera : camera, name, this.high);          // whoever looks at what another camera sees still wants to see the land
+    for (const g of [this.charted, this.planted]) if (g) { const q = g.choose(g === this.charted && name === 'eye' && this.settings.through ? this.camera : camera, this.groupOf(name), this.high);          // whoever looks at what another camera sees still wants to see the land
       this.sent += q.triangles; this.orders += q.orders }
     watch.clock?.sifted(name, this.sent, this.orders); lap(was)
   }
@@ -1199,9 +1236,12 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     if (this.settings.follow) this.chase(dt)
     if (this.settings.glance) this.view = { lens: this.settings.lens, ...resolve(this.settings.glance, { t, walked: this.walked ?? 0, p: slidersOf(this.graph.values) }), exact: true }
     lap('lamps'); this.settle(dt); lap('live')
-    const moved = new Set(this.fresh ? this.acting : this.acting.filter(n => !n.still))
+    // A stage for a visitor may let some of them wait: rests(node) says whether a copy keeps its old place in this step (../luma/eyes.js).
+    const waits = !this.fresh && this.rests ? n => this.rests(n) : () => false
+    const moved = new Set(this.fresh ? this.acting : this.acting.filter(n => !n.still && !waits(n)))
     this.fresh = false
     for (const node of this.moving) {
+      if (waits(node)) continue
       const c = node.context; c.t = t; c.since = Stage.calm ? 1e6 : t - (node.start ??= t); if (node.self) c.self = node.self; c.player = pointer; c.near = (name, within) => this.session?.near({ at: { x: node.matrix[12], y: node.matrix[13], z: node.matrix[14] } }, name, within) ?? []
       let same = true
       for (const name of node.live) { c.setting = name; const box = name in MOVES ? node.move : node.paint, value = resolve(node.part.set[name], c); if (box[name] !== value) { box[name] = value; same = false } }
@@ -1212,7 +1252,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       const before = node.matrix
       node.matrix = slid(this.graph.settle(node), node.slip)          // in a shared world, somebody may still be drawn a little beside his place (share.js)
       if (node.slot) this.rewrite(node)
-      for (const line of node.lines) for (const kid of line.kids) { if (!kid.pose) kid.local ??= relative(before, kid.from); refresh(kid, k => times(node.matrix, k.pose ? k.pose() : k.local)) }      // a growing piece knows its own frame
+      for (const line of node.lines) for (const kid of line.kids) { if (!kid.pose) kid.local ??= relative(before, kid.from); refresh(kid, k => multiply(node.matrix, k.pose ? k.pose() : k.local)) }      // a growing piece knows its own frame
       moved.delete(node)
     }
     if (moved.size) this.dirtyShadow = true
@@ -1260,7 +1300,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   rewrite(node) {
     const [shape, i] = node.slot, mesh = this.meshes.get(shape), a = mesh.geometry.attributes, m = node.matrix
     this.changed(mesh, i)
-    a.iA.array.set([m[0], m[4], m[8], m[12]], i * 4); a.iB.array.set([m[1], m[5], m[9], m[13]], i * 4); a.iC.array.set([m[2], m[6], m[10], m[14]], i * 4)
+    a.iA.setXYZW(i, m[0], m[4], m[8], m[12]); a.iB.setXYZW(i, m[1], m[5], m[9], m[13]); a.iC.setXYZW(i, m[2], m[6], m[10], m[14])
     if (node.live.some(n => n === 'tint' || n === 'glow' || n === 'fade' || n === 'shade')) { const d = this.dress(node); a.iTint.array.set(d.tint, i * 3); a.iShade.array.set(d.shade, i * 3); a.iTip.array.set(d.tip, i * 3); a.iData.array[i * 4 + 2] = d.glow }
   }
 
@@ -1319,6 +1359,31 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     if (v || this.graph?.roaming?.size) { this.water.position.x = c.position.x; this.water.position.z = c.position.z }
   }
 
+  // #region depths
+  // How far away everything is, without a color. `leave` names copies that are left out besides light and glass, which hide nothing.
+  depths(camera, material = this.depth, leave = () => false) {
+    const hidden = this.scene.children.filter(o => (o !== this.land || this.tide) && o !== this.copies && o.visible)
+    hidden.push(...this.copies.children.filter(m => m.visible && (m.material === this.beam || Array.isArray(m.material) || leave(m))))
+    hidden.forEach(o => o.visible = false)
+    this.scene.overrideMaterial = material; gl.render(this.scene, camera)
+    if (this.tide && this.land.children[0] && material === this.depth) { this.land.visible = true; this.copies.visible = false; this.scene.overrideMaterial = this.shade; gl.render(this.scene, camera); this.copies.visible = true }
+    this.scene.overrideMaterial = null; hidden.forEach(o => o.visible = true)
+  }
+  // The scene in color. To find a color takes long, so first only the depths are drawn. Then the card asks for a color where a surface is the nearest one, and
+  // nowhere else. For the same reason the sky comes last. Torn sheets are left out of the first round: they have holes, and depths know nothing of holes.
+  colored(camera, material) {
+    this.heaven.renderOrder = Stage.ordered ? 10 : -10
+    if (Stage.ordered && !Stage.peek) this.depths(camera, material, m => torn(m.geometry))
+    gl.render(this.scene, camera)
+  }
+  // #endregion
+  // The camera that sees the reflection: the same one, turned over at the surface of the water. This also holds for a head that is tilted to the side.
+  mirrored(c, m, y) {
+    m.copy(c, false); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false
+    m.matrixWorld.makeScale(1, -1, 1).multiply(c.matrixWorld).multiply(TURNED); m.matrixWorld.elements[13] += 2 * y
+    m.matrix.copy(m.matrixWorld); m.matrixWorldInverse.copy(m.matrixWorld).invert(); m.position.setFromMatrixPosition(m.matrixWorld); return m
+  }
+
   castShadow() {
     if (this.settings.without.includes('shadows') || Stage.skip.has('shadows')) { this.U.sunView.value.set(0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 9, 0, 0, 0, 1); this.dirtyShadow = false; return }          // every point lies outside of the map, where nothing throws a shadow
     const s = this.settings, c = this.sunCamera, r = s.extent, d = this.U.sunDir.value, look = new T.Vector3(...(this.seen?.look ?? s.look))
@@ -1330,43 +1395,36 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     }
     c.updateProjectionMatrix()
     this.U.sunView.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)
-    const hidden = this.scene.children.filter(o => (o !== this.land || this.tide) && o !== this.copies && o.visible)
-    hidden.push(...this.copies.children.filter(m => m.material === this.beam || Array.isArray(m.material)))          // light and glass cast no shadow
-    hidden.forEach(o => o.visible = false)
-    this.scene.overrideMaterial = this.depth
-    this.sift(c, 'sun'); gl.setRenderTarget(sunMap); gl.clear(true, true, false); gl.render(this.scene, c); this.whole(); for (const g of [this.charted, this.planted, this.poured]) if (g?.sun.children.length) gl.render(g.sun, c)
-    if (this.tide && this.land.children[0]) { this.land.visible = true; this.copies.visible = false; this.scene.overrideMaterial = this.shade; gl.render(this.scene, c); this.copies.visible = true }
-    this.scene.overrideMaterial = null; hidden.forEach(o => o.visible = true)
+    this.sift(c, 'sun'); gl.setRenderTarget(sunMap); gl.clear(true, true, false); this.depths(c); this.whole()          // light and glass cast no shadow
+    for (const g of [this.charted, this.planted, this.poured]) if (g?.sun.children.length) gl.render(g.sun, c)
     this.dirtyShadow = false; sunOwner = this           // one shadow map serves every stage on the page
   }
 
   draw(canvas, w, h) {
-    const u = this.U, B = buffers(w, h), P = this.passes, { gap, usual } = strokesOf(this.sheet, w, h), tall = tallOf(w, h); instant.t = this.time
+    const u = this.U, B = this.buffers(w, h), P = this.passes, { gap, usual } = strokesOf(this.sheet, w, h), tall = tallOf(w, h); instant.t = this.time
     this.charted?.dress(this.settings.regions, this.palettes, this.shown, this.settings.soils); this.floating?.materials(); this.wisping?.materials(); const floats = this.floating?.mesh.visible, winks = this.wisping?.light.visible
     if (Stage.fine < .8 && this.frame % 4 === 3 && (this.late = !this.late)) this.frame -= 3          // a slow computer draws the shadows half as often
-    if (gl.domElement.width !== w || gl.domElement.height !== h) gl.setSize(w, h, false)
+    if (!this.paper && (gl.domElement.width !== w || gl.domElement.height !== h)) gl.setSize(w, h, false)
     this.aim(w, h)
     if (this.settings.veil) { this.deep ??= this.camera.far; const m = u.mist.value, far = Math.min(this.deep, m > .01 ? Math.max(40, 7 + (5.4 / m) ** (2 / 3) / .026) : Infinity); if (Math.abs(far - this.camera.far) > 2) { this.camera.far = far; this.camera.updateProjectionMatrix() } }
     if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return false        // a test without a graphics card asks for few pictures, and everything else goes on
     lap('camera'); this.high = h; if (this.planted || this.poured) { this.planted?.materials(); this.poured?.materials(); this.looks.write(this.palettes, this.shown) } this.numbers(); this.pixel.value = h * 1.3; u.gap.value = gap; u.perPixel.value = 2 * Math.tan(this.camera.fov * Math.PI / 360) / h; u.widen.value = this.settings.widen ?? 0; u.usual.value = usual
-    if (this.dirtyShadow || sunOwner !== this || (this.frame = (this.frame ?? 0) + 1) % 4 === 0) { lap('sun'); this.castShadow() }
+    if (this.darkens()) { lap('sun'); this.castShadow() }
     const wants = this.mine.water?.asks
     if (this.water.visible && wants?.has('bottom')) { lap('under'); this.lookUnder(B) }
     if (Stage.skip.has('mirror') && this.water.visible) { gl.setRenderTarget(B.mirror); gl.clear(true, true, false) } else
     if (this.water.visible && (!wants || wants.has('mirror') || wants.has('usual'))) {      // the reflection: the same world, seen from below the water
-      lap('mirror'); const c = this.camera, m = this.mirrorCamera, y = this.settings.water
-      m.copy(c); m.position.y = 2 * y - c.position.y
-      m.up.set(0, 1, 0); const look = this.seen?.look ?? this.settings.look; m.lookAt(look[0], 2 * y - look[1], look[2]); m.updateMatrixWorld()
+      lap('mirror'); const m = this.mirrored(this.camera, this.mirrorCamera, this.settings.water)
       const eye = u.eye.value.clone(); u.eye.value.copy(m.position)
       this.water.visible = this.motes.visible = false; if (floats) this.floating.mesh.visible = false; if (winks) this.wisping.light.visible = false; u.mirror.value = 1; this.upsideDown(true)
-      this.sift(m, 'mirror'); gl.setRenderTarget(B.mirror); gl.clear(true, true, false); gl.render(this.scene, m); this.whole()
+      this.sift(this.both ? this.mirrored(this.both, this.bothBelow ??= new T.PerspectiveCamera(), this.settings.water) : m, 'mirror'); gl.setRenderTarget(B.mirror); gl.clear(true, true, false); this.colored(m, this.depthAbove); this.whole()
       this.water.visible = true; if (floats) this.floating.mesh.visible = true; if (winks) this.wisping.light.visible = true; this.motes.visible = this.settings.motes > 0; u.mirror.value = 0; u.eye.value.copy(eye); this.upsideDown(false)
       this.waterU.reflection.value = B.mirror.texture; this.waterU.mirrorView.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse)
     }
-    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); gl.render(this.scene, this.camera); this.whole()
+    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.both ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); this.colored(this.camera); this.whole()
 
     const [colors, shapes, hints] = B.main.texture, q = [1 / B.a.width, 1 / B.a.height], [spread, beams] = this.settings.without.includes('shine') ? [0, 0] : this.settings.shine
-    lap('glow'); const glows = !Stage.skip.has('glow'); if (!glows) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
+    lap('glow'); const glows = !Stage.skip.has('glow') && !this.lent; if (!glows && !this.lent) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
     if (glows) pass(P.bright, B.a, { colors, texel: [1 / w, 1 / h], amount: Math.min(1, spread) })
     if (glows) for (const k of [1, 2.2].map(k => k * Math.max(1, spread))) { pass(P.blur, B.b, { colors: B.a.texture, dir: [q[0] * k, 0] }); pass(P.blur, B.a, { colors: B.b.texture, dir: [0, q[1] * k] }) }
     const sun = u.sunDir.value.clone().multiplyScalar(80).add(this.camera.position), ahead = sun.clone().sub(this.camera.position).dot(this.camera.getWorldDirection(new T.Vector3())) > 0
@@ -1430,6 +1488,14 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     for (const n of ['main', 'mirror', 'under_', 'a', 'b', 'shafts', 'print', 'meter']) b[n]?.dispose(); delete targets[key]
   }
 
+  tailor(text) { return text }
+  // lent: this picture was made from another one, whose glow still holds (../luma/eyes.js).
+  buffers(w, h) { this.lent = false; return buffers(w, h) }
+  // Is it time for a new map of shadows?
+  /** Which prepared group of the grown and poured things serves this pass: 'eye', 'mirror' or 'sun'. A stage that adds a pass says here which one it is. */
+  groupOf(pass) { return pass }
+  darkens() { return this.dirtyShadow || sunOwner !== this || (this.frame = (this.frame ?? 0) + 1) % 4 === 0 }
+
   // What lies below the surface of the water, as it is seen from above, without the air in between.
   lookUnder(B) {
     const u = this.U, far = u.far.value, hide = [this.water, this.motes, this.heaven, this.floating?.mesh, this.wisping?.light, this.wisping?.smoke].filter(Boolean), were = hide.map(o => o.visible), back = gl.getClearColor(new T.Color())
@@ -1454,9 +1520,9 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   print(canvas, press, options) { lap('lines'); this.outline(press); lap('print'); this.put(canvas, engrave(press), press, options) }
   outline(press) {
     const { w, h, B } = this.drawn, { pen, meter, spot } = engrave(press), [colors, shapes, hints] = B.main.texture
-    if (!this.pens.has(pen.text)) this.pens.set(pen.text, screenPass(this.rework(INK).replace('//PEN', () => (this.words ? SMALL.replace(BASE, '') : SMALL) + pen.text), { ...this.U, colors: uni(null), shapes: uni(null), hints: uni(null), bloom: uni(null), shafts: uni(null), size: uni(new T.Vector2()), tanHalf: uni(new T.Vector2()), nib: uni(1), corners: uni(1), bright: uni(1), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), k: uni([]) }))
+    if (!this.pens.has(pen.text)) this.pens.set(pen.text, screenPass(this.rework(this.tailor(INK)).replace('//PEN', () => (this.words ? SMALL.replace(BASE, '') : SMALL) + pen.text), { ...this.U, colors: uni(null), shapes: uni(null), hints: uni(null), bloom: uni(null), shafts: uni(null), size: uni(new T.Vector2()), tanHalf: uni(new T.Vector2()), nib: uni(1), corners: uni(1), bright: uni(1), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), k: uni([]) }))
     pass(this.pens.get(pen.text), B.print, { corners: this.traced || this.settings.without.includes('light') ? 0 : 1, colors, shapes, hints, bloom: B.a.texture, shafts: B.shafts.texture, size: [w, h], nib: Math.max(.8, this.drawn.tall / 620) * turnedOf(press).lines, bright: 2 ** (.8 * turnedOf(press).light), ...this.given(press, pen.numbers) })
-    if (meter) pass(this.passes.meter, B.meter, { colors: B.print.texture, spot: this.inkOf(spot) })
+    if (meter && !this.metered) pass(this.passes.meter, B.meter, { colors: B.print.texture, spot: this.inkOf(spot) })
   }
   put(canvas, made, press, { part = [0, 0, 1, 1], wide = this.drawn.w, high = this.drawn.h, which = 0 } = {}) {
     const { w, h, B } = this.drawn, [, shapes, hints] = B.main.texture, inks = Object.fromEntries(made.inks.map(n => ['ink_' + n, this.inkOf(n)]))
@@ -1464,10 +1530,10 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       if (sheets.size > 40) { const [old, m] = sheets.entries().next().value; m.dispose(); sheets.delete(old) }
       sheets.set(made.text, screenPass(made.text, { colors: uni(null), shapes: uni(null), hints: uni(null), meter: uni(null), size: uni(new T.Vector2()), part: uni(new T.Vector4()), turned: uni(new T.Vector4(0, 1, 1, 1)), spot: uni(new T.Vector3()), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), eye: uni(new T.Vector3()), tanHalf: uni(new T.Vector2()), k: uni([]), which: uni(0), ...Object.fromEntries(made.inks.map(n => ['ink_' + n, uni(new T.Vector3())])) }))
     }
-    if (gl.domElement.width < wide || gl.domElement.height < high) gl.setSize(Math.max(w, wide), Math.max(h, high), false)
-    gl.setViewport(0, 0, wide, high)
-    pass(sheets.get(made.text), null, { colors: B.print.texture, shapes, hints, meter: B.meter.texture, size: [w, h], part, spot: this.inkOf(made.spot), which, ...inks, ...this.given(press, made.numbers) })
-    this.hand(canvas, wide, high)
+    if (!this.paper && (gl.domElement.width < wide || gl.domElement.height < high)) gl.setSize(Math.max(w, wide), Math.max(h, high), false)
+    if (!this.paper) gl.setViewport(0, 0, wide, high)
+    pass(sheets.get(made.text), this.paper, { colors: B.print.texture, shapes, hints, meter: B.meter.texture, size: [w, h], part, spot: this.inkOf(made.spot), which, ...inks, ...this.given(press, made.numbers) })
+    if (!this.paper) this.hand(canvas, wide, high)
   }
   // What the card has drawn goes onto the canvas in the page.
   hand(canvas, wide, high) {
@@ -1551,7 +1617,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     if (sunOwner === this) sunOwner = null; this.blocks?.close(); this.planted?.dispose(); this.poured?.dispose(); this.charted?.dispose(); this.floating?.dispose(); this.wisping?.dispose(); this.looks.dispose()
     for (const m of this.meshes.values()) for (const k in m.sets) m.sets[k].g.dispose()
     this.scene.traverse(m => { m.geometry?.dispose(); m.dispose?.(); [m.material].flat().forEach(q => q?.dispose()) }); this.waterU.landMap.value?.dispose()
-    for (const m of [this.surface, this.beam, this.glass, this.rim, this.depth, ...Object.values(this.passes), ...this.pens.values()]) m?.dispose?.()
+    for (const m of [this.surface, this.beam, this.glass, this.rim, this.depth, this.depthAbove, ...Object.values(this.passes), ...this.pens.values()]) m?.dispose?.()
   }
 }
 
@@ -1561,7 +1627,7 @@ export const ROWS = [['iA', 4], ['iB', 4], ['iC', 4], ['iTint', 3], ['iShade', 3
 const ownColors = shape => shape.label === 'cast' ? null : shape.label === 'lump' || !bends(shape) ? shape.mesh().hue : null
 const MOVES = { turn: 1, tilt: 1, roll: 1, lift: 1, push: 1, size: 1, follow: 1 }
 const hashId = path => { let h = 7; for (let i = 0; i < path.length; i++) h = Math.imul(h ^ path.charCodeAt(i), 16777619); h ^= h >>> 15; return ((Math.imul(h, 2246822507) ^ h >>> 13) >>> 0) / 4294967296 }
-const M = () => new T.Matrix4(), SIEVE = M()
+const M = () => new T.Matrix4(), SIEVE = M(), TURNED = M().makeScale(1, -1, 1)
+export const torn = g => g.torn ??= !!g.attributes.across?.array.some(v => v > 5)          // forms.js writes the size of the holes into this number
 const relative = (a, b) => M().fromArray(a).invert().multiply(M().fromArray(b)).toArray()
-const times = (a, b) => M().fromArray(a).multiply(M().fromArray(b)).toArray()
 const above = (node, set) => { for (let a = node.up; a; a = a.up) if (set.has(a)) return true; return false }

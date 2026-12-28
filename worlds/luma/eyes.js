@@ -16,6 +16,7 @@ const TIES = [
   [/float wide=-\(viewMatrix\*vec4\(vP,1\.\)\)\.z\*perPixel/, 'float wide=length(vP-eye)*perPixel'],                    // how many strokes there are must not depend on where the head points
   [/noise\(gl_FragCoord\.xy \/ \(gap \* 7\.\)\)/, 'noise(vec2(u, w) * 11.)'],
 ]
+const PEN = TIES.slice(0, 3), GROUND = TIES.slice(3)            // the pen is only built for the first picture, the ground with the stage
 
 // The dark corners ask twelve places around every pixel how far away they are. A picture of half the size that holds nothing else answers much faster. Its pixels
 // are every second one of the large picture, so a place is moved to the middle of the pixel that was kept.
@@ -61,7 +62,8 @@ const TAKEN = [/vec4 base=texture\(colors,xy\),s=texture\(shapes,xy\);float z=s\
 
 export class TwoEyes extends binocular(Stage) {
   constructor(settings) {
-    super(settings); this.U.numbers = this.waterU.numbers = uni(numbers()); this.U.small = uni(null)
+    super(settings); this.tight(GROUND)
+    this.U.numbers = this.waterU.numbers = uni(numbers()); this.U.small = uni(null)
     // lends: the right eye takes from the left one. For that it has a hidden picture of its own, `before` keeps the colors of the left one as they were before light and
     // glass were laid over them, and `touched` shows where these are in the right one. The depths of `touched` can be read while the picture itself is drawn.
     this.lends = true; this.reach = 40; this.close = new T.PerspectiveCamera(); const plain = { minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false }
@@ -71,11 +73,14 @@ export class TwoEyes extends binocular(Stage) {
   }
   tailor(text) {
     text = tableNoise(text)
-    for (const [was, now] of TIES) text = text.replace(was, now)
-    if (/uniform highp sampler2D colors,shapes,hints,bloom,shafts;/.test(text)) { if (!TAKEN[0].test(text)) throw new Error('the program of the pen has changed'); text = text.replace(...TAKEN) }
+    for (const [was, now] of TIES) if (was.test(text)) { text = text.replace(was, now); (this.tied ??= new Set()).add(was) }
+    if (/uniform highp sampler2D colors,shapes,hints,bloom,shafts;/.test(text)) { this.tight(PEN); if (!TAKEN[0].test(text)) throw new Error('the program of the pen has changed'); text = text.replace(...TAKEN) }
+    if (/where\(u,texture\(shapes,u\)/.test(text) && !CORNERS[0].test(text)) throw new Error('the program of the dark corners has changed')
     if (CORNERS[0].test(text)) text = text.replace(...CORNERS).replace('uniform vec2 size,', 'uniform highp sampler2D small;uniform vec2 size,')
     return text
   }
+  // A new library may write these lines in another way. Then nothing would be replaced, and the marks would follow the display.
+  tight(ties) { for (const [was] of ties) if (!this.tied?.has(was)) throw new Error('this line of a program has changed, and its marks would follow the display: ' + was.source) }
   get shoreline() { return 112 }                              // so far, in meters, the water knows how deep it is
   dispose() {
     this.right?.main.dispose(); this.right?.print.dispose(); this.touched.depthTexture.dispose()
@@ -114,6 +119,7 @@ export class TwoEyes extends binocular(Stage) {
   sift(camera, name) {
     [camera, name] = this.closer(camera, name); super.sift(camera, name)
   }
+  groupOf(pass) { return pass === 'gaps' ? 'eye' : pass }
   closer(camera, name) {
     if (!this.lent || name !== 'eye') return [camera, name]
     const c = this.close; c.copy(camera, false); c.far = this.reach; c.updateProjectionMatrix(); return [c, 'gaps']

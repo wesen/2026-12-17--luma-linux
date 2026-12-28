@@ -384,7 +384,6 @@ export class Visit {
       const click = drag.far < 5 && e.type === 'pointerup'; drag = null
       if (click && this.tapped?.(e)) return          // somebody wants to know something about what he has clicked (wander.js)
       if (click && this.mode === 'follow') this.actor.click?.(e)
-      else if (click && e.pointerType === 'mouse' && document.pointerLockElement !== this.canvas) { try { this.canvas.requestPointerLock()?.catch?.(() => {}) } catch {} }
     }
     on(box, 'pointerup', up, { capture: true }); on(box, 'pointercancel', up, { capture: true })
     on(box, 'wheel', e => { if (!mine(e)) return; e.preventDefault(); e.stopPropagation(); this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0016)) }, { capture: true, passive: false })
