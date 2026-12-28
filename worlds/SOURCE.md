@@ -14,7 +14,7 @@ The commit that added this file holds them unchanged. `git log worlds/lib` lists
 `pnpm collection` uses `collection/import.py` to check the SHA-256 of the local archive
 `~/Downloads/worlds-workspace.zip` against
 `29489895a0b9585bcc1b345e596b465685578a0c4e78c1c9312dc4921455b960`.
-Keep this input locally. The generated releases and imported source trees are ignored by Git. The archive has its own credits and licenses. The repository license does not establish redistribution rights for the collection. This includes `lib/`, which Manuel decided on 2026-12-28 to keep in this repository.
+Keep this input locally. The generated releases and imported source trees are ignored by Git. The archive has its own credits and licenses. The repository license does not establish redistribution rights for the collection. This includes `lib/`, which has been kept in this repository since 2026-12-28 by decision of its owner.
 
 - `ready/` becomes `collection/ready/`. The importer adds chapter links to the built reader. It keeps the games as supplied and adds the library, offline local walk and mouse visits.
 - The three `source/*/site/lib/` trees and their compiler files go under `web/build/visits/`. The generated stages get offscreen eye output, shared light measurements, the fork's water camera and binocular visibility. Each game host constructs the selected stage. All visits use the same Three module as the local page.
