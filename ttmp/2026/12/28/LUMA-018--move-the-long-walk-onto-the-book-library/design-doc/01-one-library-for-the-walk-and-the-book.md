@@ -36,6 +36,8 @@ WhenToUse: Before changing worlds/lib or bringing book models into the walk.
 
 # One library for the walk and the book
 
+> **State on 28 December, after steps 1 to 3 of section 7.** The branch `luma-018-book-library` runs the walk on the book's library, and the cable gate stands in First Light. Sections 1 to 6 are the plan as it was written before. Section 11 tells what the trial found and which statements it corrects. The view in the glasses is still missing.
+
 ## 1. What we want to be able to do
 
 Put on the glasses and start the long walk. You leave a narrow hollow and come into a chapter called First Light, whose middle lies about 186 metres along the way. Today that chapter is drawn with plants and stones that were made for the walk. We would like a gate of two cable trees to stand there, the one from chapter 28 of the textbook *Programs that write worlds*, without rebuilding it by hand and without making the walk slower.
@@ -192,7 +194,7 @@ The time per eye on the graphics chip needs more care. Each number is the median
 | Night Bloom | 7.37, 7.37, 7.55, 7.79 | 8.08, 8.23, 8.45, 8.75 | slower, about 11% |
 | Moss Cathedral | 7.86, 9.80, 9.88, 9.96 | 8.50, 9.59, 10.39, 10.72 | ranges overlap, undecided |
 
-In Night Bloom every merged run was slower than every walk run. An earlier round with two runs each showed the same direction in both chapters, and no clear difference in The Hollow and First Light. The cause is not known. One suspect is the book's longer surface shader, which now contains foliage code that the walk never uses. Step 2 of the plan tests this. Until then, treat the merge as *slightly slower in at least one chapter*.
+**Correction:** this difference is not real. It did not appear again when Night Bloom was timed alone, nor when both libraries took turns within one browser. Section 11 has the numbers.
 
 ## 5. Three faults that appear once book content is used
 
@@ -366,3 +368,30 @@ To give up, delete the branch. Before step 5 nothing outside `worlds/lib`, `cast
 - The time that whole distant forms cost, and the effect of many different book models at once.
 - Whether the book's sound can live beside the walk's own sound in `luma/sound.ts`.
 - Features that start background programs or fetch files by address, such as the book's sound and its helpers. They need a check in the single-file page, which has no server.
+
+## 11. What the trial found
+
+**The library is in place.** Commit `5bfa46f` holds the book's files as delivered, and `9cad6f3` brings our changes back. All tests of section 4 passed again. In addition, `test/journey.mjs` went the whole 3.7 km in the real page without an error, and the single-file page works without a server. The shader replacements that keep marks in the world now stop with an error if the library changes one of their lines.
+
+**There is no measurable slowdown.** `scripts/08-chip.mjs` opens both versions in one browser and lets them take turns, picture by picture. The control compares the old library with itself.
+
+| Place | New minus old, ms | Control, ms |
+| --- | ---: | ---: |
+| Night Bloom | 0.02 | 0.08 |
+| Moss Cathedral | 0.07 | -0.24 |
+| First Light | 0.38 | 0.04 |
+
+Each number is the middle of 40 differences for the left eye. In First Light the new library was slower in 24 of 40 pairs, which is close to chance. Removing the unused foliage code gained nothing, so it stays. If a book model with the mark `crown` comes into the walk, look at that code first: it sizes its leaves by the depth in the view, so they would change when the head turns.
+
+**The gate stands over the way**, 164 metres from the start, and not beside it as planned. Its opening frames the root arch behind it, and its outline can be seen from the first step of the walk.
+
+![First Light with the gate: from 125 metres, and both eyes from 140 metres](_assets/gate-in-first-light.jpg)
+
+Two things differ from the design in section 6:
+
+- **No `whole` switch.** The gate brings its own middle form. Asking for at least half of the details, `cablegate().detail(Math.max(.5, d))`, gives whole crowns with 8,816 and 5,545 triangles.
+- **Welding had to learn corner colours.** The book's grown things store a colour, and sometimes a glow, at every corner (`hue`). `weld` dropped them. Now `inksOf` in `vast.js` mixes them in for each palette.
+
+**Checks with the gate:** ten walks through the opening, up to 1.5 m beside the middle and in both directions, came through. The posts pushed them aside by 5 cm at most. The borrowed right eye differs clearly from a fully drawn one in 1.7 to 2.6% of its pixels. The gate costs at most about 0.2 ms per eye.
+
+**Still open:** step 4, the view in the glasses, and step 5, the decision about the visits.

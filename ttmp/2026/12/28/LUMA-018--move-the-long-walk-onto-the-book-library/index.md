@@ -22,12 +22,12 @@ WhenToUse: ""
 
 ## Overview
 
-Move the long walk onto the newer book library and keep its stereo and streaming speed. A throwaway merge already runs the whole walk. The first step is a trial in one chapter, First Light. No application code has changed.
+Move the long walk onto the newer book library and keep its stereo and streaming speed. The branch `luma-018-book-library` runs on the new library, with a book gate in First Light as a trial. The view in the glasses is still missing.
 
 ## Start here
 
 - [Analysis, design and implementation guide](design-doc/01-one-library-for-the-walk-and-the-book.md)
 - [Diary](reference/01-diary.md)
 - [Tasks](tasks.md)
-- Scripts 01 to 07 in `scripts/`, results in `various/`
+- Scripts 01 to 10 in `scripts/`, results in `various/`
 - [Newcomer review](sources/guide-review.txt) and [revision notes](sources/revision-notes.md)

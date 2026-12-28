@@ -8,11 +8,12 @@
 - [x] Write the guide and reconcile one DeepSeek review.
 - [x] Deliver the guide to reMarkable.
 
-## Proposed trial (nothing implemented yet)
+## Proposed trial (branch luma-018-book-library)
 
-- [ ] Decide whether the 25 December library may be committed (Manuel).
-- [ ] Step 1: bring in the library on a branch, in two commits, with groupOf.
-- [ ] Step 2: explain the slower Night Bloom.
-- [ ] Step 3: put one cable gate into First Light and measure it.
+- [x] Decide whether the 25 December library may be committed (Manuel: yes, 28 December).
+- [ ] Decide whether it may be pushed. The GitHub repository is public (Manuel).
+- [x] Step 1: bring in the library on a branch, in two commits, with groupOf.
+- [x] Step 2: explain the slower Night Bloom. It was a measuring error.
+- [x] Step 3: put one cable gate into First Light and measure it.
 - [ ] Step 4: judge it in the glasses, in both directions.
 - [ ] Step 5: decide, then move the book visits to the shared library.

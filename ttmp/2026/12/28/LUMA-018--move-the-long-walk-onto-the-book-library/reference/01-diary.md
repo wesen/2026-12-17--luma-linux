@@ -80,3 +80,57 @@ yes. Create a new docmgr ticket for that, and Create  a detailed analysis / desi
 ### Technical details
 
 - Intel Iris Xe, Chrome, Node 24. Timing ran alone, all other checks in parallel. The archive is the one pinned in `worlds/SOURCE.md`.
+
+## Step 2: The library moves in, and a gate stands in First Light
+
+I carried out steps 1 to 3 of the guide on the branch `luma-018-book-library`. The walk runs on the book's library, and its first book model stands over the way.
+
+### Prompt Context
+
+- **User prompt (verbatim):** "yes"
+- **Assistant interpretation:** the answer to the open question. The library may be committed, and the trial can start.
+- **Inferred user intent:** book content in the walk, without losing speed.
+
+### What I did
+
+- 5bfa46f: the library as delivered. 9cad6f3: our changes, `groupOf`, and shader replacements that fail loudly. Then the gate, with corner colours in the weld.
+- Removed the pointer lock from the new `theater.js`, as our copy and the importer do.
+
+### Why
+
+- Two commits keep an untouched base for the next merge.
+
+### What worked
+
+- The whole route, the note, the single-file page, and the unit, stereo and picture tests.
+
+### What didn't work
+
+- My first check for lost shader replacements ran in the constructor and failed at once: the pen is only built for the first picture. It now runs when each program is rewritten.
+- The 11% slowdown from step 1 was wrong. Separate runs of one library differ too much. Taking turns in one browser, with a control, shows no difference.
+- One pasture picture differed by 39 of 255. Three repeats for each library agreed exactly. That picture had been drawn while other tests ran.
+
+### What I learned
+
+- All grown things of the book keep their colours at the corners. Without `hue` the gate would have been plain slate.
+
+### What was tricky to build
+
+- Colours depend on the palette, so they are mixed in `inksOf` and not stored once in the weld.
+
+### What warrants a second pair of eyes
+
+- `glowAt` and `inksOf` in `worlds/luma/vast.js`.
+
+### What should be done in the future
+
+- Look at the gate in the glasses. Decide about pushing: the repository is public.
+
+### Code review instructions
+
+- `git show 9cad6f3 -- worlds/luma/eyes.js`, then the gate commit. Run `node test/journey.mjs web 0 1250` in `worlds/` after `pnpm build`.
+
+### Technical details
+
+- Results: `various/chip.txt`, `chip-gate.txt`, `trial-page.txt`, `trial-gate.txt`.
+

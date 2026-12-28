@@ -11,3 +11,7 @@ Merged the book library into a throwaway copy of the walk, measured it, and wrot
 ## 2026-12-28
 
 Delivered the guide to /ai/2026/12/28/LUMA-018 (cloud upload confirmed).
+
+## 2026-12-28
+
+Steps 1 to 3 done: library committed, slowdown refuted, cable gate in First Light. Glasses check open.

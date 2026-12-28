@@ -1,0 +1,16 @@
+walk bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":445,"tick":0.2,"draw":3.8,"eye":7.55,"sun":3.82}
+book bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":332,"tick":0.3,"draw":4.2,"eye":7.61,"sun":3.8}
+nocrown bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":343,"tick":0.2,"draw":3.8,"eye":7.57,"sun":3.91}
+nodiscard bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":512,"tick":0.2,"draw":4.6,"eye":7.56,"sun":3.83}
+nodiscard bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":462,"tick":0.2,"draw":3.4,"eye":7.54,"sun":3.85}
+nocrown bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":493,"tick":0.3,"draw":4.8,"eye":7.66,"sun":4.71}
+book bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":432,"tick":0.3,"draw":4.7,"eye":7.53,"sun":3.87}
+walk bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":317,"tick":0.3,"draw":4.3,"eye":7.68,"sun":3.87}
+book bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":334,"tick":0.3,"draw":4.2,"eye":7.4,"sun":4.08}
+walk bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":332,"tick":0.4,"draw":3.4,"eye":7.59,"sun":4.13}
+nodiscard bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":387,"tick":0.2,"draw":2.5,"eye":8.13,"sun":4.3}
+nocrown bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":419,"tick":0.2,"draw":3.3,"eye":8.65,"sun":4.89}
+nocrown bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":379,"tick":0.2,"draw":3.3,"eye":8.79,"sun":3.8}
+nodiscard bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":419,"tick":0.2,"draw":4.3,"eye":8.22,"sun":3.8}
+walk bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":409,"tick":0.3,"draw":3.4,"eye":7.69,"sun":4.84}
+book bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":331,"tick":0.2,"draw":4,"eye":7.82,"sun":3.91}

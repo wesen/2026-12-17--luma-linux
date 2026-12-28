@@ -1,0 +1,5 @@
+with the gate against without
+140 m: new 7.91 ms, old 7.95 ms, middle of the 40 differences 0.05 ms, new slower in 24
+110 m: new 8.84 ms, old 8.68 ms, middle of the 40 differences 0.22 ms, new slower in 30
+86 m: new 9.50 ms, old 9.43 ms, middle of the 40 differences 0.10 ms, new slower in 25
+errors []
