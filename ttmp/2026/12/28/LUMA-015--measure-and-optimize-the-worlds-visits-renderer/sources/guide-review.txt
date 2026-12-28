@@ -1,0 +1,95 @@
+I reviewed the draft only; I did not inspect the checkout, run the benchmark, or open `various/untuned.txt`.
+
+## What problem this solves
+
+A Luma visit displays a stereo pair, yet the left and right eyes currently do most of the same stage work independently. The guide proposes making visits cheaper at four separate boundaries, without changing game rules, input response, or simulated time:
+
+- Replace repeated procedural `noise()` arithmetic with a filtered lookup texture.
+- Update visual transforms and geometry less often for distant or rear branches while continuing to advance the session normally.
+- Reduce the glow blur to one horizontal/vertical pair at the larger radius.
+- Complete the right eye by warping the stored left colour and depth grid through the presentation shader, instead of drawing the scene again.
+
+The important discipline is that these are measured separately against `base`, then as `fast`, with the independent right-eye path retained. It is not a proposal to reduce game simulation frequency or to optimise only for the benchmark.
+
+## A normal use, traced
+
+For a visitor, the path is:
+
+1. A visit selects one of the three native product engines through `visit(params, pilot)`.
+2. `refresh` advances the session and stage when a simulation step is due. The new cadence option would affect only which visual updates run, not whether the guest, pickups, collisions or tables advance.
+3. Drawing proceeds through visibility/shadows/water, main geometry, glow, pen, paper and print. The noise option changes material lookup; the post option changes glow passes.
+4. `hold` freezes the pose for the pair. The left eye is drawn and its colour, inverse-depth grid, pose and lens retained.
+5. If reuse is enabled, the pair records that decision. The right eye either draws independently or is completed from the retained left source using the right-hand destination pose and lens.
+6. Presentation maps the selected source to the current optics and draws foreground boards from the destination eye. The completed pair is published.
+7. The display can keep presenting the previous pair while a new one is under construction.
+
+The benchmark follows the same path without presentation-driving refresh jobs: it advances once, holds the pose, completes a pair, presents it and blocks on one pixel to measure completion.
+
+## A failure, traced
+
+The clearest failure is the opening column case. The left picture contains the column and the wall visible around it from the left eye. The right eye can legitimately see a strip of wall that was fully hidden from the left. No depth warp can recover colour that was never rendered. The near column will also move farther than the background when reprojected, so it may stretch, smear, or reveal an unusable edge. Reflective or transparent surfaces are harder still because a single final color cannot recover a different right-eye reflection.
+
+That is why the proposed acceptance test is correct: inspect the *presented* right half against an independently drawn right view of the same moment and against a flat duplicate of the left. A zero-IPD identity check and a foreground-board transform check are also needed.
+
+A second, integration failure is also worth tracing: an importer substitution that no longer matches product source. The guide says the installer should fail at installation with the missing source rather than silently generate a stage with missing `hidden` or `torn` bindings. That is the right contract, but the draft does not show the importer’s current failure behaviour.
+
+## What ran, what is proposed, what to try first
+
+The only reported measurement is the unchanged renderer at `base`: four visits, 24 samples each, fixed 1,920×600 geometry, internal scale 0.6, 63 mm separation and the stated camera sinusoid. The table reports upper medians. The draft says raw observations, including a Night 1 sample above 200 ms, are in `various/untuned.txt`. It does not report any tuned run, screenshot, shader-error delta, repeatability study, or measured default.
+
+Everything specific to the four new profiles appears to be proposed design: profile selection, shared noise table, `rests` port, reduced glow, left-to-right reprojection, persistence across navigation, tests and measured defaults. The guide also describes existing sharing in the current renderer, but that is background, not evidence for the new switches.
+
+I would try this order:
+
+1. Reproduce `base` and quantify run-to-run variation on one simple scene. Inspect the raw outlier before using medians.
+2. Build the profile-selection and persistence plumbing first, with tests, because every later comparison depends on it.
+3. Implement and measure `post` first. It has the smallest visual and semantic surface, though it still needs bright-point checks.
+4. Then `noise`, verifying material variants and sampler limits.
+5. Then `motion`, checking pickups, maps, moving lights and abrupt turns.
+6. Last, `reuse`, with independent-right and zero-IPD comparisons. Do not make it the default merely because it is cheaper.
+
+## Where I first had to guess or jump ahead
+
+My first practical jump came immediately after the build commands. The guide says, “The installer accepts that trusted local input,” but never shows how to invoke the installer or where it expects the ZIP. I could start `pnpm reader` and the static server, but not confidently get from the archive to `collection/ready`. I needed a runnable installation preamble with the exact command, destination, and a success check.
+
+Other passages that required interpretation:
+
+- **“Start at integrated commit `a535499`.”** I take this to mean the checkout already contains the imported-product integration and benchmark harness. “Integrated” with what, and whether a clean tree is expected, is unclear. I needed the repository/branch context and whether later changes are to be commits, patches or just working-tree edits.
+
+- **“The chapter table selects installed source.”** I infer that a chapter identifier is mapped through an allowlist to an installed source directory; URL text is not evaluated. The guide does not show that table or an example mapping. I needed the input schema and how invalid chapter names are rejected.
+
+- **“It tests main-scene visibility using a camera that contains both views.”** I interpret this as a frustum representing the union or enclosing volume of both eyes, not one physical camera. I also cannot tell exactly what “skips second-eye lamp shadow and print meter passes” reuses: the left result, the first-eye result, or a previous frame. I needed a short shared-versus-per-eye table.
+
+- **“Reuse the table construction in `worlds/luma/eyes.js`. Move it into a shared module so the local stage and the visit shader use the same implementation.”** I think this means shared JavaScript builds the texture and exposes a GLSL snippet plus sampler/uniform contract, not that local and product shaders become identical. I needed the proposed module interface and how a Three.js-style local stage and product shader strings both consume it.
+
+- **“Use the product stage's uniform set before it is copied for water and derived materials.”** I guess this means inject the sampler and helper into the base material before cloned materials are made, so variants inherit them. This is a major implementation instruction compressed into one sentence. I needed the material-cloning order, the affected shader variants, and how uniform-map differences such as the games’ dark shaders are handled.
+
+- **“The owner has a phase so that unrelated branches do not wake together.”** I assume phase is a stable offset derived from the owner’s identity and the selected interval, so branches do not synchronise every update. I needed the actual `rests(node)` policy, including how phase is assigned and whether it changes when an owner moves between distance bands.
+
+- **“Using radii based on 1 and 2.2 times the authored spread.… Retain a complete horizontal and vertical pair, with the existing larger radius.”** I infer the current path has at least a radius-1 horizontal/vertical pair and a radius-2.2 pair, and the proposal keeps only the latter pair. But the pass sequence and ping-pong targets are not shown. I needed the exact current pass list and which two draws are removed.
+
+- **“Twenty-four steps span two complete cycles of the earlier renderer’s 1, 2, 4 and 6 step animation intervals.”** I think this means the local renderer’s cadence periods are 1, 2, 4 and 6 steps, whose least common multiple is 12, so 24 covers two cycles. What is unclear is whether the visits use those same intervals or whether this trace merely happens to cover them. I needed a statement of which periodic work exists in the products and why this trace covers it.
+
+- **“Leaving the right job in the schedule preserves the rule that no simulation step can intervene.”** I interpret this as keeping pair completion atomic within one refresh even though the right job no longer draws a full scene. “Measure the residual scheduling cost” then means the cost of retaining and executing that job slot. I could not tell whether the residual cost is the warp itself, scheduler overhead, or the prevented opportunity to step earlier. I needed the job lifecycle for one refresh.
+
+- **“A menu may change between drawing and presentation.”** I understand that a profile checkbox could change asynchronously while an old pair is pending, so each pair must snapshot its source choice. I needed whether menu changes are allowed during an active pair, and whether they apply to the next pair only.
+
+- **“A result below the variation of repeat runs should be called inconclusive.”** This is the correct rule, but there is no decision procedure. I needed a minimum repeat count, the statistic to compare, and a practical threshold or confidence rule.
+
+## Unseen figures and evidence
+
+- The raw 24-sample traces and the Night 1 outlier above 200 ms; only medians are shown.
+- Any before/after images, difference images, shader diagnostics, or visual checks of torn edges and glow highlights.
+- Run-to-run variance, hardware/driver versions beyond the ANGLE/Mesa description, and whether thermal or background load was controlled.
+- The archive hash, the eleven textbook listings, and the two games’ supported floor/night descriptions.
+- The LUMA-011 image experiment and `TwoEyes.rests` implementation referenced by the draft.
+- Results for `noise`, `motion`, `post`, `reuse` and `fast`; none are reported.
+
+Overall, the draft is a thoughtful architecture and experiment guide. Its strongest parts are the separation of simulation from visual updates, the insistence on one-switch-at-a-time measurement, and the refusal to hide reuse’s missing-geometry limitation. Before implementation, it needs a runnable installation preamble, a few concrete interfaces and pass/job diagrams, and a repeatability rule.
+
+<summary>
+This turn: Reviewed the LUMA-015 guide as a new developer, tracing use/failure and identifying unclear passages.
+Session so far: Only completed this document review; no repository inspection or benchmark run.
+Issues: Missing installer invocation, material/job interfaces, pass sequence, measurement variance rule, and all tuned results/images.
+Next steps: Add runnable setup and contract details; first reproduce baseline variance, then implement profile plumbing and the post switch.
+</summary>

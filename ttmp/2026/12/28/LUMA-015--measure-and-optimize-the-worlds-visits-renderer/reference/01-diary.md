@@ -1,0 +1,128 @@
+---
+Title: Diary
+Ticket: LUMA-015
+Status: active
+Topics:
+    - performance
+    - rendering
+    - stereoscopy
+    - webgl
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: "Investigation, implementation and validation record for LUMA-015."
+LastUpdated: 2026-12-28T00:34:02.581391284-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# Diary
+
+## Step 1: Establish the comparison point
+
+I found the previous visits integration in the working tree on top of 9cc68f3. A measurement against that older commit would have no imported worlds to run. I isolated the delivered code in its own commit before modifying any rendering logic. The previous ticket directories remain outside the new commits.
+
+### Prompt Context
+
+**User prompt (verbatim):**
+
+Then create a docmgr ticket for:
+
+I've ported several existing optimizations, but I haven't done a dedicated performance optimization pass on the new worlds yet.
+
+| Optimization | New worlds |
+|---|---|
+| Adaptive rendering resolution | ✅ |
+| Head-motion reprojection | ✅ |
+| Frame scheduling | ✅ |
+| Shared shadow and exposure calculations | ✅ |
+| Stereo-aware visibility culling | ✅ |
+| Right-eye rendering reuse | ❌ |
+| Optimized noise shaders | ❌ |
+| Distance-based animation throttling | ❌ |
+| Simplified postprocessing | ❌ |
+
+---
+
+Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable.
+
+
+Then implement, commit at appropriate intervals and keep a detailed diary as you work (using the diary format from the skill)
+
+When done,  write a detailed project report for the obsidian vault as a deep dive technical analysis blog post using a textbook writing style (no analogies, see skill).
+ Commit and push the bsidian vault when done (go-go-parc vault).
+
+**Assistant interpretation:** Measure and optimize the integrated visits, deliver the guide first, publish findings afterwards.
+**Inferred user intent:** Know how much actual improvement came from each change and learn to reproduce it.
+**Commit (code):** a535499 — Integrate the Worlds reader and native visits with the Luma display
+
+### What I did
+- Inspected the generated stages and the fork, ran pnpm test and used Chrome to run test/visit-cost.mjs against a loopback site in tmux.
+
+### Why
+- Comparing a complete game to a visit would combine different simulation and interface costs.
+
+### What worked
+- Type checking and four test files passed. The new benchmark reports Intel Iris Xe and reads the final target at 1920 by 600. See various/untuned.txt.
+
+### What didn't work
+- The initial git add failed with “Unable to create '/home/manuel/code/wesen/2026-12-17--luma-linux/.git/index.lock': Read-only file system”. Retried with scoped authorization.
+
+### What I learned
+- The native game stages already suppress some rays. They do not implement the local colored and depths methods. The stage tick separates session work from live visual updates.
+
+### What was tricky to build
+- The browser must complete its first pair before the benchmark takes control. Holding the viewer's refresh callback afterwards avoids two writers to the same target. The final pixel read deliberately synchronizes the measurement.
+
+### What warrants a second pair of eyes
+- A synchronized pair includes waiting. Do not infer refresh rate or wearable latency from this measurement.
+
+### What should be done in the future
+- Compare orders of execution and check the delivered image against an independently drawn right eye.
+
+### Code review instructions
+- Start with worlds/test/visit-cost.mjs. Inspect the actual viewport, heading, readback and sampled work before interpreting the medians.
+
+### Technical details
+- The benchmark draws four warm pairs, then 24 timed ones. At 20 simulated steps per second that is 1.2 seconds of simulation. The measured wall time varies.
+
+## Step 2: Write and review the guide
+
+I wrote the design against the baseline before implementing it. The user authorized the two separate manuscript reviews. Pi returned a substantive newcomer reading of the guide with tools and project context disabled.
+
+### Prompt Context
+See Step 1. The goal here is to make the change order and the experiment reproducible.
+
+### What I did
+- Checked the proposed work against the native stage tick, shader construction and blur calls and submitted the complete draft through lunaroute/deepseek-4.1-flash. See sources/guide-review.txt.
+
+### Why
+- A reader tracing the right eye must distinguish publication of a completed buffer from projection at presentation time.
+
+### What worked
+- The reader correctly predicted the missing-wall failure and separated measured baseline from proposed changes.
+
+### What didn't work
+- The reader could not identify the installer. The draft already named pnpm collection, but it did not spell out that this script invokes Python. The simulated reader also placed publication after presentation.
+
+### What I learned
+- The installer command, material creation order and scheduling boundary need explicit wording.
+
+### What was tricky to build
+- Timing decisions require a reference spread. Use the two test orders to identify overlapping ranges instead of inventing a percentage threshold.
+
+### What warrants a second pair of eyes
+- The guide proposes a new approximate stereo mode. The later tests must quantify image differences and validate real output.
+
+### What should be done in the future
+- Add exact pass order, phase assignment, option contract and comparison rule before delivery.
+
+### Code review instructions
+- Compare sources/guide-v1.md to the corrected design document. Check stage.js declarations for U and waterU and the local rests method.
+
+### Technical details
+- Phase is allocated once per owner, while the modulus changes with the interval. Product uniforms are copied into derived materials during construction.
+
+Guide delivery verified with remarquee cloud ls at /ai/2026/12/28/LUMA-015 as LUMA-015 Optimizing Worlds Visits after revising the draft. The upload output was truncated, so I used the independent directory listing.
