@@ -151,7 +151,7 @@ These kinds exist already: `nest`, `cairn`, `offering`, `rootspan`, `dish`, `pri
 | `size` | How large, 1 is the size of the model |
 | `seen` | From how far away one sees it, in meters |
 | `room` | Nothing grows so many meters around it |
-| `up`, `lean` | So many meters above the ground, and leaning by so many degrees |
+| `up`, `lean` | So many meters above the ground, or below 0 into it, and leaning by so many degrees. If one thing should lie on another, make one model of both ([recipe 9](../../../docs/art-directors-guidebook.md#recipe-9-a-thing-made-of-several-models)) |
 | `rim` | It hangs over the first edge of the rock that is higher than so many meters |
 
 If there is no kind of that name yet, add it to `models`. A model is a function that gets `kit`, `flora`, `part` and `points`: `oldbell: ({ kit }) => kit.oldbell({ size: .9 })`. Several models become one thing with `part` ([recipe 9 of the guidebook](../../../docs/art-directors-guidebook.md#recipe-9-a-thing-made-of-several-models)). With other colors: `hat: { make: ({ kit }) => kit.hat({ ribbon: 'red' }), swap: { straw: 'petal' } }`. People cannot walk through it, unless you say `walls: false`.
