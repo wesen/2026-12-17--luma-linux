@@ -6,3 +6,17 @@ The commit that added this file holds them unchanged. `git log worlds/lib` lists
 
 - `vendor/three.module.min.js`: Three.js r160, MIT.
 - `vendor/ctk.min.js`: compiler-toolkit 0.3.0, MIT.
+
+## December 25 collection
+
+`pnpm collection` uses `collection/import.py` to check the SHA-256 of the local archive
+`~/Downloads/worlds-workspace.zip` against
+`29489895a0b9585bcc1b345e596b465685578a0c4e78c1c9312dc4921455b960`.
+Keep this input locally. The generated releases and imported source trees are ignored by Git. The archive has its own credits and licenses. The repository license does not establish redistribution rights for the collection.
+
+- `ready/` becomes `collection/ready/`. The importer adds chapter links to the built reader. It keeps the games as supplied and adds the library, offline local walk and mouse visits.
+- The three `source/*/site/lib/` trees and their compiler files go under `web/build/visits/`. The generated stages get offscreen eye output, shared light measurements, the fork's water camera and binocular visibility. Each game host constructs the selected stage. All visits use the same Three module as the local page.
+- `source/book/src/demos/` supplies only the named walks in the importer's chapter table. The loader binds these trusted programs like the book checks do. Never put editor input or URL-provided JavaScript into that evaluator.
+- Run `pnpm collection` again after changing the visits or importer to refresh both sites. The original `pnpm build` and `pnpm build:page` work without the archive.
+
+Run `pnpm test`, then with Chrome installed run `pnpm test:collection`, `pnpm test:eyes` and `pnpm test:page`. A specific case can be run with `node test/collection.mjs 'visit.html?product=ninety-nine&code=night-2'`. Use the ticket logs for the coverage and limits of the December run.

@@ -11,9 +11,23 @@ for word in "$@"; do
     case $word in
         --sim) sim=yes ;;
         --six) page=index.html ;;
-        *) echo "I do not know $word. Possible are --six and --sim." >&2; exit 2 ;;
+        --book) page=visit.html ;;
+        --book=*|--understorey=*|--ninety-nine=*)
+            id=${word#*=}
+            case "$id" in ''|*[!a-z0-9-]*) echo 'Use a scene, floor or night code.' >&2; exit 2 ;; esac
+            case "$word" in
+                --book=*) page="visit.html?scene=$id" ;;
+                --understorey=*) page="visit.html?product=understorey&code=$id" ;;
+                --ninety-nine=*) page="visit.html?product=ninety-nine&code=$id" ;;
+            esac ;;
+        --understorey) page='visit.html?product=understorey' ;;
+        --ninety-nine) page='visit.html?product=ninety-nine' ;;
+        *) echo "Choose --six, --book, --understorey or --ninety-nine. Add --sim for a simulated head." >&2; exit 2 ;;
     esac
 done
+case "$page" in
+    visit*) test -s web/build/visits/book/chapters.json || { echo "Run pnpm collection first."; exit 1; } ;;
+esac
 luma=$(cd ../viture-web3d && pwd)
 test -d node_modules || pnpm install --frozen-lockfile
 if ! test -s web/build/world.js || test -n "$(find luma lib vendor build.mjs ../reverie/luma/pilot.ts ../reverie/luma/schedule.ts ../reverie/luma/stopwatch.ts "$luma/web/xr.js" "$luma/web/optics.css" -type f -newer web/build/world.js -print | head -1)"; then
@@ -54,7 +68,7 @@ open() {
     google-chrome --user-data-dir="$luma/.chrome" --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required --app="http://127.0.0.1:8000/$1" >/dev/null 2>&1 &
 }
 if test -n "$sim"; then
-    open $page
+    open "$page"
 else
     # After a mode change the glasses take a moment to offer the wide picture.
     for i in $(seq 24); do
@@ -64,13 +78,13 @@ else
         sleep .5
     done
     output=$("$luma/layout.sh")
-    open $page
+    open "$page"
     window=$(xdotool search --sync --onlyvisible --name '^Worlds$' | head -1)
     i3-msg "[id=$window] move container to output $output, fullscreen enable, focus" >/dev/null
     # Chrome may ask for its own size a moment later, and then a border is left around the picture.
     sleep 2
     i3-msg "[id=$window] fullscreen disable, fullscreen enable, focus" >/dev/null
 fi
-echo 'The world is open. WASD walk, Shift runs, the arrow keys turn, E tells about what you look at, P is the camera, N writes a note, J is the journal, M the menu, L changes the look.'
+echo 'The world is open. WASD walk, Shift runs, the arrow keys turn, E tells about what you look at, P is the camera, N writes a note, J is the journal, M the menu. In generated games, G opens the map, L toggles the lamp and Space jumps.'
 echo "Photos and notes are kept in $here/journal. Ctrl+C here closes the world."
 wait $bridge

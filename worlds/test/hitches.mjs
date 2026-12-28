@@ -40,7 +40,7 @@ try {
   for (const [k, stop] of stops.entries()) {
     const [m, seconds = 5] = stop.split(':').map(Number)
     if (k) await page.evaluate(m => { const w = window.worlds; w.enter(w.ORDER[0], w.spotAt(m)) }, m)
-    await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.ready, null, {timeout: 45000}); await page.waitForTimeout(700)
+    await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.pairReady, null, {timeout: 45000}); await page.waitForTimeout(700)
     if (process.env.SIZE) await page.evaluate(size => { const {budget} = window.worlds; budget.pinned = size; budget.jobs = 1; budget.judge = () => {} }, +process.env.SIZE)
     const size = () => page.evaluate(() => { const {budget: b} = window.worlds; return `${Math.round(100 * b.scale)}%${b.jobs > 1 ? ', both eyes at once' : ''}` }), first = await size()
     await cdp.send('Profiler.start')

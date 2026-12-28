@@ -1,0 +1,164 @@
+// A visit runs one product's modules for the lifetime of the document.
+// Keep its workers, worklet, type registry and shader generators together.
+import {binocular} from './binocular.js'
+import {rotate} from '../../reverie/luma/pilot.ts'
+
+export async function visit(params, pilot) {
+  const product = params.get('product') ?? 'book'
+  if (!['book','understorey','ninety-nine'].includes(product)) throw Error('Unknown collection')
+  const root = new URL('build/visits/' + product + '/', location.href)
+  const load = file => import(new URL('lib/' + file + '.js', root).href)
+  const progress = text => document.querySelector('#loading').textContent = text
+  await load('even')
+  const R = await load('reverie')
+  await R.compiler()
+  // Native stages schedule sun and lamp maps in draw, not in the local sun job.
+  class Eyes extends binocular(R.Stage) { sun() {} }
+  let host, world, name, title, spawn, lamp, walk, feet, again, shift, next
+  let map, been, offPage, collecting, chapter
+  const things = []
+  if (product === 'book') {
+    const id = params.get('scene') ?? 'valley28-4'
+    const chapters = await (await fetch(new URL('chapters.json',root))).json()
+    const scenes = Object.keys(chapters)
+    if (!scenes.includes(id)) throw Error('Unknown scene')
+    chapter = chapters[id]
+    name = 'book/' + id
+    title = 'Chapter '+chapter+' · '+id
+    collecting = id.startsWith('game28-')
+    next = '?product=book&scene=' + scenes[(scenes.indexOf(id)+1)%scenes.length]
+    progress('Growing ' + id)
+    const source = await fetch(new URL('scenes/'+id+'.js',root))
+    if (!source.ok) throw Error('Scene missing')
+    const code = await source.text()
+    const {missing, fetched, here} = await load('later')
+    await fetched(...missing(code))
+    const api = {...R, ...here}, {partAndPlace} = await load('judge')
+    let shown, options
+    // Same binding rules as checks/run.mjs. Only pinned, installed examples.
+    new Function(...Object.keys(api),'show','{'+code+'\n}')(...Object.values(api),(thing,where,more)=>{
+      shown = partAndPlace(thing,where)
+      options = more
+    })
+    const s = shown.where.state, ground = s.ground ?? s.base ?? 0
+    const graph = R.compile(shown.part,{seed:s.seed,ground,habitat:s.habitat,...options})
+    const stage = new Eyes(shown.where)
+    const session = stage.session = R.sessionFor(shown,graph,{height:R.reader(ground),land:ground,water:s.water??-Infinity,onChange:()=>stage.show(graph)})
+    if (id === 'storey26-1') {
+      const {Feet} = await load('feet')
+      feet = new Feet({land:ground,height:R.reader(ground),level:s.water,find:n=>graph.find(n)})
+    }
+    stage.show(graph)
+    if (session.agents.length) session.warm(1)
+    host = {stage,graph,session,clock:1}
+    const {Listening} = await load('listen')
+    host.ear = new Listening(host)
+  } else {
+    const {floorOf, floorCode, readFloor} = await load('floorcode')
+    const given = params.has('code') ? readFloor(params.get('code')) : floorOf(1)
+    if (!given) throw Error('Unknown floor or night')
+    const night = product === 'ninety-nine'
+    name = product+'/'+floorCode(given)
+    title = (night?'Night ':'Floor ')+given.seed
+    next = '?product='+product+'&code='+floorCode(floorOf(night?given.seed%99+1:given.seed+1))
+    progress('Planning ' + title)
+    const {Host,MapSheet} = await load('wander')
+    const {islandOf} = await load('ownplan')
+    world = islandOf(given)
+    await world.prepare(step=>progress(title+' · '+step))
+    host = new Host()
+    host.Stage = Eyes
+    await host.make(world,step=>progress(title+' · '+step))
+    const {Feet,Net,solids,waysOver,handholds,wayOut} = await load('feet')
+    const s = host.stage.settings, land = s.ground ?? s.base ?? 0, height = R.reader(land)
+    const rocks = solids(world.grown.layers,world.trunks)
+    feet = new Feet({land,height,level:s.water,near:(x,z)=>[...rocks(x,z),...world.now.dark?.stands??[]],
+      holds:world.holds??handholds(world),holes:world.holes,roof:world.roofs,leads:waysOver(world),
+      out:s.water==null?null:wayOut(world,height,{level:s.water}),find:n=>host.graph.find(n)})
+    const {Been} = await load('been')
+    offPage = (await load('logbook')).offPage
+    been = new Been(world,new Net(world,height,rocks),floorCode(given))
+    addEventListener('pagehide',()=>been.store())
+    // MapSheet measures its element to scale the trail. Only attach it while drawing.
+    const sheet = new MapSheet(title)
+    map = c=>{
+      const side = c.canvas.height, left = (c.canvas.width-side)/2
+      Object.assign(sheet.el.style,{position:'fixed',visibility:'hidden',width:side+'px'})
+      document.body.append(sheet.el)
+      try {
+        if (!sheet.world) sheet.draw(world)
+        sheet.trail(been.steps,{at:[feet.x,feet.z],turn:walk.at.turn},been)
+        for (const layer of [sheet.canvas,sheet.ink]) c.drawImage(layer,left,0,side,side)
+      } finally { sheet.el.remove() }
+    }
+    if (night) again = (await load('school')).again
+    shift = await load('shift')
+    walk = {world,stage:host.stage,feet_:feet,mode:'walk',actor:{touch(){host.stale=true}},light_:on=>lamp.toggle(on)}
+    lamp = new shift.HandLamp(walk)
+    const vista = world.vistas?.find(v=>v.key==='arrival')
+    const [x,z] = world.start.at
+    spawn = vista ? viewOf(vista) : {x,z,turn:world.start.turn*Math.PI/180+Math.PI}
+  }
+  function viewOf({from:[x,,z],look:[a,,b]}) { return {x,z,turn:Math.atan2(x-a,z-b)} }
+  const {stage,graph,session,ear} = host
+  const high = (x,z)=>stage.footing(x,z,feet?.y??1e9)??0
+  spawn ??= viewOf(stage.settings)
+  const visitor = graph.find(collecting?'guest':stage.source?.walker??'traveler').find(n=>n.self)
+  if (collecting) {
+    const {x,z} = visitor.self.at
+    spawn = {x,z,turn:0}
+  }
+  host.head = ()=>{
+    const {position:at,quaternion:q}=pilot.head()
+    return {at,right:rotate(q,[1,0,0]),up:rotate(q,[0,1,0]),front:rotate(q,[0,0,-1])}
+  }
+  const sound = ()=>{if (!ear.on) ear.start()}
+  addEventListener('keydown',sound)
+  addEventListener('pointerdown',sound)
+  addEventListener('pagehide',()=>ear.stop())
+  for (const w of [...world?.wonders??[],...world?.finds??[]]) {
+    const [x,z]=w.at
+    const page = offPage(w.key)
+    const text = [page?.text,w.words,w.about,w.title,w.key].find(t=>typeof t==='string')
+    things.push({at:[x,(w.y??high(x,z))+1,z],radius:w.room??2,
+      page:{id:name+'/'+w.key,title:page?.title??w.title??w.name??w.key,group:title,lives:'',text}})
+  }
+  const ground = {
+    floorY:(x,z)=>feet ? feet.y-feet.low-feet.dip : Math.max(high(x,z),(stage.settings.water??-Infinity)-.95),
+    constrain:(x,z)=>[x,z],
+    advance:feet && ((dt,east,south)=>{
+      feet.go(dt,east,south)
+      const delta = again?.(feet.x,feet.z,feet.y)
+      if (delta) feet.put(feet.x+delta[0],feet.z+delta[1],feet.y+.1)
+      return [feet.x,feet.z]
+    })
+  }
+  const land = {
+    stage,name,title,ground,high,things,doors:[],clock:host.clock,region:()=>name,
+    saying:lamp?'L lamp   Space jump   G map   M menu':'M menu   P photo   N note',
+    arrive:spot=>feet?.put(spot.x,spot.z,spot.floor??1e9),
+    pin(notes) { this.things = [...things,...notes.map(n=>({...n,radius:.3}))] },
+    step(dt,position,turn,way) {
+      host.clock = this.clock
+      if (!world) {
+        const [x,,z] = position
+        if (collecting) session.guest = {node:visitor,at:{x,y:high(x,z),z},heading:turn+Math.PI}
+        return
+      }
+      world.clock = this.clock
+      const {x,y,z} = feet, heading = turn+Math.PI
+      if (visitor) session.guest = {node:visitor,at:{x,y,z},heading}
+      world.now.at = [x,z]
+      world.now.hour = (world.now.hour+dt/shift.SHIFT.pace*(world.now.dark?.slow??1))%24
+      walk.at = {x:position[0],y:position[1],z:position[2],turn:heading,tilt:Math.asin(Math.max(-1,Math.min(1,way[1])))}
+      lamp.step(dt)
+      if (!feet.air) {
+        been.step(x,z)
+        been.visit(x,y,z)
+        ear.walked(x,y,z,stage.underfoot(x,z,y))
+      }
+    }
+  }
+  document.querySelector('#loading').remove()
+  return {card:R.Stage.card,land,lamp,feet,next,ear,map,chapter,realm:{names:[name],titles:{[name]:title},open:()=>land,start:()=>spawn}}
+}

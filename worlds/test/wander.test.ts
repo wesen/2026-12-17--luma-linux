@@ -37,3 +37,9 @@ test('the address of the other world carries a place there and back out again', 
   assert.equal(toward(there), '?ws=8766'); assert.equal(toward('?region=night&x=1&z=2&turn=3'), '')
   for (const none of ['', '?region=night', '?region=night&x=1&z=2', '?region=night&x=1&z=&turn=0', '?region=night&x=1&z=far&turn=0', '?x=1&z=2&turn=0']) assert.equal(goalOf(none), null, none)
 })
+test('a journal link returns to the same storey and keeps the seed', () => {
+  const visit = {region:'understorey/floor-2', x:0, z:9, turn:0, floor:2.5}
+  const url = toward('?code=floor-2',visit)
+  assert.deepEqual(goalOf(url),visit)
+  assert.equal(toward(url),'?code=floor-2')
+})

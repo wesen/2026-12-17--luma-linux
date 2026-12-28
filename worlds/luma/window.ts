@@ -18,7 +18,7 @@ export function opened():Next {
   if (next?.goal) try { sessionStorage.setItem(NEXT, JSON.stringify({world: next.world})) } catch { /* It opens at that place again. */ }
   return next?.world === 'six' ? next : {world: 'long', goal: next?.goal}
 }
-export function openNext(next:Next) { try { sessionStorage.setItem(NEXT, JSON.stringify(next)) } catch { /* The same world opens again. */ } location.reload() }
+export function openNext(next:Next, url?:string) { try { sessionStorage.setItem(NEXT, JSON.stringify(next)) } catch { /* The same world opens again. */ } if (url) location.href = url; else location.reload() }
 
 /** The mouse as a head that only turns. Where the browser does not let a page have the mouse, one drags the world around. */
 export class Mouse implements Device {
@@ -77,7 +77,7 @@ const KEYS:[string, string][] = [
   ['W A S D', 'walk'], ['Mouse', 'look around'], ['Shift', 'run'], ['E or click', 'read about what you look at'], ['P', 'camera'],
   ['N', 'write a note'], ['J', 'journal'], ['L', 'change the look'], ['M', 'menu'], ['Esc', 'let go of the mouse'],
 ]
-type Words = {title:string, text:string, other:string}
+type Words = {title:string, text:string, other:string, visit?:boolean}
 /** The title, and what one sees while the mouse is free. */
 export class Gate {
   open = true
@@ -93,7 +93,7 @@ export class Gate {
     this.box.id = 'gate'; this.dot.id = 'dot'
     make('h1', words.title); make('p', words.text)
     const row = make('div'), keys = make('dl'), third = make('button', words.other, row); row.prepend(this.go, this.anew); third.className = this.anew.className = 'quiet'
-    for (const [key, what] of KEYS) { const pair = make('div', '', keys); make('dt', key, pair); make('dd', what, pair) }
+    for (const [key, what] of KEYS) { if (words.visit && key === 'L') continue; const pair = make('div', '', keys); make('dt', key, pair); make('dd', what, pair) }
     if (matchMedia('(hover: none)').matches) make('p', 'You need a keyboard to walk. On this device you can only look around.').className = 'small'
     this.anew.textContent = 'Start from the beginning'; this.anew.hidden = !known; this.go.textContent = known ? 'Go on where you were' : 'Begin'
     const start = (anew:boolean) => { if (!this.begun) { this.begun = true; begin(anew) } this.anew.hidden = true; this.show(false); void mouse.take() }

@@ -16,7 +16,7 @@ try {
   page.on('pageerror', e => wrong.push(e.stack?.slice(0, 500) ?? e.message)); page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/ERR_CONNECTION|GPU stall|404/.test(m.text())) wrong.push(m.text().slice(0, 400)) })
   const open = async (at = '') => {
     for (let i = 0; ; i++) try { await page.goto(`http://127.0.0.1:${port}/long.html?ws=${port + 1}${at}`); break } catch (e) { if (i > 50) throw e; await new Promise(r => setTimeout(r, 100)) }
-    await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.ready, null, {timeout: 45000}).catch(e => { throw Error(wrong.join('\n') || e.message) })
+    await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.pairReady, null, {timeout: 45000}).catch(e => { throw Error(wrong.join('\n') || e.message) })
   }
   if (noted) await open('&at=1200'); else {
   await open(+from ? '&at=' + from : '')
@@ -42,7 +42,7 @@ try {
   await page.waitForTimeout(2500); await open(); const again = await get(() => ({x: window.worlds.pilot.body.x, z: window.worlds.pilot.body.z, notes: window.worlds.journal.pages.filter(p => p.kind === 'note').length}))
   assert.ok(Math.hypot(again.x - here.x, again.z - here.z) < 3, `opened again ${Math.hypot(again.x - here.x, again.z - here.z).toFixed(1)} m away`); assert.equal(again.notes, 1)
   // The journal leads into the other world, to the place of the entry, and not to where one was there the last time.
-  const place = {region: 'night', x: -11, z: 9.5, turn: 1.2}, ready = () => page.waitForFunction(() => window.worlds?.land?.stage.ready && !window.worlds.coming, null, {timeout: 60000}), where = () => get(() => ({page: location.pathname, search: location.search, name: window.worlds.land.name, x: window.worlds.pilot.body.x, z: window.worlds.pilot.body.z}))
+  const place = {region: 'night', x: -11, z: 9.5, turn: 1.2}, ready = () => page.waitForFunction(() => window.worlds?.land?.stage.pairReady && !window.worlds.coming, null, {timeout: 60000}), where = () => get(() => ({page: location.pathname, search: location.search, name: window.worlds.land.name, x: window.worlds.pilot.body.x, z: window.worlds.pilot.body.z}))
   const follow = async file => { await page.keyboard.press('j'); await page.waitForTimeout(300); const steps = await get(() => window.worlds.journal.pages.findIndex(e => e.kind === 'note' && e.region !== undefined && !window.worlds.ORDER.includes(e.region))); assert.ok(steps >= 0, 'the journal has no entry of the other world'); for (let i = 0; i < steps; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(150) } await Promise.all([page.waitForURL('**/' + file + '*', {timeout: 30000}), page.keyboard.press('e')]); await ready(); return where() }
   await get(async p => { await window.worlds.journal.add({kind: 'note', when: '2026-12-24T12:00:00', ...p, text: 'Over there.'}) }, place); await page.waitForTimeout(500)
   const over = await follow('index.html'); assert.equal(over.name, place.region); assert.ok(Math.hypot(over.x - place.x, over.z - place.z) < 1.5, `came out ${Math.hypot(over.x - place.x, over.z - place.z).toFixed(1)} m away in the six lands`); assert.ok(!/region|turn/.test(over.search), 'the place is still in the address: ' + over.search)

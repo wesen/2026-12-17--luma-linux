@@ -8,6 +8,32 @@ Everything runs in a browser on an ordinary laptop. The glasses show one picture
 
 **[Play it in your browser](https://wesen.github.io/2026-12-17--luma-linux/)** · [As one web page](#as-one-web-page) · [Try it](#try-it-without-glasses) · [With the glasses](#with-the-glasses) · [Keys](#keys) · [If something does not work](#if-something-does-not-work) · [For developers](#for-developers)
 
+## Local textbook and games
+
+With the December 25 archive at `~/Downloads/worlds-workspace.zip`, build the collection once. Run these commands from the repository root.
+
+```sh
+cd worlds
+pnpm install --frozen-lockfile
+pnpm collection
+pnpm reader
+```
+
+Open [the library](http://127.0.0.1:8080/) for all 28 chapters, the full browser games **Understorey** and **Ninety-Nine**, and the local long walk and six lands. Choose **Mouse** for an experimental walk without a tracker. Eight chapters also have direct links to their walks. The editor stays in the book.
+
+For glasses, run one of the following from `worlds/` after building the collection. Add `--sim` to use the simulated head. The launcher starts the bridge on port 8000. The reader runs independently on 8080.
+
+```sh
+./luma.sh --book
+./luma.sh --book=game28-1
+./luma.sh --understorey=floor-2
+./luma.sh --ninety-nine=night-2
+```
+
+Use **WASD** to walk. In **M**, choose **Next visit** or change **Visit** with the arrows and confirm with **E**. **P** opens the camera, **N** writes a note, and **J** opens the journal. The two chapter 28 collecting examples pick up objects as you approach. On floors and nights use **L** for the lamp, **Space** to jump and **G** for the map.
+
+The glasses visits support exploration and the Luma journal. Use the full browser games for their complete story, progression and game-specific tools. The walks use adaptive resolution and head reprojection. They draw both eyes independently to preserve the new materials. The existing local landscapes keep their right-eye reuse option. See [source and build notes](worlds/SOURCE.md) for provenance and tests.
+
 ## What you can see
 
 | | | |

@@ -77,3 +77,22 @@ test('a journal without a bridge works, and writes over nothing', async () => {
     await j.add({kind: 'note', when: '2026-12-23T21:00:00', region: 'bay', x: 0, z: 0, turn: 0, text: 'hello'}); assert.equal(j.notes('bay').length, 1); assert.deepEqual(asked, ['GET kept/journal.json'])
   } finally { globalThis.fetch = was }
 })
+
+test('native feet own horizontal movement and still get time while standing', () => {
+  const pilot = new Pilot()
+  let steps = 0
+  const ground = {
+    constrain():[number,number] { throw Error('double movement') },
+    floorY: () => 0,
+    advance(dt:number, east:number, south:number):[number,number] {
+      assert.ok(dt > 0)
+      assert.equal(Math.abs(east), 0)
+      if (steps++ === 0) assert.equal(Math.abs(south), 0)
+      else assert.ok(south < 0)
+      return [4, 3]
+    },
+  }
+  pilot.place(0, 0, 0, ground)
+  for (const ahead of [0,1]) pilot.walk(1/60, {ahead, aside:0, rise:0, fast:false}, ground)
+  assert.deepEqual([steps,pilot.body.x,pilot.body.z], [2,4,3])
+})

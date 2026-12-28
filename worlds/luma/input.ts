@@ -2,7 +2,7 @@
 import {walkOf, type Walk} from '../../reverie/luma/pilot.ts'
 
 /** left, right, up and down turn the body, or move through a menu while one is open. The page decides. */
-export type Act = 'use' | 'left' | 'right' | 'up' | 'down' | 'menu' | 'back' | 'recenter' | 'level' | 'look' | 'camera' | 'note' | 'journal'
+export type Act = 'use' | 'left' | 'right' | 'up' | 'down' | 'menu' | 'back' | 'recenter' | 'level' | 'look' | 'camera' | 'note' | 'journal' | 'map' | 'jump'
 export interface Device {
   /** Where to walk at this moment. */
   walk():Walk
@@ -10,7 +10,7 @@ export interface Device {
   acts():Act[]
 }
 
-const KEYS:Record<string, Act> = {e: 'use', enter: 'use', arrowleft: 'left', arrowright: 'right', arrowup: 'up', arrowdown: 'down', m: 'menu', escape: 'back', r: 'recenter', l: 'look', p: 'camera', n: 'note', j: 'journal'}
+const KEYS:Record<string, Act> = {e: 'use', enter: 'use', arrowleft: 'left', arrowright: 'right', arrowup: 'up', arrowdown: 'down', m: 'menu', escape: 'back', r: 'recenter', l: 'look', p: 'camera', n: 'note', j: 'journal', g: 'map', ' ': 'jump'}
 export class Keyboard implements Device {
   private held = new Set<string>()
   private asked:Act[] = []

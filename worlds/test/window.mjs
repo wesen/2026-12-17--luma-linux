@@ -14,7 +14,7 @@ const browser = await chromium.launchPersistentContext(user, {channel: 'chrome',
 const page = browser.pages()[0] ?? await browser.newPage(); page.on('pageerror', e => wrong.push(e.message)); page.on('console', m => { if (m.type() === 'error') wrong.push(m.text()) }); page.on('request', r => { if (!/^(data|blob|file):/.test(r.url()) && r.url() !== home) asked.push(r.url()) })
 const say = (...a) => console.log(((performance.now()) / 1000).toFixed(0).padStart(3) + ' s ', ...a), shot = async name => { if (shots) await page.screenshot({path: `${shots}/${name}.jpg`, type: 'jpeg', quality: 85}) }
 const w = what => page.evaluate(what), until = (what, seconds = 40) => page.waitForFunction(what, null, {timeout: seconds * 1000}), key = async k => { await page.keyboard.press(k); await page.waitForTimeout(250) }
-const begun = async () => { await until(() => window.worlds?.gate); await page.bringToFront(); await page.locator('#gate button').first().click(); await until(() => !worlds.coming && worlds.land.stage.ready && worlds.light.now > .9) }
+const begun = async () => { await until(() => window.worlds?.gate); await page.bringToFront(); await page.locator('#gate button').first().click(); await until(() => !worlds.coming && worlds.land.stage.pairReady && worlds.light.now > .9) }
 const yaw = () => w(() => worlds.mouse.yaw)
 try {
   await page.goto(home); await until(() => window.worlds?.gate); await page.waitForTimeout(600); await shot('title'); say('the title is there')

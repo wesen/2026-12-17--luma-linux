@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Worlds · Library</title>
+<style>
+body{margin:auto;padding:5vh 6vw;max-width:960px;background:#f8f4e9;color:#202e2a;font:18px/1.5 Georgia,serif}
+h1{font:normal clamp(54px,10vw,112px)/1 Georgia;margin:20px 0}
+h2{font-size:1.45rem;margin:.2em 0}p{margin:.4em 0 1em}small,summary{font:600 13px system-ui;letter-spacing:.12em;text-transform:uppercase}
+section{border-top:1px solid;display:grid;grid-template-columns:1fr 1fr;gap:2em;padding:1.3em 0}
+a{color:#135f54;text-underline-offset:.2em}nav{display:flex;gap:1em;flex-wrap:wrap;align-content:center}
+strong{color:#93422b}details{padding:1em 0}summary{cursor:pointer}
+@media(max-width:660px){section{display:block}}
+</style>
+<small>Field library &nbsp; / &nbsp; December 2026</small>
+<h1>Worlds</h1>
+<p>Read the programs, take a walk, or explore a new floor each time.</p>
+<section><div><h2>Programs that write worlds</h2>28 chapters and an interactive field guide.</div><nav><a href="book/">Open the book</a><a href="book/#chapter-28">Chapter 28</a></nav></section>
+<section><div><h2>The Long Waking</h2>Follow the lantern through twelve landscapes.</div><nav><a href="the-long-waking.html">Walk or visit the six lands</a></nav></section>
+<section><div><h2>Understorey</h2>A building that nobody ever told to stop.</div><nav><a href="understorey/">Take the lift</a></nav></section>
+<section><div><h2>Ninety-Nine</h2>The last train into a village of discarded things.</div><nav><a href="ninety-nine/">Stay a night</a></nav></section>
+<details open><summary>Experimental visits</summary>
+<p>Mouse visits work here. For glasses, start the Luma bridge and use the wide display. Use M to visit the next scene, floor or night.</p>
+<div id="visits"></div></details>
+<script>
+for (const [label,q] of [['Understorey','product=understorey'],['Ninety-Nine','product=ninety-nine'],...SCENES.map(id=>[id,'scene='+id])]) {
+  const row=document.createElement('nav')
+  row.append(label)
+  for(const mode of ['Mouse','Glasses']){
+    const a=document.createElement('a')
+    a.textContent=mode
+    a.href=(mode==='Mouse'?'walk/':'http://127.0.0.1:8000/')+'visit.html?'+q+(mode==='Mouse'?'&mouse=1':'')
+    row.append(a)
+  }
+  document.querySelector('#visits').append(row)
+}
+</script>
+</html>

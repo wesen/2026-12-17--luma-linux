@@ -8,7 +8,10 @@ import {build} from 'esbuild'
 process.chdir(import.meta.dirname)
 const PAGE = process.argv[2] === '--page', OUT = process.argv[PAGE ? 3 : 2] ?? (PAGE ? 'dist/the-long-waking.html' : 'web/build')                    // another folder keeps the page that somebody is using as it is
 const {outputFiles} = await build({
-  entryPoints: {world: 'luma/world.ts'}, bundle: true, minify: false, keepNames: false, format: 'esm', target: 'chrome120', outdir: PAGE ? 'dist' : OUT, write: !PAGE, logLevel: 'warning',
+  entryPoints: {world: 'luma/world.ts', ...(!PAGE && {visits:'luma/visits.js'})}, bundle: true, minify: false, keepNames: false, format: 'esm', target: 'chrome120', outdir: PAGE ? 'dist' : OUT, write: !PAGE, logLevel: 'warning',
+  plugins: PAGE ? [] : [{name:'shared-three',setup(b) {
+    b.onResolve({filter:/^(three|.*\/three\.module\.min\.js)$/}, () => ({path:'./visits/vendor/three.module.min.js',external:true}))
+  }}],
   alias: {three: resolve('vendor/three.module.min.js')},
 })
 if (PAGE) {
@@ -17,4 +20,8 @@ if (PAGE) {
   const parts = {css, code: code.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--'), cover: 'data:image/jpeg;base64,' + (await readFile('web/cover.jpg')).toString('base64'), licenses: [mine, 'three.js\n' + three, 'compiler-toolkit: MIT, the same terms as above. https://github.com/go-go-golems/compiler-toolkit'].join('\n\n').replace(/--+>?/g, '-')}
   await mkdir(dirname(resolve(OUT)), {recursive: true}); await writeFile(OUT, html.replace(/\{\{(\w+)\}\}/g, (_, name) => parts[name]))
   console.log(`${resolve(OUT)}: ${((await readFile(OUT)).length / 1e6).toFixed(1)} MB`)
-} else { await cp('luma/world.css', OUT + '/world.css'); await cp('../viture-web3d/web/optics.css', OUT + '/optics.css') }
+} else {
+  await mkdir(OUT+'/visits/vendor',{recursive:true})
+  await cp('vendor/three.module.min.js',OUT+'/visits/vendor/three.module.min.js')
+  await cp('luma/window.css',OUT+'/window.css')
+  await cp('luma/world.css', OUT + '/world.css'); await cp('../viture-web3d/web/optics.css', OUT + '/optics.css') }

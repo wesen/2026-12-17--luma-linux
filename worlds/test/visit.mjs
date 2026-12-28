@@ -21,7 +21,7 @@ try {
     if (first) for (let i = 0; ; i++) try { await page.goto(m === 'new' ? url.replace('&at=new', '') : url); break } catch (e) { if (i > 50) throw e; await new Promise(r => setTimeout(r, 100)) }
     else await page.evaluate(m => { const w = window.worlds, p = w.land; const {spotAt} = w; w.enter(w.ORDER[0], spotAt(m)) }, +m)
     if (first) { await page.waitForTimeout(1500); await shot('loading') }
-    await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.ready, null, {timeout: 45000}).catch(e => { throw Error(wrong.join('\n') || e.message) })
+    await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.pairReady, null, {timeout: 45000}).catch(e => { throw Error(wrong.join('\n') || e.message) })
     if (first) console.log(`ready after ${((performance.now() - began) / 1000).toFixed(1)} s`); first = false
     const cdp = process.env.PROFILE ? await page.context().newCDPSession(page) : null; if (cdp) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 250}); await cdp.send('Profiler.start') }
     for (const w of what.split(',')) {
