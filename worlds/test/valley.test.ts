@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 // @ts-ignore: plain JavaScript
 import {CHAPTERS, Heights, LENGTH, MIDDLES, chapterAt, planned, skyAt, toWay, wayAt} from '../luma/valley.js'
+// @ts-ignore: plain JavaScript
+import {PLACES} from '../luma/cast.js'
+// @ts-ignore: plain JavaScript
+import {compile} from '../lib/core.js'
 
 test('the way is long, and it leads through all parts in order', () => {
   assert.ok(LENGTH > 3000 && LENGTH < 4500, `${LENGTH} m`)
@@ -46,4 +50,15 @@ test('the side of the way changes only on the way itself, so that the ground can
     seen++; if (p.side !== q.side && Math.max(p.far, q.far) > 1.5) wrong++
   } }
   assert.ok(seen > 20000); assert.equal(wrong, 0)
+})
+test('everybody is at home: each place builds its things where the plan says that it is', () => {
+  const lost:string[] = []
+  for (const p of PLACES) {
+    const graph = (compile as any)(p.build(), {seed: p.seed ?? 1, ground: planned}), at:number[][] = []; graph.update(0)
+    graph.each((n:any) => { if (n.matrix && Math.hypot(n.matrix[12], n.matrix[14]) > .01) at.push([n.matrix[12], n.matrix[14]]) })
+    if (!at.length) continue          // whoever swims waits for the water, and has no spot before
+    const mean = (k:number) => at.reduce((s, q) => s + q[k], 0) / at.length, far = Math.hypot(mean(0) - p.at[0], mean(1) - p.at[1])
+    if (far > p.radius + 3) lost.push(`${p.name}: ${far.toFixed(0)} m away from its place at ${p.meters} m`)
+  }
+  assert.deepEqual(lost, [])
 })
