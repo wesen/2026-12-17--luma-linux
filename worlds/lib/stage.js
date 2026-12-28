@@ -148,6 +148,7 @@ const SHARED = `
 precision highp float;
 uniform vec3 ${NAMES.map(n => 'c_' + n).join(',')};
 uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
+uniform float lowmist;uniform vec4 pond[16];
 // The hue of a low sun. All of these are 0 by default, and then nothing changes. sunHue and shadeHue: how much redder, greener and bluer than white the sunlight and the shade are.
 // leafy: how much of the sun behind a crown shines through its leaves. dusk: the color of the horizon on the side away from the sun, and how much of it there is. halo: how much more light there is around the sun, far from it and close to it.
 uniform vec3 sunHue,shadeHue;uniform vec4 dusk;uniform vec2 halo;uniform float leafy,clouds;
@@ -184,9 +185,48 @@ vec3 usualHaze(vec3 p,float a){
   vec3 d=normalize(p-eye);
   return mix(mix(c_cliff,c_haze,.45),skyColor(vec3(d.x,max(d.y,0.)*.5,d.z)),smoothstep(.15,.85,a));
 }
+// Low mist over still water (places/*.js: lowmist): a bright bank against the far end of a pool, and thin bands across the water before it.
+// x: the bank, y: the bands, both between 0 and 1. The bank hides what stands at its edge; the bands lie one clear stroke apart.
+vec2 lowmistField(vec2 q){
+  vec2 res=vec2(0.);float t=time*.025;
+  for(int i=0;i<8;i++){
+    vec4 L=pond[2*i];float r=pond[2*i+1].x;if(r<3.5)continue;                     // only a pool wide enough to hold a bank
+    vec2 ab=L.zw-L.xy;float al=length(ab);vec2 ax=al>1e-3?ab/al:vec2(0.,1.);vec2 pp=vec2(-ax.y,ax.x);
+    vec2 d=q-.5*(L.xy+L.zw);float u=dot(d,ax),v=dot(d,pp);
+    float e=clamp(dot(q-L.xy,ax),0.,al);float edge=length(q-L.xy-e*ax)-r;
+    float reach=4.6+.8*noise(q*.37+7.),side=1.-smoothstep(reach*.45,reach,edge);if(side<=0.)continue;
+    float shore=1.-smoothstep(-.1,.5,edge);                                       // the bands stay on the water, the bank goes out among the plants
+    float bank=smoothstep(al*.40,al*.85,u+2.5*noise(q*.35+5.));                    // the far end, where the tree stands
+    bank*=.5+.5*noise(q*.7+17.);
+    float bent=u+1.9*(noise(vec2(v*.15+3.,u*.1+t))-.5)+.6*(noise(vec2(v*.55,u*.4-t))-.5),stripes=.5+.5*sin(bent*1.7+2.4*noise(vec2(bent*.21,11.))+t*3.);      // across the pond, in front of the bank. No stroke is straight, and no two gaps are alike
+    float stroke=smoothstep(.3,.66,noise(vec2(bent*.6+9.,v*.13-t))),band=smoothstep(1.02-.62*stroke,1.02,stripes)*(1.-smoothstep(al*.42,al*.66,u));               // each is some meters long, and pointed at both ends
+    band*=(.6+.4*noise(vec2(u*.8+3.,v*.15+t*2.)))*smoothstep(3.,10.,length(q-eye.xz));                                                                           // right in front of somebody it is too thin to be seen
+    res=max(res,vec2(side*bank,shore*band));
+  }
+  return res;
+}
+float lowmistDepth(vec3 p){
+  if(lowmist<=0.)return 0.;if(eye.y<0.&&p.y<0.)return 0.;
+  float top=1.2;if(p.y>=top&&eye.y>=top)return 0.;
+  float low=max(p.y,0.),dy=p.y-eye.y;if(abs(dy)<1e-4)dy=-1e-4;
+  float yr=clamp(max(low,.2),0.,top-.02);float t=(yr-eye.y)/dy;if(t<0.||t>1.)return 0.;
+  vec3 q=eye+(p-eye)*t;q.y=yr;vec2 f=lowmistField(q.xz);
+  float bh=.95+.35*noise(q.xz*.55+31.);                                          // the bank's top rises and falls along the shore
+  float bv=f.x*(1.-smoothstep(bh*.55,bh,low))*(.75+.25*exp(-low*1.6)),qv=f.y*(1.-smoothstep(0.,.28,low));
+  return 1.-(1.-(1.-exp(-lowmist*3.4*bv)))*(1.-(1.-exp(-lowmist*1.0*qv)));
+}
+vec3 lowmistColor(vec3 p,vec3 d){
+  float lit=pow(max(dot(d,sunDir),0.),1.6);
+  vec3 pale=mix(mix(c_sky,c_sun,.6),c_haze,.2)*1.2;
+  return mix(pale,mix(c_sun,c_haze,.4)*1.3,.30+.70*lit);
+}
+float lowmistAlpha(vec3 p){return lowmistDepth(p);}
 //AIR
-float airAmount(vec3 p){return usualAir(p)*far;}
-vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,usualHaze(p,a),a);}
+float airAmount(vec3 p){float a=usualAir(p);if(lowmist>0.){float m=lowmistAlpha(p);a=a+m*(1.-a);}return a*far;}
+vec3 air(vec3 c,vec3 p){float a=airAmount(p);if(lowmist<=0.||far<=0.)return mix(c,usualHaze(p,a),a);
+  float u=usualAir(p)*far,m=lowmistAlpha(p)*far,t=clamp(u+m*(1.-u),0.,1.);
+  vec3 h=mix(usualHaze(p,u),lowmistColor(p,normalize(p-eye)),m*(1.-u)/max(t,1e-5));
+  return mix(c,h,t);}
 //END
 // #endregion
 // Two leaning numbers are enough to store a direction.
@@ -473,7 +513,7 @@ void main(){
   //DEEP
   outHint=vec4((way+16.*floor(code/512.))/255.,lines,clamp(deep,0.,1.),fract(atan(gw.x,-gw.y)/3.14159+1.));
   // #endregion
-  outColor=vec4(air(c,vP),glow*(1.-airAmount(vP)));
+  outColor=vec4(air(c,vP),glow*(1.-airAmount(vP))+.34*lowmistAlpha(vP)*far);
   outShape=vec4(pack(normalize((viewMatrix*vec4(n,0.)).xyz)),order>0.?order:vData.x,-(viewMatrix*vec4(vP,1.)).z);
 }`
 // #endregion
@@ -594,7 +634,7 @@ void main(){
   float foam=1.-smoothstep(.02,.045,abs(shore-.05));foam=max(foam,.7*(1.-smoothstep(.008,.022,abs(shore-.17)))*step(.42,noise(w*3.+t)));foam=max(foam,.45*(1.-smoothstep(.006,.016,abs(shore-.33)))*step(.55,noise(w*2.4-t)));
   c=mix(c,mix(c_foam,c_haze,.7),.85*foam*hasLand);
   //OWN
-  outColor=vec4(air(c,vP),0.);
+  outColor=vec4(air(c,vP),.34*lowmistAlpha(vP)*far);
   outShape=vec4(pack(normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz)),.013,-(viewMatrix*vec4(vP,1.)).z);
   float flow_=gl_FragCoord.y/gap*.42+2.6*bend.x+1.4*bend.y;outHint=vec4(3./255.,clamp(1.-2.*abs(fract(flow_)-.5)-.45*noise(vec2(gl_FragCoord.x/(gap*9.),floor(flow_)*5.)),0.,1.),.45,.02);
 }`
@@ -768,7 +808,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wider: uni(1), wind: uni(1), windTurn: uni(new T.Vector2(1, 0)), windLean: uni(new T.Vector2()), unlined: uni(0), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), widen: uni(0), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), canopy: uni(0), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), canopy: uni(0), lowmist: uni(0), pond: uni(Array.from({ length: 16 }, () => new T.Vector4())), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
@@ -891,7 +931,7 @@ float airAmount(vec3 p){return clamp(${mine.air ? 'airOf(p,usualAir(p))' : 'usua
 vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(p,a,usualHaze(p,a))' : 'usualHaze(p,a)'},a);}` : null
     const tools = `${BASE}float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}\nfloat lum(float c){return c;}\n${DIRECTIONS}\n`
     // The pen fades with the air as well. For air of its own it has to know the whole point, and lines end where the air hides everything.
-    const lines = text => mine.air ? text.replace('airAmount(eye-vec3(0.,0.,z))', 'airAmount(pointOf(s,xy))').replace('(1.-.80*smoothstep(.1,.9,a))', '(1.-smoothstep(.1,.95,a))').replace('(1.-.8*smoothstep(.1,.9,a))', '(1.-smoothstep(.1,.95,a))') : text
+    const lines = text => mine.air ? text.replace('airAmount(eye-vec3(0.,0.,z))', 'airAmount(pointOf(s,xy))').replace('(1.-.80*smoothstep(.1,.9,a))', '(1.-smoothstep(.1,.95,a))').replace('(1.-.8*smoothstep(.1,.9,a))', '(1.-smoothstep(.1,.95,a))') : text.replace('airAmount(eye-vec3(0.,0.,z))', 'airAmount(lowmist>0.?pointOf(s,xy):eye-vec3(0.,0.,z))').replace('(1.-.80*smoothstep(.1,.9,a))', '(lowmist>0.?1.-smoothstep(.06,.8,a):1.-.80*smoothstep(.1,.9,a))')
     this.rework = text => lines(text.replace(/\/\/AIR\n([\s\S]*?)\/\/END/, (_, usual) => tools + (air ?? usual)))
     const make = (old, change, uniforms = this.U) => { if (!key) return old; const m = new T.ShaderMaterial({ ...this.common, uniforms, vertexShader: old.vertexShader, fragmentShader: change(this.rework(old.fragmentShader)) }); for (const k of ['transparent', 'depthWrite', 'depthTest', 'blending', 'blendSrc', 'blendDst', 'blendSrcAlpha', 'blendDstAlpha']) m[k] = old[k]; return m }
     const before = [this.surface, this.beam, this.glass, this.rim, this.water.material, this.heaven.material], U = this.usual

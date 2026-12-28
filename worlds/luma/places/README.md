@@ -81,6 +81,7 @@ export default {
 | … `mist` | How thick the air is | very clear .2, clear .5, morning .9, thick 1.5 |
 | `moods` | Lines of `[meters, name]`. From one line to the next, one mood goes over into the other. | say a name twice to let it stay |
 | `mirror` | How much still water mirrors | 0 or 1, with 10 meters between. Leave it out if there is no still water. |
+| `lowmist` | Low mist over still water in the morning: a bright bank along the far end of a pool, and thin strokes in front of it. A list along the way, like `mirror`. It lies only over `pools` that are at least 3.5 meters wide to each side. | .4 to .7, with 6 meters to go over |
 
 **`'usual'`** is the light that would be there if you had said nothing. Write it into the first and the last line of `sky` and of `moods`, so that nothing jumps where your light begins and ends. If the chapter beside yours has a light of its own there, use its numbers, and its mood as `'gorge/basin'`.
 

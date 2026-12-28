@@ -10,8 +10,8 @@ import { places } from './places/index.js'
 
 // The palettes of the composed chapters, and their moods.
 Object.assign(palettes, COLORS)
-const PLAIN = { sunHue: [0, 0, 0], shadeHue: [0, 0, 0], dusk: [0, 0, 0, 0], halo: [0, 0], leafy: 0, canopy: 0, mirror: 0, hills: 0, clouds: 0 }, AIRS = { }
-for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[m.of], ...m.colors }; AIRS[name] = { sunHue: m.sunlight.map(v => v - 1), shadeHue: m.shade.map(v => v - 1), dusk: [...color('#' + m.dusk[0], {}), m.dusk[1]], halo: m.halo, leafy: m.leafy ?? 0, canopy: m.canopy ?? 0, mirror: 0, hills: m.hills, clouds: m.clouds ?? 0 } }
+const PLAIN = { sunHue: [0, 0, 0], shadeHue: [0, 0, 0], dusk: [0, 0, 0, 0], halo: [0, 0], leafy: 0, canopy: 0, mirror: 0, lowmist: 0, hills: 0, clouds: 0 }, AIRS = { }
+for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[m.of], ...m.colors }; AIRS[name] = { sunHue: m.sunlight.map(v => v - 1), shadeHue: m.shade.map(v => v - 1), dusk: [...color('#' + m.dusk[0], {}), m.dusk[1]], halo: m.halo, leafy: m.leafy ?? 0, canopy: m.canopy ?? 0, mirror: 0, lowmist: 0, hills: m.hills, clouds: m.clouds ?? 0 } }
 
 /**
  * The twelve parts of the way. at: the middle, in meters. wide: how far the open land reaches to each side, before the walls of the valley rise. wall: their height.
@@ -98,7 +98,7 @@ export function skyAt(part) {
   const sky = usualSky(part); sky.air = PLAIN
   for (const c of LIT) if (part > c.from && part < c.to) {
     const k = n => keyed(c.sky, part, n), i = Math.max(0, c.moods.findIndex(([p]) => p >= part) - 1), [from, a] = c.moods[i], [to, b] = c.moods[i + 1], t = smooth(from, to, part), A = AIRS[a] ?? PLAIN, B = AIRS[b] ?? PLAIN
-    sky.sun = [k(1), k(2), k(3)]; sky.mist = k(4); Object.assign(sky, { a, b, t, air: Object.fromEntries(Object.keys(PLAIN).map(n => [n, Array.isArray(A[n]) ? A[n].map((v, q) => mix(v, B[n][q], t)) : mix(A[n], B[n], t)])) }); sky.air.mirror = c.mirror?.length ? keyed(c.mirror, part, 1) : 0
+    sky.sun = [k(1), k(2), k(3)]; sky.mist = k(4); Object.assign(sky, { a, b, t, air: Object.fromEntries(Object.keys(PLAIN).map(n => [n, Array.isArray(A[n]) ? A[n].map((v, q) => mix(v, B[n][q], t)) : mix(A[n], B[n], t)])) }); sky.air.mirror = c.mirror?.length ? keyed(c.mirror, part, 1) : 0; sky.air.lowmist = c.lowmist?.length ? keyed(c.lowmist, part, 1) : 0
   }
   return sky
 }
@@ -134,11 +134,13 @@ const SHAPED = Object.values(COMPOSED).filter(c => c.floor).map(c => ({ ...c, ro
 // 'usual' in the light of a part: as it would be here if nobody had said anything. At the ends of the lists, so that nothing jumps there. Its colors may be a mixture of two palettes, so it becomes a palette of its own.
 const usual = (id, m) => { const s = usualSky(wayAt(m).part), name = `${id}, as usual at ${m}`; palettes[name] ??= s.t <= 0 ? palettes[s.a] : s.t >= 1 ? palettes[s.b] : paletteBetween(palettes[s.a], palettes[s.b], s.t); return { name, light: [...s.sun, s.mist] } }
 for (const [id, c] of Object.entries(COMPOSED)) if (c.sky) { c.sky = c.sky.map(([m, ...v]) => v[0] === 'usual' ? [m, ...usual(id, m).light] : [m, ...v]); c.moods = c.moods.map(([m, name]) => { const own = name === 'usual' ? usual(id, m).name : name; if (!palettes[own]) throw new Error(`places/${id}.js: at ${m} meters, 'moods' asks for '${name}'. There is no mood of this name in this file, and no palette either. A mood of another part is written as 'gorge/gate'.`); return [m, own] }) }
-const LIT = Object.values(COMPOSED).filter(c => c.sky).map(c => { const [sky, moods, mirror] = [c.sky, c.moods, c.mirror].map(l => l?.map(([m, ...v]) => [wayAt(m).part, ...v])); return { sky, moods, mirror, from: sky[0][0], to: sky.at(-1)[0] } })
+const LIT = Object.values(COMPOSED).filter(c => c.sky).map(c => { const [sky, moods, mirror, lowmist] = [c.sky, c.moods, c.mirror, c.lowmist].map(l => l?.map(([m, ...v]) => [wayAt(m).part, ...v])); return { sky, moods, mirror, lowmist, from: sky[0][0], to: sky.at(-1)[0] } })
 /** Still water in the composed chapters: [x, z, radius], for whoever wants to know if it is in view. */
 export const POOLS = SHAPED.flatMap(s => s.pools.map(({ on: [[a, b], [c, d]], r }) => [(a + c) / 2, (b + d) / 2, Math.hypot(a - c, b - d) / 2 + r]))
 /** Clearings in the composed chapters: [x, z, radius], as far as the light can read them (at most eight). */
 export const CLEARINGS = SHAPED.flatMap(s => (s.open ?? []).map(({ at, r }) => [...spotOf(...at), r])).slice(0, 8)
+/** The same water as lines on the map, for the mist that lies on it: [x, z, x, z, radius], at most eight. */
+export const PONDS = SHAPED.flatMap(s => s.pools.map(({ on: [[a, b], [c, d]], r }) => [a, b, c, d, r])).slice(0, 8)
 const shapeAt = m => SHAPED.find(s => m > s.from && m < s.to), share_ = (s, m) => smooth(s.from, s.from + s.fade, m) * (1 - smooth(s.to - s.fade, s.to, m))
 /** The smaller of two distances, with a round corner of the size k where both are alike. */
 const nearer = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4 }

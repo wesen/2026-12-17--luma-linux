@@ -47,6 +47,7 @@ export default {
   light: {
     /** How much the still water mirrors, from 0 to 1. While it does, everything above the water is drawn twice. */
     mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
+    lowmist: [[165, 0], [171, .6], [209, .6], [215, 0]],                          // it is twelve minutes past six, and one should see that
     /** The light. turn: from where the sun shines, in degrees, 0 is straight ahead on the map. high: how high it stands. power: how strong it is. */
     //        m   turn high power mist
     sky:   [[  20, -60,  12, .22, 1.5],

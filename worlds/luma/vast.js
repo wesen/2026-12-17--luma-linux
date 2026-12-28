@@ -11,7 +11,7 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, CLEARINGS, Heights, LENGTH, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
+import { CHAPTERS, CLEARINGS, Heights, LENGTH, PONDS, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
 import { Ridge } from './ridge.js'
 
 const mix = (a, b, t) => a + (b - a) * t
@@ -404,6 +404,7 @@ const MIRRORS = new Set(['mirror']), PLAIN = new Set(), m4 = new T.Matrix4(), se
 export class Vast extends TwoEyes {
   constructor(where, { kinds, table, fixed, clear, growth, heights = new Heights() }) {
     super(where); this.waterU.mirroring = { value: 0 }; CLEARINGS.forEach(([x, z, r], i) => this.U.clearings.value[i].set(x, z, r, 1)); this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
+    PONDS.forEach(([ax, az, bx, bz, r], i) => { this.U.pond.value[2 * i].set(ax, az, bx, bz); this.U.pond.value[2 * i + 1].x = r })
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
     this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear, growth: growth?.(heights) }); this.soil = new Ground(this, heights, this.scenery.growth?.floor); this.spot = [NaN, NaN]; this.lampsAt = 0
@@ -437,7 +438,7 @@ export class Vast extends TwoEyes {
     const wave = Math.sin(this.time * Math.PI * 2 / 11), breath = this.breath = .5 + .5 * wave * (1 - .25 * wave * wave) / .75; U.mist.value = mist * HAZE * (1 + .1 * breath); U.wind.value = .45 + 1.25 * breath
     const [turn, high] = sun.map(d => d * Math.PI / 180), now = [turn, high, sun[2]].map(v => v.toFixed(4)).join(); if (now !== this.sunKey) { this.sunKey = now; U.sunDir.value.set(Math.sin(turn) * Math.cos(high), Math.sin(high), -Math.cos(turn) * Math.cos(high)).normalize(); this.dirtyShadow = true }
     U.sunPower.value = sun[2] * (.96 + .08 * breath); U.rise.value = hills; U.skyline.value = growths; U.tread.value = prints > .3 ? prints : 0; U.skySeed.value = SKIES[(this.sky.part > 3) + (this.sky.part > 8)]
-    const { air } = this.sky; U.sunHue.value.set(...air.sunHue); U.shadeHue.value.set(...air.shadeHue); U.dusk.value.set(...air.dusk); U.halo.value.set(...air.halo); U.leafy.value = air.leafy; U.canopy.value = air.canopy; this.scenery.crowns = air.canopy >= .5; U.clouds.value = air.clouds; this.overHills(turn, high, air.hills)
+    const { air } = this.sky; U.sunHue.value.set(...air.sunHue); U.shadeHue.value.set(...air.shadeHue); U.dusk.value.set(...air.dusk); U.halo.value.set(...air.halo); U.leafy.value = air.leafy; U.canopy.value = air.canopy; U.lowmist.value = air.lowmist; this.scenery.crowns = air.canopy >= .5; U.clouds.value = air.clouds; this.overHills(turn, high, air.hills)
     if (key !== this.shown) { this.shown = key; this.palette = t <= 0 ? palettes[a] : t >= 1 ? palettes[b] : paletteBetween(palettes[a], palettes[b], t); for (const n of NAMES) U['c_' + n].value.set(...color(n, this.palette)) }
   }
   /** Hills that stand in the way of a low sun, also far away. share: how much they count here. */
