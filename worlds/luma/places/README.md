@@ -64,7 +64,7 @@ export default {
 | `thick` | How thick plants stand *between* the groups. In a grove it is always 1. | .3 if you do not say it. A meadow has 1. | There are no gaps |
 | `rooms` | Room beside the way: `at`, `r`. With `turn` and `long`, a side gorge that leads in one direction. | `r` 6 to 23 | The walls no longer hold the place |
 | `pools` | Still water from one place to another: `at` two places, `r` to each side, `deep`, and `bank`, the width of the shore | `r` 3 to 8, `deep` .8 to 1.3, `bank` 4 | There is more shore than water |
-| `mounds` | Round hills: `at`, `r`, `high`, and `flat`, how wide the top is | `high` a sixth of `r` | It looks like a heap |
+| `mounds` | Round hills: `at`, `r`, `high`, and `flat`, how wide the top is. With `turn` and `long` it is a long one that lies in this direction, such as a drift of snow or a dune | `high` a sixth of `r` | It looks like a heap |
 | `groves` | Here there has to be a group of plants. `deep: 1`: tall ones may stand in its middle. | `r` 3 to 7 | It becomes a wall of plants |
 | `open` | A clearing: nothing that grows here is taller than `high`, and the sun reaches the ground whole | `r` 8 to 18 | It looks forgotten |
 | `views` | Free lines of sight: `from`, then `to` or `turn` and `long`. Within `wide` meters of it, nothing is taller than `high`. | `wide` 2 to 9, `high` .3 to 1 | The place becomes bare |
@@ -163,6 +163,6 @@ If there is no kind of that name yet, add it to `models`. A model is a function 
 | Word | What it means |
 | --- | --- |
 | `notes` | What those who went ahead have left behind: `[meters, aside, text]` |
-| `chapter` | `horizon: [hills, plants]`, what stands on the horizon, each from 0 to 1. `trail`: half the width of the trail. `prints`: how well the ground keeps footprints. |
+| `chapter` | `horizon: [hills, plants]`, what stands on the horizon, each from 0 to 1. `trail`: half the width of the trail, or `false`: there is none, only the footprints. `prints`: how well the ground keeps footprints. |
 | `dress` | For a model, by its own name: `feathergrass: { soft: true }`. The ink of many thin blades then fades from ten meters on. |
 | `colors` | Palettes of your own, each with a name and all 29 colors: `colors: { 'My valley': { sky: '7fb0e2', … } }`. A mood begins with it if you write `of: 'My valley'`. To change only a few colors, use the `colors` of a mood. |
