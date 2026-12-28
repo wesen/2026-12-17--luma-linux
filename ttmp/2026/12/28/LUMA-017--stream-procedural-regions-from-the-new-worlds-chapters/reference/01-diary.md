@@ -190,7 +190,7 @@ The chapter went from a green corridor to a gorge with a gate for the sun, a bas
 - `cloudShade()` in `lib/stage.js` and `.studio/clouds.mjs` do not agree at single places. The share of shade over a large area is what I rely on.
 
 ### What should be done in the future
-- `test:page`, `test:eyes` and `test:collection` have not run since the restructure and the clouds.
+- `test:page`, `test:eyes` and `test:collection` pass at 638735c. Run them again when the work of the next artists is in the world.
 
 ### Code review instructions
 - Start with `worlds/luma/places/README.md` and `places/gorge.js`, then `compose.js`. Check with `pnpm test`, `npx tsc --noEmit` and `node studio/check.mjs gorge`.

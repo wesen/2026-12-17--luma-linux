@@ -188,6 +188,9 @@ export const PLACES = (() => {
   wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -21, 20))
   at = beside(M.pasture - 40, 24); { const c = at; live_('herd', M.pasture - 40, c, 34, () => part('herd place').emit(giants(graze({ range: 9, eat: [10, 24] })), points(around(c, [[0, 0, 52], [12, -9, 236], [-13, 10, 120], [22, 8, 10], [-6, -20, 80]])))
     .emit(calf(.42), points(around(c, [[3, 4, 40], [14, -4, 215], [-10, 13, 0]]))).emit(kit.picker().act(sitOn('plate', { rest: [4, 12] })), points(around(c, [[1, 2], [4, -3], [-3, 5], [9, 0], [-8, 8], [13, -7], [16, 4], [-12, -4]])))) }
+  // On the crest, where one comes over the hill: long legs, long necks, and nobody takes them for stones. They eat, and when somebody comes too close, their ears open like petals.
+  { const c = beside(415, -14), family = (size, how) => kit.fanneck({ size }).as('fanneck').act(shy('traveler', { within: 9 }), graze({ range: 5, eat: [6, 15], ...how }), away('fanneck', 1.7, 4))
+    live_('early herd', 415, c, 13, () => part('early herd place').emit(family(1.55), points(around(c, [[0, 0, 70], [5.5, 3, 250]]))).emit(family(1.25), points(around(c, [[-4.5, 4, 120], [2.5, -5, 20]]))).emit(family(.8, { range: 3, eat: [3, 7] }), points(around(c, [[1.6, 1.8, 90], [-2.8, 2, 300]]))), { see: 190 }) }
   { const c = beside(M.pasture + 74, 47); live_('raincarriers', M.pasture + 74, c, 26, () => part('raincarriers place').emit(sleepy(kit.raincarrier(), .55).act(graze({ speed: .8, range: 14 })), points(around(c, [[0, 0, 60], [17, 14, 200]])))) }
   { const c = beside(M.pasture + 10, 4); live_('darts', M.pasture + 10, c, 34, () => flock(c, 13, 30, 22)) }
   { const c = beside(588, -17); live_('whirls', 588, c, 9, () => part('whirls place').emit(kit.whirl({ size: .8 }).lift(live(({ t, i }) => 1.4 + (i * .5 + .16 * t) % 6 + .3 * Math.sin(.6 * t + 2 * i))), scatter(16, { radius: 8, apart: 1.1 }).move(c[0], 0, c[1])), { see: 120 }) }
