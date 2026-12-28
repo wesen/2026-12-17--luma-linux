@@ -26,4 +26,9 @@ test('a size the wearer chose stays, and both eyes still get one refresh if ther
   for (let i = 0; i < 9; i++) b.judge(4, 1, 16.7)
   assert.deepEqual([b.scale, b.jobs], [1, 2])
 })
+test('a busy processor does not make the picture smaller', () => {
+  const b = new Budget(), was = b.scale
+  for (let i = 0; i < 9; i++) b.judge(15, 1, 16.7, 8)
+  assert.ok(b.scale >= was); assert.equal(b.jobs, 1)
+})
 test('it settles in between without swinging', () => { for (let a = 2; a < 12; a++) settle(k => a + a * k * k, 1, 16.7) })

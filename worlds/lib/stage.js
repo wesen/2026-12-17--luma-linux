@@ -1,7 +1,7 @@
 // The stage draws a compiled part. It keeps one WebGL renderer for the whole page,
 // and copies each finished picture onto the 2D canvas of the demo that asked for it.
 import * as T from '../vendor/three.module.min.js'
-import { api, asks, fail, nearest, stateOf, reader, kindOf, resolve, walk, noise, clamp, mix, tileOf, bends, instant } from './core.js'
+import { api, asks, fail, nearest, stateOf, reader, kindOf, resolve, walk, noise, clamp, mix, tileOf, bends, instant, multiply } from './core.js'
 import { kernelOf, compilerReady, cardOf, inputsOf, CARD } from './kernel.js'
 import { hit } from './ground.js'
 import { shortWay } from './session.js'
@@ -249,14 +249,14 @@ void main(){
     else{vec2 w=vec2(vAt.y*13.,vAt.x*9.);vec2 c=floor(w)+.5;float r=length(w-c-(vec2(hash(c),hash(c+3.))-.5)*.5);
       tint=mix(vTint,vTip,step(r,.12+.2*hash(c+vData.x*50.))*step(.35,vAt.x));}
   }else if(look==6.){                                       // land: turf where it is flat, rock where it is steep, beds where it is cut
+    // Most of the land is turf, far from any trail. What it would look like as rock or as a trail is worked out only where one can see it. (The same for turf saves nothing: it is almost everywhere.)
     vec2 g=vP.xz;float steep=1.-n.y,k=fbm(g*.9);
-    float side=1.-step(.99,vAt.x);
-    float bed=vP.y*2.6+.5*fbm(vec2(vP.x+vP.z,vP.y)*.6)+.35*side*fbm(vec2(vP.x+vP.z,2.)*.35)*4.;float layer=hash(vec2(floor(bed),3.));
-    vec3 rock=mix(vTip,c_slate,.70*layer);rock=mix(rock,c_wood,.55*step(.70,layer));rock=mix(rock,c_petal,.45*side*step(.40,layer)*step(layer,.55));rock=mix(rock,c_stain,.40*side*step(layer,.16));rock*=1.-.35*(1.-smoothstep(.03,.10,abs(fract(bed)-.5)*2.*.5));
+    float side=1.-step(.99,vAt.x),wet=vAt.y*(1.-side),bare=smoothstep(.20,.30,steep+.10*(k-.5));bare=max(bare*(1.-.6*smoothstep(.3,.6,wet)),side);
+    vec3 rock=vec3(0.);
+    if(bare>0.){float bed=vP.y*2.6+.5*fbm(vec2(vP.x+vP.z,vP.y)*.6)+.35*side*fbm(vec2(vP.x+vP.z,2.)*.35)*4.;float layer=hash(vec2(floor(bed),3.));
+    rock=mix(vTip,c_slate,.70*layer);rock=mix(rock,c_wood,.55*step(.70,layer));rock=mix(rock,c_petal,.45*side*step(.40,layer)*step(layer,.55));rock=mix(rock,c_stain,.40*side*step(layer,.16));rock*=1.-.35*(1.-smoothstep(.03,.10,abs(fract(bed)-.5)*2.*.5));}
     vec3 turf=mix(vTint,c_turf,.34+.30*step(.50,k));float close=1.-smoothstep(9.,26.,length(eye-vP));turf=mix(turf,mix(turf,c_mint,.5),.42*step(.70,noise(g*3.1+5.))*close);turf=mix(turf,vShade,.42*step(.83,noise(g*vec2(7.,13.)))*close);
     turf=mix(turf,vShade,.30*(1.-smoothstep(.02,.02+fwidth(vP.y*3.)*1.2,abs(fract(vP.y*3.+.4*k)-.5)))*step(.38,noise(g*1.7+20.)));
-    float bare=smoothstep(.20,.30,steep+.10*(k-.5));
-    float wet=vAt.y*(1.-side);bare=max(bare*(1.-.6*smoothstep(.3,.6,wet)),side);
     turf=mix(turf,mix(c_mint,c_moss,.5),.75*smoothstep(.34,.60,wet));
     tint=mix(turf,rock,bare);shade=mix(vShade,mix(c_ridge,c_slate,.35),bare);
     float walked=clamp(vAt.x-1.,0.,1.),pressed=0.;
@@ -275,8 +275,10 @@ void main(){
         pressed=max(pressed,(1.-smoothstep(.7,1.2,min(dot(sole,sole),dot(heel,heel))))*tread*steps[i].z);
       }
     }
+    if(walked>.05){                                         // without it, chance alone never makes a trail
     float worn=walked*(1.-side)+(vAt.x>50.?.24*(noise(g*.40+9.)-.5)+.02*(noise(g*7.+4.)-.5):.20*(noise(g*2.3+9.)-.5)+.10*(noise(g*7.+4.)-.5)),dust=smoothstep(.34,.52,worn)*(1.-smoothstep(.58,.62,wet));   // a trail: pale and trodden, with a dark rim
-    vec3 way=mix(c_wood,vTip,.30);way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn))*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);tint=mix(tint,mix(vShade,c_ridge,.45),.72*pressed);shade*=1.-.30*pressed;
+    vec3 way=mix(c_wood,vTip,.30);way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn))*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);}
+    tint=mix(tint,mix(vShade,c_ridge,.45),.72*pressed);shade*=1.-.30*pressed;
     river=smoothstep(.605,.64,wet);bank=smoothstep(.55,.60,wet)*(1.-smoothstep(.615,.65,wet));
   }
 
@@ -360,7 +362,7 @@ void main(){
     pace=vec2(length(cu-dot(cu,up)*up),length(cw-dot(cw,up)*up));
   }
   float wide=-(viewMatrix*vec4(vP,1.)).z*perPixel,close_=look==6.?1.:.5,fu=inPixels(gu,pace.x,wide,close_,px,py),fw=inPixels(gw,pace.y,wide,close_,px,py);
-  float round_=ruled(u,fu,w,fw),along_=ruled(w,fw,u,fu),both=max(along_,round_-.42),lines=way==4.?along_:way==5.?both*min(1.,both+.42):round_;      // crossed strokes: the second direction begins where it is darker
+  float round_=way==4.?0.:ruled(u,fu,w,fw),along_=way==4.||way==5.?ruled(w,fw,u,fu):0.,both=max(along_,round_-.42),lines=way==4.?along_:way==5.?both*min(1.,both+.42):round_;      // crossed strokes: the second direction begins where it is darker
   float deep=mix(1.-.40*sky,clamp(.52-.95*facing,0.,1.),sun)*(1.-.8*glow);
   //DEEP
   outHint=vec4((way+16.*floor(code/512.))/255.,lines,clamp(deep,0.,1.),fract(atan(gw.x,-gw.y)/3.14159+1.));
@@ -439,10 +441,7 @@ void main(){
     float a=atan(d.x,-d.z),e=d.y;                            // three rows of far hills, each paler than the next
     float back=a-sign(a)*6.28319,seam=.5*smoothstep(2.4,3.14159,abs(a));      // behind the usual camera the row closes: both ends go over into each other
     for(int i=0;i<3;i++){float k=float(i);
-      float top=(.150-.045*k)*rise*mix(ridge(a,2.2+k*1.3,11.+k*5.+skySeed),ridge(back,2.2+k*1.3,11.+k*5.+skySeed),seam)+.012;
-      float some=step(.001,rise),in_=some*(1.-smoothstep(top-.0015,top+.0015,e));                     // hills: 0 leaves the horizon to the sea
-      vec3 h=mix(c_haze,mix(c_far,c_range,.15+.22*k),.40+.22*k);
-      h=mix(h,c_haze,.55*smoothstep(top,-.02,e));
+      float some=step(.001,rise),in_=0.,steep=(.150-.045*k)*rise;                                     // hills: 0 leaves the horizon to the sea
       float cells=7.+4.*k,ca=a*cells+k*3.7,id=floor(ca)+skySeed*7.,fx=fract(ca)-.5,g0=hash(vec2(id,k+2.))*step(abs(a),3.14159-1.5/cells);   // giant growths stand along each row
       if(skyline>.01&&g0>.45){
         float tall=(.10+.19*hash(vec2(id,k+9.)))*(1.-.22*k)*min(1.,skyline),lean=(hash(vec2(id,4.))-.5)*.5,y=e/tall,cx=(fx-lean*y*y*.5)/cells*6.2831/ .9,wide=tall*(.21+.15*hash(vec2(id,6.)));
@@ -452,8 +451,13 @@ void main(){
         else if(kind<.50)top2=step(abs(length(cp-vec2(wide*.9,0.))-wide*.9),wide*.24)*step(-wide*.8,cp.y+cp.x*.2);   // a curl
         else if(kind<.74){float b=length(cp/vec2(wide*1.1,wide*1.3));top2=step(b,1.);for(int j=0;j<2;j++){vec2 o2=cp-vec2((float(j)*2.-1.)*wide*1.5,-wide*(1.3+float(j)*.8));top2=max(top2,step(length(o2),wide*.72));}}   // bulbs
         else {top2=0.;for(int j=0;j<6;j++){float jj=float(j);vec2 o3=vec2(cx,e-tall*(1.-.15*jj));top2=max(top2,step(length(o3/vec2(wide*(.45+.32*jj),wide*.17)),1.));}}   // discs
-        in_=max(in_,max(stem,top2));
+        in_=max(stem,top2);
       }
+      if(in_<=0.&&e>1.3*steep+.014)continue;                 // a ridge is never higher than 1.3, so there is nothing of this row up here
+      float top=steep*mix(ridge(a,2.2+k*1.3,11.+k*5.+skySeed),ridge(back,2.2+k*1.3,11.+k*5.+skySeed),seam)+.012;
+      in_=max(in_,some*(1.-smoothstep(top-.0015,top+.0015,e)));
+      vec3 h=mix(c_haze,mix(c_far,c_range,.15+.22*k),.40+.22*k);
+      h=mix(h,c_haze,.55*smoothstep(top,-.02,e));
       c=mix(c,mix(h,h*.94+c_haze*.05,smoothstep(top,top+.2,e)),in_);glow*=1.-in_;c=mix(c,h*.72,some*.35*(1.-smoothstep(.0,.0018,abs(e-top))));
     }
   }else{float g=length(gl_FragCoord.xy*0.);c=mix(mix(c_haze,c_far,.30),mix(c_sky,c_haze,.45),smoothstep(-.3,.6,d.y))+g;}
@@ -528,7 +532,7 @@ void main(){
   float line=0.,crease=0.,shut=0.;
   vec3 pen=penOf(s);                                          // from the press: how wide the pen is, how dark it draws, and how strong the strokes in the shadows are
   float thick=nib*pen.x*(.75+.5*noise(gl_FragCoord.xy/47.));
-  for(int i=0;i<8;i++){
+  if(!sky)for(int i=0;i<8;i++){                               // the sky is never the nearer side
     float a=float(i)*.7854;vec2 u=xy+(vec2(cos(a),sin(a))*thick+wob*.35)/size;
     vec4 t=texture(shapes,u);float zt=t.w;
     if(zt>z+.0001||t.z==s.z){                                 // draw on the nearer side only
@@ -585,12 +589,17 @@ function renderer() {
   return gl
 }
 const half = { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false }
+// The hidden picture that the scene is drawn into: colors, then directions, copies and distances, then hints for the printer.
+function hidden(w, h) {
+  const main = new T.WebGLMultipleRenderTargets(w, h, 3, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false })
+  main.texture[1].type = T.FloatType; main.texture[2].type = T.UnsignedByteType; main.texture[0].minFilter = main.texture[0].magFilter = T.LinearFilter
+  return main
+}
 function buffers(w, h) {
   const key = w + 'x' + h
   if (targets[key]) return targets[key]
   for (const k in targets) if (Object.keys(targets).length > 2) { for (const n of ['main', 'mirror', 'under_', 'a', 'b', 'shafts', 'print', 'meter']) targets[k][n]?.dispose(); delete targets[k] }
-  const main = new T.WebGLMultipleRenderTargets(w, h, 3, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false })
-  main.texture[1].type = T.FloatType; main.texture[2].type = T.UnsignedByteType; main.texture[0].minFilter = main.texture[0].magFilter = T.LinearFilter
+  const main = hidden(w, h)
   const q = [Math.ceil(w / 4), Math.ceil(h / 4)]
   return targets[key] = {
     main, mirror: new T.WebGLRenderTarget(Math.ceil(w / 2), Math.ceil(h / 2), { ...half, depthBuffer: true }),
@@ -616,7 +625,7 @@ const pass = (material, target, values) => { for (const k in values) { const v =
 const sheets = new Map()                                      // the programs that presses have written
 const screenPass = (fragmentShader, uniforms) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SCREEN, fragmentShader, uniforms, depthTest: false, depthWrite: false })
 
-export { renderer, buffers, pass, screenPass, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
+export { renderer, buffers, hidden, pass, screenPass, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
 
 // ---------------------------------------------------------------- the stage
 
@@ -639,17 +648,18 @@ export class Stage {
       time: uni(0), mist: uni(1), wind: uni(1), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
       lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
+    // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
-    this.surface = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: SURFACE.replace('uniform mat4 sunView,viewMatrix;', 'uniform mat4 sunView;') })
-    this.beam = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: BEAM[0], fragmentShader: BEAM[1], transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
-    this.glass = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: GLASS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
-    this.rim = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: RIM })
+    this.surface = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: this.tailor(SURFACE.replace('uniform mat4 sunView,viewMatrix;', 'uniform mat4 sunView;')) })
+    this.beam = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: BEAM[0], fragmentShader: this.tailor(BEAM[1]), transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
+    this.glass = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: this.tailor(GLASS), transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor })
+    this.rim = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: VERTEX, fragmentShader: this.tailor(RIM) })
     for (const m of [this.surface, this.glass, this.rim]) m.defaultAttributeValues = { hue: [0, 0, 0] }          // what a mesh without such colors gives
     this.depth = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: `in float along;${PLACE}void main(){gl_Position=projectionMatrix*viewMatrix*vec4(placed(position,along),1.);}`, fragmentShader: 'precision highp float;out vec4 o;void main(){o=vec4(1.);}', colorWrite: false })
-    const sky = this.heaven = new T.Mesh(new T.SphereGeometry(100, 32, 20), new T.ShaderMaterial({ ...common, uniforms: U, depthWrite: false, fragmentShader: SKY, vertexShader: 'out vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.9999999;}' }))
+    const sky = this.heaven = new T.Mesh(new T.SphereGeometry(100, 32, 20), new T.ShaderMaterial({ ...common, uniforms: U, depthWrite: false, fragmentShader: this.tailor(SKY), vertexShader: 'out vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);gl_Position.z=gl_Position.w*.9999999;}' }))
     sky.frustumCulled = false; this.scene.add(sky)
     this.waterU = { ...U, reflection: uni(null), mirrorView: uni(new T.Matrix4()), landMap: uni(null), landSize: uni(40), hasLand: uni(0), under: uni(null) }
-    this.water = new T.Mesh(new T.CircleGeometry(95, 64).rotateX(-Math.PI / 2), new T.ShaderMaterial({ ...common, uniforms: this.waterU, fragmentShader: WATER.replace('uniform mat4 mirrorView,viewMatrix;', 'uniform mat4 mirrorView;'), vertexShader: 'out vec3 vP;out vec4 vSeen;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=vSeen=projectionMatrix*viewMatrix*p;}' }))
+    this.water = new T.Mesh(new T.CircleGeometry(95, 64).rotateX(-Math.PI / 2), new T.ShaderMaterial({ ...common, uniforms: this.waterU, fragmentShader: this.tailor(WATER.replace('uniform mat4 mirrorView,viewMatrix;', 'uniform mat4 mirrorView;')), vertexShader: 'out vec3 vP;out vec4 vSeen;void main(){vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=vSeen=projectionMatrix*viewMatrix*p;}' }))
     this.water.frustumCulled = false; this.water.visible = false; this.scene.add(this.water)
     this.motes = this.makeMotes(); this.scene.add(this.motes)
     // The same depths for a camera below the water, which must not see what lies under it.
@@ -1096,7 +1106,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       const before = node.matrix
       node.matrix = this.graph.settle(node)
       if (node.slot) this.rewrite(node)
-      for (const line of node.lines) for (const kid of line.kids) { if (!kid.pose) kid.local ??= relative(before, kid.from); refresh(kid, k => times(node.matrix, k.pose ? k.pose() : k.local)) }      // a growing piece knows its own frame
+      for (const line of node.lines) for (const kid of line.kids) { if (!kid.pose) kid.local ??= relative(before, kid.from); refresh(kid, k => multiply(node.matrix, k.pose ? k.pose() : k.local)) }      // a growing piece knows its own frame
       moved.delete(node)
     }
     if (moved.size) this.dirtyShadow = true
@@ -1134,7 +1144,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   rewrite(node) {
     const [shape, i] = node.slot, mesh = this.meshes.get(shape), a = mesh.geometry.attributes, m = node.matrix
     this.changed(mesh, i)
-    a.iA.array.set([m[0], m[4], m[8], m[12]], i * 4); a.iB.array.set([m[1], m[5], m[9], m[13]], i * 4); a.iC.array.set([m[2], m[6], m[10], m[14]], i * 4)
+    a.iA.setXYZW(i, m[0], m[4], m[8], m[12]); a.iB.setXYZW(i, m[1], m[5], m[9], m[13]); a.iC.setXYZW(i, m[2], m[6], m[10], m[14])
     if (node.live.some(n => n === 'tint' || n === 'glow' || n === 'fade' || n === 'shade')) { const d = this.dress(node); a.iTint.array.set(d.tint, i * 3); a.iShade.array.set(d.shade, i * 3); a.iTip.array.set(d.tip, i * 3); a.iData.array[i * 4 + 2] = d.glow }
   }
 
@@ -1230,7 +1240,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   }
 
   draw(canvas, w, h) {
-    const u = this.U, B = buffers(w, h), P = this.passes, { gap, usual } = strokesOf(this.sheet, w, h), tall = tallOf(w, h); instant.t = this.time
+    const u = this.U, B = this.buffers(w, h), P = this.passes, { gap, usual } = strokesOf(this.sheet, w, h), tall = tallOf(w, h); instant.t = this.time
     if (!this.paper && (gl.domElement.width !== w || gl.domElement.height !== h)) gl.setSize(w, h, false)
     this.aim(w, h)
     if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return false        // a test without a graphics card asks for few pictures, and everything else goes on
@@ -1250,7 +1260,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.both ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); this.colored(this.camera); this.whole()
 
     const [colors, shapes, hints] = B.main.texture, q = [1 / B.a.width, 1 / B.a.height], [spread, beams] = this.settings.without.includes('shine') ? [0, 0] : this.settings.shine
-    lap('glow'); const glows = !Stage.skip.has('glow'); if (!glows) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
+    lap('glow'); const glows = !Stage.skip.has('glow') && !this.lent; if (!glows && !this.lent) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
     if (glows) pass(P.bright, B.a, { colors, texel: [1 / w, 1 / h], amount: Math.min(1, spread) })
     if (glows) for (const k of [1, 2.2].map(k => k * Math.max(1, spread))) { pass(P.blur, B.b, { colors: B.a.texture, dir: [q[0] * k, 0] }); pass(P.blur, B.a, { colors: B.b.texture, dir: [0, q[1] * k] }) }
     const sun = u.sunDir.value.clone().multiplyScalar(80).add(this.camera.position), ahead = sun.clone().sub(this.camera.position).dot(this.camera.getWorldDirection(new T.Vector3())) > 0
@@ -1268,6 +1278,9 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     for (const n of ['main', 'mirror', 'under_', 'a', 'b', 'shafts', 'print', 'meter']) b[n]?.dispose(); delete targets[key]
   }
 
+  tailor(text) { return text }
+  // lent: this picture was made from another one, whose glow still holds (../luma/eyes.js).
+  buffers(w, h) { this.lent = false; return buffers(w, h) }
   // Is it time for a new map of shadows?
   darkens() { return this.dirtyShadow || sunOwner !== this || (this.frame = (this.frame ?? 0) + 1) % 4 === 0 }
 
@@ -1295,7 +1308,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   print(canvas, press, options) { lap('lines'); this.outline(press); lap('print'); this.put(canvas, engrave(press), press, options) }
   outline(press) {
     const { w, h, B } = this.drawn, { pen, meter, spot } = engrave(press), [colors, shapes, hints] = B.main.texture
-    if (!this.pens.has(pen.text)) this.pens.set(pen.text, screenPass(this.rework(INK).replace('//PEN', () => (this.words ? SMALL.replace(BASE, '') : SMALL) + pen.text), { ...this.U, colors: uni(null), shapes: uni(null), hints: uni(null), bloom: uni(null), shafts: uni(null), size: uni(new T.Vector2()), tanHalf: uni(new T.Vector2()), nib: uni(1), corners: uni(1), bright: uni(1), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), k: uni([]) }))
+    if (!this.pens.has(pen.text)) this.pens.set(pen.text, screenPass(this.rework(this.tailor(INK)).replace('//PEN', () => (this.words ? SMALL.replace(BASE, '') : SMALL) + pen.text), { ...this.U, colors: uni(null), shapes: uni(null), hints: uni(null), bloom: uni(null), shafts: uni(null), size: uni(new T.Vector2()), tanHalf: uni(new T.Vector2()), nib: uni(1), corners: uni(1), bright: uni(1), amount: uni(.5), unit: uni(1), world: uni(new T.Matrix3()), k: uni([]) }))
     pass(this.pens.get(pen.text), B.print, { corners: this.traced || this.settings.without.includes('light') ? 0 : 1, colors, shapes, hints, bloom: B.a.texture, shafts: B.shafts.texture, size: [w, h], nib: Math.max(.8, this.drawn.tall / 620) * turnedOf(press).lines, bright: 2 ** (.8 * turnedOf(press).light), ...this.given(press, pen.numbers) })
     if (meter && !this.metered) pass(this.passes.meter, B.meter, { colors: B.print.texture, spot: this.inkOf(spot) })
   }
@@ -1416,7 +1429,6 @@ const ownColors = shape => shape.label === 'lump' || !bends(shape) ? shape.mesh(
 const MOVES = { turn: 1, tilt: 1, roll: 1, lift: 1, push: 1, size: 1, follow: 1 }
 const hashId = path => { let h = 7; for (let i = 0; i < path.length; i++) h = Math.imul(h ^ path.charCodeAt(i), 16777619); h ^= h >>> 15; return ((Math.imul(h, 2246822507) ^ h >>> 13) >>> 0) / 4294967296 }
 const M = () => new T.Matrix4(), SIEVE = M(), TURNED = M().makeScale(1, -1, 1)
-const torn = g => g.torn ??= !!g.attributes.across?.array.some(v => v > 5)          // forms.js writes the size of the holes into this number
+export const torn = g => g.torn ??= !!g.attributes.across?.array.some(v => v > 5)          // forms.js writes the size of the holes into this number
 const relative = (a, b) => M().fromArray(a).invert().multiply(M().fromArray(b)).toArray()
-const times = (a, b) => M().fromArray(a).multiply(M().fromArray(b)).toArray()
 const above = (node, set) => { for (let a = node.up; a; a = a.up) if (set.has(a)) return true; return false }

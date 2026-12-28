@@ -34,6 +34,11 @@ export class Board {
     mesh.position.set(eye[0] - Math.sin(turn) * Math.cos(low) * far, eye[1] - Math.sin(low) * far, eye[2] - Math.cos(turn) * Math.cos(low) * far)
     mesh.rotation.set(-low, turn, 0, 'YXZ'); mesh.updateMatrixWorld()
   }
+  /** Holds it flat before a window's picture: `right` and `up` meters from the middle, at `far` meters. In the glasses nothing may stick to the display like that. */
+  face(eye:Vec, q:Quat, right:number, up:number, far:number) {
+    const {mesh} = this, [x, y, z] = rotate(q, [right, up, -far])
+    mesh.position.set(eye[0] + x, eye[1] + y, eye[2] + z); mesh.quaternion.set(...q); mesh.updateMatrixWorld()
+  }
   /** Where a gaze meets the sheet, in meters from the upper left corner, or null. */
   hit(eye:Vec, q:Quat):[number, number] | null {
     const ray = new T.Ray(new T.Vector3(...eye), new T.Vector3(...rotate(q, [0, 0, -1]))).applyMatrix4(this.mesh.matrixWorld.clone().invert())
