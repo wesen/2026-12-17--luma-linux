@@ -1,0 +1,159 @@
+# One file for each part of the way
+
+Everything that an artist says about a chapter stands in one file: its land, its light, its plants, and the things in it. `basin.js` belongs to Where the Large Ones Lay Down, and so on. You need no other file. What you leave out follows from a few numbers that every chapter has.
+
+[The art director's guidebook](../../../docs/art-directors-guidebook.md) says how to compose a place, and why. This page only explains the words.
+
+Before you take pictures, let a program look for mistakes. It also lists everything that stands in your chapter already:
+
+```sh
+node studio/check.mjs basin 2240 2400
+```
+
+## Two numbers for every place
+
+`[meters along the way, meters to the right of it]`. The left side is below 0, so `[2290, -18]` lies 18 meters to the left. Directions are degrees on the map. For the sun, for `views` and for `rooms`, 0 is straight up on the map, and right is positive.
+
+## A whole file
+
+```js
+export default {
+  land: {
+    from: 440, to: 560, fade: 25, ledges: 2, thick: .4,
+    //        m   left right rise wall  low rough
+    floor: [[ 440, 60,  60,  25,  10,  2,   1.5],
+            [ 500,  6,   6,   8,  14,  1.2, .4],
+            [ 560, 60,  60,  25,  10,  2,   1.5]],
+    rooms:  [{ at: [500, 12], r: 14 }],
+    pools:  [{ at: [[494, 14], [504, 16]], r: 4, deep: .9, bank: 4 }],
+    mounds: [{ at: [530, -32], r: 36, flat: 14, high: 6 }],
+    groves: [{ at: [480, -9], r: 5, deep: 1 }],
+    open:   [{ at: [520, 0], r: 12, high: .5 }],
+    views:  [{ from: [470, 0], to: [530, -32], wide: 5, high: .8 }],
+  },
+  light: {
+    //      m    turn high power mist
+    sky:   [[440, 'usual'], [500, -20, 12, 1, .8], [560, 'usual']],
+    moods: [[440, 'usual'], [480, 'evening'], [520, 'evening'], [560, 'usual']],
+    mirror: [[484, 0], [494, 1], [506, 1], [516, 0]],
+  },
+  moods: {
+    evening: { of: 'Spore Reach', colors: { sky: '6f93cc', haze: 'ffb387' }, sunlight: [1.12, .86, .6], shade: [.72, .8, 1.02], dusk: ['8a86bf', .9], halo: [0, -.1], leafy: 1, hills: 1 },
+  },
+  plants: ({ book, kit, by, front, finds }) => book.meadow
+    .bushes(...front())
+    .herbs(kit.blooms(), { apart: .75, patches: 8, share: .25, name: 'blooms' }),
+  things: [['oldbell', [512, 6, 30], { faces: 'way', size: 1.2, seen: 90, room: 1 }]],
+  models: { oldbell: ({ kit }) => kit.oldbell({ size: .9 }) },
+}
+```
+
+## `land`
+
+| Word | What it means | Values that work | If it is too large |
+| --- | --- | --- | --- |
+| `from`, `to`, `fade` | Where your land begins and ends, and within how many meters it takes over | `fade` 15 to 30 | It never fully arrives |
+| `floor` | A line for each important place. Between two lines the land goes over smoothly. | | |
+| … `left`, `right` | How far the floor reaches | narrow 3 to 5, wide 12 to 20, in a forest 20 to 30 | It feels empty |
+| … `rise` | Within how many meters the side goes up | wall 8, slope 20 | It is no longer a wall |
+| … `wall` | How high the side goes. If it is less than half of `rise`, the side is a hill, and grass grows on it. | 13 to 25 | Nothing of the sky is left |
+| … `low` | How high the floor lies above the water, which is at 0 everywhere | .6 to 1.5, on a crest 5 to 14 | Pools become deep holes |
+| … `rough` | How high its bumps are | .3 to .8 | The horizon jumps while one walks |
+| `ledges` | Steps in the rock | 1 to 3 | It looks like stairs |
+| `thick` | How thick plants stand *between* the groups. In a grove it is always 1. | .3 if you do not say it. A meadow has 1. | There are no gaps |
+| `rooms` | Room beside the way: `at`, `r`. With `turn` and `long`, a side gorge that leads in one direction. | `r` 6 to 23 | The walls no longer hold the place |
+| `pools` | Still water from one place to another: `at` two places, `r` to each side, `deep`, and `bank`, the width of the shore | `r` 3 to 8, `deep` .8 to 1.3, `bank` 4 | There is more shore than water |
+| `mounds` | Round hills: `at`, `r`, `high`, and `flat`, how wide the top is | `high` a sixth of `r` | It looks like a heap |
+| `groves` | Here there has to be a group of plants. `deep: 1`: tall ones may stand in its middle. | `r` 3 to 7 | It becomes a wall of plants |
+| `open` | A clearing: nothing that grows here is taller than `high` | `r` 8 to 18 | It looks forgotten |
+| `views` | Free lines of sight: `from`, then `to` or `turn` and `long`. Within `wide` meters of it, nothing is taller than `high`. | `wide` 2 to 9, `high` .3 to 1 | The place becomes bare |
+| `grows` | What grows where, if the chapters do not say it: `[[2798, 'dark'], [2811, 'bloom']]` | 10 to 30 meters between two names | Both mix for a long time |
+
+## `light`
+
+| Word | What it means | Values that work |
+| --- | --- | --- |
+| `sky` | Lines of `[meters, turn, high, power, mist]` | |
+| … `turn` | From where the sun shines | at most 1.4 degrees for each meter between two lines |
+| … `high` | How high it stands, in degrees | sunrise 5, morning 15, noon 40 |
+| … `power` | How strong it is | night .1 to .3, day 1 |
+| … `mist` | How thick the air is | very clear .2, clear .5, morning .9, thick 1.5 |
+| `moods` | Lines of `[meters, name]`. From one line to the next, one mood goes over into the other. | say a name twice to let it stay |
+| `mirror` | How much still water mirrors | 0 or 1, with 10 meters between. Leave it out if there is no still water. |
+
+**`'usual'`** is the light that would be there if you had said nothing. Write it into the first and the last line of `sky` and of `moods`, so that nothing jumps where your light begins and ends. If the chapter beside yours has a light of its own there, use its numbers, and its mood as `'gorge/basin'`.
+
+## `moods`
+
+A mood paints everything that stands where it holds, and it colors the light. A name belongs to your file, so others may have the same.
+
+| Word | What it means | Values that work |
+| --- | --- | --- |
+| `of` | The palette that it starts from. `node studio/sky.mjs 2290` prints the usual one. | |
+| `colors` | What is different from it, as six digits. The names are those of `lib/palettes.js`. | change few |
+| `sunlight`, `shade` | `[red, green, blue]`, multiplied with every color in the sun, and out of it | .4 to 1.3 |
+| `dusk` | The horizon on the side away from the sun: `[color, how much]` | .5 to .9 |
+| `halo` | More or less light around the sun: `[far from it, close to it]` | -.2 to 0 |
+| `leafy` | How much sun shines through crowns | 0 or 1 |
+| `hills` | 1 if rock and hills far away throw shade. For a low sun you always want this. | 0 or 1 |
+
+A mood cannot make shade where there is none. First the sun has to stand low, or something has to stand in its way.
+
+## `plants`
+
+A function that gives a biotope: a list of layers, from the largest to the smallest. `book` holds those of the book: `forest`, `gorge`, `meadow`, `shore`, `moor`, `marsh`, `steppe`, `night`, `hanging`, `stacks`, `cliffs` and `edge`. `kit` and `flora` hold the models. `node studio/catalogue.mjs --names fern` lists them.
+
+- `.giants`, `.rocks`, `.trees`, `.bushes`, `.herbs`, `.hanging` and `.cover` add a layer: `.trees(kit.pagoda({ height: 4 }), { apart: 6, … })`
+- `.change('name', { … })` changes one, `.without('name')` takes it out, and `.with(book.cliffs)` adds all layers of another one.
+- `.floor({ moss: .3 })` paints patches on the ground, as a number or as a rule.
+
+| Word of a layer | What it means | Usual |
+| --- | --- | --- |
+| `apart` | meters from one to the next | giants 12 to 35, trees 3 to 9, bushes 1 to 3, herbs .7 to 2, cover .6 to 1 |
+| `size` | the smallest and the largest, as a share of the model. Many models are wider than they are high, so look at one in the catalogue first. | `[.75, 1.25]` |
+| `dense` | how much it wants to be there: a number from 0 to 1, or a rule | 1 |
+| `patches`, `share` | it grows in patches of so many meters, on such a share of the land | everywhere |
+| `around`, `within` | it grows around another layer, not farther away than so many meters | |
+| `on` | `'top'` or `'front'` of the layer in `around`, or `'wall'`, `'rim'`, `'water'` | the ground |
+| `clear` | how far it stays away from the edge of the trail. Below 0 it may hang over it. | bushes .45 |
+| `reach` | from how far away one sees it | bushes 75, herbs 42, cover 25 |
+| `thick` | how much it follows `land.thick` and the groups. 0: it grows everywhere in the same way. | bushes .85 |
+| `name` | its name, for `around`, `change` and `without`, and for chance: another name throws this layer again | the model |
+
+| What a rule can ask | What it is |
+| --- | --- |
+| `way`, `meters`, `aside` | how far the trail is, and where on the way this is |
+| `foot`, `rim`, `wall` | how far it is to the foot of a wall, to the edge above one, and to any wall |
+| `water`, `deep`, `high` | how far to the water, how deep it is here, and how high this lies above it |
+| `trunk`, `shade` | how far to the next trunk, and how much of the sky the crowns cover, from 0 to 1 |
+| `slope`, `group` | how steep it is, and how deep inside of a group, both from 0 to 1 |
+| `noise(8)` | a number from 0 to 1 that changes in patches of eight meters |
+| `away` | only in `.floor()`: 1 for ground that is seen from more than 60 meters away. No small plants are drawn there, so it can carry their color. |
+
+`by(far, reach)` is 1 right at something and 0 so many meters away. `ease(a, b, x)` goes from 0 at `a` to 1 at `b`. `front()` are large leaves right beside the trail, and `finds(…)` puts one small thing beside it every thirty steps.
+
+## `things`, `models`, `landmarks`
+
+`things` are single things that you place yourself: `[kind, [meters, aside, turn], how]`.
+
+| Word | What it means |
+| --- | --- |
+| `faces: 'way'` | It looks at the trail. `turn` then turns it from there. |
+| `size` | How large, 1 is the size of the model |
+| `seen` | From how far away one sees it, in meters |
+| `room` | Nothing grows so many meters around it |
+| `up`, `lean` | So many meters above the ground, and leaning by so many degrees |
+| `rim` | It hangs over the first edge of the rock that is higher than so many meters |
+
+If there is no kind of that name yet, add it to `models`: `oldbell: ({ kit }) => kit.oldbell({ size: .9 })`. With other colors: `hat: { make: ({ kit }) => kit.hat({ ribbon: 'red' }), swap: { straw: 'petal' } }`. People cannot walk through it, unless you say `walls: false`.
+
+`landmarks` moves what a programmer has built, such as the wheel or the ship: `landmarks: { village: { at: [530, -32], turn: 20, size: 1.45, see: 400 } }`. `check.mjs` lists their names.
+
+## The rest
+
+| Word | What it means |
+| --- | --- |
+| `notes` | What those who went ahead have left behind: `[meters, aside, text]` |
+| `chapter` | `horizon: [hills, plants]`, what stands on the horizon, each from 0 to 1. `trail`: half the width of the trail. `prints`: how well the ground keeps footprints. |
+| `dress` | For a model, by its own name: `feathergrass: { soft: true }`. The ink of many thin blades then fades from ten meters on. |
+| `colors` | A palette of your own, with all 29 names |

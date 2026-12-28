@@ -1,8 +1,9 @@
 // The map of the long world: where the way leads, how high the ground is, which land one is in, and what time of the day it is there.
 // Nothing here draws. The same numbers come out for the ground that is drawn, for the feet, for the plants, and for the tests.
 import { noise } from '../lib/core.js'
-import { NAMES, color, palettes } from '../lib/palettes.js'
+import { NAMES, color, paletteBetween, palettes } from '../lib/palettes.js'
 import { COLORS, COMPOSED, MOODS, keyed } from './compose.js'
+import { places } from './places/index.js'
 
 // A palette for the dark part of the way: the colors of the night, with almost all light taken out of them. What glows keeps its color.
 { const night = palettes['Night Bloom']; palettes['The Dark'] = Object.fromEntries(NAMES.map(n => { const [r, g, b] = color(n, night), grey = .3 * r + .59 * g + .11 * b, k = ['light', 'petal', 'flower'].includes(n) ? .8 : .16; return [n, [r, g, b].map((v, i) => (v * .55 + grey * .45) * k * [.9, .95, 1.15][i])] })) }
@@ -22,7 +23,7 @@ for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[
 export const CHAPTERS = [
   { id: 'hollow', horizon: [0.35, 0.45], prints: 0.25, trail: 0.5, title: 'The Hollow', palette: 'Lantern Marsh', at: [0, 0], wide: 15, wall: 11, rough: [.5, 9], low: 1.2, hour: 4.6, sun: [-60, 12, .22], mist: 1.5, loud: .12, says: 'Something small is awake.' },
   { id: 'gorge', horizon: [0.5, 0.5], prints: 0.35, trail: 0.6, title: 'First Light', palette: 'First Light', at: [46, -165], wide: 8, wall: 24, rough: [.9, 12], low: 1.1, hour: 6.2, sun: [-52, 13, .75], mist: 1.25, loud: .3, says: 'The stone is still cold. The light is not.' },
-  { id: 'pasture', horizon: [0.75, 0.3], prints: 0.12, trail: 0.75, title: 'The Open Pasture', palette: 'Spore Reach', at: [170, -440], wide: 125, wall: 15, rough: [2.8, 34], low: 3, hour: 8.5, sun: [-46, 28, 1], mist: .5, loud: .9, says: 'Everybody is already up.' },
+  { id: 'pasture', horizon: [0.6, 1], prints: 0.12, trail: 0.75, title: 'The Open Pasture', palette: 'Spore Reach', at: [170, -440], wide: 125, wall: 15, rough: [2.8, 34], low: 3, hour: 8.5, sun: [-46, 28, 1], mist: .5, loud: .9, says: 'Everybody is already up.' },
   { id: 'cathedral', horizon: [0, 0], prints: 0.2, trail: 0.6, title: 'The Moss Cathedral', palette: 'Moss Cathedral', at: [440, -640], wide: 78, wall: 20, rough: [2.6, 21], low: 2.6, hour: 11.5, sun: [14, 46, 1], mist: .95, loud: .4, says: 'Speak softly, or not at all.' },
   { id: 'gardens', horizon: [0.5, 0.8], prints: 0.2, trail: 0.7, title: 'The Hanging Gardens', palette: 'Pollen Noon', at: [730, -585], wide: 62, wall: 17, rough: [3.4, 24], low: 3, hour: 13.5, sun: [30, 40, 1], mist: .55, loud: .75, says: 'Somebody planted this, and then let go.' },
   { id: 'shallows', horizon: [0.3, 0.55], prints: 0.5, trail: 0.55, title: 'The Opal Shallows', palette: 'Opal Shallows', at: [1010, -790], wide: 145, wall: 9, rough: [1.5, 17], low: .12, hour: 15.5, sun: [44, 24, 1], mist: .6, loud: .6, says: 'Knee-deep to the horizon.' },
@@ -33,6 +34,7 @@ export const CHAPTERS = [
   { id: 'ladder', horizon: [0.5, 0.35], prints: 0.2, trail: 0.7, title: 'Thirty Doors', palette: 'Lantern Marsh', at: [190, -1945], wide: 50, wall: 16, rough: [3.4, 26], low: 4, hour: 27, sun: [24, 22, .3], mist: .8, loud: .3, says: 'All of them are open.' },
   { id: 'shore', horizon: [0.1, 0], prints: 0.8, trail: 0.45, title: 'The Shore', palette: 'Coral Sky', at: [70, -2250], wide: 170, wall: 0, rough: [1.6, 24], low: 1.5, hour: 30.2, sun: [-8, 7, 1], mist: .5, loud: .95, says: 'The way ends where the day begins.' },
 ]
+for (const c of CHAPTERS) Object.assign(c, places[c.id].chapter)          // what an artist wants otherwise
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k) }
 
@@ -128,7 +130,10 @@ const hum = (x, z, size, seed) => { let v = 0, h = 1, s = size; for (let k = 0; 
 /** A place beside the way: [x, z]. off: meters to the right. */
 export function spotOf(meters, off = 0) { const w = wayAt(meters); return [w.x + off * Math.cos(w.turn), w.z - off * Math.sin(w.turn)] }
 // The composed chapters, with all their places as points on the map. Their light is a list along the way as well. Here it is counted in parts, as skyAt() is asked for these.
-const SHAPED = Object.values(COMPOSED).map(c => ({ ...c, rooms: (c.rooms ?? []).map(r => { const a = spotOf(...r.at), k = (r.turn ?? 0) * Math.PI / 180, l = r.long ?? 0; return { ...r, on: [a, [a[0] + l * Math.sin(k), a[1] - l * Math.cos(k)]] } }), pools: (c.pools ?? []).map(p => ({ ...p, on: p.at.map(a => spotOf(...a)) })), mounds: (c.mounds ?? []).map(p => ({ flat: .3 * p.r, ...p, on: spotOf(...p.at) })) }))
+const SHAPED = Object.values(COMPOSED).filter(c => c.floor).map(c => ({ ...c, rooms: (c.rooms ?? []).map(r => { const a = spotOf(...r.at), k = (r.turn ?? 0) * Math.PI / 180, l = r.long ?? 0; return { ...r, on: [a, [a[0] + l * Math.sin(k), a[1] - l * Math.cos(k)]] } }), pools: (c.pools ?? []).map(p => ({ ...p, on: p.at.map(a => spotOf(...a)) })), mounds: (c.mounds ?? []).map(p => ({ flat: .3 * p.r, ...p, on: spotOf(...p.at) })) }))
+// 'usual' in the light of a part: as it would be here if nobody had said anything. At the ends of the lists, so that nothing jumps there. Its colors may be a mixture of two palettes, so it becomes a palette of its own.
+const usual = (id, m) => { const s = usualSky(wayAt(m).part), name = `${id}, as usual at ${m}`; palettes[name] ??= s.t <= 0 ? palettes[s.a] : s.t >= 1 ? palettes[s.b] : paletteBetween(palettes[s.a], palettes[s.b], s.t); return { name, light: [...s.sun, s.mist] } }
+for (const [id, c] of Object.entries(COMPOSED)) if (c.sky) { c.sky = c.sky.map(([m, ...v]) => v[0] === 'usual' ? [m, ...usual(id, m).light] : [m, ...v]); c.moods = c.moods.map(([m, name]) => { const own = name === 'usual' ? usual(id, m).name : name; if (!palettes[own]) throw new Error(`places/${id}.js: at ${m} meters, 'moods' asks for '${name}'. There is no mood of this name in this file, and no palette either. A mood of another part is written as 'gorge/gate'.`); return [m, own] }) }
 const LIT = Object.values(COMPOSED).filter(c => c.sky).map(c => { const [sky, moods, mirror] = [c.sky, c.moods, c.mirror].map(l => l?.map(([m, ...v]) => [wayAt(m).part, ...v])); return { sky, moods, mirror, from: sky[0][0], to: sky.at(-1)[0] } })
 /** Still water in the composed chapters: [x, z, radius], for whoever wants to know if it is in view. */
 export const POOLS = SHAPED.flatMap(s => s.pools.map(({ on: [[a, b], [c, d]], r }) => [(a + c) / 2, (b + d) / 2, Math.hypot(a - c, b - d) / 2 + r]))
@@ -169,8 +174,10 @@ export function groundAt(x, z) {
   const dx = planned(x + .7, z) - planned(x - .7, z), dz = planned(x, z + .7) - planned(x, z - .7)
   return { meters: w.meters, off: -w.side * w.far, beyond: beyondFloor(s, x, z, w), shore: s.pools.reduce((d, p) => Math.min(d, toLine(x, z, p.on) - p.r), 1e9), steep: 1 - 1 / Math.hypot(1, dx / 1.4, dz / 1.4) }
 }
-/** Does somebody compose the land here (compose.js), or does it follow from the numbers of its chapter? */
+/** Does somebody compose the land here (places/), or does it follow from the numbers of its chapter? */
 export const composedAt = meters => !!shapeAt(meters)
+/** How thick plants stand between the groups here, from 0 to 1. In the groups it is always 1. */
+export const thickAt = meters => shapeAt(meters)?.thick ?? .3
 /** How many meters beyond the place where one can still walk this is. Below 0 everything is fine. sides: how far one gets up the sides of the usual land. */
 export function beyond(x, z, sides) {
   const w = toWay(x, z), usual = w.far - wideAt(w.part) - sides, s = shapeAt(w.meters); return s ? mix(usual, beyondFloor(s, x, z, w) - .8, share_(s, w.meters)) : usual

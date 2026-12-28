@@ -3,6 +3,7 @@ import { part, points, scatter, live, pair, kit, flora, wonders, blade, orb, tur
 import { cablegate, cablelog } from '../lib/cablewood.js'
 import { CHAPTERS, LENGTH, MIDDLES, composedAt, paintOf, planned, spotOf, toWay, wayAt } from './valley.js'
 import { PLANTINGS } from './planting.js'
+import { places } from './places/index.js'
 import { BIOTOPES, Growth, kinds as growing } from './ecology.js'
 
 const fine = (thing, d) => thing.detail ? thing.detail(d) : thing
@@ -90,6 +91,9 @@ export const KINDS = {
     .emit(part('wing').shape(blade({ length: .2, width: .09, curl: .2, belly: .4 }).steps(3)).tint('petal').shade('stain').fade('light'), pair([.03, .12, .03], 62)) },
 }
 
+// Models that an artist has added for single things: a function, or { make, swap, walls, detail }.
+for (const p of Object.values(places)) for (const [name, m] of Object.entries(p.models ?? {})) { const { make, detail = .55, ...how } = typeof m === 'function' ? { make: m } : m; KINDS[name] = { layer: 'fixed', variants: 1, walls: true, ...how, make: (i, d) => fine(make({ kit, flora, part, points }), detail * d) } }
+
 const WET = [-.5, .1], SWIM = [-1.4, -.25]
 /** What grows where: [kind, how many on 1000 square meters, how]. The empty places are empty on purpose. */
 export const TABLE = {
@@ -130,19 +134,7 @@ function pools([x, z], n, reach, deep) {
  * What those who went ahead have left behind. There are three of them, and one writes. Each note lies under a small pile of stones beside the way.
  * They are the thread of the whole journey: whoever reads none of them still sees the footprints.
  */
-export const NOTES = [
-  [40, 1.9, 'We left before it was light. If the stones are still warm, you are not far behind. Come after us.'],
-  [132, -1.8, 'There was a small one with a lamp in the hollow. It did not want to come with us. It kept looking back the way we had come, as if somebody was missing.'],
-  [394, 2, 'The youngest of us counted forty animals. Then she lay down in the grass and forgot to go on. We stayed until the sun was high. Nobody minded.'],
-  [934, -2, 'The youngest asked who has built this. For a while nobody said anything. Then the oldest said: rain.'],
-  [1292, -2, 'We have eaten something red. It was a good decision. The yellow one was not.'],
-  [1664, 2, 'I took my shoes off this morning. I do not know where they are now, and I do not miss them.'],
-  [2078, -1.8, 'Nobody has said a word since yesterday. We are not angry. There is only nothing that has to be said.'],
-  [2262, 2, 'They did not die here by accident. Each of them walked here when it was time, to lie with the others. The oldest of us stood before them for long, and then asked us to go slowly for a while.'],
-  [2572, 1.7, 'It is dark from here on. If your light goes out, keep walking. Do not look for it. That is all we know, and it was enough.'],
-  [3112, -2, 'We were so sure that we had lost it. Look up.'],
-  [3392, 1.9, 'Thirty doors, and every one of them is open. The youngest has gone through all of them. On the other side it is the same night, every time. She says that this is the best part.'],
-].map(([meters, off, text]) => ({ meters, at: facing(meters, off), text }))
+export const NOTES = Object.values(places).flatMap(p => p.notes ?? []).map(([meters, off, text]) => ({ meters, at: facing(meters, off), text }))
 
 // The giant lies at the edge of the water, ahead of whoever comes to the shore and a little to the right, beside the rising sun. It looks at the way.
 const giant = (() => { const w = wayAt(LENGTH - 52), s = Math.sin(w.turn), c = Math.cos(w.turn), x = w.x - 62 * s + 24 * c, z = w.z - 62 * c - 24 * s, to = wayAt(LENGTH - 30); return [x, z, Math.atan2(to.x - x, to.z - z) * 180 / Math.PI] })(), HEARTH = facing(LENGTH - 50, 8.5, 15)
@@ -152,28 +144,11 @@ function rim(m, side, high) {
   const here = off => { const p = spotOf(m, side * off); return planned(...p) }; let off = 2; while (off < 40 && !(here(off) > high && here(off + .5) - here(off) < .45 && here(off) - here(off - .5) > .45)) off += .1
   const [x, z] = spotOf(m, side * off), w = wayAt(m), to = spotOf(m, 0); return { at: [x, z, Math.atan2(to[0] - x, to[1] - z) * 180 / Math.PI], up: .1, off, y: planned(x, z), w }
 }
-/** Ivy in the narrow part: [meters, side, above this height, size]. */
-const IVY = [[100, -1, 8, 1.1], [116, -1, 9, 1], [119, 1, 11, 1.2], [131, 1, 7, .9], [140, -1, 8, 1.1]]
 export const FIXED = [
   ...NOTES.map(n => ['cairn', n.meters, n.at, { seen: 55, room: .8 }]),
-  ['nest', 8, facing(8, 5.4), { room: 2.6 }], ['offering', 27, facing(27, -3.6), { room: 1.5 }],
-  ['cablegate', 164, beside(164, 0), { seen: 170, room: 9 }],
-  ['greattree', 214, beside(214, 15), { seen: 230, room: 4 }], ['spring', 191, facing(191, -8.6), { size: 1.25, seen: 70, room: 1.4 }], ['bench', 187, facing(187, -6.4), { size: 1.15, seen: 80, room: .9 }],
-  ['stilthouse', 196, facing(196, 28), { seen: 200, room: 4 }], ['jetty', 195, facing(195, 23), { seen: 160, room: 2 }],
-  ['rootspan', 256, beside(256, -3), { seen: 200 }],
-  // Stones and ferns at both edges that the water falls over, so that nobody sees where it begins.
-  ...[[182.4, -15, 1.5, 20], [184.9, -15.1, 1.3, 130], [182.1, -19.4, 1.3, 70], [184, -19.5, 1.5, 200]].map(([m, off, size, turn]) => ['mossrock', m, beside(m, off, turn), { size, seen: 120 }]), ...[[182, -14.7, 1.3], [185.4, -14.8, 1.5], [184.6, -19, 1.4]].map(([m, off, size]) => ['fernlet', m, facing(m, off), { size, seen: 100 }]),
-  ['crossing', 2694, beside(2694, .4, -14), { seen: 130, up: 9.5, lean: 8 }], ['crossing', 2742, beside(2742, -.6, 11), { seen: 130, up: 8, lean: -7, size: .9 }],          // in the Dark they are only black beams across the last of the sky
-  ['crossing', 107, beside(107, -.8, 4), { seen: 110, up: 7.5, lean: -6 }],
-  ...IVY.map(([m, side, high, size]) => { const r = rim(m, side, high); return ['ivy', m, r.at, { seen: 95, up: r.up, size }] }),
-  ['husk', 396, beside(396, -25, 40), { room: 6 }], ['dish', 616, beside(616, 25), { room: 6, seen: 170 }], ...[0, 1, 2, 3].map(k => ['print', 630 + 11 * k, beside(630 + 11 * k, k % 2 ? -8 : -13, 170), { room: 3 }]),
-  ['offering', 770, facing(770, 5), { room: 1.5 }], ['nurselog', 796, beside(796, 9, 60), { room: 5 }], ...[[816, -4.5], [829, 6], [843, -7], [856, 3.4]].map(([m, off]) => ['shaft', m, beside(m, off), { size: 1 + .1 * (m % 3), seen: 110 }]),
-  ['jar', 1101, beside(1101, 11), { room: 2 }], ['jar', 1106, beside(1106, 14.5), { size: .7, room: 1.5 }], ['napper', 1274, facing(1274, 5.2, 25), { room: 2.4 }],
-  ['mast', 1766, beside(1766, -36, 30), { seen: 230 }], ['pacer', 1846, beside(1846, 19, -50), { seen: 260, room: 6 }], ['capsule', 1898, facing(1898, -14, 10), { seen: 200, room: 5 }],
-  ['hull', 2208, beside(2208, -27, 60), { seen: 220, room: 8 }], ['ribs', 2290, beside(2290, -18, 28), { seen: 240, room: 5 }], ['fewribs', 2368, beside(2368, 21, 110), { seen: 180, room: 4 }],
-  ['offering', 2580, facing(2580, -3.2), { room: 1.5, seen: 90 }],
-  ...Array.from({ length: 13 }, (_, k) => ['oldlamp', 3196 + 23 * k, facing(3196 + 23 * k, k % 2 ? -2.3 : 2.3), { seen: 150, room: .8 }]),
-  ['pipes', 3486, beside(3486, -13, 95), { room: 7, seen: 150 }], ['offering', LENGTH - 40, [giant[0] + 15.5 * Math.sin(giant[2] * Math.PI / 180), giant[1] + 15.5 * Math.cos(giant[2] * Math.PI / 180), giant[2]], { room: 1.5 }],
+  // What artists have placed: [kind, [meters, aside, turn], how]. faces: 'way': it looks at the trail. rim: it hangs over the first edge of the rock that is higher than so many meters, on that side.
+  ...Object.values(places).flatMap(p => p.things ?? []).map(([kind, [m, off, turn = 0], { faces, rim: over, ...how } = {}]) => { if (over !== undefined) { const r = rim(m, Math.sign(off) || 1, over); return [kind, m, r.at, { up: r.up, ...how }] } return [kind, m, faces === 'way' ? facing(m, off, turn) : beside(m, off, turn), how] }),
+  ['offering', LENGTH - 40, [giant[0] + 15.5 * Math.sin(giant[2] * Math.PI / 180), giant[1] + 15.5 * Math.cos(giant[2] * Math.PI / 180), giant[2]], { room: 1.5 }],
 ].map(([kind, meters, at, { size = 1, seen, room = 0, up, lean } = {}]) => ({ kind, meters, at, size, seen, room, up, lean, palette: paintOf(wayAt(meters).part) }))
 
 // ---------------------------------------------------------------- who lives there
@@ -191,7 +166,10 @@ const flock = ([x, z], high, radius, n) => part('darts place').emit(kit.dart({ s
  */
 export const PLACES = (() => {
   const list = [], add = (name, meters, at, radius, build, more = {}) => list.push({ name, meters, at: [at[0], at[1]], radius, palette: paintOf(wayAt(meters).part), build, room: [], seed: 1 + sum(name) % 97, see: Math.min(280, 70 + 9 * radius), ...more })
-  const wonder = (name, meters, thing, at, { size = 1, ...more } = {}) => add(name, meters, at, thing.space.radius * size, () => part(name + ' place').emit(size === 1 ? thing : thing.size(size), points([at])).emit(WATCHER, points([[0, 0]])), { title: thing.title, room: [[at[0], at[1], thing.space.radius * size * .92]], ...more })
+  // An artist may put a landmark somewhere else, turn it or make it larger: landmarks: { village: { at: [530, -32], turn: 20, size: 1.45 } }
+  const moved = Object.assign({}, ...Object.values(places).map(p => p.landmarks ?? {}))
+  const wonder = (name, meters, thing, at, how = {}) => { const { at: to, turn = 0, ...more } = { ...how, ...moved[name] }; to ? wonder_(name, to[0], thing, beside(to[0], to[1], turn), more) : wonder_(name, meters, thing, at, more) }
+  const wonder_ = (name, meters, thing, at, { size = 1, ...more } = {}) => add(name, meters, at, thing.space.radius * size, () => part(name + ' place').emit(size === 1 ? thing : thing.size(size), points([at])).emit(WATCHER, points([[0, 0]])), { title: thing.title, room: [[at[0], at[1], thing.space.radius * size * .92]], ...more })
   const live_ = (name, meters, at, radius, thing, more) => add(name, meters, at, radius, () => thing().emit(WATCHER, points([[0, 0]])), more)
   // Falling water, from one place to another, both as [meters, to the right]. It begins on the ground, for example on a ledge, and ends on the ground or in a pool. The thing stands on the ground of the point 0, 0, so its heights are counted from there.
   const fall = (name, from, to, options) => { const zero = planned(0, 0), on = ([m, off]) => { const [x, z] = spotOf(m, off), y = planned(x, z); return [x, (y < 0 ? .02 : y - .06) - zero, z] }; live_(name, to[0], beside(...to), 8, () => part(name + ' place').emit(kit.fall(on(from), on(to), options), points([[0, 0]])), { see: 150 }) }
@@ -207,7 +185,7 @@ export const PLACES = (() => {
   { const bank = beside(195, 23), c = beside(195, 19.6), high = planned(...bank) + .44 - planned(...c); live_('early one', 195, c, 3, () => part('early one place').emit(kit.neighbor({ tint: 'flower' }).as('early one').size(1.35).lift(high), points([[c[0], c[1], 198]])), { see: 140, tells: { 'early one': { title: 'The early one', group: 'Neighbours', lives: 'In the house on stilts.', text: 'They are up before everybody else, every day, and stand here until the light has reached the tree. Then they go in and put the kettle on. They have not noticed you, or they are too polite to say so.' } } }) }
   { const c = beside(300, 0); live_('swifts', 300, c, 26, () => flock(c, 17, 20, 12), { see: 190 }) }
   // The pasture: loud.
-  wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -32, 20), { see: 400, size: 1.45 })          // it stands on a mound (compose.js), and one sees it from under the arch of First Light, over the crest
+  wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -21, 20))
   at = beside(M.pasture - 40, 24); { const c = at; live_('herd', M.pasture - 40, c, 34, () => part('herd place').emit(giants(graze({ range: 9, eat: [10, 24] })), points(around(c, [[0, 0, 52], [12, -9, 236], [-13, 10, 120], [22, 8, 10], [-6, -20, 80]])))
     .emit(calf(.42), points(around(c, [[3, 4, 40], [14, -4, 215], [-10, 13, 0]]))).emit(kit.picker().act(sitOn('plate', { rest: [4, 12] })), points(around(c, [[1, 2], [4, -3], [-3, 5], [9, 0], [-8, 8], [13, -7], [16, 4], [-12, -4]])))) }
   { const c = beside(M.pasture + 74, 47); live_('raincarriers', M.pasture + 74, c, 26, () => part('raincarriers place').emit(sleepy(kit.raincarrier(), .55).act(graze({ speed: .8, range: 14 })), points(around(c, [[0, 0, 60], [17, 14, 200]])))) }
