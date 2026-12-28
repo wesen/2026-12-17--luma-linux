@@ -1,0 +1,106 @@
+I reviewed the draft only; I did not run the repository. So “ran” below means “the draft reports that this ran.”
+
+## What problem the chapter is solving
+
+The Linux viewer renders a stereo pair by drawing the scene twice, once per eye. That costs rendering work for a world that mostly overlaps between the two views. The chapter describes a way to draw the scene once, keep the left image plus depth, and project that image into the right camera. The projection uses the 63 mm eye offset, head rotation, and a stored inverse-depth grid. It does not produce a free second render: the right eye still gets its own projection and its own foreground draw.
+
+The chapter then measures three additional ideas that help even outside stereo: update distant animations less often, replace procedural noise arithmetic with a lookup texture, and skip one of the two blur scales in the glow filter. The key methodological choice is that timing and picture correctness are measured separately. A faster frame does not prove the borrowed eye is right.
+
+## Normal path through the system
+
+A visit runs one example, Understorey floor, or Ninety-Nine night inside the viewer. The scheduler advances the world once, then schedules the left and right rendering jobs for that state.
+
+- The world steps.
+- The left eye renders the scene and supplies the source colour and depth.
+- For an independent right eye, the right job renders the scene again.
+- For `reuse`, the right job keeps the left source instead of drawing a second scene.
+- The completed pair is published.
+- At every display refresh, the viewer projects the published pair to the current head pose for each destination eye and draws menus, labels, and other foreground for that eye.
+
+That last point explains why the lower part of the flowchart can run several times from one pair: the pair is a rendered world state, while presentation is reprojected against whatever the head is doing *now*. While a new pair is still being prepared, the previous pair can be shown several times at different poses.
+
+The `borrowed` flag is a good detail. If the setting changes between the left and right jobs, the right slot may still contain an old independent texture. Recording on the pair that its right side is borrowed prevents presentation from accidentally showing that old texture.
+
+## Failure trace: the column and the wall
+
+At an entrance, a column hides part of a patterned wall. The left eye sees one side of the column; the right eye should see a strip of wall that was never inside the left image. A reused right view has no colour for that strip.
+
+The implementation does not have per-pixel depth. It samples a 160 by 100 inverse-depth grid. A single cell can contain both the near column and the far wall. Reprojection interpolates the cell corners, so the column can smear into the wall or the wall can stretch across the depth discontinuity. Reflections can fail for another reason: the reflected colour should change with viewing direction, not only with screen position.
+
+The image test measures this against an independently drawn right eye. Valley error falls from 18.94 for a flat duplicate to 4.39 for depth projection; the other scenes show the same direction. But the remaining 3–4 code values are not merely noise in a mean. A narrow edge can be badly wrong while occupying few pixels. The chapter says this explicitly, and it is the main reason `reuse` remains optional.
+
+Other visible failures are bounded by the design:
+
+- `motion` may leave a distant animal in an old pose for several steps, and a quick turn can produce a jump because skipped poses are never replayed.
+- The noise table wraps every 256 lattice units and uses half-precision values, so patterns and discard thresholds can change.
+- Dropping the smaller glow blur changes halo shape because the large blur no longer consumes the small blur’s output.
+- The scheduler/reuse interaction can expose a stale right texture unless `borrowed` is used correctly.
+
+## What actually ran, what is proposed
+
+The draft reports these as completed work:
+
+- Two implementation commits, one for the stage changes and one for stereo reuse and browser probes.
+- Timing and draw-count measurements on four arrival scenes in Chrome on an Intel Iris Xe through ANGLE/Mesa.
+- A fixed workload: four warm-up pairs, then 24 steps, two trial medians per setting, forward and reverse runs on fresh pages.
+- An image comparison against an independently drawn right eye, including flat-duplicate and zero-separation controls.
+- Functional checks including `pnpm test`, `pnpm test:eyes`, and simulated journal runs in normal and `fast` modes.
+- Draw counts: 48 independent scene draws versus 24 reused scene draws over the sample, with 24 steps and 48 presented destination views in both cases.
+
+It remains unproven or proposed:
+
+- Any claim about headset refresh rate or wearer comfort. The draft explicitly says there are none.
+- Using `reuse` as a default. It stays experimental because the right image is not exact.
+- Generalising the timing or quality result beyond these four scenes and this machine.
+- The full `pnpm test:collection` run; the draft says it was still in progress.
+- The final column check. That is a suggested manual procedure, not a reported observation.
+- Making `noise`, `motion`, or `post` defaults. Only `reuse` and `fast` were consistently below the control range. The individual settings overlap the controls or, for glow on Night 1, look slower, so the draft correctly avoids claiming a general win.
+
+`fast` also contains `reuse`, so comparisons between `fast` and `reuse` are the interesting ones. The chapter correctly warns that individual percentage reductions cannot be added: once the right scene draw disappears, its glow work disappears with it.
+
+## What I would try first
+
+Run the smallest no-tracker reproduction: build the collection, start the loopback bridge server, and run the provided `reuse` test on the valley. Confirm the timing range and the reported error against an independent right view before touching the implementation.
+
+Then make the visual failure concrete. Reproduce the column/wall case under the simulated bridge, save the left, independent-right, and reused-right images, and inspect the error near depth discontinuities rather than relying on the whole-eye mean. A synthetic scene with a near occluder in front of a patterned far wall would isolate the problem faster than walking around Understorey. After that, use the manual column test as a wearer-facing check.
+
+## Where I had to guess or jump ahead
+
+1. **“A program that already has the first picture and the distance to each visible surface can calculate where those surfaces belong in the second picture.”**
+
+   My first mental model was a per-pixel depth buffer. The actual implementation is a 160 by 100 inverse-depth grid, and that is central to the edge failure. I needed the representation and resolution in the opening explanation, not several sections later.
+
+2. **“The experimental `reuse` setting draws the world once per stereo pair. Both eyes still receive a projection for their own camera, and each sees a separately drawn foreground.”**
+
+   I initially read “draws the world once” as “the second eye is nearly free.” It is not: the second eye still runs a reprojection pass, and only the scene draw is removed. The word “projection” needed to be defined here as “sample the stored colour and depth, then reproject,” rather than as another ordinary scene draw.
+
+3. **“Read the lower part every time the browser presents an image. While a new pair is being prepared, the lower part can run several times with the previous pair and different head poses.”**
+
+   This was the biggest architectural jump. The earlier flowchart makes publication look like the end of the work, but presentation can repeatedly reproject an old pair against a new head pose. I needed this stated before the flowchart, because it explains both the scheduler and why head motion correction is applied at display time.
+
+4. **“All the parts belonging to that branch use the same classification.” Then: “Each owner gets an integer phase when first encountered.”**
+
+   “Owner” appears without a definition. I interpreted it as the node that owns an animated branch or hierarchy, whose update interval governs all descendants. I needed that definition before the interval table and the phase rule. Otherwise “owner” sounds like a generic object rather than a branch-level scheduling unit.
+
+5. **“At four entrances, the combined setting reduced the measured time for a step, a stereo pair and a synchronized display read by 25–41%.”**
+
+   I first read this as three separate reductions. It is one timed transaction: step, render the pair, present, and perform a synchronous display read. The synchronization cost is part of the measurement, so this is not a pure render time and cannot be converted into a refresh-rate prediction. That definition should precede the headline number.
+
+6. **“The table wraps every 256 lattice units.”**
+
+   This means the lookup repeats modulo 256 in lattice coordinates, unlike the procedural hash, and can create a visible repeat. I could infer that from the sentence, but I needed the scale of the surfaces and the expected visual consequence earlier. “Wraps” alone is ambiguous to a new reader.
+
+7. **“We now require exact equality of the geometry inputs and mean pixel error below a single 8-bit code value.”**
+
+   This is not an exact-equality test of the two display halves. The geometry inputs must match exactly, but the rendered images may still differ in individual pixels as long as the mean stays below the threshold. I needed the reason for the relaxation before the acceptance rule; the draft later explains the two viewport origins and the unresolved rounding difference.
+
+## Figures and visual evidence
+
+The only diagram in the draft is the Mermaid flowchart, and I can read its source but not see it as a rendered figure. The tables are present. There are no numbered figures, screenshots, error maps, or plots attached to the text. In particular, the reader cannot see the column example, the stretched strip, the reflection change, the noise-pattern difference, the halo change, or where the image errors occur. Those are exactly the visual claims a developer would need in order to judge whether a low mean error hides a conspicuous defect. I would flag those as missing evidence rather than merely “unseen figures.”
+
+<summary>
+This turn: Reviewed the draft as a new developer, explaining the stereo-reuse problem, normal path, failure modes, evidence status, first experiment, and confusing passages.
+Session so far: No repository commands were run; the review is based only on the supplied draft.
+Issues: The draft omits visual figures/screenshots, leaves some terminology and data-representation details too late, and explicitly leaves wearer comfort, headset refresh rate, and full collection testing unverified.
+Next steps: Reproduce the valley reuse timing and error test, then build a column/depth-discontinuity case and inspect error near edges rather than only the whole-eye mean.
+</summary>

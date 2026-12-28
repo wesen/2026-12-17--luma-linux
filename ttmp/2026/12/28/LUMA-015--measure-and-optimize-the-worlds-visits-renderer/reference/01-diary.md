@@ -239,3 +239,77 @@ The matrix ran successfully with the four individual settings, control and combi
 - The combined trial means of medians were 16.45, 40.85, 38.55 and 22.25 ms. Noise, motion and post each had overlapping ranges with the control in at least one scene.
 
 The corrected run passed all four views. The largest zero baseline error was 0.000208 codes on average. Every pair reported equal geometry inputs and unchanged left pixels. Projected errors were lower than flat duplicates across all four arrivals. The image trials overlapped browser regressions, so their timing fields are excluded.
+
+## Step 6: Review the report with a newcomer
+
+Implementation and measurement commit e59e726 includes the image evidence and library selection. The full collection run now passes 23 destinations. The report draft still said it was running when I sent it for the authorized review.
+
+### Prompt Context
+- Step 1 and explicit authorization for both drafts via Pi using lunaroute/deepseek-4.1-flash with tools and repository context disabled.
+
+### What I did
+- Sent only the article body, saved sources/report-review.txt and compared the reader's account to matrix.txt and the completed regression logs.
+
+### Why
+- The reader must distinguish drawing, projecting and updating a simulated moment before interpreting the headline result.
+
+### What worked
+- The review identified the missing-wall failure, both controls and the limits of the measurements. Pi returned status=0. The flowchart rendered with Mermaid 11.15.0 at 695.5 by 1108.3125.
+
+### What didn't work
+- The draft made it possible to read the headline as three separate speedups. The reader expected per-pixel depth and could not see where the image differences occurred.
+
+### What I learned
+- The overview should introduce the 160 by 100 grid and the timed operation before the results.
+
+### What was tricky to build
+- A mean error cannot locate a failure. I will add a reproducible figure from the existing image probe.
+
+### What warrants a second pair of eyes
+- Look at the captured image and check which regions actually differ before writing a caption.
+
+### What should be done in the future
+- Move the publication explanation ahead of the diagram, define branch owner, describe the table period in shader space, explain rounding before the test criterion and update regression status.
+
+### Code review instructions
+- Read sources/report-review.txt from the first question through the evidence comments. Check the article against the recorded samples and the figures against the original pixels.
+
+### Technical details
+- This was one newcomer review for the report. It was separate from the earlier guide review. I will check publication formatting and links locally.
+
+## Step 7: Publish the measured comparison
+
+The final article is in design-doc/02 and the matching Obsidian note is in Projects/2026/12/28. Vault commit 78037ed953c964d1014f6af6d171be8b74fcad16 is verified on origin/main.
+
+### Prompt Context
+- See Step 1. Publish the reviewed textbook report to go-go-parc while preserving unrelated edits.
+
+### What I did
+- Revised the explanations identified in Step 6. Added --figure to the cost test, captured the independent views, projected view and absolute error. Checked the picture visually and included the same PNG next to the vault article.
+
+### Why
+- The reader needs a direct view of localized error. A pixel correspondence test gives a quantitative comparison without assuming visual comfort.
+
+### What worked
+- The base64 probe decoded hi using Buffer and the capture reproduced an error of 4.38648. The rendered chart, relative image path, matching PNG bytes, YAML and article body all checked out. Git ls-remote confirmed 78037ed.
+
+### What didn't work
+- The review saw Mermaid source only. I verified the rendered figure locally. The copy tool warned that cp -n is non-portable. Targets were checked for absence before copying and byte-compared afterward.
+
+### What I learned
+- The valley difference image shows thin branches and the hanging structure clearly even though large areas have little error.
+
+### What was tricky to build
+- I kept editorial evidence in this ticket. Only the final article and figure went to the vault. Unrelated F12 and research files remain untouched.
+
+### What warrants a second pair of eyes
+- A physical display and wearer are still needed for a comfort judgment. Frame pacing under normal tracking remains unmeasured.
+
+### What should be done in the future
+- Later, compare moving-edge behaviour and thermal stability in a headset session before considering a new default.
+
+### Code review instructions
+- Run docmgr doctor --ticket LUMA-015. Inspect various/collection.txt for exit=0 and various/figure.txt for the reproduced image metric. The source branch stays local.
+
+### Technical details
+- From worlds run node test/visit-cost.mjs reuse valley28-4 --figure=/tmp against port 8251. Test code reads WebGL rows bottom first and writes each destination tile top first.

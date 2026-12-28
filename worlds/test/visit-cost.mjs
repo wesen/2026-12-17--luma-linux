@@ -1,10 +1,13 @@
 // Fixed-work comparison. Run the web/ site on 127.0.0.1:8251 without a tracker.
 // One process, one page at a time. Use the same scenes and profiles in reversed order.
+import {writeFile} from 'node:fs/promises'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {performance} from 'node:perf_hooks'
 
 const [profiles='base',...cases] = process.argv.slice(2)
+// Optional final argument --figure=directory saves the readbacks from the reuse trial.
+const figure=cases.at(-1)?.startsWith('--figure=') ? cases.pop().slice('--figure='.length) : null
 const browser = await chromium.launch({channel:'chrome',chromiumSandbox:true,args:['--use-angle=gl','--enable-gpu','--ignore-gpu-blocklist']})
 try {
   for (const id of cases.length ? cases : ['valley28-4','garden-3','understorey','ninety-nine']) {
@@ -62,7 +65,9 @@ try {
         assert.equal(result.draws,result.times.length*(result.tuning.reuse?1:2))
         assert.equal(result.glError,0)
         if(result.tuning.reuse) {
-          const q=result.quality=await page.evaluate(compareEyes)
+          const {png,...q}=await page.evaluate(compareEyes,!!figure && tune==='reuse')
+          result.quality=q
+          if(png) await writeFile(figure+'/luma-015-'+id+'.png',Buffer.from(png.split(',')[1],'base64'))
           assert.ok(q.pending && q.published && q.shift>0,JSON.stringify(q))
           assert.equal(q.unchanged,0,JSON.stringify(q))
           // Viewport offsets can change raster interpolation. Require exact geometry
@@ -83,7 +88,7 @@ try {
 
 // Use the same held pair twice, changing only which source the display samples.
 // Executed in the page after timing so the readbacks cannot enter a sample.
-function compareEyes() {
+function compareEyes(figure) {
   const {T,view,pilot,land}=worlds, s=land.stage, gl=s.constructor.card.getContext()
   const v={...view(),x:0,y:0}, {width:w,height:h}=v
   const head={position:new T.Vector3(...pilot.head().position),
@@ -136,6 +141,23 @@ function compareEyes() {
   s.front.add(board)
   s.present(head,v,true)
   const foreground=s.frontCamera.position.clone().sub(head.position).applyQuaternion(head.quaternion.clone().invert())
-  return {flat:error(right,left),projected:error(right,projected),shift:error(left,projected),
+  let png
+  if(figure){
+    // WebGL reads rows from the bottom. Lay out three views and the absolute RGB difference.
+    const canvas=document.createElement('canvas')
+    canvas.width=2*w
+    canvas.height=2*h
+    const ctx=canvas.getContext('2d'), tile=ctx.createImageData(w,h)
+    for(const [index,data] of [left,right,projected,null].entries()){
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+        const src=4*(y*w+x), dst=4*((h-1-y)*w+x)
+        for(let c=0;c<3;c++) tile.data[dst+c]=data ? data[src+c] : Math.abs(right[src+c]-projected[src+c])
+        tile.data[dst+3]=255
+      }
+      ctx.putImageData(tile,index%2*w,Math.floor(index/2)*h)
+    }
+    png=canvas.toDataURL()
+  }
+  return {png,flat:error(right,left),projected:error(right,projected),shift:error(left,projected),
     unchanged,baseline,pending,published,zero,identicalGeometry,foreground:foreground.x,glError:gl.getError()}
 }
