@@ -26,7 +26,7 @@ export declare class Hill {
   step(x:number, y:number, z:number):void
 }
 export declare class Vast extends TwoEyes {
-  constructor(where:unknown, made:{kinds:unknown, table:unknown, fixed:unknown, clear:(x:number, z:number) => number})
+  constructor(where:unknown, made:{kinds:unknown, table:unknown, fixed:unknown, clear:(x:number, z:number) => number, growth?:(heights:unknown) => unknown})
   heights:{at(x:number, z:number):number}
   scenery:Scenery
   places:Map<string, Placed>

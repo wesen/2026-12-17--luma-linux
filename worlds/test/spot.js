@@ -4,7 +4,7 @@ const far = { at: { x: 9999, y: 0, z: 9999 }, on: false }
 export async function spot(from, stops, look = 'ink') {
   const get = p => import(from + p); await get('/lib/even.js')
   const [R, T, { Vast }, V, C, { LOOKS }, { watch }] = await Promise.all(['/lib/reverie.js', '/vendor/three.module.min.js', '/luma/vast.js', '/luma/valley.js', '/luma/cast.js', '/luma/looks.js', '/lib/watch.js'].map(get)); await R.compiler()
-  const stage = new Vast(R.place('Spore Reach').water(0, ({ aslant }) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({ hills: .55 }), { kinds: C.KINDS, table: C.TABLE, fixed: C.FIXED, clear: C.clear })
+  const stage = new Vast(R.place('Spore Reach').water(0, ({ aslant }) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({ hills: .55 }), { kinds: C.KINDS, table: C.TABLE, fixed: C.FIXED, clear: C.clear, growth: C.growth })
   stage.settings.style = LOOKS[look]; for (const _ of stage.scenery.prepare()); stage.scenery.settle()
   for (const p of C.PLACES.filter(p => stops.some(m => Math.abs(p.meters - m) < 300))) stage.add(p.name, p.build(), p)
   const gl = R.Stage.card.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2')

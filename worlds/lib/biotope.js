@@ -209,6 +209,20 @@ function* steps(what, land, how) {
   }
   return grownOf(merged(layers.filter(l => !how.among.includes(l))), g, yield* floorOf(biotopes, g, spot), soilsOf(biotopes, g))
 }
+// #region square
+// One square of a land that has no end (../luma/ecology.js). It grows with a margin around it. Every spot has random numbers of its own, so two neighbors find the same plants in their common margin, and nobody has to know more of the land.
+// box: [x0, z0, x1, z1]. measure(x, z): how far the way is from there, how high it lies, and how many meters after its beginning, as an array. where(spot): which of the biotopes grows there, as its number, or -1 for none. rhythm(spot): how thick it is, from 0 to 1.
+// Each step gives the layer that is complete, or nothing if it only needs a pause. The large ones come first. So whoever needs only the trees of a far square stops after them, and goes on when somebody comes nearer.
+export function* squareOf(biotopes, land, { box: [x0, z0, x1, z1], margin = 18, measure, where, rhythm = null, seed = 1, water = 0, wide = 1, keep = [], windows = [], wind = [-1, 0] }) {
+  const box = [x0 - margin, z0 - margin, x1 + margin, z1 + margin], cells = (box[2] - box[0]) * (box[3] - box[1]), g = yield* new Ground().work(land, { ways: [], water, box, side: 0, wide, wind, cells }), spot = new Spot(null), things = new Room(), layers = []
+  for (let q = 0; q < g.n * g.m; q++) { if (q % 1024 === 0) yield; const [far, high, meters] = measure(...g.middle(q)); g.way[q] = far; g.level[q] = high; g.T[q] = meters }
+  yield* g.settle(spot, rhythm, where); for (let q = 0; q < g.n * g.m; q++) if (g.region[q] < 0) g.use[q] = 0
+  for (const l of rulesIn(biotopes)) {
+    if (!g.boxes[l.region]) continue
+    const made = yield* grow(l, { g, spot, seed: seedOf(seed, l), windows, things, layers, wide, keep, ways: 1, regions: true }); layers.push(made); yield Object.assign(made, { order: l.order })
+  }
+}
+// #endregion
 // Which soil lies where? One for each biotope, and for every point the number of its biotope. Beyond the grid, the nearest one goes on.
 function soilsOf(biotopes, g) {
   const list = biotopes.map(b => stateOf(b).soil); if (!list.some(Boolean)) return null; let near = null

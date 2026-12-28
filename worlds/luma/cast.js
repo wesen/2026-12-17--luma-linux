@@ -3,6 +3,7 @@ import { part, points, scatter, live, pair, kit, flora, wonders, blade, orb, tur
 import { cablegate, cablelog } from '../lib/cablewood.js'
 import { CHAPTERS, LENGTH, MIDDLES, composedAt, planned, spotOf, toWay, wayAt } from './valley.js'
 import { PLANTINGS } from './planting.js'
+import { BIOTOPES, Growth, kinds as growing } from './ecology.js'
 
 const fine = (thing, d) => thing.detail ? thing.detail(d) : thing
 // ---------------------------------------------------------------- kinds of plants and stones
@@ -104,6 +105,9 @@ export const TABLE = {
   ladder: [['tuft', 110], ['fern', 8, { off: 3 }], ['pagoda', 4, { off: 4 }], ['treefern', 2, { off: 6 }], ['boulder', 6, { off: 4, size: [.5, 1.8] }], ['canopy', 1.2, { off: 8 }], ['curl', 8, { off: 3 }]],
   shore: [['grass', 170, { off: 1.6 }], ['reed', 60, { wet: WET }], ['posy', 3, { off: 3, clump: .7 }], ['cup', 14, { clump: .7 }], ['balloon', .5, { off: 14 }], ['lily', 8, { wet: SWIM }], ['pebble', 8]],
 }
+// Most of what grows comes from the biotopes of ecology.js. Of the rows above, only these stay beside them: what is asleep until somebody comes, what glows, and what floats.
+const STAY = ['sleeper', 'ember', 'lampflower', 'medusa', 'lily', 'nightgrass']
+for (const id of Object.keys(TABLE)) if (BIOTOPES[id]) TABLE[id] = TABLE[id].filter(([kind]) => STAY.includes(kind))
 // Where somebody composes the land, the rules of planting.js hold, and the rows above end there.
 for (const [id, rows] of Object.entries(PLANTINGS)) TABLE[id] = [...(TABLE[id] ?? []).map(([kind, many, how = {}]) => [kind, many, { ...how, where: at => composedAt(toWay(at.x, at.z).meters) ? 0 : how.where ? how.where(at) : 1 }]), ...rows]
 for (const list of Object.values(TABLE)) for (let i = list.length; i--;) if (!list[i][1]) list.splice(i, 1)
@@ -247,5 +251,8 @@ export const PLACES = (() => {
 })()
 export const GIANT = giant
 const ROOMS = [...PLACES.flatMap(p => p.room), ...FIXED.filter(f => f.room).map(f => [f.at[0], f.at[1], f.room * f.size])]
+Object.assign(KINDS, growing())
+/** What grows by itself. The landmarks keep their rooms, and stay in view. */
+export const growth = heights => new Growth({ heights, rooms: ROOMS, marks: [...PLACES.filter(p => p.title || p.radius >= 12 && p.name !== 'surf').map(({ meters, at, radius }) => ({ meters, at, radius: Math.min(radius, 16) })), ...FIXED.filter(f => ['hull', 'ribs', 'mast', 'dish', 'husk'].includes(f.kind)).map(f => ({ meters: f.meters, at: f.at.slice(0, 2), radius: 9 }))] })
 /** How far the edge of the next landmark is. */
 export const clear = (x, z) => { let d = 1e9; for (const [a, b, r] of ROOMS) d = Math.min(d, Math.hypot(x - a, z - b) - r); return d }

@@ -1,0 +1,142 @@
+// What grows where along the whole way. Every part of it has a biotope: a list of layers, from giants down to moss (../lib/biotope.js, chapter 9 of the book).
+// The large ones take their room first. The small ones seek them, or fill what is left: mushrooms at the foot of old trees, ferns on ledges, reeds with their feet in the water.
+// Three things are composed and do not follow from the biotope: how thick it is along the way (beat), what one can see from where (views), and the rooms of the landmarks, in which nothing grows.
+import { formsFor, matrixOf, rulesIn, squareOf, STEP, biotope } from '../lib/biotope.js'
+import { biotopes as book } from '../lib/biotopes.js'
+import { ease, field, noise, stateOf } from '../lib/core.js'
+import { kit, flora } from '../lib/reverie.js'
+import { CHAPTERS, Heights, composedAt, landsAt, toWay, wayAt } from './valley.js'
+
+const by = (far, reach) => ease(reach, 0, far)                // 1 right at it, and 0 so many meters away
+
+// ---------------------------------------------------------------- the biotopes
+
+/** One for each part of the way, by its id. A part without one keeps the rows of cast.js or planting.js. */
+export const BIOTOPES = {
+  // One is small here. Leaves as large as roofs, curls higher than a head, and a few lights near the ground.
+  hollow: book.night.without('spire', 'tubes')
+    .trees(kit.parasol({ height: 3.6 }), { apart: 4.4, size: [.7, 1.5], dense: .8, clear: 1, name: 'parasol' })
+    .trees(kit.fiddlehead({ height: 2.4 }), { apart: 2.6, size: [.6, 1.5], patches: 10, share: .42, name: 'curl' })
+    .bushes(kit.broadleaf({ height: 1.3 }), { apart: 2.1, size: [1, 1.9], patches: 9, share: .4, name: 'giant leaf' })
+    .herbs(kit.toadstool({ height: .5 }), { apart: 1.7, size: [.6, 1.7], patches: 8, share: .34, reach: 60, name: 'toadstool' })
+    .with(book.cliffs),
+  // High grass in waves, flowers in patches, and single trees that one can go to.
+  pasture: book.meadow
+    .trees(flora.balloon, { apart: 15, size: [.8, 1.6], dense: .35, name: 'balloon' })
+    .herbs(kit.cupflower({ height: .8 }), { apart: 1, patches: 8, share: .22, name: 'cup' }),
+  // Old trees, as thick as houses.
+  cathedral: book.forest
+    .bushes(kit.fiddlehead({ height: 1.7 }), { apart: 2.2, size: [.6, 1.5], patches: 9, share: .3, name: 'curl' }),
+  // Somebody has planted this, in beds, and then let go.
+  gardens: book.meadow.without('spire', 'high tussock').change('greattree', { dense: .4 })
+    .trees(flora.balloon, { apart: 9, size: [.8, 1.5], dense: .5, name: 'balloon' })
+    .trees(kit.pagoda({ height: 4 }), { apart: 5, size: [.7, 1.4], patches: 17, share: .3, name: 'pagoda' })
+    .bushes(flora.candles, { apart: 2.2, patches: 11, share: .28, name: 'candles' })
+    .bushes(flora.chimes, { apart: 2.1, patches: 12, share: .27, name: 'chimes' })
+    .bushes(flora.jugs, { apart: 2.2, patches: 13, share: .25, name: 'jugs' })
+    .bushes(flora.umbel, { apart: 2, patches: 12, share: .27, name: 'umbel' })
+    .bushes(flora.posy, { apart: 1.9, patches: 10, share: .26, name: 'posy' })
+    .bushes(flora.rosette, { apart: 1.8, patches: 9, share: .26, name: 'rosette' }),
+  // Half of it is water. What grows, grows at the shore.
+  shallows: book.shore
+    .trees(kit.fan(), { apart: 5, size: [.8, 1.4], patches: 14, share: .3, name: 'fan' })
+    .bushes(flora.chimes, { apart: 2.6, patches: 12, share: .22, name: 'chimes' }),
+  // Nearly nothing, on purpose.
+  white: biotope('The Long White')
+    .giants(kit.elder({ height: 13, leaves: 0 }), { apart: 46, dense: .5, clear: 14, name: 'bare tree' })
+    .rocks(kit.mossrock(), { apart: 15, size: [.8, 1.8], dense: .3, name: 'mossrock' })
+    .cover(kit.tussock({ tint: 'straw' }), { apart: .9, patches: 9, share: .16, name: 'tussock' }),
+  // Dry land. Thorns keep everybody away, and rocks stand about like furniture.
+  basin: book.steppe
+    .trees(kit.trumpet({ height: 3.2 }), { apart: 5, size: [.7, 1.4], patches: 16, share: .32, name: 'trumpet' })
+    .bushes(flora.rosette, { apart: 3, patches: 12, share: .22, name: 'rosette' }),
+  // The gorge once more, without a sun. Only what needs no light.
+  dark: biotope('The Dark')
+    .rocks(kit.crag({ size: 3.6, layers: 6, lean: .1 }), { apart: 4.6, size: [.6, 1.4], dense: ({ foot }) => .75 * by(foot, 5), name: 'crag' })
+    .rocks(kit.mossrock(), { apart: 2.6, size: [.7, 1.4], dense: ({ foot }) => .08 + .5 * by(foot, 4), name: 'mossrock' })
+    .hanging(kit.hangroot({ long: 3 }), { apart: 2.4, on: 'rim', dense: .5, name: 'roots' })
+    .bushes(kit.fernlet({ tint: 'slate' }), { apart: 1.4, dense: ({ foot }) => .5 * by(foot, 3), name: 'pale fern' })
+    .bushes(kit.shelf({ size: .9 }), { apart: 1.3, on: 'wall', patches: 5, share: .22, lean: 0, clear: 0, size: [.4, 1.1], name: 'shelf', triangles: 260 }),
+  // A garden for the night.
+  bloom: book.night.with(book.marsh.without('lamp fungi', 'tussock', 'mosscushion', 'mossrock'))
+    .change('stilttree', { apart: 19, dense: .6 }),
+  // A long slope under the stars.
+  ladder: book.moor
+    .trees(kit.pagoda({ height: 4.4 }), { apart: 6, size: [.7, 1.4], patches: 18, share: .3, name: 'pagoda' })
+    .trees(kit.treefern(), { apart: 7, size: [.8, 1.2], patches: 20, share: .3, name: 'treefern' }),
+  shore: book.shore
+    .herbs(kit.cupflower({ height: .7 }), { apart: 1, patches: 8, share: .24, dense: ({ water }) => ease(4, 8, water), name: 'cup' }),
+}
+
+// ---------------------------------------------------------------- how thick, and how open
+
+/** How thick it is near the way, from 0 to 1: thick places and open ones take turns, every thirty steps or so. */
+const beat = m => .5 + .5 * Math.sin(m / 9.5 + 1.3 * Math.sin(m / 23))
+/** The land right beside a landmark, and before it, lies open. */
+const opening = (m, marks) => { let open = 0; for (const { meters, radius } of marks) open = Math.max(open, ease(radius + 26, radius + 6, Math.abs(m - meters + 8))); return open }
+
+// ---------------------------------------------------------------- growing
+
+/** From where on which size is drawn (LAYERS in vast.js), and how many triangles its three forms have: near, farther away, and far. */
+const drawn = reach => reach <= 44 ? 'small' : reach <= 95 ? 'middle' : 'large'
+const FORMS = { giant: [9000, 3400, 900], tree: [2600, 900, 240], rock: [700, 260, 90], bush: [900, 300, 80], hanging: [800, 300, 90], herb: [420, 140, 40], cover: [260, 80, 26] }
+const IDS = CHAPTERS.map(c => c.id), nothing = biotope('Nothing'), ALL = IDS.map(id => BIOTOPES[id] ?? nothing), RULES = rulesIn(ALL)
+const LAST = Object.fromEntries(['small', 'middle', 'large'].map(l => [l, Math.max(...RULES.filter(r => drawn(r.reach) === l).map(r => r.order))]))
+
+// Every form of every plant gets a name, for the kinds of the scenery. The same plant in two biotopes has the same forms, so it has one name.
+const NAMED = new Map(), nameOf = (part, seed) => NAMED.get(part)?.get(seed)
+/** What the scenery has to know about everything that grows here: { name: kind }, in the form of KINDS in cast.js. */
+export function kinds() {
+  const all = {}
+  for (const l of RULES) for (const f of formsFor(l.who, l.variants)) {
+    if (nameOf(f.part, f.seed)) continue
+    const s = stateOf(f.part), called = s.alias ?? s.name, name = `${called} ${Object.keys(all).length}`; if (!NAMED.has(f.part)) NAMED.set(f.part, new Map()); NAMED.get(f.part).set(f.seed, name)
+    all[name] = { called, layer: drawn(l.reach), variants: 1, seeds: [f.seed], most: l.triangles ? [l.triangles, l.triangles / 3, l.triangles / 9].map((n, i) => Math.round(Math.max(n, FORMS[l.size][i] * .6))) : FORMS[l.size], shadow: l.shadow ?? !['cover', 'herb'].includes(l.size), make: (i, d) => f.part.detail ? f.part.detail(d >= 1 ? 1 : d >= .3 ? .6 : .3) : f.part }
+  }
+  return all
+}
+
+const SIDE = 64, MARGIN = 18, NONE = []
+export class Growth {
+  /** rooms: [x, z, radius] of everything that must stay free. marks: { meters, at: [x, z], radius } of everything that one should see from afar. */
+  constructor({ heights, rooms = [], marks = [], seed = 5 }) { Object.assign(this, { heights, rooms, marks, seed, squares: new Map(), land: field(({ at: { x, z } }) => heights.at(x, z)) }) }
+  /** What stands in one square of the scenery: a function* with pauses, that returns [{ kind, palette, m, x, z, size, solid, reach }]. */
+  *of(layer, i, j, side) {
+    const per = SIDE / side, a = Math.floor(i / per), b = Math.floor(j / per), key = a + ',' + b; let s = this.squares.get(key); if (!s) this.squares.set(key, s = { a, b, run: this.square(a, b), cells: new Map(), to: -1 })
+    while (s.to < LAST[layer]) { const { done, value } = s.run.next(); if (done) { s.to = Infinity; s.run = null } else if (value) { this.take(s, value); s.to = value.order } yield }
+    return s.cells.get(layer + ',' + i + ',' + j) ?? NONE
+  }
+  *square(a, b) {
+    const box = [a * SIDE, b * SIDE, (a + 1) * SIDE, (b + 1) * SIDE], [x0, z0, x1, z1] = [box[0] - MARGIN, box[1] - MARGIN, box[2] + MARGIN, box[3] + MARGIN], N = Heights.SIDE, near = (x, z, r) => x + r > x0 && x - r < x1 && z + r > z0 && z - r < z1
+    for (let j = Math.floor(z0 / N); j * N <= z1; j++) for (let i = Math.floor(x0 / N); i * N <= x1; i++) yield* this.heights.fill(i, j)
+    const marks = this.marks.filter(m => near(...m.at, 150)), windows = marks.flatMap(m => this.windows(m, near)), keep = this.rooms.filter(([x, z, r]) => near(x, z, r + 8)); yield
+    yield* squareOf(ALL, this.land, {
+      box, margin: MARGIN, seed: this.seed, keep, windows, wide: 1,
+      measure: (x, z) => { const w = toWay(x, z); return [w.far, 1.2, w.meters] },
+      // At the border of two parts, both grow into each other in patches.
+      where: s => { const { part, meters } = toWay(s.at.x, s.at.z), { a: p, b: q, t } = landsAt(part), id = (t + .8 * (noise(s.at.x / 13 + 7, s.at.z / 13 - 4) - .5) > .5 ? q : p).id; return BIOTOPES[id] && !(id === 'gorge' ? false : composedAt(meters)) ? IDS.indexOf(id) : -1 },
+      // Thick and open are felt near the way. Farther away than thirty meters, it is always thick.
+      rhythm: s => { const v = Math.max(.15, .3 + .7 * beat(s.second)) * (1 - .8 * opening(s.second, marks)); return v + (1 - v) * ease(18, 32, s.way) * .85 },
+    })
+  }
+  /** Views to a landmark, from three places before it. Nothing that grows there rises above the line from the eye to a little over its foot. */
+  windows({ meters, at: [tx, tz], radius }, near) {
+    const ty = Math.max(0, this.heights.at(tx, tz)) + .35 * radius
+    return [92, 58, 30].flatMap(back => {
+      const m = meters - back; if (m < 0) return []; const { x: ex, z: ez } = wayAt(m), D = Math.hypot(tx - ex, tz - ez); if (!near((ex + tx) / 2, (ez + tz) / 2, D / 2)) return []
+      const ey = Math.max(0, this.heights.at(ex, ez)) + 1.65, u = (tx - ex) / D, v = (tz - ez) / D
+      return [{ shuts(x, y, z, top, crown, size) { if (size === 'cover') return false; const a = x - ex, b = z - ez, d = a * u + b * v; if (d < 1 || d > D) return false; return Math.abs(a * v - b * u) - .7 * crown < .3 + .8 * radius * d / D && top > ey + (ty - ey) * d / D - .15 } }]
+    })
+  }
+  /** Sorts what has grown into the squares of the scenery. */
+  take(s, { rows, forms, seeds, solids, reach, size }) {
+    const layer = drawn(reach), side = { small: 16, middle: 32, large: 64 }[layer], x0 = s.a * SIDE, z0 = s.b * SIDE
+    for (let i = 0; i < rows.length; i += STEP) {
+      const x = rows[i], z = rows[i + 2]; if (x < x0 || z < z0 || x >= x0 + SIDE || z >= z0 + SIDE) continue
+      const k = rows[i + 7], q = matrixOf(rows, i), key = layer + ',' + Math.floor(x / side) + ',' + Math.floor(z / side), list = s.cells.get(key) ?? []; if (!list.length) s.cells.set(key, list)
+      list.push({ kind: nameOf(forms[k], seeds[k]), palette: CHAPTERS[rows[i + 9]].palette, m: [q[0], q[4], q[8], q[12], q[1], q[5], q[9], q[13], q[2], q[6], q[10], q[14]], x, z, size: rows[i + 6], solid: ['giant', 'tree', 'rock'].includes(size) ? solids[k] * rows[i + 6] : 0, reach })
+    }
+  }
+  /** Forgets squares that are far away. What stands there is in the scenery, or grows again in the same way. */
+  forget(x, z, far) { for (const [key, { a, b }] of this.squares) if (Math.hypot((a + .5) * SIDE - x, (b + .5) * SIDE - z) > far) this.squares.delete(key) }
+}

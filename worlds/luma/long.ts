@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {kit, part, place, points} from '../lib/reverie.js'
 import type {Quat, Vec} from '../../reverie/luma/pilot.ts'
-import {FIXED, GIANT, KINDS, NOTES, PLACES, TABLE, clear} from './cast.js'
+import {FIXED, GIANT, KINDS, NOTES, PLACES, TABLE, clear, growth} from './cast.js'
 import {pageOf, things} from './guide.js'
 import type {Land, Note, Realm, Spot} from './realm.ts'
 import {PINS, pinned, solids, type Graph, type Told} from './regions.js'
@@ -41,7 +41,7 @@ export function spotAt(meters:number):Spot { const w = wayAt(meters), ahead = wa
 
 export function long(front:T.Scene):Realm {
   const where = place('Spore Reach').water(0, ({aslant}:{aslant:{power(n:number):{mix(a:string, b:string):unknown}}}) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({hills: .55})
-  const stage = new Vast(where, {kinds: KINDS, table: TABLE, fixed: FIXED, clear}), {scenery} = stage, high = (x:number, z:number) => stage.heights.at(x, z); stage.front = front
+  const stage = new Vast(where, {kinds: KINDS, table: TABLE, fixed: FIXED, clear, growth}), {scenery} = stage, high = (x:number, z:number) => stage.heights.at(x, z); stage.front = front
   const story = new Story(), told:Told = {pins: []}, homes:Home[] = [], byName = new Map<string, Home>()
   let hill:Hill, swarm:Swarm, wick:Copy | undefined, small:Copy | undefined, tall:Copy | undefined, lure:Copy | undefined, watcher:Copy | undefined, walker:Copy | undefined, follower:Copy | undefined
   let notes:Thing[] = [], happened:Happening[] = [], still = 0, seen = 0, lately = 0, here = toWay(0, 0), sky = skyAt(0), was:Vec = [0, 0, 0], speed = 0, everything:Thing[] = []

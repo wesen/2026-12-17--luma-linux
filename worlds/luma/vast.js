@@ -149,8 +149,8 @@ export class Scenery {
    * clear(x, z): how far the next landmark is from here. Nothing grows inside of one.
    * fixed: single things: [{ kind, at: [x, z, turn], size, palette, seen, up, lean }]. up: meters above the ground. lean: degrees by which its right end is higher.
    */
-  constructor(stage, { kinds, table, fixed = [], heights, clear = () => 1e9, seed = 7 }) {
-    Object.assign(this, { stage, kinds, table, fixed, heights, clear, seed, cells: new Map(), looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
+  constructor(stage, { kinds, table, fixed = [], heights, clear = () => 1e9, growth = null, seed = 7 }) {
+    Object.assign(this, { stage, kinds, table, fixed, heights, clear, growth, seed, cells: new Map(), looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
     this.prepared = new Map(); this.cost = { corners: 0, triangles: 0 }
   }
   /** Prepares every kind. A step at a time, so that something can be shown meanwhile. */
@@ -158,10 +158,10 @@ export class Scenery {
     for (const [name, k] of Object.entries(this.kinds)) {
       const variants = []
       for (let i = 0; i < (k.variants ?? 2); i++) {
-        const seed = (k.seed ?? 11) + 7 * i, { swap, soft } = k, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, swap, soft, most: big ? 34000 : 45000, cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
+        const seed = k.seeds?.[i] ?? (k.seed ?? 11) + 7 * i, { swap, soft, most } = k, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, swap, soft, most: most?.[0] ?? (big ? 34000 : 45000), cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
         const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 90, large = k.layer === 'large' || k.layer === 'fixed'
-        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, swap, soft, least: radius * .03, most: large ? 9000 : 2600, cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, swap, soft, least: radius * .07, most: large ? 2600 : 700, cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
+        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, swap, soft, least: radius * .03, most: most?.[1] ?? (large ? 9000 : 2600), cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, swap, soft, least: radius * .07, most: most?.[2] ?? (large ? 2600 : 700), cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
         variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
@@ -193,6 +193,7 @@ export class Scenery {
       }
     }
     for (const [key, c] of this.cells) { const { side, far } = LAYERS[c.layer], d = Math.hypot(Math.max(c.i * side - x, 0, x - (c.i + 1) * side), Math.max(c.j * side - z, 0, z - (c.j + 1) * side)); if (d > far + 8 + side) this.drop(key, c) }
+    this.growth?.forget(x, z, 330)
     this.queue.sort((a, b) => b.d - a.d)                      // the nearest one is taken from the end
   }
   /** Plants for at most so many milliseconds. true: everything is there. */
@@ -225,6 +226,8 @@ export class Scenery {
         this.put(cell, v, land.palette, [co, 0, s, x, 0, large, 0, (kind.floats ? Math.max(y, 0) : y) - sunk * large, -s, 0, co, z], v.radius * large, [x, z, far + 6, v.high * large + .3], (kind.solid ?? 0) * large)
       }
     }
+    // What the biotopes of ecology.js have let grow here.
+    if (this.growth) for (const { kind, palette, m, x, z, size, solid, reach } of yield* this.growth.of(c.layer, c.i, c.j, side)) { if ((++n & 31) === 0) yield; const v = this.prepared.get(kind)[0]; this.put(cell, v, palette, m, v.radius * size, [x, z, Math.min(far, reach) + 6, v.high * size + .3], solid) }
     this.cells.set(c.key, cell); this.news++
   }
   put(cell, v, palette, m, radius, rise, solid) {
@@ -239,7 +242,7 @@ export class Scenery {
     // In the water everything is drawn at half the size, and the waves blur it. So small plants are left out there, and the others take a simpler form.
     const sun = name === 'sun', below = name === 'mirror', meshes = [], first = !(this.warmed ??= new Set()).has(name); let sent = 0, orders = 0; this.warmed.add(name)          // the first picture contains everything once, with the size 0. After that all of it is on the graphics chip
     for (const look of this.looks.values()) {
-      if (below && !first && this.kinds[look.v.name]?.layer === 'small') continue
+      if (below && !first && this.kinds[look.v.name]?.layer === 'small' || sun && !first && this.kinds[look.v.name]?.shadow === false) continue
       const lists = [[], [], []]
       for (const one of look.list) {
         const { x, z, radius: r } = one, y = one.y + r * .5, dx = x - spot.x, dz = z - spot.z, d = Math.sqrt(dx * dx + dz * dz); if (d > one.seen) continue
@@ -278,7 +281,7 @@ export class Scenery {
   }
   /** What stands near a place: [name, the copy]. Small things only when they are very near. */
   *named(x, z) {
-    for (const [layer, reach] of [['small', 5], ['middle', 16], ['large', 45]]) { const { side } = LAYERS[layer]; for (let j = Math.floor((z - reach) / side); j * side < z + reach; j++) for (let i = Math.floor((x - reach) / side); i * side < x + reach; i++) for (const o of this.cells.get(layer + ',' + i + ',' + j)?.own ?? []) if (Math.abs(o.x - x) < reach && Math.abs(o.z - z) < reach) yield [o.look.v.name, o] }
+    for (const [layer, reach] of [['small', 5], ['middle', 16], ['large', 45]]) { const { side } = LAYERS[layer]; for (let j = Math.floor((z - reach) / side); j * side < z + reach; j++) for (let i = Math.floor((x - reach) / side); i * side < x + reach; i++) for (const o of this.cells.get(layer + ',' + i + ',' + j)?.own ?? []) if (Math.abs(o.x - x) < reach && Math.abs(o.z - z) < reach) yield [this.kinds[o.look.v.name]?.called ?? o.look.v.name, o] }
     for (const o of this.single ?? []) if (Math.hypot(o.x - x, o.z - z) < o.seen) yield [o.fixed.kind, o]
   }
 }
@@ -394,11 +397,11 @@ const HAZE = .42                                              // one sees farthe
 const NEAR = 90, SEE = 270                                    // a place wakes up at this distance from its edge, and is drawn from that one, in meters
 const MIRRORS = new Set(['mirror']), PLAIN = new Set(), m4 = new T.Matrix4(), seen = new T.Frustum(), ball = new T.Sphere()
 export class Vast extends TwoEyes {
-  constructor(where, { kinds, table, fixed, clear, heights = new Heights() }) {
+  constructor(where, { kinds, table, fixed, clear, growth, heights = new Heights() }) {
     super(where); this.waterU.mirroring = { value: 0 }; this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
-    this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear }); this.soil = new Ground(this, heights); this.spot = [NaN, NaN]; this.lampsAt = 0
+    this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear, growth: growth?.(heights) }); this.soil = new Ground(this, heights); this.spot = [NaN, NaN]; this.lampsAt = 0
   }
   // The water of the walk has one color and mirrors nothing, since a mirror means that everything is drawn twice. In a composed chapter it may do so, while still water is in view.
   tailor(text) {
