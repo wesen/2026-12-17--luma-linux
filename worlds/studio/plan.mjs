@@ -1,5 +1,5 @@
 // The plan of a chapter seen from above, as SVG: the way with its meters, the heights, single things, and the line of the sun. From worlds/:
-//   node <this> out.svg from to [sun]        sun: direction in degrees, 0 is where the picture has its upper edge, 90 to the right. Or @180: the sun of somebody who stands at 180 m, and in yellow the places that it reaches at the height of a knee
+//   node studio/plan.mjs out.svg from to [sun]        sun: direction in degrees, 0 is where the picture has its upper edge, 90 to the right. Or @180: the sun of somebody who stands at 180 m, and in yellow the places that it reaches at the height of a knee
 import {writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'

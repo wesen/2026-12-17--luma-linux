@@ -1,5 +1,5 @@
 // What does a picture for the glasses cost on the graphics chip? Milliseconds for each eye, the median of several, with the longest passes. From worlds/:
-//   node <this> [--try <file> <old text> <new text>] pose ...          pose: meters[:turn[:tilt]]. Do not run it beside anything else that draws.
+//   node studio/cost.mjs [--try <file> <old text> <new text>] pose ...          pose: meters[:turn[:tilt]]. Do not run it beside anything else that draws.
 import {readFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 const args = process.argv.slice(2), tries = []; for (let i; (i = args.indexOf('--try')) >= 0;) tries.push(args.splice(i, 4).slice(1))

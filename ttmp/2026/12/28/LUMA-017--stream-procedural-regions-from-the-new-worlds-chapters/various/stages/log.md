@@ -99,3 +99,16 @@ Question: is the gate hidden at 96 m if the gorge is only half as wide? `wide: 8
 
 - `constrain` in long.ts: in composed land one goes back to the nearest edge of the floor (`beyond`), and everywhere else exactly as before. `12-stroll.mjs`: pond, house, tree and side gorge can be reached, walls still stop.
 - `early one`: kit.neighbor, size 1.35, coral, at 195 m, 19.6 m to the right, on the jetty, looks at the sun (198 degrees). At 18.3 m the sail hid them from the gate.
+
+## 11 All the way round
+
+- `look.mjs --glasses` (52 degrees) and `around.mjs` (a strip of eight pictures of 45 degrees). The tools of this ticket are now in `worlds/studio/`.
+- The crossing: 26 m long. Its left end is in the rock from 7.7 m on; it only looked as if it floated. Ivy over the joint. Ivy keeps its leaves (`LEAFY` .31).
+- 190 m: the whole left half is empty. Next.
+
+## 12 The shaded side
+
+- `groves` in compose.js: where a group of plants has to be. [177.5, -12.5], [190.5, -13], [178.8, -8.4].
+- Third pool at [181.5, -10.9] to [186, -10.5], r 2.9, bank 3.4. With r 2 and bank 1.7 the lawn hid it from the way.
+- `two falls`: kit.fall from the ledge at 18 m to the one at 9 m, and from there into the pool. A thing with heights of its own at points([[0, 0]]) stands on the ground of (0, 0), which is 1.17 m high; subtract it.
+- Spring with a red cup at 191 m, -8.6. Bench at 187 m, -6.4: it looks across to the tree.

@@ -38,7 +38,10 @@ export const COMPOSED = {
     rooms: [{ at: [198, 16], r: 23 }, { at: [236, -8], turn: -35, long: 88, r: 6.5 }],
     /** Standing water: from one place to another, r meters wide on each side, deep in the middle. bank: within how many meters the shore rises. */
     pools: [{ at: [[189, 12], [203, 15]], r: 7.5, deep: 1.3, bank: 4 },
-            { at: [[136.5, -3.1], [147, -3.6]], r: 1.5, deep: .7, bank: 1.5 }],
+            { at: [[136.5, -3.1], [147, -3.6]], r: 1.5, deep: .7, bank: 1.5 },
+            { at: [[181.5, -10.9], [186, -10.5]], r: 2.9, deep: .8, bank: 3.4 }],
+    /** Plants stand in groups, and chance says where. Here there has to be one: r meters wide on each side, and deep: 1 if the tall ones may stand in its middle. */
+    groves: [{ at: [177.5, -12.5], r: 5, deep: .9 }, { at: [190.5, -13], r: 5.5, deep: 1 }, { at: [178.8, -8.4], r: 2.6, deep: .55 }],
     /** Free lines of sight, from a place to another one, or in a direction. Within `wide` meters of them, nothing grows taller than `high` meters. */
     views: [{ from: [100, 0], to: [132, 0], wide: 1.8, high: .7 },               // round the corner
             { from: [126, 0], turn: 11, long: 115, wide: 3.4, high: .8 },        // the sun in the gate

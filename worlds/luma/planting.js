@@ -8,8 +8,9 @@ import { noise } from '../lib/core.js'
 import { COMPOSED } from './compose.js'
 import { groundAt, spotOf } from './valley.js'
 
-const { views } = COMPOSED.gorge, smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k) }
+const { views, groves = [] } = COMPOSED.gorge, smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k) }
 const LINES = views.map(({ from, to, turn = 0, long = 0, wide, high }) => { const a = spotOf(...from), k = turn * Math.PI / 180; return { a, b: to ? spotOf(...to) : [a[0] + long * Math.sin(k), a[1] - long * Math.cos(k)], wide, high } })
+const GROVES = groves.map(({ at, r, deep = 1 }) => ({ p: spotOf(...at), r, deep }))
 /** How tall a plant may be here, in meters. */
 export function limit(x, z) {
   let most = 99
@@ -17,7 +18,7 @@ export function limit(x, z) {
   return most
 }
 /** How deep inside of a group of plants a place lies: 0 in the open, 1 in the middle. About a third of the ground belongs to a group. */
-export const grove = (x, z) => smooth(.56, .8, .7 * noise(x / 11 + 3.1, z / 11 - 7.7) + .3 * noise(x / 4.3 + 9.2, z / 4.3 + 1.4))
+export const grove = (x, z) => GROVES.reduce((most, { p: [a, b], r, deep }) => Math.max(most, deep * (1 - smooth(.25, 1, Math.hypot(x - a, z - b) / r))), smooth(.56, .8, .7 * noise(x / 11 + 3.1, z / 11 - 7.7) + .3 * noise(x / 4.3 + 9.2, z / 4.3 + 1.4)))
 
 // The same place is asked about by one kind after the other.
 let last = null

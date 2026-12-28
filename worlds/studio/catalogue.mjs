@@ -1,5 +1,5 @@
 // A catalogue of the models: one picture each, in the colors of a chapter, with height, width and triangles. From worlds/:
-//   node <this> <folder> <palette> <k>/<n> [name ...]       k/n: only every n-th name, so that several of these can run at once
+//   node studio/catalogue.mjs <folder> <palette> <k>/<n> [name ...]       k/n: only every n-th name, so that several of these can run at once
 import {mkdir, writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 const [out, palette, share = '0/1', ...names] = process.argv.slice(2), [k, n] = share.split('/').map(Number), {open} = await import(resolve('test/browser.mjs')), b = await open({width: 400, height: 400})

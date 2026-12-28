@@ -1,5 +1,5 @@
 // What the rules of planting know, seen from above, as SVG: the groups, the free lines of sight, and every plant that stands there in the running walk. From worlds/:
-//   node <this> out.svg from to
+//   node studio/groups.mjs out.svg from to
 import {writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
