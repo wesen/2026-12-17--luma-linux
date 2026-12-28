@@ -2,7 +2,7 @@
 # Artists who build this world: language models (pi), each with a profession, a brief, and a copy of the project of their own. See ../docs/art-director-playbook.md. From worlds/:
 #   studio/crew.sh start <name> <brief.md>     makes a copy of the last commit and lets somebody work on the brief, until there is a report. Takes a while, so run it in the background.
 #                                              '<!-- frame: artist -->' in a brief adds ../docs/briefs/frame-artist.md. Pictures of the brief lie in a folder with its name, and arrive as tmp/brief/
-#   studio/crew.sh notes <name> <notes.md>     the same one goes on with their own work, with notes of the art director
+#   studio/crew.sh notes <name> <notes.md>     the same one goes on with their own work, with notes of the art director. Pictures lie in a folder with the name of the notes
 #   studio/crew.sh state                       who has done how much, and what it has cost
 #   studio/crew.sh sheet <name> [round]        the pictures of the last round, or of another one, on one sheet: <copy>/sheet.jpg
 #   studio/crew.sh diff <name>                 what they have changed
@@ -48,7 +48,7 @@ case $act in
     mkdir -p "$C/persona/pictures" "$C/tmp" "$C/sessions"; f=$(grep -o "frame: [a-z]*" "$3" | head -1 | cut -d" " -f2); { grep -v "frame: " "$3"; [ -n "$f" ] && cat "$ROOT/docs/briefs/frame-$f.md"; } > "$C/tmp/task.md"; [ -d "${3%.md}" ] && cp -r "${3%.md}" "$C/tmp/brief"; git -C "$C" -c user.name=crew -c user.email=crew@localhost add -A && git -C "$C" -c user.name=crew -c user.email=crew@localhost commit -q -m 'A copy for somebody who works on it'
     work report.md "$(cat "$C/tmp/task.md")";;
   notes)
-    [ -f "$3" ] || { echo "there are no notes '$3'"; exit 1; }; k=2; while [ -e "$C/persona/report-$k.md" ]; do k=$((k + 1)); done; cp "$3" "$C/tmp/notes.md"; cp "$3" "$C/persona/notes-$k.md"; memory
+    [ -f "$3" ] || { echo "there are no notes '$3'"; exit 1; }; k=2; while [ -e "$C/persona/report-$k.md" ]; do k=$((k + 1)); done; cp "$3" "$C/tmp/notes.md"; cp "$3" "$C/persona/notes-$k.md"; [ -d "${3%.md}" ] && mkdir -p "$C/tmp/brief" && cp -r "${3%.md}/." "$C/tmp/brief/"; memory
     work "report-$k.md" "You go on with your own work. The art director has looked at your pictures and has written notes. First read tmp/notes.md (the notes), then tmp/task.md (your brief, which still holds) and tmp/so-far.md (what you have said and done). Your changes are still there: see 'git diff HEAD -- worlds'. Work through the notes from top to bottom, in rounds, with pictures. Put several pictures on one sheet before you look at them, since a session can hold only 16. At the end write persona/report-$k.md: for each note what you did, and what is still weak. At most 400 words.";;
   inside) shift 2; box "$@";;
   state)
