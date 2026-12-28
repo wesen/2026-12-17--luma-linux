@@ -173,12 +173,12 @@ export const PLACES = (() => {
   const live_ = (name, meters, at, radius, thing, more) => add(name, meters, at, radius, () => thing().emit(WATCHER, points([[0, 0]])), more)
   // Falling water, from one place to another, both as [meters, to the right]. It begins on the ground, for example on a ledge, and ends on the ground or in a pool. The thing stands on the ground of the point 0, 0, so its heights are counted from there.
   const fall = (name, from, to, options) => { const zero = planned(0, 0), on = ([m, off]) => { const [x, z] = spotOf(m, off), y = planned(x, z); return [x, (y < 0 ? .02 : y - .06) - zero, z] }; live_(name, to[0], beside(...to), 8, () => part(name + ' place').emit(kit.fall(on(from), on(to), options), points([[0, 0]])), { see: 150 }) }
-  let at
+  // A place is built late, when somebody comes near. So each of them needs a `const` of its own: a variable that is used again would then hold the spot of the last one.
   // The hollow. Something small is awake, and some that hide.
-  at = beside(66, -6); live_('delvers', 66, at, 4, () => part('delvers place').emit(kit.delver({ height: 1 }), points(around(at, [[0, 0], [1.1, .9], [-.9, 1.3], [.4, -1.4], [-1.5, -.4]]))), { room: [[at[0], at[1], 2.6]] })
+  { const at = beside(66, -6); live_('delvers', 66, at, 4, () => part('delvers place').emit(kit.delver({ height: 1 }), points(around(at, [[0, 0], [1.1, .9], [-.9, 1.3], [.4, -1.4], [-1.5, -.4]]))), { room: [[at[0], at[1], 2.6]] }) }
   // The gorge: roots across it, a garland in the strip of sky, and a light on the rim that nobody needs any more.
-  at = beside(268, 0, 90); live_('garland', 268, at, 16, () => part('garland place').emit(sleepy(kit.garland({ floats: 13 }), .6).lift(9), points([at])), { see: 200 })
-  at = beside(304, 19); live_('beacon', 304, at, 3, () => part('beacon place').emit(sleepy(kit.beacon(), .6), points([at])), { see: 200 })
+  { const at = beside(268, 0, 90); live_('garland', 268, at, 16, () => part('garland place').emit(sleepy(kit.garland({ floats: 13 }), .6).lift(9), points([at])), { see: 200 }) }
+  { const at = beside(304, 19); live_('beacon', 304, at, 3, () => part('beacon place').emit(sleepy(kit.beacon(), .6), points([at])), { see: 200 }) }
   // Water comes down on the shaded side, from one ledge to the next, and into a small pool.
   fall('upper fall', [183, -19.3], [183.2, -15.7], { wide: 1.1, strokes: 14, seed: 3, mist: false }); fall('lower fall', [183.6, -14.8], [183.8, -12.2], { wide: 1.6, strokes: 20, seed: 5 })
   // Somebody stands at the end of the jetty and looks at the sun. The jetty is as high as the bank that it begins on.
@@ -186,7 +186,7 @@ export const PLACES = (() => {
   { const c = beside(300, 0); live_('swifts', 300, c, 26, () => flock(c, 17, 20, 12), { see: 190 }) }
   // The pasture: loud.
   wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -21, 20))
-  at = beside(M.pasture - 40, 24); { const c = at; live_('herd', M.pasture - 40, c, 34, () => part('herd place').emit(giants(graze({ range: 9, eat: [10, 24] })), points(around(c, [[0, 0, 52], [12, -9, 236], [-13, 10, 120], [22, 8, 10], [-6, -20, 80]])))
+  { const c = beside(M.pasture - 40, 24); live_('herd', M.pasture - 40, c, 34, () => part('herd place').emit(giants(graze({ range: 9, eat: [10, 24] })), points(around(c, [[0, 0, 52], [12, -9, 236], [-13, 10, 120], [22, 8, 10], [-6, -20, 80]])))
     .emit(calf(.42), points(around(c, [[3, 4, 40], [14, -4, 215], [-10, 13, 0]]))).emit(kit.picker().act(sitOn('plate', { rest: [4, 12] })), points(around(c, [[1, 2], [4, -3], [-3, 5], [9, 0], [-8, 8], [13, -7], [16, 4], [-12, -4]])))) }
   // On the crest, where one comes over the hill: long legs, long necks, and nobody takes them for stones. They eat, and when somebody comes too close, their ears open like petals.
   { const c = beside(415, -14), family = (size, how) => kit.fanneck({ size }).as('fanneck').act(shy('traveler', { within: 9 }), graze({ range: 5, eat: [6, 15], ...how }), away('fanneck', 1.7, 4))
