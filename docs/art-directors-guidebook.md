@@ -17,7 +17,7 @@ This book explains how to compose a place in this world. Everything in it was tr
 **Contents**
 
 1. [The world in ten minutes](#1-the-world-in-ten-minutes)
-2. [Twenty-four rules](#2-twenty-four-rules)
+2. [Twenty-five rules](#2-twenty-five-rules)
 3. [Recipes](#3-recipes)
 4. [When something looks wrong](#4-when-something-looks-wrong)
 5. [All words and their numbers](#5-all-words-and-their-numbers)
@@ -63,6 +63,8 @@ This is how a place should feel: you stand *in* it, and not in front of it. Look
 | the first colour | 39 to 65 | above 70, there is no second colour |
 
 These numbers are no law. The Long White has 56 percent of bare ground, because emptiness is what it is about. But if you leave them, do it on purpose, and be able to say why.
+
+**A number is a warning and no goal.** One artist filled the top of a hill with leaves, because `look.mjs` had counted too much bare ground there. But people stop on that hill and look out over the land, and leaves up to their knees were the last thing that they needed. Where one is meant to look into the distance, the ground may be bare.
 
 The world comes from a book of scenes. This is the level that we want to reach:
 
@@ -192,7 +194,7 @@ studio/pair.sh /tmp/three.jpg "now" /tmp/a/142.jpg "darker" /tmp/b/142.jpg "ligh
 
 ---
 
-## 2. Twenty-four rules
+## 2. Twenty-five rules
 
 ### Space
 
@@ -663,6 +665,38 @@ If something grows `around` this layer, it has to ask for the new name.
 
 **The exception.** If a view stutters while you walk, or a picture suddenly takes several times as long as before, say so right away.
 
+### Those who live here
+
+#### Rule 25. Somebody is at home
+
+![Some of those who live here](pictures/guidebook/creatures.jpg)
+
+*Nine of those who live in this world, in the colours of First Light. The number is how high they are. The coneback, the gourdmother and the porter are much larger than they look here.*
+
+**Why.** Three visitors who knew nothing about this world looked at twelve pictures of it. All three missed the people. One wrote about "the empty stilt hut and red boat—they look like props for a welcome that nobody is giving". A lit house with nobody in it looks like a stage set. With somebody on the bench in front of it, it is a home. And only somebody whom one knows shows how large everything else is.
+
+**How.** In the main view of a place, one sees at least one living being.
+
+- **Choose one that people recognize.** Legs, a neck, horns or a hat are enough. A round closed shape is not: from fifty metres away, a coneback looks like a mossy stone. A fanneck is an animal at first sight.
+- **Large enough.** At least one percent of the picture. `look.mjs --find fanneck` tells you.
+- **Dark in front of light, or light in front of dark.** Never in front of leaves of the same colour.
+- **Busy with something.** They look at the view, they water a bed, they sleep in the shade. Turn them towards what they are busy with, and not towards the visitor.
+- **In a group, no two are alike.** Two large ones, a small one, each turned in another direction.
+
+```js
+models: {
+  fanneck: ({ kit }) => kit.fanneck(),
+  kid:     ({ kit }) => kit.fanneck({ size: .55 }),
+},
+things: [
+  ['fanneck', [452, -16, 40], { seen: 160, room: 2 }], ['fanneck', [455, -19, 210], { seen: 160, room: 2 }], ['kid', [451, -18, 90], { seen: 120, room: 1 }],
+],
+```
+
+They stand still like this. If somebody should walk, eat or run away, ask a programmer ([recipe 10](#recipe-10-somebody-who-lives-there)).
+
+**Check.** Show the picture to somebody for two seconds, and ask what was in it.
+
 
 ---
 
@@ -785,7 +819,7 @@ The book has twelve that you can begin with: `forest`, `gorge`, `meadow`, `shore
 
 `kit.pagoda` is a model of the library. `node studio/catalogue.mjs --names fern` lists all that have "fern" in their name, with their options.
 
-[The page with all words](../worlds/luma/places/README.md#plants) says what a layer can have, and what a rule can ask. The most important ones are `apart`, `size`, `patches` and `share`, and `dense`, which may be a rule. Many models are much wider than they are high. A mushroom with a height of .45 has a cap of two metres. So look at a new one with `catalogue.mjs` before you choose its size.
+[The page with all words](../worlds/luma/places/README.md#plants) says what a layer can have, and what a rule can ask. The most important ones are `apart`, `size`, `patches` and `share`, and `dense`, which may be a rule. Many models are much wider than they are high. A mushroom with a height of .45 has a cap of two metres. And names can mislead: `kit.grass` has leaves as broad as cabbage. So look at a new one with `catalogue.mjs` before you use it.
 
 ![What grows between 810 and 880 metres](pictures/guidebook/plants-map.jpg)
 

@@ -72,6 +72,8 @@ We changed several things at once between the two passes, so we do not know whic
 
 **Artists and programmers get different tasks.** An artist who has to change the engine loses the place out of sight. A programmer who has to compose a place makes something correct.
 
+**Look at the model before you draw it.** We drew a herd with long necks on the pasture, and called it by the name of an animal from our library. That animal is a mossy turtle. The artist put it exactly where our drawing showed it, and from the hill it looked like a row of stones. Five minutes in the catalogue would have shown us the right one.
+
 ## 4. The persona
 
 A persona is five or six sentences. It says what somebody has done for years, how they look at things, and what they do not know.
