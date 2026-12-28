@@ -4,6 +4,7 @@
 // --time: what the world looks like so many seconds later. For everything that moves: clouds, mist, animals. 3 if you do not say it.
 // pose: meters[:turn[:tilt[:aside[:up]]]]   turn: degrees to the right of the way, as for the sun and for rooms. Below 0 is to the left. tilt: degrees up. aside: meters to the right. up: meters above the eyes.
 // 85 degrees is the picture of the window, 52 the one of the glasses. One browser for all poses, so that a walk of 12 pictures takes some seconds.
+import './help.mjs'
 import {mkdir, readFile, writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 const args = process.argv.slice(2), tries = []; for (let i; (i = args.indexOf('--try')) >= 0;) tries.push(args.splice(i, 4).slice(1))

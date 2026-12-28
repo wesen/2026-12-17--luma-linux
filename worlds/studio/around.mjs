@@ -1,5 +1,6 @@
 // All the way round: one strip for each place, made of eight pictures. Its middle is straight ahead, and both ends are what lies behind. From worlds/:
 //   node studio/around.mjs <folder> [--try <file> <old text> <new text>] meters[:aside] ...        aside: meters to the right of the way
+import './help.mjs'
 import {mkdir, readFile, writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {execFileSync} from 'node:child_process'

@@ -3,6 +3,7 @@
 //   node studio/catalogue.mjs --colors name ...                  which names of colors a model uses, for `swap`
 //   node studio/catalogue.mjs <folder> <palette> [name ...]      a picture of each, in the colors of a chapter, with height, width and triangles
 //   node studio/catalogue.mjs <folder> <palette> <k>/<n>         only every n-th of all, so that several of these can run at once
+import './help.mjs'
 import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'

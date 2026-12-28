@@ -1,6 +1,7 @@
 // Can one get there on foot? Walks in steps of 10 cm between places, held by the limits of the walk (without trunks and stones). From worlds/:
 //   node studio/stroll.mjs                               the walks through First Light
 //   node studio/stroll.mjs "172,0 180,24 194,27" ...     your own: places as meters along the way, comma, meters to the right
+import './help.mjs'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 const {beyond, planned, spotOf} = await import(pathToFileURL(resolve('luma/valley.js'))), DEEP = .55

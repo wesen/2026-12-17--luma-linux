@@ -1,5 +1,6 @@
 // The plan of a chapter seen from above, as SVG: the way with its meters, the heights, single things, landmarks and animals, what is composed (groves, clearings, mounds, lines of sight), and the line of the sun. From worlds/:
 //   node studio/plan.mjs out.png from to [sun]       (or out.svg)        sun: a direction in degrees, 0 is where the picture has its upper edge, 90 to the right, and it goes through the middle. 11@164: through the place at 164 m. @180: the sun of somebody who stands at 180 m, and in yellow the places that it reaches at the height of a knee
+import './help.mjs'
 import {writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {pathToFileURL} from 'node:url'

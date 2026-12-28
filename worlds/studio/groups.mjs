@@ -1,5 +1,6 @@
 // Everything that grows, seen from above: the groups, the free lines of sight, and every plant that stands there in the running walk. The legend counts all kinds. From worlds/:
 //   node studio/groups.mjs out.png from to       (or out.svg)
+import './help.mjs'
 import {writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {pathToFileURL} from 'node:url'

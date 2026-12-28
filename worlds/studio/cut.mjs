@@ -1,5 +1,6 @@
 // A cut through the land, across the way: the height of each meter, to find a ledge or the foot of a wall. From worlds/:
 //   node studio/cut.mjs <meters> [from] [to]        from and to: meters to the right of the way, usually -25 to 25
+import './help.mjs'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 const {planned, spotOf} = await import(pathToFileURL(resolve('luma/valley.js'))), [m, from = -25, to = 25] = process.argv.slice(2).map(Number)

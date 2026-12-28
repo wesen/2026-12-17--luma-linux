@@ -2,6 +2,7 @@
 //   node studio/check.mjs basin              the whole part
 //   node studio/check.mjs basin 2240 2400    only what lies between these meters
 // It finds mistakes and no beauty. When it is silent, look at pictures.
+import './help.mjs'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 const [id, a, b] = process.argv.slice(2), load = f => import(pathToFileURL(resolve(f))), told = [], tell = text => { if (!told.includes(text)) told.push(text) }, stop = e => { console.log(`-> ${e.message}`); process.exit(1) }
