@@ -60,6 +60,7 @@ export const COMPOSED = {
             [ 164,  11,   5, .95,  .9],
             [ 184, -14,  10, 1,    .9],
             [ 230, -36,  15, 1,    .85],
+            [ 264, -39,  20, 1,    .35],          // behind the arch the air is clear, and one sees the wheel of the next chapter
             [ 403, -46,  28, 1,    .5]],
     /** The colors of light and air. From one line to the next, one mood goes over into the other one. A name that is not below is a palette, with white light. */
     moods: [[20, 'Lantern Marsh'], [56, 'Lantern Marsh'], [94, 'cold'], [128, 'cold'], [150, 'gate'], [168, 'gate'], [190, 'basin'], [280, 'basin'], [403, 'Spore Reach']],

@@ -1,4 +1,4 @@
-// What grows in First Light, and where. The other parts of the way say how many of each kind there are, and chance does the rest. Here each kind has a place.
+// What grows in the composed chapters, and where. The other parts of the way say how many of each kind there are, and chance does the rest. Here each kind has a place.
 //
 // Three rules hold for all of it (see chapter 7 of the book "First Light"):
 //   1. Plants stand in groups. All kinds ask the same question, how deep inside of a group a place lies. So the tall ones stand in the middle, the low ones around them, and between the groups there is room.
@@ -8,7 +8,7 @@ import { noise } from '../lib/core.js'
 import { COMPOSED } from './compose.js'
 import { groundAt, spotOf } from './valley.js'
 
-const { views, groves = [] } = COMPOSED.gorge, smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k) }
+const all = name => Object.values(COMPOSED).flatMap(c => c[name] ?? []), views = all('views'), groves = all('groves'), smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k) }
 const LINES = views.map(({ from, to, turn = 0, long = 0, wide, high }) => { const a = spotOf(...from), k = turn * Math.PI / 180; return { a, b: to ? spotOf(...to) : [a[0] + long * Math.sin(k), a[1] - long * Math.cos(k)], wide, high } })
 const GROVES = groves.map(({ at, r, deep = 1 }) => ({ p: spotOf(...at), r, deep }))
 /** How tall a plant may be here, in meters. */
@@ -36,7 +36,7 @@ const meadow = g => smooth(208, 222, g.meters + 9 * (noise(g.x / 7, g.z / 7) - .
 const shaded = g => g.off < 0 || g.meters < 165
 
 /** [kind, how many are tried on 1000 square meters, { dice, off: this far from the trail, size, where }]. dice: another number throws this kind again and leaves all others where they are. Most of the tries fail, since the places are few. */
-export const PLANTS = [
+export const PLANTINGS = { gorge: [
   // The low ones, around every group and a little beside the trail.
   ['tussock', 700, { dice: 0, off: 1.3, size: [.7, 1.5], where: place(.5, g => floor(g) && g.group > .02 && g.group < .75 ? .7 + .5 * g.group : ledge(g) && g.group > .3 ? .9 : 0) }],
   ['fernlet', 300, { dice: 1, off: 2, size: [.8, 1.4], where: place(.7, g => floor(g) && g.group > .22 ? .8 + .5 * g.group : foot(g) > .4 ? 1 : ledge(g) && g.group > .5 ? 1 : 0) }],
@@ -57,4 +57,4 @@ export const PLANTS = [
   ['ledgerock', 12, { dice: 10, off: 3.4, size: [.5, 1.3], where: place(2.2, g => foot(g) > .3 ? 1.2 * foot(g) : floor(g) && g.group > .86 ? .7 : 0) }],
   ['mossrock', 46, { dice: 11, off: 2.4, size: [.5, 1.7], where: place(.6, g => foot(g) > .2 ? 1.1 : floor(g) && g.group > .5 ? .8 : 0) }],
   ['pebble', 46, { dice: 12, off: 1.2, size: [.5, 1.3], where: place(.3, g => g.steep < .2 && (g.group > .1 || foot(g) > .2 || g.shore < 2 && g.shore > .2) ? 1 : 0) }],
-]
+] }

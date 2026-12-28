@@ -112,3 +112,14 @@ Question: is the gate hidden at 96 m if the gorge is only half as wide? `wide: 8
 - Third pool at [181.5, -10.9] to [186, -10.5], r 2.9, bank 3.4. With r 2 and bank 1.7 the lawn hid it from the way.
 - `two falls`: kit.fall from the ledge at 18 m to the one at 9 m, and from there into the pool. A thing with heights of its own at points([[0, 0]]) stands on the ground of (0, 0), which is 1.17 m high; subtract it.
 - Spring with a red cup at 191 m, -8.6. Bench at 187 m, -6.4: it looks across to the tree.
+
+## 13 The guidebook, and what we stop doing
+
+- `docs/art-directors-guidebook.md`, first version: 19 rules, 11 recipes, a table of faults, all words. Pictures in `docs/pictures/guidebook/`.
+- Speed is no topic until the place looks as it should (`AGENTS.md`). To look at later: the mirror at 126 m, the falls, the meadow.
+- `planting.js` can now hold several chapters (`PLANTINGS`). Tried: four lines of `floor` turn the pasture between 440 and 560 m into a gorge.
+
+## 14 The way out
+
+- `sky` has a new line at 264 m: turn -39, high 20, mist .35. Before, the mist of the pond (.85) lasted until 403 m, and the exit lay in the shade.
+- The wheel of the pasture (`village`, 530 m) is drawn from 400 m on, before from 151. It stands 23 degrees to the right on the map, where the rock opens behind the arch. The trail bends towards it.

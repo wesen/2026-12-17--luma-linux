@@ -2,7 +2,7 @@
 import { part, points, scatter, live, pair, kit, flora, wonders, blade, orb, turned, graze, stay, shy, sitOn, sail, afloat, seek, onLand, wander, match, away, roam, outOf } from '../lib/reverie.js'
 import { cablegate, cablelog } from '../lib/cablewood.js'
 import { CHAPTERS, LENGTH, MIDDLES, planned, spotOf, wayAt } from './valley.js'
-import { PLANTS } from './planting.js'
+import { PLANTINGS } from './planting.js'
 
 const fine = (thing, d) => thing.detail ? thing.detail(d) : thing
 // ---------------------------------------------------------------- kinds of plants and stones
@@ -93,7 +93,7 @@ const WET = [-.5, .1], SWIM = [-1.4, -.25]
 /** What grows where: [kind, how many on 1000 square meters, how]. The empty places are empty on purpose. */
 export const TABLE = {
   hollow: [['tuft', 150], ['curl', 26, { off: 2.4 }], ['parasol', 16, { off: 3 }], ['toadstool', 22, { off: 1.8 }], ['fern', 8, { off: 4 }], ['treefern', 3, { off: 6 }], ['pebble', 20, { off: 1.6 }], ['boulder', 6, { off: 5, size: [.6, 1.6] }]],
-  gorge: PLANTS,
+  gorge: PLANTINGS.gorge,
   pasture: [['grass', 260, { off: 1.7 }], ['tuft', 60, { off: 1.5 }], ['parasol', 1.8, { off: 5 }], ['boulder', 1.3, { off: 5, size: [.5, 1.5] }], ['posy', 3.5, { off: 3, clump: .8 }], ['cup', 16, { off: 1.8, clump: .7 }], ['balloon', .5, { off: 14, size: [1, 1.7] }], ['oldtree', .06, { off: 30 }]],
   cathedral: [['grass', 110, { off: 2 }], ['tuft', 70], ['curl', 14, { off: 2.4 }], ['treefern', 3.6, { off: 5 }], ['elder', 1.9, { off: 6.5, size: [.85, 1.3] }], ['fern', 9, { off: 3 }], ['toadstool', 14, { clump: .7 }], ['parasol', 5, { off: 3 }], ['boulder', 2, { off: 4 }], ['fungus', 6]],
   gardens: [['grass', 150], ['herb', 22, { clump: .6 }], ['cup', 26, { clump: .65 }], ['candles', 5, { off: 3 }], ['chimes', 6, { off: 3 }], ['jugs', 5, { off: 3 }], ['posy', 7, { off: 2.6 }], ['umbel', 4, { off: 3 }], ['rosette', 6, { off: 3 }], ['pagoda', 4, { off: 4 }], ['balloon', 1.8, { off: 7 }], ['cistern', .7, { off: 10 }], ['fan', 4, { off: 3.4 }]],
@@ -185,7 +185,7 @@ const flock = ([x, z], high, radius, n) => part('darts place').emit(kit.dart({ s
  */
 export const PLACES = (() => {
   const list = [], add = (name, meters, at, radius, build, more = {}) => list.push({ name, meters, at: [at[0], at[1]], radius, palette: chapterOf(meters).palette, build, room: [], seed: 1 + sum(name) % 97, see: Math.min(280, 70 + 9 * radius), ...more })
-  const wonder = (name, meters, thing, at) => add(name, meters, at, thing.space.radius, () => part(name + ' place').emit(thing, points([at])).emit(WATCHER, points([[0, 0]])), { title: thing.title, room: [[at[0], at[1], thing.space.radius * .92]] })
+  const wonder = (name, meters, thing, at, more) => add(name, meters, at, thing.space.radius, () => part(name + ' place').emit(thing, points([at])).emit(WATCHER, points([[0, 0]])), { title: thing.title, room: [[at[0], at[1], thing.space.radius * .92]], ...more })
   const live_ = (name, meters, at, radius, thing, more) => add(name, meters, at, radius, () => thing().emit(WATCHER, points([[0, 0]])), more)
   let at
   // The hollow. Something small is awake, and some that hide.
@@ -200,7 +200,7 @@ export const PLACES = (() => {
   { const bank = beside(195, 23), c = beside(195, 19.6), high = planned(...bank) + .44 - planned(...c); live_('early one', 195, c, 3, () => part('early one place').emit(kit.neighbor({ tint: 'flower' }).as('early one').size(1.35).lift(high), points([[c[0], c[1], 198]])), { see: 140, tells: { 'early one': { title: 'The early one', group: 'Neighbours', lives: 'In the house on stilts.', text: 'They are up before everybody else, every day, and stand here until the light has reached the tree. Then they go in and put the kettle on. They have not noticed you, or they are too polite to say so.' } } }) }
   { const c = beside(300, 0); live_('swifts', 300, c, 26, () => flock(c, 17, 20, 12), { see: 190 }) }
   // The pasture: loud.
-  wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -21, 20))
+  wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -21, 20), { see: 400 })          // one sees its wheel from under the arch of First Light, as soon as the rock opens
   at = beside(M.pasture - 40, 24); { const c = at; live_('herd', M.pasture - 40, c, 34, () => part('herd place').emit(giants(graze({ range: 9, eat: [10, 24] })), points(around(c, [[0, 0, 52], [12, -9, 236], [-13, 10, 120], [22, 8, 10], [-6, -20, 80]])))
     .emit(calf(.42), points(around(c, [[3, 4, 40], [14, -4, 215], [-10, 13, 0]]))).emit(kit.picker().act(sitOn('plate', { rest: [4, 12] })), points(around(c, [[1, 2], [4, -3], [-3, 5], [9, 0], [-8, 8], [13, -7], [16, 4], [-12, -4]])))) }
   { const c = beside(M.pasture + 74, 47); live_('raincarriers', M.pasture + 74, c, 26, () => part('raincarriers place').emit(sleepy(kit.raincarrier(), .55).act(graze({ speed: .8, range: 14 })), points(around(c, [[0, 0, 60], [17, 14, 200]])))) }
