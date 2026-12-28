@@ -4,6 +4,8 @@
 #                                              '<!-- frame: artist -->' in a brief adds ../docs/briefs/frame-artist.md. Pictures of the brief lie in a folder with its name, and arrive as tmp/brief/
 #                                              '<!-- task: 12 -->' and '<!-- persona: lighting-artist -->' link the work to a task and a persona on the desk (desk.mjs)
 #   studio/crew.sh notes <name> <notes.md>     the same one goes on with their own work, with notes of the art director. Pictures lie in a folder with the name of the notes
+#   studio/crew.sh tell <name> "..." [picture]  says something to somebody who is at work. They read it with their next round
+#   studio/crew.sh mend <name> <file> ...      gives somebody who is at work the newest version of files that they have not changed, such as worlds/lib/stage.js
 #   studio/crew.sh state                       who has done how much, and what it has cost
 #   studio/crew.sh sheet <name> [round]        the pictures of the last round, or of another one, on one sheet: <copy>/sheet.jpg
 #   studio/crew.sh diff <name>                 what they have changed
@@ -53,6 +55,13 @@ case $act in
   notes)
     [ -f "$3" ] || { echo "there are no notes '$3'"; exit 1; }; k=2; while [ -e "$C/persona/report-$k.md" ]; do k=$((k + 1)); done; cp "$3" "$C/tmp/notes.md"; cp "$3" "$C/persona/notes-$k.md"; [ -d "${3%.md}" ] && mkdir -p "$C/tmp/brief" && cp -r "${3%.md}/." "$C/tmp/brief/"; memory
     work "report-$k.md" "You go on with your own work. The art director has looked at your pictures and has written notes. First read tmp/notes.md (the notes), then tmp/task.md (your brief, which still holds) and tmp/so-far.md (what you have said and done). Your changes are still there: see 'git diff HEAD -- worlds'. Work through the notes from top to bottom, in rounds, with pictures. Put several pictures on one sheet before you look at them, since a session can hold only 16. At the end write persona/report-$k.md: for each note what you did, and what is still weak. At most 400 words.";;
+  tell)
+    [ -d "$C/persona" ] && [ -n "$3" ] || { echo "usage: studio/crew.sh tell <name> \"...\" [picture]"; exit 1; }; [ -z "$4" ] || [ -f "$4" ] || { echo "there is no picture '$4'"; exit 1; }
+    at=$(date +%H%M%S); mkdir -p "$C/persona/messages"; { echo "$3"; [ -n "$4" ] && echo && echo "See tmp/brief/$(basename "$4")."; } > "$C/tmp/message"; [ -n "$4" ] && mkdir -p "$C/tmp/brief" && cp "$4" "$C/tmp/brief/"
+    cp "$C/tmp/message" "$C/persona/message-$at.md"; mv "$C/tmp/message" "$C/persona/messages/$at.txt"; (cd "$W" && node --no-warnings studio/desk.mjs paper "$n" notes "$C/persona/message-$at.md" "A message at $(date +%H:%M), while they were at work" > /dev/null 2>&1); echo "$n reads it with the next round";;
+  mend)
+    shift 2; for f in "$@"; do git -C "$C" diff --quiet HEAD -- "$f" || { echo "$n has changed $f, so it stays as it is"; exit 1; }; done
+    for f in "$@"; do cp -p "$ROOT/$f" "$C/$f.new" && mv "$C/$f.new" "$C/$f"; done; git -C "$C" add -- "$@"; git -C "$C" -c user.name=workshop -c user.email=workshop@localhost commit -q -m 'From the workshop' -- "$@" && echo "$n has the newest $*";;
   inside) shift 2; box "$@";;
   state)
     for c in "$CREW"/*/; do n=$(basename "$c"); python3 - "$c" "$n" <<'PY'
@@ -71,5 +80,5 @@ PY
     r=${3:-$(ls "$C/persona/pictures" | grep -o '^r[0-9]*' | tr -d r | sort -n | tail -1)}; montage "$C"/persona/pictures/r"$r"-*.jpg -tile 3x -geometry 640x400+4+4 -background '#222' "$C/sheet.jpg" && echo "$C/sheet.jpg: round $r, from left to right: $(cd "$C/persona/pictures" && ls r"$r"-*.jpg | tr '\n' ' ')";;
   diff) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD -- worlds docs;;          # new files count as well
   take) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD --binary -- worlds docs > "$C/tmp/work.patch" && git -C "$ROOT" apply --3way "$C/tmp/work.patch" && git -C "$ROOT" diff --stat HEAD | tail -8;;
-  *) sed -n 2,11p "$0";;
+  *) sed -n 2,13p "$0";;
 esac

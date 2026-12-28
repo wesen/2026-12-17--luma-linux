@@ -5,10 +5,12 @@
 # Pictures go to ../persona/pictures/r<number>-<pose>.jpg. The sheet goes to ../persona/pictures/sheet-r<number>.jpg, and its path is the last line. The note goes to ../persona/pictures/r<number>.txt. It stands below the sheet on the wall of the studio (studio/desk.mjs), so write it for somebody who does not know your work.
 set -e
 cd "$(cd "$(dirname "$0")/.." && pwd)"
+# What the art director says while you are at work (studio/crew.sh tell). It is shown once
+told() { local f; for f in ../persona/messages/*.txt; do [ -e "$f" ] || continue; echo; echo "=== The art director says to you, at $(date -r "$f" +%H:%M):"; cat "$f"; echo "=== Say in your next --note what you make of it."; echo; mkdir -p ../persona/messages/read; mv "$f" ../persona/messages/read/; done; }
 n=$1; shift
 if [ "$1" = --next ]; then
   [ "$(wc -w <<< "$2")" -ge 8 ] || { echo "Say in one or two whole sentences what you see, and what you will do because of it."; exit 1; }
-  echo "$2" > "../persona/pictures/r$n.next.txt"; echo "written down for round $n"; exit 0
+  echo "$2" > "../persona/pictures/r$n.next.txt"; echo "written down for round $n"; told; exit 0
 fi
 if [ -f "../persona/pictures/r$((n - 1)).txt" ] && [ ! -f "../persona/pictures/r$((n - 1)).next.txt" ]; then echo "First look at the sheet of round $((n - 1)), and say what follows from it: studio/round.sh $((n - 1)) --next \"The light falls on the wall behind the ribs, and my eye goes there first. So I will lower the wall.\""; exit 1; fi
 opts=(); poses=(); note=""
@@ -50,4 +52,5 @@ for key in "${cols[@]}"; do
 done
 sheet="$pdir/sheet-r$n.jpg"
 montage "${files[@]}" -tile "$([ ${#cols[@]} -lt 4 ] && echo ${#cols[@]} || echo 4)x" -geometry +4+4 -background '#222' "$sheet"
+told
 echo "sheet: $sheet"
