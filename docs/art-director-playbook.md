@@ -58,7 +58,11 @@ We changed several things at once between the two passes, so we do not know whic
 
 *Our drawing of the clearing: dark at the sides, and one thing in the light. When we had painted it, we knew that a programmer has to go first.*
 
-**Then look at your own drawing.** Our first drawing of the mist floated more than a meter above the pond, because we had calculated with the wrong size of the picture. An artist would have built exactly that.
+**Then look at your own drawing, because it gets built with all of its faults.** Our first drawing of the mist floated more than a meter above the pond. We saw that in time. In the second one, the strokes on the water were as straight as a ruler. We did not mind, and so the programmer built them as straight as a ruler. The first drawing of the terraces had walls that floated in front of the flowers. We threw it away and looked for a better place to draw on.
+
+![The terraces, as we want them](pictures/playbook/paint-over-terraces.jpg)
+
+*A drawing is good if one understands it in two seconds. This one also told us again that something is missing: there are no walls of dry stone in our library.*
 
 **Ask of each task:**
 - Is it one place, with one thing to remember? About a hundred meters of the way is right.
@@ -79,7 +83,9 @@ A persona is five or six sentences. It says what somebody has done for years, ho
 - **Say what they hate.** "Light that comes from nowhere, and shadows that are only black." It keeps faults away that we would otherwise have to list.
 - **Say what they do not know.** Then they read the instructions, and tell us where these are unclear.
 
-*We have not tested yet how much the persona matters. It may be less than we think.*
+**What a persona changes, as far as we know:** three visitors looked at the same twelve pictures ([part 8](#8-looking-at-the-work)). One was a botanist, one a child of ten, and one was nobody in particular. Their verdicts were nearly the same. What they *noticed* was not. The botanist said that every plant stands at the same comfortable height, and that nothing wilts. The child said that the path never ends, and that one cannot climb out of the gorge. So choose a persona for what it should notice, and do not expect that it makes somebody better.
+
+**Model and thinking are part of the persona.** Until we looked it up, all of our artists worked at the thinking level "low". We had never chosen that, it was simply the default. `MODEL=lunaroute/deepseek-4.1-flash:high studio/crew.sh start …` chooses both, and the dashboard shows what was really used.
 
 ## 5. The brief
 
@@ -145,6 +151,24 @@ Ask in this order, and stop at the first *no*:
 
 Then turn around in it (`around.mjs`), and walk through it. A place that only works from one point is a picture and no place.
 
+**Then ask somebody who knows nothing.** `studio/visitors.sh <folder>` shows up to 16 pictures to three visitors who have never heard of this world. They have no tools and get no explanation. It takes about two minutes. Write down your own verdict *before* you read theirs.
+
+![Twelve pictures as the visitors got them](pictures/playbook/visitors.jpg)
+
+*What three visitors got: twelve places in walking order, and no word about them.*
+
+| | What I had written down before | What the three visitors said |
+| --- | --- | --- |
+| Mist in 1 and 2 | There is none. | None of them mentions any. |
+| 3 | A field of cabbage | "Cultivated field", "cabbage-like", "giant cabbage-looking plants" |
+| The least finished ones | 12 and 6 | 7 (all three), 12 (two of them), 6 (one) |
+| 6, which is meant to be half past one | *I had not noticed anything.* | Late afternoon, late afternoon, evening |
+| The lit houses | *I had not noticed anything.* | "A welcome that nobody is giving" |
+
+So they cannot replace the first look of the director, because they do not know what we want. The Dark came last with all three of them, and there it belongs, since nobody should *like* to be there. But they see what one no longer sees after a week.
+
+**Look out for your own questions.** We asked "what disturbs you?", and got something disturbing in nearly every picture. And "where would you like to stay?" measures comfort and not quality.
+
 ## 9. Notes
 
 **Send notes if the idea is right and the picture is not.** If the idea is wrong, begin again with another brief. If you can repair it in five minutes yourself, do it: the shade of the clouds was well built, but it covered three fifths of the land. We changed three numbers, and that took four minutes.
@@ -207,15 +231,17 @@ studio/crew.sh take evening                                 # their changes come
 | 3a | A programmer gets a list of commands that we will run | Nine minutes, three tools, all right at the first try |
 | 3b | A programmer gets 200 words about the shade of clouds, and the name of a similar function | Eleven minutes. Clean code, but far too much shade. We changed three numbers. |
 | 3c | Two programmers get the same notes about mist. One of them also gets code. | About fifteen minutes each. Equally good, and both too careful |
-| 4 | The one without code gets notes with a drawing | running |
-| 5 | A lighting artist gets a picture of what somebody else has made there before, and the solution of its most difficult part | running |
-| 6 | A landscape gardener gets our own draft, a drawing, and a list of its faults | running |
-| 7 | A programmer who builds light for the stage gets the drawing of the clearing, and the name of a similar function | running |
+| 4 | The one without code gets notes with a drawing | Now it is mist. Eleven minutes, and as small as a stamp it looks like the drawing. |
+| 5 | A lighting artist gets a picture of what somebody else has made there before, and the solution of its most difficult part | The best work so far. 26 minutes, twelve rounds. The evening comes slowly now, which was the main fault of the one before. |
+| 6 | A landscape gardener gets our own draft, a drawing, and a list of its faults | The land behind the crest is wonderful. On the crest, a model with the wrong name turned short turf into cabbage. The second round is running, with a drawing. |
+| 7 | A programmer who builds light for the stage gets the drawing of the clearing, and the name of a similar function | Right at the first try, in 16 minutes. Two faults that no picture shows: the word began with a jump, and nothing in the clearing threw a shadow. |
+| 8 | Three visitors look at twelve pictures without any explanation | They found all that we had found, and three things that we had missed. |
+| 9 | The same brief for deepseek-4.1-flash with little and with much thinking | running |
+| 10 | The same brief for a programmer on deepseek-4.1-flash and on glm-5.3-flash | running |
 
 ## 13. What we do not know
 
-- How much does the persona matter? The same brief with two of them would show it.
+- How much does the persona matter for somebody who *builds*? For somebody who only looks, we know a little ([part 4](#4-the-persona)).
 - Does a paint-over help more than words?
 - Is a page with all words enough, or do they need the whole guidebook?
-- Can a critic, who builds nothing and only looks, replace the first look of the director?
 - After how many rounds of notes does it stop getting better?

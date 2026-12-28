@@ -108,6 +108,8 @@ Everything that you say about a chapter stands in one file in `worlds/luma/place
 | `landmarks` | where the great landmark of the chapter stands, and how large it is |
 | `notes` | what those who went ahead have written |
 
+First Light is older than this order. Its groups, its meadow and its reeds still stand in `planting.js`, and you can leave that file alone.
+
 **[All words stand on one page](../worlds/luma/places/README.md)** right next to these files, with a whole example. Keep it open while you work.
 
 A stretch of the way with a `land` of its own is **composed**, and it follows your numbers. All other land follows from one line for each chapter. Plants grow on both.
@@ -265,7 +267,7 @@ Think of things overhead as well. Before the gate of First Light, a fallen tree 
 **How.** For the front, let large leaves grow right beside the trail: `.bushes(...front())` in the biotope of your chapter ([recipe 6](#recipe-6-a-biotope)). For something overhead, put a line into `things` ([recipe 8](#recipe-8-a-single-thing)):
 
 ```js
-['crossing', 107, beside(107, -.8, 4), { seen: 110, up: 7.5, lean: -6 }]    // at 107 metres, 7.5 metres above the ground. It leans, so it has fallen, and nobody has built it
+['crossing', [107, -.8, 4], { seen: 110, up: 7.5, lean: -6 }]    // at 107 metres, .8 to the left, and 7.5 above the ground. It leans, so it has fallen, and nobody has built it
 ```
 
 **Check.** In each picture, name one thing in front, one in the middle and one far away. The numbers `near` and `middle` should not be below 5 and 9.
@@ -730,7 +732,7 @@ The pool lies along a line between two places. `r` is how far it reaches on each
 
 ### Recipe 4. The course of the sun
 
-1. **Begin and end with `'usual'`.** This is the light that would be there without you, so nothing can jump at the ends:
+1. **Begin and end with `'usual'`.** This is the light that would be there without you, so nothing can jump at the ends. (If the chapter beside yours has a light of its own there, take its numbers, and its mood as `'gorge/basin'`. First Light does it like this at both ends.)
    ```js
    light: {
      sky:   [[440, 'usual'], [500, -20, 12, 1, .8], [560, 'usual']],
@@ -827,13 +829,18 @@ models: { oldbell: ({ kit }) => kit.oldbell({ size: .9 }) },
 ### Recipe 9. A thing made of several models
 
 ```js
-crossing: { layer: 'fixed', variants: 1, swap: OLDWOOD, make: (i, d) => part('crossing')
-  .emit(fine(cablelog({ long: 26, thick: 1.15 }), Math.max(.5, d)))
-  .emit(fine(kit.hangroot({ long: 3.4, strands: 7 }), d).lift(.5), points([[-5.2, .3, 20], [-1.1, -.3, 100], [1.9, .3, 250]]))
-  .emit(fine(kit.climber({ wide: 3.2, long: 3.4 }), Math.max(LEAFY, .7 * d)).lift(1.3), points([[-3.2, 1, 0], [3.4, -1, 180]])) },
+models: {
+  forgotten: ({ kit, part, points }) => part('forgotten')
+    .emit(kit.boulder({ size: .8 }))                                                    // a stone, in the middle
+    .emit(kit.hat({ ribbon: 'red' }).lift(.62), points([[.1, 0, 30]]))                  // a hat on top of it, turned by 30 degrees
+    .emit(kit.fernlet(), points([[-1.1, .4, 0], [1, -.5, 140], [.2, 1.2, 250]])),       // three ferns around it
+},
+things: [
+  ['forgotten', [1130, 4], { faces: 'way', seen: 90, room: 2 }],
+],
 ```
 
-`part(name)` is an empty thing, and each `emit` adds a model to it. `points` says where, as a list of `[x, z, turn]`. These are metres inside of the thing: `x` is to its right, `z` is to its front, and 0, 0 is its middle on the ground. Three points make three copies. `lift` raises a model. `LEAFY` is the smallest number of details with which ivy keeps its leaves.
+`part(name)` is an empty thing, and each `emit` adds a model to it. `points` says where, as a list of `[x, z, turn]`. These are metres inside of the thing: `x` is to its right, `z` is to its front, and 0, 0 is its middle on the ground. Three points make three copies. `lift` raises a model by so many metres. If something looks coarse, give it more triangles: `forgotten: { make: ({ kit, part, points }) => …, detail: 1 }`. (Without that, it is .55.)
 
 ### Recipe 10. Somebody who lives there
 
@@ -929,7 +936,7 @@ flowchart LR
 | --- | --- |
 | `wayAt(metres)` | `{ x, z, turn, part }`: a point of the way. `turn` is its direction in radians. `part` counts chapters, so 1 is the middle of First Light and 1.5 the border behind it. |
 | `spotOf(metres, aside)` | `[x, z]`: any place on the map |
-| `toWay(x, z)` | the way back: `{ meters, far, side, part }`. `far` is the distance from the way in metres. **`side` is +1 on the LEFT and -1 on the right.** |
+| `toWay(x, z)` | the way back: `{ meters, far, side, part }`. `far` is the distance from the way in metres. **`side` is +1 on the LEFT and -1 on the right,** the other way round than in every place that artists write. So `-side * far` is what they call `aside`. |
 | `planned(x, z)` | the height of the land in metres |
 | `groundAt(x, z)` | `{ meters, off, beyond, shore, steep }`, what a rule of planting can ask, or `null` where nothing is composed |
 | `beyond(x, z, sides)` | how many metres outside of the walkable floor a point is, below 0 on it. `sides` is how far one gets up the sides of land that is not composed. |
@@ -1050,7 +1057,7 @@ What we found in First Light, and what helped:
 
 ## 8. How this book stays true
 
-This is the fourth version, from 28 December 2026. The first one was read by two critical readers. The second one was given to three people who had never seen this project: an environment artist, a lighting artist and a programmer. Each of them had a task and nobody to ask. This is what they built:
+This is the fourth version, from 28 December 2026, corrected after somebody has read it for the first time and found twelve places where they got stuck. The first one was read by two critical readers. The second one was given to three people who had never seen this project: an environment artist, a lighting artist and a programmer. Each of them had a task and nobody to ask. This is what they built:
 
 ![What three people built with the second version of this book](pictures/guidebook/first-pass.jpg)
 

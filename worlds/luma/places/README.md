@@ -2,7 +2,7 @@
 
 Everything that an artist says about a chapter stands in one file: its land, its light, its plants, and the things in it. `basin.js` belongs to Where the Large Ones Lay Down, and so on. You need no other file. What you leave out follows from a few numbers that every chapter has.
 
-[The art director's guidebook](../../../docs/art-directors-guidebook.md) says how to compose a place, and why. This page only explains the words.
+[The art director's guidebook](../../../docs/art-directors-guidebook.md) says how to compose a place, and why. This page only explains the words. **All commands on it run in the folder `worlds/`.**
 
 Before you take pictures, let a program look for mistakes. It also lists everything that stands in your chapter already:
 
@@ -79,7 +79,7 @@ export default {
 | … `high` | How high it stands, in degrees | sunrise 5, morning 15, noon 40 |
 | … `power` | How strong it is | night .1 to .3, day 1 |
 | … `mist` | How thick the air is | very clear .2, clear .5, morning .9, thick 1.5 |
-| `moods` | Lines of `[meters, name]`. From one line to the next, one mood goes over into the other. | say a name twice to let it stay |
+| `moods` | Lines of `[meters, name]`. From one line to the next, one mood goes over into the other. The name is one of your `moods`, or one of another chapter (`'gorge/basin'`), or `'usual'`. It may also be a palette of `lib/palettes.js`, such as `'Lantern Marsh'`. Then its colors stay as they are, in white light. | say a name twice to let it stay |
 | `mirror` | How much still water mirrors | 0 or 1, with 10 meters between. Leave it out if there is no still water. |
 | `lowmist` | Low mist over still water in the morning: a bright bank along the far end of a pool, and thin strokes in front of it. A list along the way, like `mirror`. It lies only over `pools` that are at least 3.5 meters wide to each side. | .4 to .7, with 6 meters to go over |
 
@@ -105,7 +105,7 @@ A mood cannot make shade where there is none. First the sun has to stand low, or
 
 ## `plants`
 
-A function that gives a biotope: a list of layers, from the largest to the smallest. `book` holds those of the book: `forest`, `gorge`, `meadow`, `shore`, `moor`, `marsh`, `steppe`, `night`, `hanging`, `stacks`, `cliffs` and `edge`. `kit` and `flora` hold the models. `node studio/catalogue.mjs --names fern` lists them.
+A function that gives a biotope: a list of layers, from the largest to the smallest. `book` holds those of the book: `forest`, `gorge`, `meadow`, `shore`, `moor`, `marsh`, `steppe`, `night`, `hanging`, `stacks`, `cliffs` and `edge`. `biotope('My name')` begins with nothing at all, and you add every layer yourself. `kit` and `flora` hold the models. `node studio/catalogue.mjs --names fern` lists them. Look at a model before you use it, because names can mislead: `kit.grass` has leaves as broad as cabbage, and what you may be looking for is `kit.tussock` or `grass`.
 
 - `.giants`, `.rocks`, `.trees`, `.bushes`, `.herbs`, `.hanging` and `.cover` add a layer: `.trees(kit.pagoda({ height: 4 }), { apart: 6, … })`
 - `.change('name', { … })` changes one, `.without('name')` takes it out, and `.with(book.cliffs)` adds all layers of another one.
@@ -122,6 +122,9 @@ A function that gives a biotope: a list of layers, from the largest to the small
 | `clear` | how far it stays away from the edge of the trail. Below 0 it may hang over it. | bushes .45 |
 | `reach` | from how far away one sees it | bushes 75, herbs 42, cover 25 |
 | `thick` | how much it follows `land.thick` and the groups. 0: it grows everywhere in the same way. | bushes .85 |
+| `lean`, `flat` | how much it leans with the ground, from 0 to 1. `flat: true`: it lies on a wall like a drawing | bushes .35 |
+| `solid` | how close one can walk to its middle, in meters. 0: one walks through it | trunks and rocks as thick as they are |
+| `shadow`, `triangles` | `false`: it throws no shadow. How detailed it is at most, for what grows in thousands. | |
 | `name` | its name, for `around`, `change` and `without`, and for chance: another name throws this layer again | the model |
 
 | What a rule can ask | What it is |
@@ -134,11 +137,13 @@ A function that gives a biotope: a list of layers, from the largest to the small
 | `noise(8)` | a number from 0 to 1 that changes in patches of eight meters |
 | `away` | only in `.floor()`: 1 for ground that is seen from more than 60 meters away. No small plants are drawn there, so it can carry their color. |
 
-`by(far, reach)` is 1 right at something and 0 so many meters away. `ease(a, b, x)` goes from 0 at `a` to 1 at `b`. `front()` are large leaves right beside the trail, and `finds(…)` puts one small thing beside it every thirty steps.
+`by(far, reach)` is 1 right at something and 0 so many meters away. `ease(a, b, x)` goes from 0 at `a` to 1 at `b`. `front()` are large leaves right beside the trail. It is a ready layer, so write `.bushes(...front())`, and change it with the words of a layer: `...front({ size: [.7, 1.3], share: .3 })`. `finds(…)` puts one small thing beside it every thirty steps.
 
 ## `things`, `models`, `landmarks`
 
-`things` are single things that you place yourself: `[kind, [meters, aside, turn], how]`.
+`things` are single things that you place yourself: `[kind, [meters, aside, turn], how]`. For things, and only for them, a larger `turn` turns to the *left*, seen from above. You rarely need it, because of `faces`.
+
+These kinds exist already: `nest`, `cairn`, `offering`, `rootspan`, `dish`, `print`, `husk`, `nurselog`, `shaft`, `napper`, `jar`, `mast`, `pacer`, `capsule`, `hull`, `ribs`, `fewribs`, `pipes`, `oldlamp`, `stilthouse`, `jetty`, `spring`, `bench`, `cablegate`, `greattree`, `crossing`, `ivy`. For all others, write a model.
 
 | Word | What it means |
 | --- | --- |
@@ -149,7 +154,7 @@ A function that gives a biotope: a list of layers, from the largest to the small
 | `up`, `lean` | So many meters above the ground, and leaning by so many degrees |
 | `rim` | It hangs over the first edge of the rock that is higher than so many meters |
 
-If there is no kind of that name yet, add it to `models`: `oldbell: ({ kit }) => kit.oldbell({ size: .9 })`. With other colors: `hat: { make: ({ kit }) => kit.hat({ ribbon: 'red' }), swap: { straw: 'petal' } }`. People cannot walk through it, unless you say `walls: false`.
+If there is no kind of that name yet, add it to `models`. A model is a function that gets `kit`, `flora`, `part` and `points`: `oldbell: ({ kit }) => kit.oldbell({ size: .9 })`. Several models become one thing with `part` ([recipe 9 of the guidebook](../../../docs/art-directors-guidebook.md#recipe-9-a-thing-made-of-several-models)). With other colors: `hat: { make: ({ kit }) => kit.hat({ ribbon: 'red' }), swap: { straw: 'petal' } }`. People cannot walk through it, unless you say `walls: false`.
 
 `landmarks` moves what a programmer has built, such as the wheel or the ship: `landmarks: { village: { at: [530, -32], turn: 20, size: 1.45, see: 400 } }`. `check.mjs` lists their names.
 
@@ -160,4 +165,4 @@ If there is no kind of that name yet, add it to `models`: `oldbell: ({ kit }) =>
 | `notes` | What those who went ahead have left behind: `[meters, aside, text]` |
 | `chapter` | `horizon: [hills, plants]`, what stands on the horizon, each from 0 to 1. `trail`: half the width of the trail. `prints`: how well the ground keeps footprints. |
 | `dress` | For a model, by its own name: `feathergrass: { soft: true }`. The ink of many thin blades then fades from ten meters on. |
-| `colors` | A palette of your own, with all 29 names |
+| `colors` | Palettes of your own, each with a name and all 29 colors: `colors: { 'My valley': { sky: '7fb0e2', … } }`. A mood begins with it if you write `of: 'My valley'`. To change only a few colors, use the `colors` of a mood. |
