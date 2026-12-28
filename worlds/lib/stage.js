@@ -389,7 +389,7 @@ void main(){
   }else if(look==6.){                                       // land: turf where it is flat, rock where it is steep, beds where it is cut
     // Most of the land is turf, far from any trail. What it would look like as rock or as a trail is worked out only where one can see it. (The same for turf saves nothing: it is almost everywhere.)
     vec2 g=vP.xz;float steep=1.-n.y,k=fbm(g*.9);
-    float side=1.-step(.99,vAt.x),wet=vAt.y*(1.-side),near=smoothstep(9.1,9.9,vPace.y)*smoothstep(.05,.35,vPace.x),bare=mix(smoothstep(.20,.30,steep+.10*(k-.5)),smoothstep(10.10,10.34,vPace.y+.5*(k-.5)),near);      // near a composed wall of the long world, its height decides and not its slope: see below
+    float side=1.-step(.99,vAt.x),wet=vAt.x>50.?0.:vAt.y*(1.-side),near=smoothstep(9.1,9.9,vPace.y)*smoothstep(.05,.35,vPace.x),bare=mix(smoothstep(.20,.30,steep+.10*(k-.5)),smoothstep(10.10,10.34,vPace.y+.5*(k-.5)),near);      // near a composed wall of the long world, its height decides and not its slope: see below
     bare=max(bare*(1.-.6*smoothstep(.3,.6,wet)),side);
     vec3 rock=vec3(0.);
     if(bare>0.){float bed=vP.y*2.6+.5*fbm(vec2(vP.x+vP.z,vP.y)*.6)+.35*side*fbm(vec2(vP.x+vP.z,2.)*.35)*4.;float layer=hash(vec2(floor(bed),3.));
@@ -399,7 +399,7 @@ void main(){
     turf=mix(turf,mix(c_mint,c_moss,.5),.75*smoothstep(.34,.60,wet));
     tint=mix(turf,rock,bare);shade=mix(vShade,mix(c_ridge,c_slate,.35),bare);
     float walked=clamp(vAt.x-1.,0.,1.),pressed=0.;
-    // In the long world (../luma/vast.js) a corner says how far the way is, 100 + meters to the right, how wide it is, and after how many meters it comes. All of these are
+    // In the long world (../luma/vast.js) a corner says how far the way is, 100 + meters to the right, how wide it is, and after how many meters it comes. The width stands where other land has its wetness, so nothing is wet there. All of these are
     // straight lines between the corners, so the edge of the trail is smooth although the corners are a meter apart. vPace.y: how well the ground keeps footprints. More than 3 meters from the way nobody needs these two. There they are the two numbers of climbAt() in ../luma/valley.js, and 10 is added to the second one.
     if(vAt.x>50.){
       float off=vAt.x-100.,far_=length(eye-vP),fine=1.-smoothstep(9.,24.,far_);walked=clamp(.46-(abs(off)+vAt.y)*.62,0.,.95);
