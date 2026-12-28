@@ -12,6 +12,7 @@ const LONG = 3600, PIECE = 2400          // a message with more letters than thi
 class End {
   constructor(id) { Object.assign(this, { id, hear: null, state: 'waiting', sent: 0, bytes: 0, got: 0, gotBytes: 0, parts: new Map(), long: new Map(), pieces: 0, bits: 0 }) }
   send(message) {
+    if (typeof message?.k !== 'string') fail('E346', 'a message needs a k, a word that says what kind of message it is', "For example end.send({ k: 'say', text: 'Hello!' }).")
     const text = JSON.stringify(message); if (text.length <= LONG) return this.out(text)
     const n = Math.ceil(text.length / PIECE), key = `${this.id}.${this.pieces++}`, turned = turn(text), all = Array.from({ length: n }, (_, i) => JSON.stringify({ k: 'piece', id: this.id, to: message.to, key, i, n, text: turned.slice(i * PIECE, (i + 1) * PIECE) }))
     this.long.set(key, all); if (this.long.size > 12) this.long.delete(this.long.keys().next().value); all.forEach(t => this.out(t))
@@ -35,10 +36,10 @@ class End {
 const turn = text => text.replace(/["']/g, c => c === '"' ? "'" : '"')
 
 // #region wire
-// A made-up wire inside of this page. It is as bad as you like: delay and vary are milliseconds, and lose is the share of messages that never arrive.
+// A made-up wire inside of this page. It is as bad as you like: delay and vary are milliseconds, and lose is the share of messages that never arrive. While cut is true, nothing arrives.
 // Its time stands still while nobody looks at the scene, and with it both worlds.
 class Wire {
-  constructor(how) { Object.assign(this, how, { ends: [], under: [], lost: 0, cut: false, rng: random('wire'), time: 0, now: () => this.time }) }
+  constructor(how) { Object.assign(this, how, { ends: [], under: [], lost: 0, rng: random('wire'), time: 0, now: () => this.time }) }
   get clock() { return () => this.now() }
   // A slow computer draws few pictures. The time between two of them goes by all the same.
   pass(end, dt) { if (end !== this.ends[0]) return; const now = performance.now(); if (dt > 0) this.time += Math.max(1000 * dt, Math.min(400, now - (this.passed ?? now))); this.passed = now }
@@ -59,7 +60,7 @@ class Wire {
     this.under = this.under.filter(m => m.at > now); for (const m of here) if (m.to.state === 'open') m.to.in(m.text)
   }
 }
-export const wire = asks('wire', { delay: 80, vary: 20, lose: 0 }, how => new Wire(how))
+export const wire = asks('wire', { delay: 80, vary: 20, lose: 0, cut: false }, how => new Wire(how))
 // #endregion
 
 // #region several

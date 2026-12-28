@@ -20,7 +20,7 @@ try {
   const open = async () => {
     const began = performance.now()
     for (let i = 0; ; i++) try { await page.goto(`${site}index.html?ws=${port + 1}&look=${look}`); break } catch (e) { if (i > 40) throw e; await new Promise(r => setTimeout(r, 100)) }
-    while (!await get(() => !!(window.worlds?.land?.stage.ready && window.worlds.period))) { if (wrong.length || performance.now() - began > 25000) throw Error('The page does not open. ' + wrong.join('\n')); await page.waitForTimeout(100) }
+    while (!await get(() => !!(window.worlds?.land?.stage.pairReady && window.worlds.period))) { if (wrong.length || performance.now() - began > 25000) throw Error('The page does not open. ' + wrong.join('\n')); await page.waitForTimeout(100) }
     return ((performance.now() - began) / 1000).toFixed(1)
   }
   console.log(`open after ${await open()} s`)
@@ -58,7 +58,7 @@ try {
     const from = await get(() => window.worlds.land.name); assert.equal(from, names[i])
     await get(() => { const {pilot, land} = window.worlds, d = land.doors[1], a = d.turn * Math.PI / 180; pilot.recenter(); pilot.place(d.x - 1.6 * Math.sin(a), d.z - 1.6 * Math.cos(a), a + Math.PI, land.ground) })
     const smooth = await watch(1.6); await page.keyboard.down('w'); const began = performance.now()
-    await page.waitForFunction(from => window.worlds.land.name !== from && window.worlds.land.stage.ready, from, {timeout: 20000}); await page.keyboard.up('w')
+    await page.waitForFunction(from => window.worlds.land.name !== from && window.worlds.land.stage.pairReady, from, {timeout: 20000}); await page.keyboard.up('w')
     const took = ((performance.now() - began) / 1000).toFixed(1); await page.waitForTimeout(1200); const now = await get(() => window.worlds.land.name); await shot('land-' + now)
     tour.push([from, smooth]); console.log(`${from} → ${now} in ${took} s`)
   }
@@ -70,7 +70,7 @@ try {
   const files = await readdir(kept); assert.equal(files.filter(f => f.endsWith('.jpg')).length, 1); assert.deepEqual(JSON.parse(await readFile(join(kept, 'journal.json'), 'utf8')).entries.map(e => e.kind), ['met', 'photo', 'note'])
   await open(); await page.keyboard.press('j'); await page.waitForTimeout(300); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(700); await shot('journal')
   const e = await get(() => window.worlds.journal.pages[window.worlds.leaf]); assert.equal(e.kind, 'photo')
-  await page.keyboard.press('e'); await page.waitForFunction(() => window.worlds.mode === 'walk' && window.worlds.land.stage.ready); const {x, z} = await get(() => ({...window.worlds.pilot.body})); assert.ok(Math.hypot(x - e.x, z - e.z) < 1.5, 'E in the journal does not go there')
+  await page.keyboard.press('e'); await page.waitForFunction(() => window.worlds.mode === 'walk' && window.worlds.land.stage.pairReady); const {x, z} = await get(() => ({...window.worlds.pilot.body})); assert.ok(Math.hypot(x - e.x, z - e.z) < 1.5, 'E in the journal does not go there')
   assert.ok(busy || walking.p99 < 40, 'the picture stops while walking')
   // Nobody else may write into the journal, and only plain names are kept.
   assert.equal((await fetch(site + 'kept/x.json', {method: 'PUT', body: '{}'})).status, 403); assert.equal((await fetch(site + 'kept/x.sh', {method: 'PUT', body: '{}', headers: {origin: site.slice(0, -1)}})).status, 400)

@@ -1,0 +1,12 @@
+basin.jpg largest difference in any channel, of 255: 7
+bloom.jpg largest difference in any channel, of 255: 1
+cathedral.jpg largest difference in any channel, of 255: 4
+dark.jpg largest difference in any channel, of 255: 0
+gardens.jpg largest difference in any channel, of 255: 7
+gorge.jpg largest difference in any channel, of 255: 6
+hollow.jpg largest difference in any channel, of 255: 6
+ladder.jpg largest difference in any channel, of 255: 3
+pasture.jpg largest difference in any channel, of 255: 4
+shallows.jpg largest difference in any channel, of 255: 5
+shore.jpg largest difference in any channel, of 255: 4
+white.jpg largest difference in any channel, of 255: 3

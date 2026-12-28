@@ -8,6 +8,44 @@ Everything runs in a browser on an ordinary laptop. The glasses show one picture
 
 **[Play it in your browser](https://wesen.github.io/2026-12-17--luma-linux/)** · [As one web page](#as-one-web-page) · [Try it](#try-it-without-glasses) · [With the glasses](#with-the-glasses) · [Keys](#keys) · [If something does not work](#if-something-does-not-work) · [For developers](#for-developers)
 
+## Live performance dashboard
+
+Press **F3** in the Worlds viewer to show or hide the overlay. **Shift+F3** freezes the readout while the world runs. Resume to start a fresh history. You can also [open a mouse visit with telemetry](http://127.0.0.1:8080/walk/visit.html?mouse=1&perf=1) after starting the reader below. For a stereo visit add `&perf=1` to the visit URL or press F3 in the glasses. The panel appears in both eyes.
+
+- **Refresh**, **Steps** and **Pairs** count browser callbacks, simulated steps and completed stereo pairs per second. **Age** measures time since the displayed source's left job in callback timestamps. A mouse window reports completed views.
+- **S L R** means step, left and right. A plus joins work in the same callback. **Jobs** is the budget setting. **Join** is the scheduler level and only controls grouping in one-job stereo mode.
+- The bars cover up to 120 callback intervals. Orange indicates estimated missed periods relative to the learned callback cadence. P50/P95/P99 cover up to 60 reporting intervals. Scale history shows each interval's final render scale.
+- CPU medians include visual animation as a subset of the step. GPU pass medians pool eye jobs where the pass ran. Draw counts and triangles include all passes of each eye job. Visible objects count distinct left scene render objects, including an instanced batch as one. These measurements add overhead. Missing GPU queries show as unavailable.
+- Inspect `worlds.dashboard.latest` in the console for numeric samples. In `worlds/`, run `pnpm test` and serve `web/` on loopback port 8251 for `node test/dashboard.mjs`.
+
+## Local textbook and games
+
+With the December 25 archive at `~/Downloads/worlds-workspace.zip`, build the collection once. Run these commands from the repository root.
+
+```sh
+cd worlds
+pnpm install --frozen-lockfile
+pnpm collection
+pnpm reader
+```
+
+Open [the library](http://127.0.0.1:8080/) for all 28 chapters, the full browser games **Understorey** and **Ninety-Nine**, and the local long walk and six lands. Choose **Mouse** for an experimental walk without a tracker. Eight chapters also have direct links to their walks. The editor stays in the book.
+
+For glasses, run one of the following from `worlds/` after building the collection. Add `--sim` to use the simulated head. The launcher starts the bridge on port 8000. The reader runs independently on 8080.
+
+```sh
+./luma.sh --book
+./luma.sh --book=game28-1
+./luma.sh --understorey=floor-2
+./luma.sh --ninety-nine=night-2
+```
+
+In **Experimental visits**, choose **Rendering** before opening a Mouse or Glasses link. The default visits draw independent eyes. Try the [tuned mouse visit](http://127.0.0.1:8080/walk/visit.html?scene=valley28-4&mouse=1&tune=fast) or run `./luma.sh --understorey --tune=fast --sim`. The `fast` preset uses a repeating noise texture, less frequent distant animation and a shorter glow filter. In stereo it also projects the left picture into the right eye. This can stretch edges and miss details behind nearby objects. Return to `base` for full quality. Use `noise`, `motion`, `post` or `reuse` to isolate one change. These options apply to walks in the viewer. Rebuild with `pnpm collection` after updating.
+
+Use **WASD** to walk. In **M**, choose **Next visit** or change **Visit** with the arrows and confirm with **E**. **P** opens the camera, **N** writes a note, and **J** opens the journal. The two chapter 28 collecting examples pick up objects as you approach. On floors and nights use **L** for the lamp, **Space** to jump and **G** for the map.
+
+The glasses visits support exploration and the Luma journal. Use the full browser games for their complete story, progression and game-specific tools. The walks use adaptive resolution and head reprojection. They draw both eyes independently to preserve the new materials. The existing local landscapes keep their right-eye reuse option. See [source and build notes](worlds/SOURCE.md) for provenance and tests.
+
 ## What you can see
 
 | | | |
@@ -43,7 +81,7 @@ pnpm install --frozen-lockfile
 pnpm run build:page       # writes dist/the-long-waking.html
 ```
 
-The mouse looks around, **W A S D** walks, and a click or **E** tells about what you look at. **Esc** lets go of the mouse. Photos and notes stay in your browser. It needs a computer with a keyboard and WebGL 2, and it was tried in Chrome and Firefox on Linux. Phones are not supported.
+Drag with the left mouse button or use the arrow keys to look around. **W A S D** walks, and a click or **E** tells about what you look at. **Esc** goes back or opens the pause screen. The cursor stays visible and free. Photos and notes stay in your browser. It needs a computer with a keyboard and WebGL 2, and it was tried in Chrome and Firefox on Linux. Phones are not supported.
 
 `worlds/pages.sh` builds the page and puts it online. It needs the right to push to this repository.
 

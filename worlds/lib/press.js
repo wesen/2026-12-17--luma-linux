@@ -9,7 +9,7 @@ import { NAMES, palettes, color } from './palettes.js'
 
 // ---------------------------------------------------------------- how a surface wants its shadows to be drawn
 
-export const MARKS = { plain: 0, stone: 1, bark: 2, leaf: 3, skin: 4, cap: 5, land: 6, opal: 7, agate: 8, film: 9, metal: 10, veil: 11, mossy: 12, beam: 13, iron: 14, glass: 15 }
+export const MARKS = { plain: 0, stone: 1, bark: 2, leaf: 3, skin: 4, cap: 5, land: 6, opal: 7, agate: 8, film: 9, metal: 10, veil: 11, mossy: 12, beam: 13, iron: 14, glass: 15, crown: 16 }
 // Every tone has a number, because a surface can hand only numbers to the printer. 9 is for flat land, and 10 to 15 are for tones that a press adds.
 export const TONES = { dots: 1, lines: 2, rings: 3, strokes: 4, cross: 5, specks: 6, black: 7, white: 8 }
 // Every kind of surface has a usual tone. Land decides by its slope.

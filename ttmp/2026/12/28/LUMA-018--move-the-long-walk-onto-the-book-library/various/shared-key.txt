@@ -1,0 +1,36 @@
+core.js copies patched: 2 separate modules: true
+walk own lamp {"high":1.67,"radius":1.8,"triangles":870}
+== Tin
+landmark/eldertree         copies book 208 | walk 208 | {"high":30.4,"radius":35.25,"triangles":92496}
+giant/garland              copies book 84 | walk 84 | {"high":8.93,"radius":13.94,"triangles":14720}
+gate/portal                copies book 10 | walk 10 | {"high":7.82,"radius":10.44,"triangles":8608}
+bridge/girder              copies book 11 | walk 11 | {"high":1.25,"radius":5.8,"triangles":5216}
+dwelling/boiler            copies book 11 | walk 11 | {"high":5.37,"radius":6.44,"triangles":2140}
+lamp/lamp                  copies book 4 | walk 4 | {"high":2.35,"radius":2.48,"triangles":524}
+seat/stool                 copies book 3 | walk 3 | {"high":0.46,"radius":0.54,"triangles":300}
+trace/kettle               copies book 4 | walk 4 | {"high":0.39,"radius":0.51,"triangles":756}
+trace/can                  copies book 3 | walk 3 | {"high":0.45,"radius":0.47,"triangles":1008}
+step/plate                 copies book 3 | walk 3 | {"high":0.09,"radius":0.65,"triangles":232}
+rock/crate                 copies book 3 | walk 3 | {"high":1,"radius":1.34,"triangles":500}
+rock/drum                  copies book 1 | walk 1 | {"high":0.9,"radius":0.99,"triangles":840}
+swarm/midges               copies book 91 | walk 91 | {"high":3.24,"radius":6.15,"triangles":1800}
+shy/ember                  copies book 5 | walk 5 | {"high":0.26,"radius":0.82,"triangles":520}
+guest/traveler             copies book 7 | walk 7 | {"high":1.58,"radius":1.66,"triangles":4432}
+== Understorey
+landmark/legtree           copies book 1 | walk 1 | {"high":30.21,"radius":35.49,"triangles":8221}
+giant/load                 copies book 17 | walk 17 | {"high":22.63,"radius":23.02,"triangles":4212}
+gate/cablegate             copies book 7 | walk 7 | {"high":12,"radius":17.5,"triangles":28569}
+bridge/gangway             copies book 3 | walk 3 | {"high":1.38,"radius":5.64,"triangles":480}
+dwelling/tank              copies book 14 | walk 14 | {"high":6.8,"radius":8.84,"triangles":2350}
+lamp/lamppost              copies book 9 | walk 9 | {"high":4.2,"radius":4.44,"triangles":366}
+seat/stool                 copies book 4 | walk 4 | {"high":0.49,"radius":0.57,"triangles":168}
+trace/cup                  copies book 2 | walk 2 | {"high":0.09,"radius":0.13,"triangles":112}
+step/lid                   copies book 3 | walk 3 | {"high":0.06,"radius":0.66,"triangles":24}
+rock/cablestump            copies book 1 | walk 1 | {"high":0.87,"radius":3.16,"triangles":1978}
+rock/drum                  copies book 5 | walk 5 | {"high":0.9,"radius":1,"triangles":394}
+rock/rebar                 copies book 1 | walk 1 | {"high":1.07,"radius":1.57,"triangles":240}
+rock/crate                 copies book 5 | walk 5 | {"high":1,"radius":1.38,"triangles":418}
+swarm/moths                copies book 45 | walk 45 | {"high":4.12,"radius":6.49,"triangles":3520}
+shy/eyes                   copies book 8 | walk 8 | {"high":0.87,"radius":1.2,"triangles":352}
+guest/visitor              copies book 7 | walk 7 | {"high":1.58,"radius":1.66,"triangles":4432}
+page errors: []

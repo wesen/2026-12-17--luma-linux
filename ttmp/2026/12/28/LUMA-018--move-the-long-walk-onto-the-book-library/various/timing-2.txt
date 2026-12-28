@@ -1,0 +1,16 @@
+book cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":247,"tick":1.4,"draw":5.4,"eye":8.5,"sun":3.92}
+book bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":266,"tick":0.1,"draw":2.5,"eye":8.23,"sun":3.73}
+walk cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":440,"tick":0.9,"draw":3.7,"eye":9.8,"sun":3.43}
+walk bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":432,"tick":0.2,"draw":2.9,"eye":7.55,"sun":3.79}
+walk cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":352,"tick":1.1,"draw":4.1,"eye":9.96,"sun":2.81}
+walk bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":403,"tick":0.1,"draw":2.4,"eye":7.79,"sun":3.72}
+book cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":290,"tick":1.2,"draw":4.1,"eye":9.59,"sun":3.3}
+book bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":382,"tick":0.2,"draw":3.4,"eye":8.45,"sun":3.66}
+book cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":307,"tick":1.4,"draw":5,"eye":10.72,"sun":3.33}
+book bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":287,"tick":0.1,"draw":3.2,"eye":8.08,"sun":3.82}
+walk cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":290,"tick":0.9,"draw":4.3,"eye":9.88,"sun":3.19}
+walk bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":360,"tick":0.2,"draw":2.4,"eye":7.37,"sun":3.71}
+walk cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":287,"tick":0.9,"draw":3.7,"eye":7.86,"sun":3.21}
+walk bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":276,"tick":0.2,"draw":3.1,"eye":7.37,"sun":3.89}
+book cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":283,"tick":1.4,"draw":6,"eye":10.39,"sun":3.24}
+book bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":292,"tick":0.2,"draw":4.2,"eye":8.75,"sun":4.23}

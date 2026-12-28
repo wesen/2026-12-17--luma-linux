@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-world="visit">
+<meta charset="utf-8">
+<title>Worlds</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="build/world.css">
+<link rel="stylesheet" href="build/optics.css">
+<body>
+<p id="loading" style="color:white;font:24px serif;text-align:center">Preparing visit…</p>
+<script>
+if (new URLSearchParams(location.search).has('mouse')) {
+  document.documentElement.dataset.for='window'
+  document.documentElement.style.setProperty("--cover","url("+new URL("cover.jpg",location.href).href+")")
+  const sheet=document.createElement('link')
+  sheet.rel='stylesheet'
+  sheet.href='build/window.css'
+  document.head.append(sheet)
+}
+addEventListener('unhandledrejection', event=>{
+  const p=document.querySelector('#loading')
+  if(p) p.textContent=String(event.reason)
+})
+</script>
+<script type="module" src="build/world.js"></script>
+</html>

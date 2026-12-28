@@ -71,7 +71,7 @@ export class Asker {
     this.tell(); this.show(); this.choose(node); this.wake()
   }
   // A scene that is far away is let go. The address of the animal is enough to find it when the scene is built again.
-  leave() { this.graph = this.node = null }
+  leave() { this.graph = this.node = null; this.past = [] }
   get minds() { return this.node ? mindsOf(this.node) : [] }
   tell() {
     const { node } = this

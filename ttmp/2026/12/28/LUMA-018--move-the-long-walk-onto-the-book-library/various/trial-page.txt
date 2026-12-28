@@ -1,0 +1,54 @@
+## j1
+0 to 1248 m in 491 steps and 29 s, longest pause 104 ms, 370 MB, sound running
+phases: asleep, leads
+titles: The Hollow | First Light | The Open Pasture | The Moss Cathedral | The Hanging Gardens
+46 different things could be looked at: A note under the stones, Toadstool, Fiddlehead, Parasol leaf, Fern, Tree fern, Nest, Offering, The small one with the lamp, Root span, Umbel, Moss cushion, A round hill, Husk, Dart, Posy, Float tree, Cup flower, Lantern tree, Coneback, The Turning Village, Picker, Dish, Rain carrier, Print, Whirl, Elder, Nurse log, The Ship in the Trees, Lodger, Porter, Pagoda, Chimes, Jug plant, Rosette, Dry fan, Candle column, Cistern, One-rain herb, A closed jar, Granary, Gleaner, The Garden on Nine Ropes, Moth, Gourd mother, Napper
+This part of the way works.
+exit 0
+## j2
+1250 to 2498 m in 417 steps and 25 s, longest pause 78 ms, 299 MB, sound running
+phases: leads
+titles: The Opal Shallows | The Long White | Where the Large Ones Lay Down
+36 different things could be looked at: A note under the stones, The small one with the lamp, Cup flower, One-rain herb, Chimes, Jug plant, Posy, Umbel, Rosette, Pagoda, Dry fan, Candle column, Float tree, Cistern, Napper, The Garden on Nine Ropes, Gourd mother, A round hill, Parasol leaf, Medusa, Rain carrier, Tidewalker, Reed, Ferry, The Choir, Mast, Pacer, Capsule, Elder, The Long Note, Hull, Ribs, Trumpet, A camp, The last one that came, The Needle’s Eye
+This part of the way works.
+exit 0
+## j3
+2500 to 3664 m in 389 steps and 24 s, longest pause 97 ms, 328 MB, sound running
+phases: leads, out, again, morning
+titles: The ground remembers where you step. | It was not gone. | The Night Bloom | Thirty Doors | The Shore | You thought it was a hill.
+32 different things could be looked at: A note under the stones, The small one with the lamp, Ribs, Offering, The tall one, Ember, Lamp flower, Fiddlehead, Medusa, Tree fern, Lantern tree, Candle column, Parasol leaf, The Nine-Minute Flower, Path lamp, Fern, Bloom tree, Pagoda, A round hill, Thirty Doors, The Two, Pipes, Float tree, Cup flower, Posy, Hat, The camp by the sea, Coneback, Drowser, Dart, Tidewalker, Garland
+This part of the way works.
+exit 0
+## note
+The note is still there, and so is the place. The journal leads into the other world and back.
+exit 0
+## window
+  4 s  the title is there
+ 28 s  walked 4.1 m at 60 pictures and 30 moments a second, sharpness 0.55
+ 30 s  paused and resumed with a free cursor
+ 33 s  read about Nest
+ 40 s  a photo and a note are in the journal
+ 62 s  opened again, at the same place, with the journal
+ 67 s  the six lands
+ 82 s  and back to the note
+The page works without glasses, server and network.
+exit 0
+## page
+The computer is busy (load 9.8). The times will be too high, so they are shown and not judged.
+open after 5.8 s
+the photo shows Coneback, The Turning Village, Picker, and the picture stood still for 217 ms
+pasture → forest in 4.2 s
+forest → bay in 2.1 s
+bay → basin in 2.5 s
+basin → night in 3.5 s
+night → tundra in 3.2 s
+tundra → pasture in 4.0 s
+pasture  {"refreshes":56,"p50":16.7,"p99":50,"longest":50,"worlds":20,"scale":0.5,"eye":7.6,"step":6.5,"x":9.4,"z":35.2,"tracking":"steady"}
+forest   {"refreshes":42,"p50":16.7,"p99":50.1,"longest":50.1,"worlds":13,"scale":0.5,"eye":9.7,"step":4.2,"x":35.8,"z":6.3,"tracking":"steady"}
+bay      {"refreshes":45,"p50":16.7,"p99":50,"longest":50,"worlds":16,"scale":0.5,"eye":9.2,"step":7,"x":23.4,"z":27.9,"tracking":"steady"}
+basin    {"refreshes":46,"p50":16.7,"p99":50,"longest":50,"worlds":17,"scale":0.5,"eye":8.7,"step":3.5,"x":-12.4,"z":34.2,"tracking":"steady"}
+night    {"refreshes":43,"p50":16.7,"p99":66.6,"longest":66.6,"worlds":14,"scale":0.5,"eye":12.8,"step":10.2,"x":-34.2,"z":12.4,"tracking":"steady"}
+tundra   {"refreshes":44,"p50":16.7,"p99":66.6,"longest":66.6,"worlds":13,"scale":0.5,"eye":8.8,"step":4.4,"x":-12.4,"z":-34.2,"tracking":"steady"}
+walking  {"refreshes":52,"p50":16.7,"p99":33.4,"longest":50.1,"worlds":15,"scale":0.5,"eye":14.6,"step":12.6,"x":18.9,"z":-26.4,"tracking":"steady"}
+The page works. How smoothly it runs was not judged.
+exit 0

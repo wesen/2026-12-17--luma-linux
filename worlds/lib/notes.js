@@ -1,16 +1,17 @@
 // The notes of the field guide: what is known about each specimen, what it eats, who lives on it, and how to show it.
 // The web of who feeds whom is worked out from `eats`.
-import { part, points, ring, scatter, over, climb, hills, mound, field } from './core.js'
+import { part, points, aloft, ring, scatter, over, climb, hills, mound, field } from './core.js'
 import { tube, stone } from './shapes.js'
 import { place } from './stage.js'
 import { wander, away, match } from './session.js'
 import { graze, stay, shy, sitOn, roam, sail, afloat } from './habits.js'
 import * as kit from './kit.js'
+import { WRITTEN } from './written.js'
 
 // What everything lives on in the end, and the plants of chapter 1 that take part.
 export const basics = { sun: 'sunlight', water: 'water', mist: 'mist', stone: 'stone' }
 export const plants = { grass: ['sun', 'water'], moss: ['sun', 'mist'], fiddlehead: ['sun', 'water'], reed: ['sun', 'water'], lily: ['sun', 'water'], vine: ['sun', 'water'] }
-export const groups = ['Old growth', 'Giants', 'Small life', 'Remains', 'Old machines']
+export const groups = ['Old growth', 'Giants', 'Small life', 'Remains', 'Old machines', 'Belongings']
 
 const spot = (x = 0, z = 0, turn = 0) => points([[x, z, turn]])
 
@@ -244,13 +245,100 @@ export const notes = {
     dials: { length: [8, 20, 1], corals: [0, 50, 1] },
     view: { grows: ['length'], palette: 'Coral Sky', far: 12.5, look: .8, guest: [2.2, 2.8], turn: 8, sun: [-40, 34] },
   },
+  // ------------------------------------------------------------ belongings
+  hat: {
+    title: 'Hat', group: 'Belongings', eats: [], home: [], from: 'Whoever is not wearing it now',
+    lives: 'On heads, on pegs, and on the water, upside down.',
+    text: 'A traveler has one hat, and it takes a winter to make it. The rings are straw, laid round and round from the middle outwards, and when the rim frays, a new ring is added. So a wide hat has seen more weather than a small one. It keeps off the sun, carries berries, and bails out boats. A hat on a peg is not lost. Leave it there.',
+    dials: { size: [.6, 2.4] },
+    view: { palette: 'Opal Shallows', far: 3.4, look: .3, guest: [-1, -.5], sun: [-30, 34] },
+  },
+  cup: {
+    title: 'Cup', group: 'Belongings', eats: [], home: [], from: 'Somebody who was here a moment ago, if it steams',
+    lives: 'Beside somebody, or where somebody was.',
+    text: 'It is thrown on a wheel that is turned with one foot, and it is never quite round. The tea is made from step fungus and tastes of rain. When you come to a camp, count the cups. One more than there are people means that somebody is expected. One less means that you are supposed to share.',
+    dials: { full: [true, false], size: [.6, 2] },
+    view: { palette: 'Ash Hollow', far: 2.5, look: .42, guest: [-.95, -.5], sun: [-40, 24], stand: made => part('stand').emit(kit.bench({ seats: 1 })).emit(made, aloft([[.08, .41, .02, 40]])) },
+  },
+  bench: {
+    title: 'Bench', group: 'Belongings', eats: [], home: [], from: 'Somebody with time',
+    lives: 'Where the view is, or where the view was.',
+    text: 'Two stones and a plank. Whoever finds a flat plank on the shore carries it up to the next good view and leaves it there. Nobody owns a bench. But all who rest on it look the same way for a while, and that is how one hears the news around here. The length tells you how many people the builder was thinking of.',
+    dials: { seats: [1, 6, 1] },
+    view: { grows: [], palette: 'Pollen Noon', far: 6.2, look: .5, guest: [-1.95, .3], sun: [-40, 30] },
+  },
+  pegs: {
+    title: 'Pegs', group: 'Belongings', eats: [], home: [], from: 'All who live behind the next door',
+    lives: 'Beside a door.',
+    text: 'A board with one peg for everybody who lives in the house. A hat on it means: I am in. An empty peg means: I am out, and I am coming back. When somebody does not come back, the peg stays empty and nobody takes it off. We have seen a board with eleven pegs and one hat.',
+    dials: { high: [.7, 2] },
+    view: { grows: [], palette: 'Lantern Marsh', far: 5.4, look: .8, guest: [-1.75, .2], sun: [-36, 26] },
+  },
+  fireplace: {
+    title: 'Fireplace', group: 'Belongings', eats: [], home: [], from: 'Everybody who has slept here',
+    lives: 'Out of the wind, with a rock at its back.',
+    text: 'Nine stones in a ring, each as heavy as one can carry with one hand. The ring stays when the fire is out, and the next ones who come use it again. Some rings are older than the path that leads past them. Put your hand on the ash. If it is warm, somebody is near. If it is cold, that means nothing.',
+    dials: { lit: [true, false], size: [.6, 1.8] },
+    view: { palette: 'Night Bloom', far: 5, look: .45, guest: [-1.4, .5], sun: [-30, 18] },
+  },
+  ropecoil: {
+    title: 'Coil of rope', group: 'Belongings', eats: [], home: [], from: 'Two people, as it takes two to make one',
+    lives: 'In boats, beside wells, and at the foot of everything steep.',
+    text: 'Vines are soaked for a week and then twisted by two people who walk away from each other. When they can no longer hear each other, the rope is long enough. One turn of the coil is about two meters. If it lies in neat rings, somebody has put it down. If one end lies loose, somebody has taken a piece of it along, in a hurry.',
+    dials: { turns: [1, 9, 1], size: [.5, 2] },
+    view: { palette: 'Vermilion Basin', far: 3.4, look: .2, guest: [-1.05, -.35], sun: [-40, 34] },
+  },
+  ladder: {
+    title: 'Ladder', group: 'Belongings', eats: [], home: [], from: 'Somebody who went up, or somebody who came down',
+    lives: 'Against walls, and under holes in them.',
+    text: 'A ladder says that somebody goes there often, and that it is too steep for a path. The rungs in the middle are worn thin by feet, and those at the top by hands. A ladder that has been pulled up says something else. So does one that stands there although nobody lives here any more.',
+    dials: { high: [1.5, 8], lean: [4, 34, 1] },
+    view: { grows: ['high'], palette: 'Spore Reach', far: 7.6, look: 1.5, guest: [1.5, 1.1], sun: [-40, 32], stand: (made, { high, lean }) => part('stand').emit(made).emit(part('wall').marks('stone').tint('stone').shade('ridge').shape(stone({ width: 3.2, height: high * 1.9, depth: 2, cuts: 15, block: 5, seed: 12 }).steps(4)), points([[-.2, -1.1 - high * Math.sin(lean * Math.PI / 180), 8]])) },
+  },
+  boat: {
+    title: 'Boat', group: 'Belongings', eats: [], home: [], from: 'Somebody who has come over the water',
+    lives: 'On sand, just above the highest line of weeds.',
+    text: 'One can row it and two can carry it. The hull is one strip of bark that has been bent over hot stones, so it weighs less than whoever sits in it. Boats are drawn up with the bow towards the land. If the bow points to the water, somebody wanted to leave and has not, or is about to. Look for a second pair of footprints.',
+    dials: { long: [2, 7] },
+    view: { grows: ['long'], palette: 'Opal Shallows', far: 6.6, look: .5, guest: [-1.6, 1.1], turn: 58, sun: [-44, 34], water: 0, land: field(({ at }) => .42 - .16 * Math.max(0, at.x + .6 * at.z - .5)) },
+  },
+  waymark: {
+    title: 'Waymark', group: 'Belongings', eats: [], home: ['moss'], from: 'People who wanted to be on good terms with giants',
+    lives: 'Along roads that are too wide for us.',
+    text: 'A stone with a ring around its neck and a bowl on its head. The bowl fills when it rains. It is as high as the mouths that are meant to drink from it, and nobody of our size has ever seen whether there is any water in it. They stand on both sides of the road by turns, two hundred steps apart. So whoever put them up knew how long those steps are.',
+    dials: { high: [1.5, 8] },
+    view: { grows: ['high'], palette: 'Coral Sky', far: 13.5, look: 2.7, guest: [1.5, 1.7], sun: [-30, 20] },
+  },
+  harp: {
+    title: 'Harp', group: 'Belongings', eats: [], home: ['moss'], from: 'We have asked everybody',
+    lives: 'With its feet in the sea.',
+    text: 'A horn that has grown, and nineteen strings that somebody has tied to it. One of them has been cut off, and cleanly. The wind plays them from one end to the other, and so does whoever walks along the row. We do not know whether the horn has belonged to an animal or to a plant. On one side it is covered with moss. On the other side it is smooth, as if something very large had leaned against it while it was listening.',
+    dials: { every: [6, 40, 1], step: [.1, 1], reach: [0, 1] },
+    view: { palette: 'Opal Shallows', far: 34, look: 7.4, guest: [4.5, 3.4, 250], turn: 0, side: 0, sun: [-52, 30], water: 0, land: field(({ at }) => .3 - .09 * Math.max(0, Math.abs(at.z - .6) - 2.4) - .05 * Math.max(0, Math.abs(at.x) - 9)) },
+  },
 }
 
 // The code of a specimen as the library has it: its options with their usual values, the function, and a last line that uses it.
 const value = v => typeof v === 'string' ? `'${v}'` : Array.isArray(v) ? `[${v.join(', ')}]` : String(v)
 const braces = set => { const list = Object.entries(set).map(([k, v]) => `${k}: ${value(v)}`); return list.length ? `{ ${list.join(', ')} }` : '' }
 export const call = (name, set = {}) => `${name}(${braces(set)})`
-export const code = (name, set) => `const ${name} = asks('${name}', ${braces(kit[name].options)}, ${kit[name].source})\n\ndraw(${call(name, set)}${notes[name].habit ?? ''})`
+// A few lines stand above it, if it uses them: small helpers of the file that it comes from (belongings.js).
+const HELPS = {
+  wooden: "const wooden = p => p.marks('bark').tint('wood').shade('stain')",
+  stony: "const stony = p => p.marks('stone').tint('stone').shade('ridge')",
+  there: "const there = (thing, when) => typeof when === 'function' ? thing.size(live(c => .001 + clamp(when(c)))) : thing",
+  HORN: 'const HORN = curve([[8.6, -1.5, 0], [9.2, 5, 0], [7.2, 11.4, 0], [2, 15.2, 0], [-4.4, 14.6, 0], [-9, 10.4, 0], [-11, 5, 0]])',
+  upper: 'const upper = k => HORN(.24 + .7 * k), lower = k => [6.4 - 12 * k, 0, 0]',
+  windOf: 'const windOf = world => world.gusts ??= { began: world.now - 1e6, next: world.now + 3, round: 0 }',
+  sung: `const sung = (tone, lasts) => voices.string({ long: 1, fast: 2 * tone, at: .45, bright: .3, lasts })
+  .with(voices.airs({ tone, lasts, gust: ({ k }) => .34 * Math.sin(Math.PI * Math.min(1, 1.15 * k) ** .5) }), .6)`,
+}
+export const helps = Object.values(HELPS)
+// The program of a specimen as its author has written it. Whoever packs the book joins many files, and changes the words of a function meanwhile: kit.moss() becomes moss(), and a word that two files have in common gets a number.
+// Nobody could run that, so the packer keeps the words of the authors (written.js).
+export const written = name => WRITTEN[name] ?? String(kit[name].source)
+const above = name => { const text = written(name), uses = k => new RegExp(`\\b${k}\\b`).test(text), list = Object.keys(HELPS).filter(uses); if (/\bhat\(/.test(text)) list.push('hat'); return list.map(k => k === 'hat' ? 'const { hat } = kit' : HELPS[k]).join('\n') + (list.length ? '\n\n' : '') }
+export const code = (name, set) => `${above(name)}const ${name} = asks('${name}', ${braces(kit[name].options)}, ${written(name)})\n\ndraw(${call(name, set)}${notes[name].habit ?? ''})`
 
 // Whom does it feed? Everybody who names it as food.
 export const feeds = name => Object.keys(notes).filter(k => notes[k].eats.includes(name))
@@ -264,7 +352,7 @@ export function show(name, made, set = {}) {
   const k = Math.max(.5, ...(v.grows ?? ['size']).map(o => typeof options[o] === 'number' ? (set[o] ?? options[o]) / options[o] : 1))
   const far = v.far * k, side = v.side ?? 0, clear = at => Math.hypot(at.x, at.z) > far * .34 && !(at.z > 0 && at.z > far * .25 && Math.abs(at.x - at.z * .3) < far * .3)
   const land = v.land ?? hills({ size: 15, height: .5, seed: 3 }).minus(mound({ height: .25, radius: 6 }))
-  let all = part('guide').emit(v.stand ? v.stand(made) : made, v.stand ? spot() : v.crowd ?? spot(0, v.push ?? 0, v.turn ?? 0))
+  let all = part('guide').emit(v.stand ? v.stand(made, { ...options, ...set }) : made, v.stand ? spot() : v.crowd ?? spot(0, v.push ?? 0, v.turn ?? 0))
     .emit(kit.traveler().turn(turn), spot(x * k, z * k))
     .emit(kit.grass({ length: .6 }).where(({ at }) => clear(at)), scatter(150, { radius: Math.max(9, far * .8), apart: .5 }))
   if (v.beams) all = all.emit(kit.beam({ strength: .5 }), points([[.6, 0], [-1.6, -1.4], [2.6, -2.6]]))

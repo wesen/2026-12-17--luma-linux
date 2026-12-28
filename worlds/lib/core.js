@@ -45,6 +45,12 @@ const known = (who, given, names) => { for (const name in given) if (!names.incl
 // #region asks
 // A function whose last argument holds named options, such as ring(9, { radius: 3 }).
 // A name that does not exist is refused. Without this, a misspelled option would be ignored in silence.
+// Whoever gets a lambda from here can ask makerOf() where it comes from.
+const makers = new WeakMap()
+export const makerOf = lambda => makers.get(lambda)
+// While a program runs, somebody may want to know how each value has come about: which function has made it, and from what. from is this pair (same.js compares two programs with it).
+export const origins = { on: false, of: new WeakMap() }
+export const noted = (made, from) => { if (origins.on && from && made !== null && (typeof made === 'object' || typeof made === 'function')) origins.of.set(stateOf(made) ?? made, from); return made }
 export const asks = (who, defaults, make) => {
   const last = make.length - 1
   const call = (...args) => {
@@ -52,7 +58,9 @@ export const asks = (who, defaults, make) => {
     if (kindOf(given) !== 'object') fail('E142', `${who}() takes its options in braces`, `For example { ${Object.keys(defaults)[0]}: … }.`)
     known(who, given, Object.keys(defaults))
     args[last] = Object.defineProperty({ ...defaults, ...given }, 'given', { value: given })      // given: only what the caller wrote
-    return make(...args)
+    const made = noted(make(...args), [who, args]); if (kindOf(made) === 'function') makers.set(made, who)
+    if (kindOf(made) === 'part' && who.startsWith('kit.')) stateOf(made).maker = who          // a part of the kit is one thing, whatever it is made of (outlook.js)
+    return made
   }
   call.options = defaults
   call.source = make                       // the field guide prints it
@@ -85,12 +93,13 @@ export function api(kind, { takes = [], start, methods = {}, gives = {}, docs = 
     use: (state, ...fragments) => ({ uses: [...(state.uses ?? []), ...fragments.map(f => stateOf(f) ?? f)] }),
   }
 
-  const make = state => born(new Proxy({ [STATE]: state, [KIND]: as }, {
+  // from: which method has made this value, and from what. Whoever compares two programs wants to know it.
+  const make = (state, from) => noted(born(new Proxy({ [STATE]: state, [KIND]: as }, {
     get(target, name, self) {
       if (name === Symbol.toPrimitive && plain) return wanted => plain(state, wanted)
       if (typeof name === 'symbol' || name === 'then' || name === 'toJSON') return target[name]
       const change = methods[name] ?? shared[name]
-      if (change) return (...args) => make({ ...state, ...change(state, ...args), ...hear && as === 'part' && hear(name, state) })
+      if (change) return (...args) => make({ ...state, ...change(state, ...args), ...hear && as === 'part' && hear(name, state) }, [name, [state, ...args]])
       if (name in gives) return gives[name](state, self)
       if (name === 'describe') return describe(kind, state)
       const fragment = (state.uses ?? []).find(f => name in f.methods)
@@ -100,14 +109,14 @@ export function api(kind, { takes = [], start, methods = {}, gives = {}, docs = 
       if (registry.field && 'height' in gives && [...registry.field.methods, 'at'].includes(name)) fail('E104', `${kind}() has no .${name}`, `Use .height.${name}(…).`)
       fail('E104', `${kind}() has no .${name}`, suggest(name, [...Object.keys(methods), ...Object.keys(gives), 'doc', 'use']))
     },
-  }))
+  })), from)
 
   const create = (...args) => {
     takes.forEach((wanted, i) => {
       const kinds = [wanted].flat(), got = kindOf(args[i])
       if (!kinds.includes(got)) fail('E140', `${kind}() takes a ${kinds.join(' or a ')}, not a ${got}`, `Pass something that gives a ${kinds[0]}.`)
     })
-    return make(start(...args))
+    return make(start(...args), [kind, args])
   }
   create.from = make          // rebuild a value from a state that was kept
   Object.assign(create, { methods, gives })          // for a kind that extends this one
@@ -194,7 +203,8 @@ export const ease = smooth
 const TURN = Math.PI / 180
 
 // The time of the scene that is being worked on, in seconds. A lambda for a ground that moves reads it as t.
-export const instant = { t: 0 }
+// walked: how much of a walk somebody has done, from 0 to 1 (ways.js).
+export const instant = { t: 0, walked: 0 }
 // Whatever is given (a number, a lambda or a field), return a plain (x, z) => number.
 export function reader(value) {
   const kind = kindOf(value)
@@ -445,18 +455,21 @@ export const tip = asks('tip', { spread: 0 }, (n, { spread }) =>
     const { p, d, x } = c.host?.spine?.(1) ?? { p: [0, 1, 0], d: [0, 1, 0], x: [1, 0, 0] }, k = count(n ?? 1, c)
     return Array.from({ length: k }, (_, i) => ({ m: multiply(frame(p, d, cross(x, d)), compose(identity(), i * 360 / k, resolve(spread, c), 0, 0, 0, 1)), u: 1 }))
   }))
-export const points = list => arrangement('points', () => list.map(p => Array.isArray(p) ? p : [p.x, p.z, p.turn]).map(([x, z, turn = 0]) => flat(x, z, turn)))
+export const points = list => noted(arrangement('points', () => list.map(p => Array.isArray(p) ? p : [p.x, p.z, p.turn]).map(([x, z, turn = 0]) => flat(x, z, turn))), ['points', [list]])
+// Spots with a height of their own, [x, y, z, turn]. They do not look for the ground: below a bridge that lies far away.
+export const aloft = list => noted(arrangement('aloft', () => list.map(([x, y, z, turn = 0]) => ({ m: compose([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1], turn, 0, 0, 0, 0, 1) }))), ['aloft', [list]])
 export const one = () => arrangement('one', () => [{ m: identity(), same: true }])
 
 const lastOf = name => String(name).split('/').at(-1)          // 'islet/land' waits for whatever is called land
 const holds = (s, name, deep = 6) => deep > 0 && s.emits.some(({ child }) => { const k = kindOf(child) === 'part' && stateOf(child); return k && (k.name === name || k.alias === name || holds(k, name, deep - 1)) })          // does it emit one of this name, further inside?
 // #region over
 // On the surface of another part. Triangles are drawn by area, so large faces get more copies.
-export const over = asks('over', { face: 'up', grow: null, above: -Infinity, below: Infinity }, (name, n, { face, grow, above, below }) => {
+// inside: true, and the surfaces of everything in it count as well, for a part that is made of several pieces.
+export const over = asks('over', { face: 'up', grow: null, above: -Infinity, below: Infinity, inside: false }, (name, n, { face, grow, above, below, inside }) => {
   grow ??= face === 'down' ? 'down' : 'out'
   const origin = new Error().stack          // remember who asked, for the error message
   return arrangement('over', c => {
-    const hosts = c.find(name, origin).filter(h => h.shape)
+    const hosts = inside ? c.find(name, origin).flatMap(surfacesIn) : c.find(name, origin).filter(h => h.shape)
     const faces = hosts.flatMap((h, i) => surface(h, face, i)).filter(f => f.low >= above && f.low <= below)
     let total = 0
     const sums = faces.map(f => total += f.area)
@@ -472,6 +485,8 @@ export const over = asks('over', { face: 'up', grow: null, above: -Infinity, bel
 })
 // #endregion
 
+// A copy and everything in it, as far as it has a surface.
+const surfacesIn = node => { const all = []; walk(node, n => n.shape && all.push(n)); return all }
 // A triangle on the surface of copy number i: its area, and the height of its first corner. Its corners p and its normal are worked out when somebody asks.
 class Face {
   constructor(node, t, i, area, low) { this.node = node; this.t = t; this.i = i; this.area = area; this.low = low }
@@ -532,7 +547,7 @@ export function seen(a, b) {
 const SETTINGS = {
   shape: 'The surface to draw', size: 'Scale, as one number or as [x, y, z]', turn: 'Degrees around the up axis',
   tilt: 'Degrees of leaning forwards', roll: 'Degrees of leaning sideways', lift: 'Meters upwards', push: 'Meters forwards', follow: 'A point [x, y, z] to sit at, measured from the parent, or a whole frame, such as rail.frame(u)', line: 'A rail that its children can climb. A live one carries them along',
-  tint: 'Color in the light', shade: 'Color in the shadow', fade: 'The color it fades into towards its far end', marks: "Marks on the surface: 'stone', 'bark', 'leaf', 'skin', 'cap', 'agate', 'opal', 'film', 'metal', 'iron', 'veil', 'mossy', 'beam' or 'plain'",
+  tint: 'Color in the light', shade: 'Color in the shadow', fade: 'The color it fades into towards its far end', marks: "Marks on the surface: 'stone', 'bark', 'leaf', 'skin', 'cap', 'agate', 'opal', 'film', 'metal', 'iron', 'veil', 'mossy', 'crown', 'beam' or 'plain'",
   tone: "How its shadows are drawn when the scene is printed: 'dots', 'lines', 'rings', 'strokes', 'cross', 'specks', 'black' or 'white'", darker: 'How much darker it is printed, from -1 to 1',
   matter: "What it is made of, for pictures of true light: 'matte', 'leaf', 'metal', 'pane', 'glass', 'wax' or 'lacquer'. Usually its marks decide",
   grain: 'Scale of the marks on the surface', sway: 'How much the wind moves it', glow: 'How much light it gives off', wear: 'How much time has worked on metal: 0 is new, 1 is rusted, bleached and mossy', where: 'Keep the copy only when this is true',
@@ -562,6 +577,7 @@ export const part = api('part', {
     act: (s, ...behaviors) => ({ acts: [...s.acts, ...behaviors.map((b, i) => acting(s, b, i ? behaviors[i - 1] : null))] }),
     keep: (s, ...rules) => ({ keeps: [...s.keeps, ...rules] }),
     on: (s, event, lambda) => ({ ons: { ...s.ons, [event]: lambda } }),
+    voice: (s, ...what) => ({ voices: { ...s.voices, ...spoken(s, ...what) } }),
   },
   gives: { name: s => s.name },
   docs: {
@@ -573,9 +589,17 @@ export const part = api('part', {
     state: 'Values each copy keeps while the world runs', remember: 'Names of values in the state that are kept when the tile of the copy is forgotten. The name at keeps its position', act: 'A lambda that runs at every step and can return a force, or a circuit',
     keep: 'A lambda that runs after each step and returns the position it allows',
     on: 'A lambda that runs when something happens, such as a click',
+    voice: 'What one hears of it. With a sound alone, it sounds all the time, or every so many seconds. With a word before it, it sounds when this copy sends this signal, or on tread (a foot comes down) and on hit (somebody clicks on it). A lambda can choose the sound for each copy',
   },
 })
 // #endregion
+
+// What .voice() takes: a sound, or a word and a sound, or a word and a lambda that returns one for each copy. every: say it now and then, after about so many seconds.
+function spoken(s, word, thing, how) {
+  if (typeof word !== 'string') { how = thing; thing = word; word = how?.every ? 'now and then' : 'always' }
+  if (kindOf(thing) !== 'sound' && typeof thing !== 'function') fail('E118', `part('${s.name}').voice() takes a sound, not a ${kindOf(thing)}`, "For example .voice(voices.brook()), or .voice('call', voices.call({ long: 0.3 })).")
+  known('voice', how ?? {}, ['every']); return { [word]: { sound: thing, every: how?.every ?? null } }
+}
 
 // What .act() takes: a lambda, or a circuit, which gives one. An animal has one circuit, because two of them would each want the whole speed.
 function acting(s, b, before) {
@@ -649,6 +673,7 @@ export function compile(root, { seed: seedNumber = 1, ground = null, habitat = {
       this.path = path; this.m = m; this.known = fields; this.key = ''; this.place = this.draw = null
     }
     get k() { return this.n > 1 ? this.i / (this.n - 1) : 0 }
+    get walked() { return instant.walked }
     get hour() { const c = this.clock; return c ? ((this.t / 60 / c.minutes + c.at) % 1 + 1) % 1 : 0 }          // the hand of a landmark's clock: from 0 to 1 in one round
     get at() { return this.place ??= placeOf(this.m, this.known, () => `part('${this.name}').${this.key}()`, this.life) }
     get rng() { if (!this.draw) { const address = `${seedNumber}${this.dice ?? this.path}:${this.key}`; this.draw = lazy(() => random(address)) } return this.draw }
@@ -733,6 +758,7 @@ export function compile(root, { seed: seedNumber = 1, ground = null, habitat = {
     const childOf = (e, j) => {
       let child = typeof e.child === 'string' ? ancestor(node, e.child) : e.child
       if (kindOf(child) === 'function') { c.setting = 'child' + j; child = called(child, c) }
+      if (kindOf(child) === 'asset') child = child()          // it stands for the part that it gives (kits.js)
       if (kindOf(child) !== 'part') fail('E121', `part('${s.name}').emit() takes a part, not a ${kindOf(child)}`, 'Pass part(…), a function that returns one, or the name of a part above.')
       return stateOf(e.configure ? e.configure(child, c) : child)
     }

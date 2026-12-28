@@ -27,7 +27,7 @@ export const graze = asks('graze', { speed: .5, range: 7, eat: [7, 15] }, ({ spe
     self.eating = towards(self.eating ?? 1, self.goal ? 0 : 1, dt, 1.2)
     if (self.goal && self.eating > .35) return null               // first the head comes up, then the feet move
     const push = walk(c), way = self.goal && Math.atan2(self.goal.x - self.at.x, self.goal.z - self.at.z)
-    const k = self.goal ? .12 + .88 * clamp(Math.cos(way - (self.heading ?? way))) ** 2 : 1               // it turns before it walks
+    const ahead = clamp(Math.cos(way - (self.heading ?? way))), k = self.goal ? .12 + .88 * ahead * ahead : 1               // it turns before it walks
     return { x: push.x * k, z: push.z * k }
   }
 })
@@ -63,6 +63,49 @@ export const stay = asks('stay', { within: 2.5, speed: .9, around: 75 }, (name, 
     return walk(c)
   }
 })
+// #endregion
+
+// #region habit
+// Do the same few things over and over again. Each of them is [where, how long, what it changes]: go to this point, stay for so many seconds, or until a lambda says yes, and as long as one is there,
+// these values go into self, where the body can read them. A value called sends is a word that is sent once, on arrival, and faces is a point to turn to.
+// until: a lambda. When it says yes, the habit ends. then: what is done after that, once, in the same way. Whoever has come to its last line stays there, and what a line has changed stays, too.
+// It stands before seek() in .act(), as graze() and stay() contain it already.
+export const habit = asks('habit', { speed: 1.1, near: .35, until: null, then: [] }, (list, { speed, near, until, then }) => {
+  const walk = seek({ speed, near: .6, firm: 4 }), WORDS = ['sends', 'faces'], names = [...new Set([...list, ...then].flatMap(([, , does = {}]) => Object.keys(does)))].filter(k => !WORDS.includes(k))
+  return c => {
+    const { self, t, dt, send } = c, h = self.habit ??= { at: 0, since: null, round: 0 }
+    if (until && !self.free && until(c)) { self.free = true; self.goal = null; Object.assign(h, { at: 0, since: null }) }
+    const rows = self.free ? then : list, row = rows[h.at]; if (!row) { for (const k of names) self[k] = towards(self[k] ?? 0, 0, dt, 2.4); return null }
+    const [where, long, does = {}] = row, [x, z] = where, there = Math.hypot(x - self.at.x, z - self.at.z) < near
+    if (there && h.since === null) { h.since = t; if (does.sends) send(does.sends) }
+    if (!there) { self.goal = own(x, z); h.since = null }
+    // What belongs to this moment comes slowly, and what belongs to another one goes.
+    const value = k => there && k in does ? does[k] : self.free ? then.slice(0, h.at).findLast(r => k in (r[2] ?? {}))?.[2][k] ?? 0 : 0
+    for (const k of names) { const v = value(k); self[k] = typeof v === 'number' ? towards(self[k] ?? 0, v, dt, 2.4) : v }
+    if (there && (typeof long === 'function' ? long(c) : t - h.since > long) && !(self.free && h.at === rows.length - 1)) { h.at = (h.at + 1) % rows.length; h.since = null; if (!h.at) h.round++ }
+    // Whoever is there turns to where the next thing is, or to where does.faces says.
+    if (there) { self.goal = null; const face = does.faces; if (face) { const a = Math.atan2(face[0] - self.at.x, face[1] - self.at.z) - self.heading; self.heading += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-4 * dt)) } }
+    return walk(c)
+  }
+})
+// #endregion
+
+// #region trust
+// Somebody who has to get used to a guest. self.trust goes from 0 to 1 while the guest is near and keeps still, in so many seconds. Whoever moves fast loses it four times as quickly.
+// close and wide: how near the animal comes to a guest whom it trusts, and how far it stays away from one whom it does not know. It goes there by itself, with speed.
+// then: a lambda for a friend. Once the trust is complete, it stays, self.friend is true, and this lambda sets self.goal. self.pace is how fast the guest goes, in meters per second.
+export const trust = asks('trust', { within: 14, seconds: 12, close: 1.3, wide: 7, slow: .35, fast: 1.2, speed: 2.6, then: null }, (name, { within, seconds, close, wide, slow, fast, speed, then }) => {
+  const step = seek({ speed, near: .5 }), feel = trusting(name, { within, seconds, close, wide, slow, fast })
+  return c => { const { self } = c; feel(c); if (then && (self.friend ||= self.trust > .98)) { self.trust = 1; then(c) } return step(c) }
+})
+const trusting = (name, { within, seconds, close, wide, slow, fast }) => ({ self, near, dt }) => {
+  const [who] = near(name, within); self.trust ??= 0; if (!who) { self.trust = Math.max(0, self.trust - dt / seconds / 4); return null }
+  const p = who.self?.at ?? null, was = self.met, speed = p && was && dt > 0 ? Math.hypot(p.x - was.x, p.z - was.z) / dt : 0; self.met = p ? { x: p.x, z: p.z } : null; self.pace = (self.pace ?? 0) + (speed - (self.pace ?? 0)) * Math.min(1, 6 * dt)
+  self.trust = clamp(self.trust + (self.pace < slow ? dt / seconds : self.pace > fast ? -4 * dt / seconds : 0))
+  // It would like to stand so far away, on the line between the two.
+  const want = wide + (close - wide) * self.trust, far = who.far, off = far - want; if (Math.abs(off) < .4 || off > 0 && self.trust < .02) { self.goal = null; return null }          // it does not run after a stranger
+  self.goal = own(self.at.x + who.to.x * off, self.at.z + who.to.z * off); return null
+}
 // #endregion
 
 // #region shy

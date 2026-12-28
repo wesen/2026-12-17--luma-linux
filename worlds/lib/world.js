@@ -11,6 +11,7 @@ import { MOVE, TURN, shortWay } from './session.js'
 
 const AXES = ['x', 'y', 'z'], NOTHING = undefined
 const nothing = v => v === undefined || v === null
+const LAST = 'In a crowd nobody is the first or the last. A loop may add up, count, look for the largest, and remember that somebody was there.'
 // What a lambda may ask for in its brackets and that only the ordinary world can answer.
 const ONLY_THERE = { rng: 'new random numbers. noise gives random numbers that depend on the place and the time', send: 'signals', heard: 'signals', find: 'a search through the whole scene', host: 'the thing that it sits on', up: 'whoever carries it', clock: 'the clock of a landmark' }
 
@@ -62,13 +63,14 @@ export class Rule extends Walk {
   part(o, name, t) {
     if (o?.heap) { const from = o.live ? this.heap : o.heap, v = this.field(o.path ? `${o.path}.${name}` : name, t, from); if (v?.heap) v.live = o.live; return v }
     if (o?.crowd) return name === 'length' ? this.many(o) : { word: '~' + name, of: o }
+    if (Array.isArray(o) && !o.length && (name === 'find' || name === 'forEach')) return { word: '~nobody' }          // there is none of them in this world
     if (o?.takes) return o.takes(name, t)
     if (nothing(o)) this.fail(t, `there is nothing here that could have a .${name}`)
     if (o?.of && !(name in o.of)) return NOTHING
     return super.part(o, name, t)
   }
   value(t, env) {
-    if (t.is === 'which') { const o = this.value(t.of, env); if (o?.crowd) { const i = this.known(this.value(t.which, env)); if (i !== 0) this.fail(t, 'of a crowd only the nearest can be taken, [0]', 'Taking the second nearest would need all of them in order.'); return this.nearest(o, t) } if (o?.heap || o?.of) return this.part(o, this.key(t.which, env), t); return super.value({ ...t, of: { is: 'given', v: o } }, env) }
+    if (t.is === 'which') { const o = this.value(t.of, env); if (o?.crowd) { const i = this.known(this.value(t.which, env)); if (i !== 0) this.fail(t, 'of a crowd only the nearest can be taken, [0]', 'Taking the second nearest would need all of them in order.'); return this.nearest(o, t) } if (o?.heap || o?.of || o?.takes) return this.part(o, this.key(t.which, env), t); return super.value({ ...t, of: { is: 'given', v: o } }, env) }
     if (t.is === 'two' && (t.sign === '??' || t.sign === '&&' || t.sign === '||')) {
       const x = this.value(t.a, env)
       if (t.sign === '??') return x?.maybe !== undefined ? this.b.choose(x.there, x.maybe, this.num(this.value(t.b, env), t)) : nothing(x) ? this.value(t.b, env) : x
@@ -163,7 +165,7 @@ export class Rule extends Walk {
     if (returns(t.body)) this.fail(t, 'a loop over neighbors cannot be left with return')
     const body = (item, into) => { const inner = { has: new Map(), up: into }; this.bind(t.into, item, inner); this.orders([t.body], inner) }
     if (l.target.few) { for (let r = 0; r < l.target.n; r++) { const { item, q } = this.one(l, r); this.fork(q, env, a => body(item, a), () => {}, t) } return }
-    const { item, q } = this.one(l, null), old = copied(env), heap = new Map(this.heap), marks = new Map(), mark = v => { if (isBox(v) || typeof v === 'number') { const m = this.b.input(this.c, `so far ${marks.size}`); marks.set(m, this.num(v)); return m } if (v?.of) return { ...v, of: Object.fromEntries(Object.entries(v.of).map(([k, w]) => [k, mark(w)])) }; if (Array.isArray(v)) return v.map(mark); return v }
+    const { item, q } = this.one(l, null), old = copied(env), heap = new Map(this.heap), marks = new Map(), mark = v => { if (isBox(v) || typeof v === 'number' || typeof v === 'boolean') { const m = this.b.input(this.c, `so far ${marks.size}`); marks.set(m, this.num(v)); return isTruth(v) || typeof v === 'boolean' ? this.b.not(this.b.same(m, this.number(0))) : m } if (v?.of) return { ...v, of: Object.fromEntries(Object.entries(v.of).map(([k, w]) => [k, mark(w)])) }; if (Array.isArray(v)) return v.map(mark); return v }
     for (const name of changedIn(t.body)) for (let e = env; e; e = e.up) if (e.has.has(name)) { e.has.set(name, mark(e.has.get(name))); break }
     for (const path of changedOnSelf(t.body)) if (this.heap.has(path)) this.heap.set(path, mark(this.heap.get(path)))
     body(item, env)
@@ -172,17 +174,58 @@ export class Rule extends Walk {
     for (const path of this.heap.keys()) if (this.heap.get(path) !== heap.get(path)) this.heap.set(path, settle(this.heap.get(path)))
   }
   settled(v, marks, q, crowd, t) {
-    const { b } = this, has = new Map(), holds = (x, m) => { const k = m.id + ' ' + x.id; if (!has.has(k)) has.set(k, x === m || x.args.some(a => a.kind !== 'param' && holds(a, m))); return has.get(k) }, zero = this.number(0)
-    const mine = [...marks.keys()].filter(m => holds(v, m)); if (!mine.length) this.fail(t, 'this loop keeps something of the last neighbor', 'It may add up, count, and look for the largest.'); if (mine.length > 1) this.fail(t, 'in this loop one sum depends on another one')
+    const { b } = this, has = new Map(), holds = (x, m) => { const k = m.id + ' ' + x.id; if (!has.has(k)) has.set(k, x === m || x.args.some(a => a.kind !== 'param' && holds(a, m))); return has.get(k) }, zero = this.number(0), one = this.number(1)
+    const mine = [...marks.keys()].filter(m => holds(v, m)); if (!mine.length) this.fail(t, 'this loop keeps something of the last neighbor', LAST); if (mine.length > 1) this.fail(t, 'in this loop one sum depends on another one')
     const [m] = mine, first = marks.get(m); if (v === m) return first
+    const anybody = when => b.less(zero, b.sum(b.choose(this.known(q) === true ? when : b.and(q, when), one, zero), crowd))          // is there one for whom this is true?
+    if (isTruth(v)) {                                                             // seen = seen || …: what comes out if it was true before, and what if it was false?
+      const on = this.supposing(v, m, 1, holds), off = this.supposing(v, m, 0, holds), before = b.not(b.same(first, zero)), box = x => isBox(x) ? x : b.truth(!!x), sure = x => isBox(x) ? this.known(x) : x
+      if (sure(on) === true) return b.or(before, anybody(box(off)))
+      if (sure(off) === false) return b.and(before, b.not(anybody(b.not(box(on)))))
+      this.fail(t, 'what this loop keeps depends on the order of the neighbors', LAST)
+    }
     const only = this.known(q) === true ? x => x : x => b.choose(q, x, zero)
     const added = x => { if (x === m) return null; const [p, r, s] = x.args
       if (x.kind === 'plus') { const [mineToo, other] = holds(p, m) ? [p, r] : [r, p]; if (!holds(other, m)) { const a = added(mineToo); return a ? b.plus(a, other) : other } }
       if (x.kind === 'minus' && !holds(r, m)) { const a = added(p); return a ? b.minus(a, r) : b.flip(r) }
       if (x.kind === 'choose' && !holds(p, m)) return b.choose(p, holds(r, m) ? added(r) ?? zero : this.fail(t, 'this loop replaces a sum'), holds(s, m) ? added(s) ?? zero : this.fail(t, 'this loop replaces a sum'))
       this.fail(t, 'this loop does more with its neighbors than adding up, counting and comparing') }
-    if ((v.kind === 'over' || v.kind === 'under') && (v.arg(0) === m || v.arg(1) === m)) { const x = v.arg(v.arg(0) === m ? 1 : 0), up = v.kind === 'over', most = b.largest(b.choose(q, up ? x : b.flip(x), this.number(-1e30)), crowd); return up ? b.over(first, most) : b.under(first, b.flip(most)) }
+    const top = this.record(v, m, holds); if (top) { const { up, x, when } = top, there = when ? b.and(q, when) : q, most = b.largest(b.choose(there, up ? x : b.flip(x), this.number(-1e30)), crowd); return up ? b.over(first, most) : b.under(first, b.flip(most)) }
+    const flag = this.flag(v, m, holds, t); if (flag) return b.choose(anybody(flag.when), flag.value, first)
     const more = b.sum(only(added(v)), crowd); return this.known(first) === 0 ? more : b.plus(first, more)
+  }
+  // The largest or the smallest number so far: best = Math.max(best, x), or if (x > best) best = x, and both only under a condition.
+  record(v, m, holds) {
+    const { b } = this, alike = (p, q) => p === q || p.kind === q.kind && p.args.length === q.args.length && ['value', 'called', 'crowd'].every(k => p[k] === q[k]) && p.args.length > 0 && p.args.every((a, i) => a.kind === 'param' ? a === q.args[i] : alike(a, q.args[i])), and = (p, q) => p && q ? b.and(p, q) : p ?? q
+    if (v.kind === 'over' || v.kind === 'under') { const x = v.arg(0) === m ? v.arg(1) : v.arg(1) === m ? v.arg(0) : null; return x && !holds(x, m) ? { up: v.kind === 'over', x, when: null } : null }
+    if (v.kind !== 'choose') return null
+    const [test, yes, no] = v.args, asks = t => { if (t.kind === 'and') { const [p, q] = t.args, mine = holds(p, m) ? p : q, other = mine === p ? q : p, r = holds(other, m) ? null : asks(mine); return r && { ...r, when: and(other, r.when) } } if (t.kind !== 'less' && t.kind !== 'most') return null; const [p, q] = t.args; return p === m && !holds(q, m) ? { up: true, x: q } : q === m && !holds(p, m) ? { up: false, x: p } : null }
+    if (holds(test, m)) { const r = no === m && asks(test); return r && !holds(yes, m) && alike(yes, r.x) ? { up: r.up, x: yes, when: r.when ?? null } : null }
+    if (no === m) { const r = yes !== m && this.record(yes, m, holds); return r ? { ...r, when: and(test, r.when) } : null }
+    if (yes === m) { const r = this.record(no, m, holds); return r ? { ...r, when: and(b.not(test), r.when) } : null }
+    return null
+  }
+  // if (…) found = 1: a loop may keep a number that is the same for all neighbors. When does it do so, and which one is it?
+  flag(v, m, holds, t) {
+    const { b } = this, asks = x => x.kind === 'input' ? x.called.startsWith('other.') : x.args.some(a => a.kind !== 'param' && asks(a))
+    const kept = x => { if (x === m) return { when: null }; if (!holds(x, m)) return { when: b.truth(true), value: x }; if (x.kind !== 'choose' || holds(x.arg(0), m)) return null
+      const [p, r, s] = x.args, yes = kept(r), no = kept(s); if (!yes || !no) return null; if (yes.value && no.value && yes.value !== no.value) this.fail(t, 'this loop keeps something of the last neighbor', LAST)
+      const parts = [yes.when && b.and(p, yes.when), no.when && b.and(b.not(p), no.when)].filter(Boolean); return { when: parts.length ? parts.reduce((p, q) => b.or(p, q)) : null, value: yes.value ?? no.value } }
+    const k = kept(v); if (!k?.value) return null
+    if (asks(k.value)) this.fail(t, 'this loop keeps something of the last neighbor', LAST)
+    return k
+  }
+  // The same boxes once more, with a known number in place of m. What follows from it at once is worked out.
+  supposing(v, m, number, holds) {
+    const { b } = this, done = new Map(), sure = x => isBox(x) ? this.known(x) : x, box = x => isBox(x) ? x : typeof x === 'boolean' ? b.truth(x) : this.number(x)
+    const bare = x => { if (x.kind !== 'and' && x.kind !== 'or') return x; const [p, q] = x.args, idle = x.kind === 'and'; return sure(p) === idle ? bare(q) : sure(q) === idle ? bare(p) : x }          // q and true is q
+    const go = x => { if (x === m) return number; if (!holds(x, m)) return bare(x); if (!done.has(x)) done.set(x, work(x)); return done.get(x) }, work = x => {
+      const a = x.args.map(go), k = a.map(sure), against = (p, q) => isBox(q) && q.kind === 'not' && q.arg(0) === p
+      if (x.kind === 'and') return k.includes(false) ? false : k[0] === true ? a[1] : k[1] === true ? a[0] : b.and(...a.map(box))
+      if (x.kind === 'or') return k.includes(true) || against(a[0], a[1]) || against(a[1], a[0]) ? true : k[0] === false ? a[1] : k[1] === false ? a[0] : b.or(...a.map(box))
+      if (x.kind === 'choose' && k[0] !== undefined) return a[k[0] ? 1 : 2]
+      return k.every(q => q !== undefined) ? x.spec.eval(k, {}) : b[x.kind](...a.map(box)) }
+    return go(v)
   }
   // The other methods that a list has.
   asked_of(o, name, given, t) {
@@ -190,9 +233,10 @@ export class Rule extends Walk {
     if (name === 'filter') return with_({ filter: f }); if (name === 'map') return with_({ map: f })
     if (name === 'find') return this.nearest(with_({ filter: f }), t)
     if (name === 'some') return this.anybody(with_({ filter: f }))
-    if (name === 'every') return this.b.not(this.anybody(with_({ filter: { lambda: read('(n, f) => !f(n)'), env: { has: new Map([['f', f]]), up: null }, text: '(n, f) => !f(n)', again: f } })))
+    if (name === 'every') return this.b.not(this.anybody(with_({ filter: { lambda: read('(n) => !f(n)'), env: { has: new Map([['f', f]]), up: null }, text: '(n) => !f(n)' } })))
     if (name === 'reduce') { const env = { has: new Map([['sum', given[1]], ['f', f], ['all', o]]), up: null }, tree = read('(all) => { for (const n of all) sum = f(sum, n); return sum }'); return this.orders(tree.body.of, env) }
     if (name === 'slice' && given.length === 0) return o
+    if (name === 'forEach' && f.lambda) { const { takes: [into], body } = f.lambda; this.loop({ ...t, is: 'each', into, of: { is: 'given', v: o }, body: body.is === 'block' ? body : { is: 'do', value: body, from: body.from, to: body.to } }, { has: new Map(), up: f.env }, []); return NOTHING }
     this.fail(t, `.${name}() of a crowd cannot be done in a table`, 'It can filter, map, find, count, reduce, and take the nearest.')
   }
   // #endregion
@@ -204,6 +248,7 @@ export class Rule extends Walk {
     if (w === 'field') return this.land(f.field, this.num(given[0], t), given[2] ? this.num(given[2], t) : this.heap.get('at.y'), this.num(given[1], t), t)
     if (w === 'height') return this.land(this.world.land, this.num(given[0], t), this.heap.get('at.y'), this.num(given[1], t), t)
     if (w?.[0] === '!') this.fail(t, `it asks for ${ONLY_THERE[w.slice(1)]}`)
+    if (w === '~nobody') return NOTHING
     if (w?.[0] === '~') return this.asked_of(f.of, w.slice(1), given, t)
     return super.run(f, given, t)
   }
@@ -239,6 +284,7 @@ export class Rule extends Walk {
 
   // ---- what a lambda receives
   outer(lambda) { return fromOutside(lambda, this, 'a lambda') }
+  get lenient() { return true }          // a word from outside that says undefined, such as a setting that somebody has left out, is nothing
   special(v) { if (kindOf(v) === 'param' || kindOf(v) === 'live') return { late: v }; if (kindOf(v) === 'field') return { word: 'field', field: v }; if (nothing(v)) return v; return undefined }
   get sliders() { return { takes: name => this.input('p.' + name) } }
   // A setting can be a number, a slider, or a lambda.

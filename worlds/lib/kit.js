@@ -1,6 +1,6 @@
 // The kit: ready-made parts, written with the library and nothing else.
 // Each one is a plain function that returns a part, so it can be changed from outside.
-import { part, asks, ring, tip, climb, scatter, points, variety, pick, random, live, kindOf, resolve, tileOf, fail } from './core.js'
+import { part, asks, ring, tip, climb, scatter, points, aloft, variety, pick, random, live, kindOf, resolve, tileOf, fail } from './core.js'
 import { stone, tube, turned, blade, orb, pad, slab, patch as patchOf, curve, coil } from './shapes.js'
 import { trace } from './terrain.js'
 export * from './ruins.js'
@@ -52,6 +52,16 @@ export const lantern = asks('kit.lantern', { drop: [.5, 2.2] }, ({ drop }) => pa
   .tint('under').tone('black').size(between(.8, 1.2))
   .emit(part('bulb').shape(turned([[.03, 0], [.16, .06], [.24, .24], [.2, .42], [.08, .52], [.04, .6]]).ridges(8, .06)).tint('flower').fade('light').glow(.8).lift(-.1), tip())
   .emit(part('hood').shape(turned([[.27, .02], [.24, .16], [.1, .28], [.03, .36]]).ridges(5, .18)).tint('under').tone('black').lift(-.16), tip()))
+
+// A bell hangs from the point where it is put. A click strikes it (tongues.js says how it sounds), and then it swings for a while, a large one more slowly.
+// A strike happens on the clock of the world, and the swing is drawn on the clock of the picture. The two do not agree after a program has been changed, so the swing begins with the first picture after the strike.
+const struck = new WeakMap(), sinceHit = (self, t) => { let was = struck.get(self); if (was?.hit !== self.hit) struck.set(self, was = { hit: self.hit, t: self.hit < 0 ? -99 : t }); return Math.max(0, t - was.t) }
+const BELLS = { bronze: ['sun', 'stain', 'metal'], iron: ['slate', 'ink', 'iron'], glass: ['mint', 'water', 'glass'], stone: ['stone', 'ridge', 'stone'], wood: ['wood', 'stain', 'bark'] }
+export const oldbell = asks('kit.oldbell', { size: .6, of: 'bronze' }, ({ size, of }) => {
+  const [tint, shade, marks] = BELLS[of] ?? BELLS.bronze, fast = Math.sqrt(9.81 / (.45 * size)); return part('oldbell')
+    .shape(turned([[.5, -.62], [.47, -.55], [.35, -.3], [.28, -.1], [.2, 0], [0, .05]].map(([x, y]) => [x * size, y * size])).ridges(9, .02).sides(40)).marks(marks).tint(tint).shade(shade)
+    .state({ hit: -99, wide: size, of }).on('hit', ({ self, t }) => { self.hit = t }).tilt(live(({ self, t }) => { const s = sinceHit(self, t); return 14 * Math.sin(fast * s) * Math.exp(-.5 * s) }))
+})
 
 export const moss = asks('kit.moss', { size: .5, detail: 3 }, ({ size, detail }) => part('moss')
   .shape(variety(4, i => orb({ size, squash: .55, bumps: .28, seed: i, detail }))).marks('skin').tone('specks').tint('moss').shade('under').fade('mint').size(between(.4, 1.3)))
@@ -215,6 +225,17 @@ export const shell = asks('kit.shell', { size: 1 }, ({ size }) => part('shell')
   .emit(glow('door', .27).push(.50).lift(-.72).tilt(86))
   .emit(glow('window', .09), points([[0, 0], [0, 0], [0, 0]]), w => w.push(({ i }) => .46 - .05 * i).roll(0).lift(({ i }) => [-.42, -.02, .36][i]).follow(({ i }) => [[-.74, 0, 0], [-.86, 0, 0], [-.70, 0, 0]][i]).tilt(86)))
 
+// The empty shell of the island of chapter 26, as a small one: turns that get smaller as they rise, a mouth that looks to the right, dark openings, and moss on its ledges. wide: how many meters from side to side.
+export const whorl = asks('kit.whorl', { wide: 24, light: 0 }, ({ wide, light }) => {
+  const size = wide / 2.75, growth = 1.74, open = .52, rise = 1.3, foot = size * 1.44, spot = (a, up, out = 1) => { const r = size * growth ** (a / 360), w = open * r * out, q = a * Math.PI / 180, b = up * Math.PI / 180, far = r + w * Math.cos(b); return [far * Math.sin(q), foot - rise * r + w * Math.sin(b), far * Math.cos(q), a] }, some = (n, from, step, up, out) => aloft(Array.from({ length: n }, (_, i) => spot(from - step * i, up, out)))
+  const k = ({ i }, step, from) => growth ** ((from - step * i) / 360)
+  return part('whorl')
+    .emit(part('turns').shape(coil({ turns: 3.6, growth, size, open, rise }).ridges(26, .035)).marks('stone').grain(1.3).tint('light').fade('stone').shade('range').tilt(90).lift(foot))
+    .emit(part('lip').shape(tube(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * 2 * Math.PI; return [size * .05 * Math.sin(2 * a), foot - rise * size + size * .55 * Math.sin(a), size + size * .55 * Math.cos(a)] }), size * .075).steps(48).sides(8)).marks('stone').tint('light').fade('petal').shade('range'))
+    .emit(part('mouth').shape(orb({ size: size * .1, squash: .34, detail: 2 })).tint('ink').fade('stain').tilt(90).glow(light).size(c => k(c, 31, -24)), some(26, -24, 31, 14, .99))
+    .emit(part('ledge').shape(orb({ size: size * .3, squash: .42, bumps: .3, detail: 2 })).marks('mossy').tint('moss').fade('mint').size(c => k(c, 67, -40) * (.75 + .5 * c.rng())), some(11, -40, 67, 78, .93))
+})
+
 // Stones that somebody piled up, each smaller than the one below. detail is the fineness of the stones: lower it for a long row.
 export const cairn = asks('kit.cairn', { stones: 6, size: 1, detail: 4 }, ({ stones, size, detail }) => part('cairn')
   .emit(part('rock').shape(variety(6, i => stone({ width: .74, height: .30, depth: .60, cuts: 9, block: 3, soft: .1, seed: 60 + i }).steps(detail))).marks('stone').tint('stone').turn(({ rng }) => rng(360)).tilt(({ rng }) => rng(-7, 7)).roll(({ rng }) => rng(-7, 7)).size(({ k }) => 1 - .62 * k), points(Array.from({ length: stones }, () => [0, 0])), r => r.lift(({ i }) => { let y = 0; for (let q = 0; q < i; q++) y += .25 * (1 - .62 * q / Math.max(1, stones - 1)); return y }))
@@ -271,5 +292,13 @@ export * from './keepers.js'
 // Chapter 16: a needle whose shadow tells the hour.
 export * from './needle.js'
 
+// Chapter 25: what small people have made, used and left behind, and the harp, the bridge and the lift of the last walk.
+export { hat, furrow, cup, bench, fireplace, ropecoil, ladder, pegs, boat, seedflower, feathergrass, glowthread, waymark, neighbor, terraces, harp, halfbridge, lift, ropecorner, nightcamp, lamptail } from './belongings.js'
+
 // Chapter 18: the small islands that are judged.
 export { islet } from './islets.js'
+// Water that comes down from a rock: kit.fall([x, y, z], [x, y, z], { wide }).
+export { fall } from './torrent.js'
+// What stands on the islet of chapter 27.
+export { chimney, hut, spring, jetty, stilthouse, mill, capling } from './homestead.js'
+export { tussock, broadleaf, fernlet, bramble, blooms, oats, reedbed, mosscushion, litter, shingle, toadring, stump, fallenbranch, creeproot, climber, hangroot, vinespan, crag, crack, mossrock, umbrella, greattree, stilttree, fernpalm, thicket, tubes, bottletree, spire } from './undergrowth.js'

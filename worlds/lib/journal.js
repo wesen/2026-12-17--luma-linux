@@ -22,6 +22,8 @@ export class Journal {
     if (code !== this.code) this.clear()
     Object.assign(this, { graph, code, gone: 0, at: null, since: 0, waits: 0 })
   }
+  // The scene is let go. The pages stay, with their pictures.
+  leave() { this.graph = null; this.known.clear() }
   clear() {
     this.looks.clear(); this.known.clear(); this.found = new Set()
     this.pages.replaceChildren(); this.hint.textContent = 'The journal is empty. A page is written for every landmark that the traveler reaches.'

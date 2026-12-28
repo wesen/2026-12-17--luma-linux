@@ -9,7 +9,7 @@ export const walkOf = (keys:ReadonlySet<string>):Walk => {
   const on = (k:string) => Number(keys.has(k))
   return {ahead: on('w') - on('s'), aside: on('d') - on('a'), rise: on('e') - on('q'), fast: keys.has('shift')}
 }
-export type Ground = {floorY(x:number, z:number):number, constrain(x:number, z:number, eye:number):[number, number]}
+export type Ground = {advance?(dt:number,east:number,south:number):[number,number], floorY(x:number, z:number):number, constrain(x:number, z:number, eye:number):[number, number]}
 
 export const times = ([ax, ay, az, aw]:Quat, [bx, by, bz, bw]:Quat):Quat => [
   aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
@@ -94,7 +94,8 @@ export class Pilot {
     for (const i of [0, 1]) this.speed[i] += (want[i] - this.speed[i]) * ease
     const far = Math.hypot(...this.speed) * dt
     body.lift = Math.max(0, Math.min(30, body.lift + rise * LIFT * pace * dt))
-    if (far > 1e-5) {
+    if (ground.advance) [body.x, body.z] = ground.advance(dt, ...this.speed)
+    else if (far > 1e-5) {
       const steps = Math.ceil(far / .1)
       for (let i = 0; i < steps; i++) {
         const x = body.x + this.speed[0] * dt / steps, z = body.z + this.speed[1] * dt / steps

@@ -14,22 +14,34 @@ const browser = await chromium.launchPersistentContext(user, {channel: 'chrome',
 const page = browser.pages()[0] ?? await browser.newPage(); page.on('pageerror', e => wrong.push(e.message)); page.on('console', m => { if (m.type() === 'error') wrong.push(m.text()) }); page.on('request', r => { if (!/^(data|blob|file):/.test(r.url()) && r.url() !== home) asked.push(r.url()) })
 const say = (...a) => console.log(((performance.now()) / 1000).toFixed(0).padStart(3) + ' s ', ...a), shot = async name => { if (shots) await page.screenshot({path: `${shots}/${name}.jpg`, type: 'jpeg', quality: 85}) }
 const w = what => page.evaluate(what), until = (what, seconds = 40) => page.waitForFunction(what, null, {timeout: seconds * 1000}), key = async k => { await page.keyboard.press(k); await page.waitForTimeout(250) }
-const begun = async () => { await until(() => window.worlds?.gate); await page.bringToFront(); await page.locator('#gate button').first().click(); await until(() => !worlds.coming && worlds.land.stage.ready && worlds.light.now > .9) }
+const begun = async () => { await until(() => window.worlds?.gate); await page.bringToFront(); await page.locator('#gate button').first().click(); await until(() => !worlds.coming && worlds.land.stage.pairReady && worlds.light.now > .9) }
 const yaw = () => w(() => worlds.mouse.yaw)
 try {
   await page.goto(home); await until(() => window.worlds?.gate); await page.waitForTimeout(600); await shot('title'); say('the title is there')
   assert.ok(await w(() => !!worlds.coming), 'nobody arrives before the button is pressed')
-  await begun(); say('arrived; the mouse is', await w(() => worlds.mouse.locked) ? 'taken' : 'free'); await page.waitForTimeout(2500); await shot('arrived')
-  // Looking: a movement to the right turns to the right, and up looks up. The world is drawn once for each moment, over the whole window.
-  const locked = await w(() => worlds.mouse.locked), from = await yaw(), pitch = await w(() => worlds.mouse.pitch); await page.mouse.move(720, 450); if (!locked) await page.mouse.down(); await page.mouse.move(900, 400, {steps: 6}); if (!locked) await page.mouse.up()
-  const turned = await yaw() - from; assert.ok(locked ? turned < -.1 : turned > .1, `turned by ${turned}`); assert.ok(Math.abs(await w(() => worlds.mouse.pitch) - pitch) > .03); await w(() => { worlds.mouse.yaw = 0; worlds.mouse.pitch = 0 })
+  const free = async () => assert.ok(await w(() => !document.pointerLockElement && getComputedStyle(document.querySelector('canvas')).cursor !== 'none'))
+  await begun(); await free(); await page.waitForTimeout(2500); await shot('arrived')
+  const from = await yaw(), pitch = await w(() => worlds.mouse.pitch)
+  await page.mouse.move(720,450)
+  assert.equal(await yaw(),from)
+  await page.mouse.down()
+  await page.mouse.move(900,400,{steps:6})
+  await page.mouse.up()
+  const turned = await yaw() - from
+  assert.ok(turned > .1, `turned by ${turned}`)
+  assert.ok(Math.abs(await w(() => worlds.mouse.pitch) - pitch) > .03)
+  await free()
+  await w(() => { worlds.mouse.yaw = 0; worlds.mouse.pitch = 0 })
   assert.deepEqual(await w(() => { const c = document.querySelector('canvas'); return [c.width, c.height, worlds.view().ipd, worlds.land.stage.single] }), [1440, 900, 0, true])
   const start = await w(() => ({...worlds.pilot.body})); await page.keyboard.down('w'); await page.waitForTimeout(3000); await page.keyboard.up('w'); const end = await w(() => ({...worlds.pilot.body})), far = Math.hypot(end.x - start.x, end.z - start.z); say(`walked ${far.toFixed(1)} m`, await w(() => { const {status: s} = worlds; return `at ${s.fps} pictures and ${s.worlds} moments a second, sharpness ${s.scale}` })); assert.ok(far > 1.5)
-  // Without the mouse, the title comes back and nobody walks. A click takes the mouse again.
-  if (locked) {
-    await w(() => document.exitPointerLock()); await until(() => worlds.gate.open, 5); await page.waitForTimeout(700); const at = await w(() => worlds.pilot.body.z); await page.keyboard.down('w'); await page.waitForTimeout(500); await page.keyboard.up('w'); assert.ok(Math.abs(await w(() => worlds.pilot.body.z) - at) < .02, 'one walks behind the title')
-    await shot('pause'); await page.locator('#gate button').first().click(); await until(() => !worlds.gate.open && worlds.mouse.locked, 5); say('paused, and went on')
-  }
+  // Esc returns to the title. Resuming keeps the pointer free.
+  await key('Escape'); await until(() => worlds.gate.open, 5)
+  await page.waitForTimeout(700)
+  const at = await w(() => worlds.pilot.body.z)
+  await page.keyboard.down('w'); await page.waitForTimeout(500); await page.keyboard.up('w')
+  assert.ok(Math.abs(await w(() => worlds.pilot.body.z) - at) < .02, 'one walks behind the title')
+  await shot('pause'); await page.locator('#gate button').first().click()
+  await until(() => !worlds.gate.open, 5); await free(); say('paused and resumed with a free cursor')
   // What stands in the middle of the picture can be read about with a click.
   const thing = await w(() => { const {land, pilot} = worlds, t = land.things.filter(t => !['pin', 'door', 'wick'].includes(t.page.id) && t.radius < 3).map(t => ({t, d: Math.hypot(t.at[0] - pilot.body.x, t.at[2] - pilot.body.z)})).sort((a, b) => a.d - b.d)[0].t; worlds.enter(worlds.ORDER[0], {x: t.at[0], z: t.at[2] + t.radius + 1.6, turn: 0}); return t.page.title })
   await page.waitForTimeout(400); await page.evaluate(name => {

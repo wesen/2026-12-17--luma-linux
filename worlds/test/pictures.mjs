@@ -24,7 +24,7 @@ try {
   for (const [file, some] of [['long.html', pictures.filter(p => 'at' in p)], ['index.html', pictures.filter(p => p.region)]]) {
     if (!some.length) continue
     for (let i = 0; ; i++) try { await page.goto(`http://127.0.0.1:${port}/${file}?still&ws=1${some[0].region ? '&region=' + some[0].region : '&at=' + some[0].at}`); break } catch (e) { if (i > 50) throw e; await new Promise(r => setTimeout(r, 100)) }
-    const ready = () => page.waitForFunction(() => window.worlds?.land?.stage.ready && !window.worlds.coming, null, {timeout: 60000}); await ready()
+    const ready = () => page.waitForFunction(() => window.worlds?.land?.stage.pairReady && !window.worlds.coming, null, {timeout: 60000}); await ready()
     for (const p of some) {
       await page.evaluate(p => { const w = window.worlds; if (p.region) w.enter(p.region, 'x' in p ? {x: p.x, z: p.z, turn: 0} : undefined); else { const s = w.spotAt(p.at); w.enter(w.ORDER[0], s) } if (p.look) w.mine.look = p.look; if (p.screen) w.mine.size = w.budget.pinned = 1; w.pilot.body.turn += (p.turn ?? 0) * Math.PI / 180
         // Before a thing: on the side where one already is, a few steps away from it, and looking at it.

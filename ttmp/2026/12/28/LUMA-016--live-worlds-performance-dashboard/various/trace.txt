@@ -1,0 +1,57 @@
+{
+  eyes: 2,
+  jobs: 1,
+  level: 0,
+  trace: [ 'step', 'left', 'right', 'step', 'left', 'right' ],
+  views: 20
+}
+{
+  eyes: 2,
+  jobs: 1,
+  level: 1,
+  trace: [ 'step', 'left', 'right+step', 'left', 'right', 'step' ],
+  views: 24
+}
+{
+  eyes: 2,
+  jobs: 1,
+  level: 2,
+  trace: [ 'left', 'right+step', 'left', 'right+step', 'left', 'right+step' ],
+  views: 30
+}
+{
+  eyes: 2,
+  jobs: 2,
+  level: 0,
+  trace: [
+    'step+left',
+    'right+step',
+    'left+right',
+    'step+left',
+    'right+step',
+    'left+right'
+  ],
+  views: 40
+}
+{
+  eyes: 1,
+  jobs: 1,
+  level: 0,
+  trace: [ 'step', 'left', 'step', 'left', 'step', 'left' ],
+  views: 30
+}
+{
+  eyes: 1,
+  jobs: 2,
+  level: 0,
+  trace: [
+    'step+left',
+    'step+left',
+    'step+left',
+    'step+left',
+    'step+left',
+    'step+left'
+  ],
+  views: 60
+}
+scale 0.65 jobs 1

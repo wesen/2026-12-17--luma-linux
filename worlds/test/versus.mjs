@@ -21,7 +21,7 @@ try {
       const t = setInterval(() => { const {budget} = window.worlds ?? {}; if (!budget) return; budget.pinned = .5; budget.jobs = 1; budget.judge = () => {}; const {turns} = window.worlds; if (turns && 'level' in turns) { turns.level = quick; turns.judge = () => {} } clearInterval(t) }, 5)
     }, +(process.env.QUICK ?? 0))
     for (let n = 0; ; n++) try { await page.goto(`http://127.0.0.1:${port + 2 * i}/long.html?ws=${port + 2 * i + 1}&at=${meters}`); break } catch (e) { if (n > 50) throw e; await new Promise(r => setTimeout(r, 100)) }
-    await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.ready, null, {timeout: 60000}); await page.waitForTimeout(500); await page.evaluate(() => { window.held = true }); return page
+    await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.pairReady, null, {timeout: 60000}); await page.waitForTimeout(500); await page.evaluate(() => { window.held = true }); return page
   }))
   const got = [[], []]
   for (let k = 0; k < +turns; k++) for (const i of k % 2 ? [1, 0] : [0, 1]) got[i].push(await pages[i].evaluate(([seconds, skip, way]) => new Promise(done => {

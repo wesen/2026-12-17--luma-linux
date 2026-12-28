@@ -9,6 +9,7 @@ import { times, pair, polar, melt, sheet, cloth, gutter, hoop, rope } from './fo
 import { blend } from './palettes.js'
 import { onLand } from './habits.js'
 import { limbs } from './limbs.js'
+import { cast } from './cast.js'
 import * as kit from './kit.js'
 
 // #region eye
@@ -284,7 +285,8 @@ export const coneback = asks('kit.coneback', { size: 1, plates: 120, young: 0 },
 // #region raincarrier
 // Five long legs and a bowl that hangs between them. Rain collects in the bowl, a garden grows in the rain, and the
 // garden feeds the animal with its sugar. In return it is carried after the sun. Where the bowl drips, new groves begin.
-export const raincarrier = asks('kit.raincarrier', { size: 1, garden: 1 }, ({ size, garden }) => {
+// stance: how far apart it puts its feet. Usually they stand 4.6 meters from the middle, times size, and with 0.4 it can go over a bridge.
+export const raincarrier = asks('kit.raincarrier', { size: 1, garden: 1, stance: 1, poured: 0 }, ({ size, garden, stance, poured }) => {
   const skin = name => part(name).marks('mossy').tint(blend('stone', 'stain', .3)).shade('ridge')
   const five = (far, high) => [36, 108, 180, 252, 324].map(turn => polar(turn, far, high))
   const swing = (t, rate, late = 0) => 2 * Math.sin(rate * t + late)
@@ -296,15 +298,17 @@ export const raincarrier = asks('kit.raincarrier', { size: 1, garden: 1 }, ({ si
     .emit(kit.fiddlehead({ height: 1.3 }), over('soil', 7 * garden, { grow: 'up' }))
     .emit(kit.spray({ size: 1.7 }), over('soil', 9 * garden, { grow: 'up' }))
     .emit(kit.canopy({ levels: 3 }).size(1.3).tilt(-7), points([[-.5, -.3]]))
+  // Nothing in the bowl moves by itself. poured: all of it as one surface with so many triangles, for a giant that walks in the distance.
+  const threads = [kit.curtain({ length: [.8, 2.6] }).tilt(180).lift(.1), ring(13, { radius: 2.62 })], filled = part('filled').emit(soil).emit(...threads)
   const drip = part('drip').shape(turned([[0, 0], [.045, .05], [.035, .12], [0, .22]]).sides(8))
     .tint('mint').fade('foam').glow(.25).follow(({ i }) => polar(122 * i, 2.5))
     .lift(live(({ t, i }) => -6.4 * ((.55 * t + .37 * i) % 1) ** 2))
-  const bowl = skin('bowl')
+  const hull = skin('bowl')
     .shape(turned([[0, -1.75], [.7, -1.66], [1.5, -1.2], [2.3, -.45], [2.72, .15], [2.66, .32], [2.5, .2], [2.4, -.1]])
       .ridges(10, .035).rough(.05, .8).sides(50))
     .lift(live(({ t }) => 6.5 + .05 * swing(t, .45))).roll(live(({ t }) => swing(t, .32))).tilt(live(({ t }) => swing(t, .36, 2)))
-    .emit(soil).emit(drip, times(4))
-    .emit(kit.curtain({ length: [.8, 2.6] }).tilt(180).lift(.1), ring(13, { radius: 2.62 }))
+  // The names of the pieces decide about their chances, so the one with all its pieces keeps the order that it has always had.
+  const bowl = poured ? hull.emit(part('garden').shape(cast(filled, { triangles: poured }))).emit(drip, times(4)) : hull.emit(soil).emit(drip, times(4)).emit(...threads)
 
   // The head hangs below the bowl. It looks for the next place to put a foot, or at a guest.
   const gaze = ({ near, up, t }) => {
@@ -326,7 +330,7 @@ export const raincarrier = asks('kit.raincarrier', { size: 1, garden: 1 }, ({ si
       .rough(.07, .4).sides(14).steps(30))
 
   // The upper leg rises to the knee, and the lower one is a stilt.
-  const legs = limbs({ hips: five(1.9, 6.3), feet: five(4.6, .2), bones: [4.4, 8.4], reach: 1.5, lift: 1.3, seconds: 1.7 })
+  const legs = limbs({ hips: five(1.9, 6.3), feet: five(4.6 * stance, .2), bones: [4.4, 8.4], reach: 1.5, lift: 1.3, seconds: 1.7 })
   const upper = skin('leg')
     .shape(tube([[0, -.5, 0], [0, 1.2, .22], [0, 3, .14], [0, 4.4, 0]], u => .4 - .24 * u + .1 * u ** 9)
       .rough(.1, .5).sides(14).steps(26))

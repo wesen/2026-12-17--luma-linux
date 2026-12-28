@@ -1,0 +1,7 @@
+// Which programs of a two-eye stage still hold the original, untailored lines? Reads the shader sources of all live materials.
+import {readFile} from 'node:fs/promises'
+const {open} = await import(process.argv[2] + '/test/browser.mjs')      // node 04-ties.mjs PROBE/worlds, from the repository root
+const b=await open({width:1920,height:600}), code=await readFile('worlds/web/build/visits/book/scenes/first25-1.js','utf8')
+try{console.log(JSON.stringify(await b.page.evaluate(async code=>{const {stage:s}=await window.bench.build(code,{two:true}),T=await import('/vendor/three.module.min.js');const head={position:new T.Vector3(...s.settings.from),quaternion:new T.Quaternion()};s.hold(head,{width:960,height:600,ipd:.063,x:0,y:0},1);s.sun();s.world(0);s.world(1)
+const pats={'noise by arithmetic':/float noise\(vec2 p\)\{(?!vec2 i=floor\(p\),f=p-i;f=f\*f\*\(3\.-2\.\*f\);return textureLod)/,'stroke width from view z':/float wide=-\(viewMatrix\*vec4\(vP,1\.\)\)\.z\*perPixel/,'dots by gl_FragCoord':/noise\(gl_FragCoord\.xy \/ \(gap \* 7\.\)\)/},out={};
+for(const [n,m] of Object.entries({surface:s.surface,'planted.surface':s.planted.surface,'charted':Object.values(s.charted.meshes)[0]?.material??s.charted.surface}))out[n]=m?.fragmentShader?Object.fromEntries(Object.entries(pats).map(([k,p])=>[k,p.test(m.fragmentShader)])):'no shader found: '+typeof m;return out},code),null,1))}catch(e){console.log('FAILED',e.message.slice(0,500))}finally{await b.close()}process.exit()

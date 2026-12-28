@@ -41,14 +41,14 @@ try {
     const t = setInterval(() => { const {budget} = window.worlds ?? {}; if (!budget) return; budget.pinned = size; budget.jobs = 1; budget.judge = () => {}; clearInterval(t) }, 5)
   }, SIZE)
   for (let n = 0; ; n++) try { await page.goto(`http://127.0.0.1:${port}/long.html?ws=${port + 1}&at=${stops[0]}`); break } catch (e) { if (n > 50) throw e; await new Promise(r => setTimeout(r, 100)) }
-  await page.waitForFunction(() => window.worlds?.period && window.worlds.land.stage.ready, null, {timeout: 60000})
+  await page.waitForFunction(() => window.worlds?.period && window.worlds.land.stage.pairReady, null, {timeout: 60000})
   await page.evaluate(() => {
     const {land, pilot} = window.worlds, s = land.stage, wrap = (o, k, name, timed) => { const real = o[k]; o[k] = function (...a) { const {row} = window; if (!row) return real.apply(this, a); const n = typeof name === 'function' ? name(a) : name, t = performance.now(); try { return timed ? window.chip(n, () => real.apply(this, a)) : real.apply(this, a) } finally { row.cpu[n] = (row.cpu[n] ?? 0) + performance.now() - t; if (n === 'move' && row.job === 'none') row.job = 'step'; if (n === 'shadow') row.job = 'step + shadow'; if (n === 'left eye' || n === 'right eye') row.job = n } } }
     wrap(s, 'tick', 'move'); wrap(s, 'sun', 'shadow', true); wrap(s, 'world', a => a[0] ? 'right eye' : 'left eye', true); wrap(s, 'present', 'show', true); if (land.spare) wrap(land, 'spare', 'new land'); wrap(land, 'step', 'story')
     const walk = pilot.walk; pilot.walk = function (dt, move, ...more) { return walk.call(this, dt, window.way ? {...move, ahead: window.way} : move, ...more) }
   })
   for (const m of stops) {
-    await page.evaluate(m => { const w = window.worlds; w.enter(w.ORDER[0], w.spotAt(m)) }, +m); await page.waitForFunction(() => !window.worlds.coming && window.worlds.land.stage.ready); await page.waitForTimeout(1800)
+    await page.evaluate(m => { const w = window.worlds; w.enter(w.ORDER[0], w.spotAt(m)) }, +m); await page.waitForFunction(() => !window.worlds.coming && window.worlds.land.stage.pairReady); await page.waitForTimeout(1800)
     const rows = []; let cores = {}, awake = 0, time = 0; const speeds = []
     for (let k = 0; k < ROUNDS; k++) {
       const c = await spent(), a = await asleep(), t = performance.now(), look = setInterval(async () => speeds.push(await speed()), 60)

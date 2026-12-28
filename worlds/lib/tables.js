@@ -19,8 +19,12 @@ export const SUMS = { sum: 1, largest: 1, nearest: 3 }
 // How often does a box have to be worked out? 0: once in each step, for everybody. 1: once for each row. 2: once for each pair of neighbors.
 // The name of an input tells it. Every other box is worked out as often as the busiest of its arguments, and a sum takes a pair back to a row.
 export function ratesOf(f) {
-  const rate = new Map()
-  for (const v of boxesOf(f)) rate.set(v, v.kind in SUMS ? 1 : v.kind === 'input' ? v.called.startsWith('other.') ? 2 : v.called.startsWith('self.') || v.called.startsWith('sum.') ? 1 : 0 : Math.max(0, ...v.args.map(a => rate.get(a))))
+  const rate = new Map(), is = (v, ...names) => names.some(n => v.called.startsWith(n))
+  for (const v of boxesOf(f)) {
+    if (v.kind in SUMS) rate.set(v, 1)                                                      // sum, largest, nearest
+    else if (v.kind === 'input') rate.set(v, is(v, 'other.') ? 2 : is(v, 'self.', 'sum.') ? 1 : 0)
+    else rate.set(v, Math.max(0, ...v.args.map(a => rate.get(a))))
+  }
   return rate
 }
 // #endregion
@@ -44,7 +48,7 @@ export function piecesOf(f, name, { hoist = true, only = resultOf(f) } = {}) {
   // A sum whose number depends on another sum has to wait for it, so it belongs to a later round.
   for (const v of needed) { const before = Math.max(0, ...v.args.map(a => turn.get(a) ?? 0)); turn.set(v, v.kind in SUMS ? before + 1 : before) }
   let sums = 0
-  for (const v of needed) if (v.kind in SUMS) { const round = rounds.find(r => r.turn === turn.get(v) && r.crowd === v.of) ?? (rounds.push({ turn: turn.get(v), crowd: v.of, sums: [] }), rounds.at(-1)); round.sums.push({ v, kind: v.kind, to: sums++ }) }
+  for (const v of needed) if (v.kind in SUMS) { const round = rounds.find(r => r.turn === turn.get(v) && r.crowd === v.crowd) ?? (rounds.push({ turn: turn.get(v), crowd: v.crowd, sums: [] }), rounds.at(-1)); round.sums.push({ v, kind: v.kind, to: sums++ }) }
   rounds.sort((a, b) => a.turn - b.turn)
   for (const r of rounds) { r.f = cut(`${name}.near`, r.sums.flatMap(s => s.v.args), ends); for (const s of r.sums) ends.set(s.v, 'sum.' + s.to) }
   return { once: once.length ? cut(`${name}.once`, once, new Map()) : null, rounds, step: cut(`${name}.step`, only, ends), sums }
@@ -112,8 +116,8 @@ export function nearText(r, { own }) {
   for (const s of r.sums) {
     const [v, far, q] = result.slice(k, k += SUMS[s.kind]), name = 's' + s.to
     if (s.kind === 'sum') { start.push(`let ${name} = 0`); add.push(`${name} += ${v}`) }
-    if (s.kind === 'largest') { start.push(`let ${name} = -1e30`); add.push(`if (${v} > ${name}) ${name} = ${v}`) }
-    if (s.kind === 'nearest') { start.push(`let ${name} = 0, d${s.to} = Infinity`); add.push(`if ((${q}) && ${far} < d${s.to}) { d${s.to} = ${far}; ${name} = ${v} }`) }
+    if (s.kind === 'largest') { start.push(`let ${name} = -1e30`); add.push(`if ((${v}) > ${name}) ${name} = ${v}`) }
+    if (s.kind === 'nearest') { start.push(`let ${name} = 0, d${s.to} = Infinity`); add.push(`if ((${q}) && (${far}) < d${s.to}) { d${s.to} = ${far}; ${name} = ${v} }`) }
     end.push(`S[${s.to}][i] = ${name}`)
   }
   return `function near(T, N, S, O, I, cells, n) {
@@ -157,6 +161,8 @@ const flat = (self, number, list, odd, front = '') => { for (const k in self) {
   if (typeof v === 'number' || typeof v === 'boolean') number(path, v); else if (Array.isArray(v) && v.length < 40) { list(path); flat(v, number, list, odd, path + '.') } else if (v && typeof v === 'object' && plainThing(v) && front.split('.').length < 4) flat(v, number, list, odd, path + '.'); else odd(path, v === null || v === undefined ? 'nothing' : `a ${kindOf(v)}`)
 } }
 
+// Is this list one number all the way? Then here it is.
+const same = (a, close = 0) => { if (!a) return undefined; const v = a[0]; for (let r = 1; r < a.length; r++) if (Math.abs(a[r] - v) > close) return undefined; return Math.abs(v) < close ? 0 : close ? +v.toFixed(9) : v }
 // #region table
 export class Table {
   constructor(name, nodes, settle) {
@@ -213,16 +219,17 @@ export class Table {
     const { f, writes } = stepOf(this, mine); this.raw = f; this.writes = writes; this.drawn = pictureOf(this, this.leaves, mine)
   }
   // Is this column the same in all rows? Then here is its number.
-  same(path) { const a = this.data[path]; if (!a) return undefined; const v = a[0], close = path.startsWith('leaf.') ? 1e-7 : 0; for (let r = 1; r < this.n; r++) if (Math.abs(a[r] - v) > close) return undefined; return Math.abs(v) < close ? 0 : close ? +v.toFixed(9) : v }
+  same(path) { return same(this.data[path], path.startsWith('leaf.') ? 1e-7 : 0) }
 
   // #region passes
   // Everything that can be done to a program before it runs. without: the names of passes that shall be left out.
   smaller(without = []) {
     const f = copyOf(this.raw), g = copyOf(this.drawn), told = [], P = steps(), run = (name, work, says = name) => { if (without.includes(name)) return; const was = neededOf(f).length + neededOf(g).length; work(); told.push({ name: says, before: was, after: neededOf(f).length + neededOf(g).length }) }
-    const fill = (h, known) => { for (const v of boxesOf(h)) if (v.kind === 'input' && v.called.startsWith('self.')) { const k = known(v.called.slice(5)); if (k !== undefined) v.replaceWith(b => b.number(k)) } }
+    const mine = `other.${this.name}.`, fill = (h, known, others = () => undefined) => { for (const v of boxesOf(h)) if (v.kind === 'input') { const { called } = v, k = called.startsWith('self.') ? known(called.slice(5)) : called.startsWith(mine) && !called.slice(mine.length).includes('#') ? known(called.slice(mine.length)) : called.startsWith('other.') ? others(called) : undefined; if (k !== undefined) v.replaceWith(b => b.number(k)) } }
     for (const h of [f, g]) h.apply(P.drop)
-    // A column that nobody writes and that is the same in every row is a number.
-    run('known columns', () => { for (const h of [f, g]) fill(h, path => this.writes.includes(path) ? undefined : this.same(path)) })
+    // A column that nobody writes and that is the same in every row is a number, in my own row and in that of a neighbor.
+    const others = called => { const who = [...this.world.session.targets.keys()].find(n => called.startsWith(`other.${n}.`)), path = called.slice(7 + (who?.length ?? 0)), t = this.world.session.targets.get(who); return !t || (t.table ? t.table.writes.includes(path) : t.moves) ? undefined : same(t.data[path]) }
+    run('known columns', () => { for (const h of [f, g]) fill(h, path => this.writes.includes(path) ? undefined : this.same(path), others) })
     // Some columns are written in every step, and still never change: whoever has no speed and no force stays where it is. Assume this of every column that is
     // the same in all rows, put its number in, and look what the step makes of it. Where another number comes out, the assumption was wrong, and all is tried again without it.
     this.changes = [...this.writes]
@@ -244,7 +251,7 @@ export class Table {
     })
     // #endregion
     // near('dart', 1.5) and near('dart', 3) ask for the same animals. Whoever is within 1.5 meters is also within 3, and every sum tests the distance by itself.
-    run('one search', () => { const far = new Map(); for (const { name, within } of this.crowds.values()) far.set(name, Math.max(far.get(name) ?? 0, within)); for (const v of boxesOf(f)) if (v.kind in SUMS) { const { name } = this.crowds.get(v.of), key = `${name} ${far.get(name)}`; if (key !== v.of) v.replaceWith(b => b[v.kind](...v.args, key)) } })
+    run('one search', () => { const far = new Map(); for (const { name, within } of this.crowds.values()) far.set(name, Math.max(far.get(name) ?? 0, within)); for (const v of boxesOf(f)) if (v.kind in SUMS) { const { name } = this.crowds.get(v.crowd), key = `${name} ${far.get(name)}`; if (key !== v.crowd) v.replaceWith(b => b[v.kind](...v.args, key)) } })
     run('smaller', () => { for (const h of [f, g]) h.apply(P.both) })
     for (const h of [f, g]) h.apply(P.open())                                                     // noise, distances and so on become boxes too. This is no choice: the programs know only boxes
     run('smaller', () => { for (const h of [f, g]) h.apply(P.both) }, 'smaller, once more')
@@ -379,7 +386,7 @@ export class Tables extends Together {
   more() { return { steps: this.steps, columns: this.tables.map(T => T.changes.map(path => T.data[path].slice())) } }
   back({ columns, ...was }) { super.back(was); this.tables.forEach((T, i) => T.changes.forEach((path, k) => T.data[path].set(columns[i][k]))); for (const t of this.targets?.values() ?? []) for (const k of t.kept.values()) k.at = -1 }
   tick(dt, pointer = { at: { x: 99, y: 0, z: 99 }, on: false }) {
-    if (this.tables.some(T => T.stale)) this.release()                                  // somebody has written into a column that the programs take for granted. They have to be made anew
+    if (this.recount || this.tables.some(T => T.stale)) this.release()                   // somebody has written into a column that the programs take for granted, or has come or gone. They have to be made anew
     if (!this.ready) this.settleIn(pointer)
     dt = this.begin(dt); this.steps++
     const I = this.I = { dt, t: this.now, 'pointer.at.x': pointer.at.x, 'pointer.at.y': pointer.at.y ?? 0, 'pointer.at.z': pointer.at.z, 'pointer.on': +!!pointer.on }
@@ -392,12 +399,13 @@ export class Tables extends Together {
     this.end()
   }
   // #endregion
-  // Before the first step, every rule runs once while no time passes and nobody is near. Nothing moves, but whatever a rule keeps on self is there afterwards,
-  // and with it all columns of the table.
+  // Before the first step, every rule runs once while no time passes and nobody is near. Nothing moves, and no number changes, but whatever a rule keeps on self
+  // is there afterwards, and with it all columns of the table.
   silent(nodes, pointer, alone = true) {
     // Some rules take for granted that somebody is near. Those get an honest answer, which takes longer.
     if (alone) try { return this.silent(nodes, pointer, false) } catch { return this.silent(nodes, pointer, null) }
-    for (const node of nodes) { const { self } = node, c = node.context; Object.assign(c, { self, dt: 0, t: this.now, pointer, world: this, near: (name, within) => alone === null ? this.near(self, name, within) : [], others: (name, within) => alone === null ? this.around(name, self, within) : [], from: { ...self.at }, send() {}, heard: () => 0 }); c.setting = 'act' + Math.floor(this.now * 4); for (const act of node.part.acts) act(c); for (const keep of node.part.keeps) { const { up } = keep(c); if (up) self.up = [...up] } TURN({ self, dt: 0 }) }
+    for (const node of nodes) { const { self } = node, c = node.context, was = []; flat(self, (path, v) => was.push([path, v]), () => {}, () => {}); Object.assign(c, { self, dt: 0, t: this.now, pointer, world: this, near: (name, within) => alone === null ? this.near(self, name, within) : [], others: (name, within) => alone === null ? this.around(name, self, within) : [], from: { ...self.at }, send() {}, heard: () => 0 }); c.setting = 'act' + Math.floor(this.now * 4); for (const act of node.part.acts) act(c); for (const keep of node.part.keeps) { const { up } = keep(c); if (up) self.up = [...up] } TURN({ self, dt: 0 })
+      for (const [path, v] of was) { const names = path.split('.'), last = names.pop(), o = names.reduce((o, k) => o?.[k], self); if (o && typeof o === 'object' && last in o) o[last] = v } }          // nothing has happened yet: whatever was there before keeps its number
   }
   // Sort all animals into tables, read their rules, and make the programs.
   settleIn(pointer) {
@@ -425,9 +433,19 @@ export class Tables extends Together {
     for (const T of kinds) { T.settled(); T.moves = 0; T.nodes.forEach((node, r) => { node.row = r; node.table = T; node.then = null; node.self = dressed(T, r, node) }) }
     this.agents = this.agents.filter(n => !within.has(n))
   }
+  // Somebody comes or goes. If a rule of a table asks about this kind, it has to learn about it. If that happens all the time, whoever asks stays an object.
+  spawn(child, how) { const node = super.spawn(child, how); if (node) this.counted(node); return node }
+  remove(node) { const undo = super.remove(node); this.counted(node); return () => { undo(); this.counted(node) } }
+  counted({ name, alias }) {
+    const asked = [name, alias].find(n => this.targets?.has(n) || this.tables.some(T => T.name === n)); if (!asked || this.given) return
+    this.recount = true; const list = this.recounts ??= []; list.push([asked, this.now]); while (list[0][1] < this.now - 20) list.shift(); if (list.filter(([n]) => n === asked).length > 4) (this.restless ??= new Set()).add(asked)
+  }
   leave(nodes, e) { this.left.push({ name: nodes[0].alias, n: nodes.length, why: [e.message, e.hint].filter(Boolean).join('. ') }) }
   targetFor(name, kinds) {
     if (this.targets.has(name)) return this.targets.get(name)
+    const said = why => { this.targets.set(name, { why }); return this.targets.get(name) }
+    if (this.restless?.has(name)) return said(`the number of '${name}' changes all the time`)
+    if (this.given && Object.entries(this.given.things).some(([k, p]) => k === name || stateOf(p).name === name)) return said(`somebody can put down another '${name}' at any time`)          // a shared world (share.js) has to be able to go back
     const nodes = this.graph.find(name), table = kinds.find(T => T.nodes[0].alias === name || T.nodes[0].name === name), few = !table && nodes.length <= 4 && !(this.choices.without ?? []).includes('a few')
     const t = !nodes.length ? { n: 0 } : table && table.n !== nodes.length ? { why: `there are several kinds of '${name}', and a search can only look into one table` } : new Target(name, table ? { table } : { nodes, few })
     this.targets.set(name, t); return t
@@ -435,7 +453,7 @@ export class Tables extends Together {
   // Take everybody out of the tables again. The next step begins with objects, and sorts them anew.
   release() {
     for (const T of this.tables) T.nodes.forEach((node, r) => { const self = { name: node.name, node }; for (const { path, truth } of T.columns) { const names = path.split('.'); let o = self; names.slice(0, -1).forEach((k, i) => { o = o[k] ??= /^\d+$/.test(names[i + 1]) ? [] : {} }); o[names.at(-1)] = truth ? !!T.data[path][r] : T.data[path][r] } node.self = self; node.table = null; this.agents.push(node) })
-    this.tables = []; this.left = []; this.ready = false
+    this.tables = []; this.left = []; this.ready = this.recount = false; this.sifted = null
   }
   // #region draw
   // The stage lists all copies that act or have live settings, and goes through them one by one. Whoever lives in a table is taken off these lists.
@@ -493,9 +511,12 @@ const running = (s, self) => {
   const { run } = s.memo; if (!run.ready) run.tick(1 / 60); return run
 }
 const tableIn = (run, name) => run.tables.find(T => T.name === name) ?? fail('E332', `there is no table for '${name}'`, run.left.length ? `These stayed objects: ${run.left.map(l => `'${l.name}' (${l.why})`).join('; ')}` : `There are ${run.tables.map(T => T.name).join(', ') || 'none'}.`)
+// A row as an object: self.at.x stands in the column at.x.
+function rowOf(T, i) { const o = {}; for (const { path, truth } of T.columns) { const names = path.split('.'), last = names.pop(), v = T.data[path][i]; names.reduce((q, k) => q[k] ??= {}, o)[last] = truth ? !!v : v } return o }
 // #region tables text
 // The program of a table for people: what is worked out once, what for every pair of neighbors, and what for every row.
-const saying = (n, T) => n.startsWith('other.') ? 'other.' + n.split('.').slice(2).join('.') : n.replace(/^self\.#?/, '').replace(/^(sum|once)\.(\d+)$/, '$1$2').replace(/^leaf\.(\d+)\.(\d+)$/, (_, i, k) => `${T.leaves[i].name}[${k}]`).replace(/^only\.(\w+)\.0\./, '$1.')
+const PLACE = { 0: '.wide', 4: '.high', 8: '.deep', 9: '.x', 10: '.y', 11: '.z' }          // of the 12 numbers that say how a piece sits on its animal, these are the ones that one meets
+const saying = (n, T) => n.startsWith('other.') ? 'other.' + n.split('.').slice(2).join('.') : n.replace(/^self\.#?/, '').replace(/^(sum|once)\.(\d+)$/, '$1$2').replace(/^leaf\.(\d+)\.(\d+)$/, (_, i, k) => `${T.leaves[i].name}${PLACE[k] ?? `[${k}]`}`).replace(/^only\.(\w+)\.0\./, '$1.')
 const WORDS = { over: 'max', under: 'min', root: 'sqrt', whole: 'floor', angle: 'atan2' }, LEVEL = { or: 1, and: 2, less: 3, most: 3, same: 3, plus: 4, minus: 4, times: 5, per: 5 }
 // Every box as people would write it: brackets only where they are needed, and a name for whatever is read more than once.
 function sentences(f, T) {
@@ -509,7 +530,7 @@ function sentences(f, T) {
     return k ? [`${put(a, k)} ${SIGNS[v.kind]} ${put(b, k + 1)}`, k] : [`${WORDS[v.kind] ?? v.kind}(${v.args.map(q => put(q)).join(', ')})`, 9] }
   // The names that a lambda uses for a neighbor: how far it is, and the arrow to it.
   const called = v => { const [a, b] = v.args, m = v.kind === 'minus' && b.kind === 'input' && b.called.match(/^self\.at\.([xyz])$/)
-    const name = m && (a.kind === 'number' || a.kind === 'input' && !a.called.startsWith('self.')) ? 'd' + m[1] : v.kind === 'root' ? 'dist' : v.kind === 'over' && v.args.some(q => q.kind === 'root') ? 'far' : v.kind === 'per' && /^d[xyz]$/.test(text.get(a)[0]) && text.get(b)[0] === 'far' ? 'to.' + text.get(a)[0][1] : null
+    const name = m && (a.kind === 'number' || a.kind === 'input' && !a.called.startsWith('self.')) ? 'd' + m[1] : v.kind === 'root' && /\bd[xyz]\b/.test(text.get(a)[0]) ? 'dist' : v.kind === 'over' && v.args.some(q => q.kind === 'root') ? 'far' : v.kind === 'per' && /^d[xyz]$/.test(text.get(a)[0]) && text.get(b)[0] === 'far' ? 'to.' + text.get(a)[0][1] : null
     if (!name || taken.has(name)) return 'v' + n++; taken.add(name); return name }
   for (const v of boxes) { const t = say(v); if (v.kind === 'number' || v.kind === 'truth' || v.kind === 'input' || isTruth(v) && t[0].length < 20 || reads.get(v) < 2 && !inner.has(v) && t[0].length < 90) { text.set(v, t); continue } const own = called(v); out[rate.get(v)].push(`${own} = ${t[0]}`); text.set(v, [own, 9]) }
   // What is added only under a condition can be written with an if.
@@ -546,7 +567,7 @@ export const tables = api('tables', {
     running: (s, self) => running(s, self),
     left: (s, self) => running(s, self).left,
     // One table, to be read: how many rows, the names of its columns, one column, or one row.
-    table: (s, self) => name => { const run = running(s, self), T = tableIn(run, name); return { rows: T.n, columns: T.columns.map(c => c.path), changes: T.changes, column: path => T.data[path] ?? fail('E334', `the table '${name}' has no column ${path}`, `It has ${T.columns.map(c => c.path).join(', ')}.`), row: i => Object.fromEntries(T.columns.map(c => [c.path, T.data[c.path][i]])) } },
+    table: (s, self) => name => { const run = running(s, self), T = tableIn(run, name); return { rows: T.n, columns: T.columns.map(c => c.path), changes: T.changes, column: path => T.data[path] ?? fail('E334', `the table '${name}' has no column ${path}`, `It has ${T.columns.map(c => c.path).join(', ')}.`), row: i => rowOf(T, i) } },
     passes: (s, self) => running(s, self).tables.flatMap(T => T.told.map(p => ({ table: T.name, ...p }))),
     text: (s, self) => (kind = 'world', name) => { const run = running(s, self), all = (name ? [tableIn(run, name)] : run.tables); return all.map(T => kind === 'world' ? worldText(T) : kind === 'boxes' ? String(T.f) : kind === 'js' ? [...T.pieces.rounds.map(r => nearText(r, { own: T.targetOf(r).table === T })), stepText(T.pieces.step, T.name, k => `T[${JSON.stringify(T.changes[k])}][i]`)].join('\n') : fail('E335', `a table cannot be written as '${kind}'`, "It can be written as 'world', 'boxes' and 'js'.")).join('\n\n') },
     // Let it run without a picture: some steps, or as many as fit into a time, to know how long one of them takes.

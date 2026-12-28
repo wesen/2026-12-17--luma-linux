@@ -1,0 +1,24 @@
+== walk
+36 places in 2306 ms
+hollow    {"triangles":"61k","orders":37,"plants":5005,"grown":439,"tick":0.3,"draw":4.3,"eye":6.7,"sun":1.38}
+gorge     {"triangles":"108k","orders":31,"plants":4674,"grown":336,"tick":1.1,"draw":4.2,"eye":7.03,"sun":2.52}
+cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":438,"tick":1.2,"draw":4.9,"eye":7.37,"sun":3.1}
+bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":454,"tick":0.2,"draw":2.6,"eye":5.59,"sun":1.69}
+== book
+36 places in 1162 ms
+hollow    {"triangles":"61k","orders":37,"plants":5005,"grown":512,"tick":0.4,"draw":3.9,"eye":6.1,"sun":3.33}
+gorge     {"triangles":"108k","orders":31,"plants":4674,"grown":258,"tick":0.6,"draw":3.1,"eye":6.9,"sun":2.5}
+cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":452,"tick":0.7,"draw":4,"eye":10.27,"sun":3.61}
+bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":422,"tick":0.3,"draw":3.2,"eye":8.45,"sun":3.85}
+== book
+36 places in 882 ms
+hollow    {"triangles":"61k","orders":37,"plants":5005,"grown":263,"tick":0.4,"draw":4.5,"eye":6.1,"sun":3.37}
+gorge     {"triangles":"108k","orders":31,"plants":4674,"grown":169,"tick":0.5,"draw":2.8,"eye":7.21,"sun":2.6}
+cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":254,"tick":1.3,"draw":4.9,"eye":9.84,"sun":3.5}
+bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":252,"tick":0.1,"draw":2,"eye":7.64,"sun":3.82}
+== walk
+36 places in 1189 ms
+hollow    {"triangles":"61k","orders":37,"plants":5005,"grown":278,"tick":0.3,"draw":4.2,"eye":6.13,"sun":3.36}
+gorge     {"triangles":"108k","orders":31,"plants":4674,"grown":174,"tick":0.6,"draw":2.8,"eye":7.26,"sun":2.52}
+cathedral {"triangles":"386k","orders":71,"plants":3936,"grown":237,"tick":0.9,"draw":3.8,"eye":9.34,"sun":3.16}
+bloom     {"triangles":"64k","orders":41,"plants":3698,"grown":267,"tick":0.1,"draw":2.2,"eye":7.49,"sun":3.8}

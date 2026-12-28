@@ -213,9 +213,11 @@ vec2 here;uint path,address;
 uniform highp sampler2D trisMap,cornersMap,copiesMap,lampsMap,sidesMap,doorsMap;uniform highp usampler2D linesMap;
 uniform vec3 gridFrom,gridTo;uniform int gridLines;
 `
-const text = sky => HEAD + WORDS.SHARED.replace('precision highp float;', '') + `uniform float perPixel,usual[16],skyline,rise;\n${sky ? BASE.replace(/fwidth\(d\)/g, '1e-3') + DIRECTIONS + '\nfloat lum(vec3 c){return dot(c,vec3(.3,.59,.11));}\nfloat lum(float c){return c;}\n' : ''}${SEARCH}` + follower({ sky }).replace('//NEAREST', 'Hit nearest(vec3 o,vec3 d,float reach,float sure);') + NEAREST
+const text = (sky, foliage) => HEAD + WORDS.SHARED.replace('precision highp float;', '') + `uniform float perPixel,usual[16],skyline,rise;\n${sky ? BASE.replace(/fwidth\(d\)/g, '1e-3') + DIRECTIONS + '\nfloat lum(vec3 c){return dot(c,vec3(.3,.59,.11));}\nfloat lum(float c){return c;}\n' : ''}${SEARCH}` + follower({ sky, foliage }).replace('//NEAREST', 'Hit nearest(vec3 o,vec3 d,float reach,float sure);') + NEAREST
 // The two programs of a lightbox, as text: one follows a path, and one makes the hidden pictures.
-export const textOf = (sky, which = 'add') => text(sky) + (which === 'add' ? ADD : HIDDEN)
+// foliage: there are leaves that the card paints (.marks('crown')).
+export const textOf = (sky, which = 'add', foliage = false) => text(sky, foliage) + (which === 'add' ? ADD : HIDDEN)
+const leafy = known => /\bcrown\b/.test(known.says.marks)
 // #region mean
 // A few more paths for every pixel. The mean of the paths before and the mean of the new ones give the mean of all: each counts as much as it has paths.
 const ADD = `
@@ -256,7 +258,7 @@ const translated = new Map(), fitted = new Map(), whole = new Map(); let blank
 // One of the programs for a scene. number: in which round of paths, or of looks, it will be used.
 export const ownProgram = (text, known, number = between(0, 1e7)) => shrunk(text, { ...known.given, uniforms: { ...known.given.uniforms, number, several: between(1, 8) } }, { once: true })
 export function programsFor(sky, known, general = fitting.general) {
-  const words = { add: textOf(sky), looks: textOf(sky, 'hidden') }, key = words.add + (general ? '' : known.key); if (!fitted.has(key)) fitted.set(key, make(words, general ? null : known)); return fitted.get(key)
+  const words = { add: textOf(sky, 'add', leafy(known)), looks: textOf(sky, 'hidden', leafy(known)) }, key = words.add + (general ? '' : known.key); if (!fitted.has(key)) fitted.set(key, make(words, general ? null : known)); return fitted.get(key)
 }
 async function make(words, known) {
   const plain = text => ({ text, once: [], work: () => ({}) }), start = performance.now(), breath = () => new Promise(done => setTimeout(done)); let made = { general: true, add: plain(words.add), looks: plain(words.looks), shape: plain(words.looks) }
@@ -288,7 +290,7 @@ export class Lightbox {
       const mesh = node.slot && this.stage.meshes.get(node.slot[0]); if (!mesh) continue; const { iA, iB, iC, iData } = mesh.geometry.attributes, o = 4 * node.slot[1]
       ;[iA, iB, iC].forEach((row, k) => { for (let c = 0; c < 4; c++) node.matrix[4 * c + k] = row.array[o + c] }); node.paint.glow = iData.array[o + 2]
     }
-    const { stage, how } = this, { settings: s, graph } = stage, sky = stage.mine.sky, L = this.lists = lists(graph, s, { made: how.made, lamps: how.light.lamps })
+    const { stage, how } = this, { settings: s, graph } = stage, sky = stage.mine.sky, L = this.lists = lists(graph, s, { made: how.made, lamps: how.light.lamps, grown: stage.planted?.thicket, others: stage.others, eye: stage.camera.position.toArray(), regions: s.regions && { palettes: stage.palettes, at: stage.regionAt } })
     this.sky = weather(s, L.palette, how.light); this.known = factsOf(L, { ...Object.fromEntries(Object.keys(stage.U).map(k => [k, 0])), ...this.sky, lampCount: L.count.lamps, turnsMost: how.bounces, lensing: lensOf(stage, how.lens) })
     const words = this.words = await programsFor(sky, this.known), start = performance.now(), fresh = words.translated === undefined
     this.made = await materialsFor(words, stage.U, sky); if (fresh) words.translated = performance.now() - start      // the card may need some seconds to translate a program. The page goes on meanwhile
@@ -396,7 +398,7 @@ export class Lightbox {
   // #region about
   // What there is to know about this picture, as plain data, for the panel with the numbers of a scene (stats.js). One line of the text is one statement, in both programs.
   about() {
-    const { known, words, lists: L, how, stage } = this, key = textOf(stage.mine.sky), size = t => ({ lines: t.split('\n').length, letters: t.length }); if (!whole.has(key)) try { whole.set(key, size(inOrder(treeOf(key)))) } catch { whole.set(key, size(key)) }
+    const { known, words, lists: L, how, stage } = this, key = textOf(stage.mine.sky, 'add', leafy(known)), size = t => ({ lines: t.split('\n').length, letters: t.length }); if (!whole.has(key)) try { whole.set(key, size(inOrder(treeOf(key)))) } catch { whole.set(key, size(key)) }
     return {
       paths: this.number, of: how.paths, light: [this.w, this.h], print: [this.W, this.H], seconds: this.spent / 1000, speed: this.lit > 200 ? 1000 * this.followed / this.lit : 0, piece: Math.round(this.pixels), queue: this.news > 6 ? 3 : 2, news: this.news < 1e3 ? this.news : 0, general: !!words.general,
       whole: whole.get(key), program: words.general ? whole.get(key) : size(words.add.text), once: words.add.once.length, made: words.general ? 0 : words.took, translated: renderer().getContext().getExtension('KHR_parallel_shader_compile') ? words.translated : null, says: known.says,

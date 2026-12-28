@@ -1,20 +1,32 @@
 // The lab turns <demo-view> elements into live scenes with code that can be edited.
 import * as Reverie from './reverie.js'
-import { compile, stateOf, kindOf, Stage, prints, Session, place, reader, lookup, manual, hit, meant, listen, scribe } from './reverie.js'
+import { compile, stateOf, kindOf, Stage, prints, Session, place, reader, lookup, manual, hit, meant, listen, scribe, instant } from './reverie.js'
+import { origins } from './core.js'
+import { namesIn } from './same.js'
 import { Journal } from './journal.js'
 import { Asker } from './asker.js'
+import { here, missing, fetched } from './later.js'
 import { Finder } from './finder.js'
 import { slidersOf } from './light.js'
-import { partAndPlace } from './judge.js'
+import { partAndPlace, ahead } from './judge.js'
+import { scenesOf, worldOf } from './sceneof.js'
 import { sessionFor } from './tables.js'
 import { expose } from './trace.js'
 import { compiler, compilerReady } from './kernel.js'
 import { engrave } from './press.js'
 import { watch } from './watch.js'
 import { Company } from './company.js'
+import { Listening } from './listen.js'
+import { struck } from './touch.js'
+import { stamp } from './stamps.js'
 import { powers } from './exact.js'
-// A program with a kernel needs the compiler, which is loaded only then.
-const late = (text, then) => { if (compilerReady() || !/\b(kernel|carve|engine|tables)\s*\(/.test(text)) return false; compiler().then(then); return true }
+import { helpers } from './helpers.js'
+import { letGo } from './held.js'
+import { Pace } from './pace.js'
+// A whole island takes some seconds, and more memory than anything else in the book. So a program that makes one waits until somebody asks for it (offer).
+const ISLAND = /\bisland\s*\(/
+// A program can name something that is loaded only then: the compiler for the card, or the large island (later.js). then: what to do when it is there. The answer says what everybody is waiting for, or false.
+const late = (text, then) => { const cards = !compilerReady() && /\b(kernel|carve|engine|tables)\s*\(/.test(text), names = missing(text); if (!cards && !names.length) return false; Promise.all([cards && compiler(), fetched(names)]).then(then).catch(e => console.error(e)); return names.length ? 'Loading the large island' : 'Loading the compiler' }
 
 export const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const k in attrs) k.startsWith('on') ? e.addEventListener(k.slice(2), attrs[k]) : attrs[k] !== undefined && e.setAttribute(k, attrs[k]); e.append(...kids.filter(k => k !== null && k !== undefined)); return e }
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -41,7 +53,7 @@ export function highlight(code) {
     else if (m[2]) out += `<i class="s">${t}</i>`
     else if (m[3]) out += `<i class="n" data-at="${m.index}">${t}</i>`
     else if (m[4]) out += `<i class="k">${t}</i>`
-    else if (m[5]) { const method = m[0][0] === '.', word = method ? m[0].slice(1) : m[0], where = spans.find(([a, b]) => m.index > a && m.index < b)?.[2] ?? ''; out += lookup(word, method, where) ? `<i class="${method ? 'm' : 'f'}" data-word="${method ? '.' : ''}${word}"${where && ` data-in="${where}"`}>${t}</i>` : t }
+    else if (m[5]) { const method = m[0][0] === '.', word = method ? m[0].slice(1) : m[0], where = method && code.slice(Math.max(0, m.index - 6), m.index) === 'voices' ? 'voices' : spans.find(([a, b]) => m.index > a && m.index < b)?.[2] ?? ''; out += lookup(word, method, where) ? `<i class="${method ? 'm' : 'f'}" data-word="${method ? '.' : ''}${word}"${where && ` data-in="${where}"`}>${t}</i>` : t }
     else out += t
   }
   return out + escape(code.slice(last))
@@ -96,25 +108,29 @@ function scrub(e, start, set, end, begin) {
 
 // ---------------------------------------------------------------- running code
 
-// The code runs as a script of the page. The names of the library are its arguments.
+// The code runs as a script of the page. The names of the library are its arguments, and extra adds some or puts others in their place.
 const names = Object.keys(Reverie)
 let runs = 0
-function run(code, id, extra = {}, { silent = false } = {}) {       // silent: the code does not have to show anything
+// silent: the code does not have to show anything. slowly: whoever calls does the long work himself, in small steps (judge.js, ahead). Then he gets what the program has shown, and what it has said:
+// its text, its names, and what they stand for. With that one can tell whether something has to grow again (same.js).
+function run(code, id, extra = {}, { silent = false, slowly = false } = {}) {
+  extra = { ...here, ...extra }
   const key = '__demo' + runs++, file = `${id}.js`
   let broken = null
   const onError = e => { broken = Object.assign(new Error(e.message.replace(/^Uncaught \w*Error: /, '')), { line: e.lineno - 1, code: 'JS', hint: '' }); e.preventDefault() }
   addEventListener('error', onError)
-  const script = el('script')
-  script.textContent = `window.${key} = ({ ${[...names, ...Object.keys(extra)].join(', ')} }, show) => { {\n${/\bshare\s*\(/.test(code) ? powers(code) : code}\n} }\n//# sourceURL=${file}`     // the inner block lets the reader reuse a library name
+  const script = el('script'), grows = slowly && /\.grow\s*\(/.test(code), given = grows ? namesIn(code) : [], end = given.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`)
+  script.textContent = `window.${key} = ({ ${[...new Set([...names, ...Object.keys(extra)])].join(', ')} }, show, end) => { {\n${/\bshare\s*\(/.test(code) ? powers(code) : code}\n${grows ? `;end(() => ({ ${end.join(', ')} }))` : ''}} }\n//# sourceURL=${file}`     // the inner block lets the reader reuse a library name
   document.head.append(script); script.remove()
   removeEventListener('error', onError)
   if (broken) throw broken
   const build = window[key]; delete window[key]
-  let shown = null
+  let shown = null, said = null
   const call = fn => { try { return fn() } catch (e) { const m = (e.origin ?? e.stack ?? '').match(new RegExp(file.replace('.', '\\.') + ':(\\d+)')); if (m) e.line ??= +m[1] - 1; const early = e.message?.match(/^Cannot access '(\w+)' before/); if (early && early[1] in Reverie) e.hint = `${early[1]} is also a function of the library. Give your own value another name.`; e.hint ||= meant(e, code, names) ?? ''; if (e instanceof TypeError && /\bpiece\b/.test(code.split('\n')[e.line - 1])) { e.message = 'this part is no piece of a plant or a machine'; e.hint = 'piece is there for what a rule builds, for the parts in .dress(), and at the spots of between(). For a part that is used elsewhere, write piece?.wear.' } throw e } }
-  call(() => listen(scribe(file), () => build({ ...Reverie, ...extra }, (thing, where, says = null) => { shown = { ...partAndPlace(thing, where), says } })))      // a scene brings its place along. listen: every part knows which line has said what about it
+  // A scene brings its place along. listen: every part knows which line has said what about it.
+  origins.on = grows; try { call(() => listen(scribe(file), () => build({ ...Reverie, ...extra }, (thing, where, says = null) => { shown = slowly ? { thing, where, says } : { ...partAndPlace(thing, where), says } }, values => { said = { code, names: given, values } }))) } finally { origins.on = false }
   if (!shown && !silent) throw Object.assign(new Error('nothing was shown'), { code: 'E170', hint: 'End with show(part, place), or with show(scene).' })
-  return { ...shown, call }
+  return { ...shown, call, said }
 }
 
 // ---------------------------------------------------------------- one demo
@@ -140,7 +156,7 @@ class Demo extends HTMLElement {
     if (this.ready) return
     this.ready = true
     const scripts = [...this.querySelectorAll('script[type="text/reverie"]')]
-    this.tabs = scripts.map(s => { const code = s.textContent.replace(/^\n+|\s+$/g, ''), lines = code.split('\n'); return { name: s.dataset.tab ?? 'Code', note: s.dataset.note ?? '', print: s.dataset.print, code, idea: s.dataset.idea && new Set(s.dataset.idea.split(',').map(k => lines[k].trim())) } })
+    this.tabs = scripts.map(s => { const code = s.textContent.replace(/^\n+|\s+$/g, ''), lines = code.split('\n'); return { name: s.dataset.tab ?? 'Code', note: s.dataset.note ?? '', print: s.dataset.print, curves: s.dataset.curves && JSON.parse(s.dataset.curves), code, idea: s.dataset.idea && new Set(s.dataset.idea.split(',').map(k => lines[k].trim())) } })
     this.tabs.forEach(t => t.start = t.code)
     this.poster = this.querySelector('img')
     const caption = this.querySelector('figcaption')
@@ -148,7 +164,8 @@ class Demo extends HTMLElement {
     this.canvas = el('canvas', { role: 'img', 'aria-label': this.getAttribute('label') ?? caption?.textContent ?? 'A 3D scene' })
     this.chart = this.hasAttribute('map') ? el('canvas', { class: 'chart', 'aria-hidden': 'true' }) : null
     this.lamp = el('button', { type: 'button', class: 'truelight', 'aria-pressed': 'false', title: 'Follow the light for this picture, path by path. It takes a while', onclick: () => { activate(this); this.follow(this.wants = !this.follows) } }, 'True light')
-    this.view = el('div', { class: 'view' }, this.poster, this.canvas, this.status = el('p', { class: 'status' }), this.chart, el('div', { class: 'corner' }, brightness(), this.lamp, large(this)))
+    this.horn = el('button', { type: 'button', class: 'truelight', 'aria-pressed': 'false', title: 'Hear this scene. It is best with headphones', onclick: () => { activate(this); this.ear.on ? this.ear.stop() : this.ear.start() } }, 'Sound'); this.ear = new Listening(this)
+    this.view = el('div', { class: 'view' }, this.poster, this.canvas, this.status = el('p', { class: 'status' }), this.chart, el('div', { class: 'corner' }, brightness(), this.lamp, this.horn, large(this)))
     this.editor = new Editor('Code of this scene. You can edit it.', (text, ms) => this.edited(text, ms)); this.code = this.editor.code
     this.problem = el('p', { class: 'problem', role: 'status', hidden: '' })
     this.sliders = el('div', { class: 'sliders' })
@@ -163,7 +180,9 @@ class Demo extends HTMLElement {
     // With the attribute trace, a click on anything says which line of the program has put it there.
     if (this.hasAttribute('trace')) this.finder = new Finder(this, { scene: () => ({ ...this.shown, text: this.text }), show: line => this.point_(line), wake: () => { activate(this); this.stale = true } })
     this.company = new Company(this, el)
-    this.append(this.view, this.company.el, this.desk, ...(this.asker ? [this.asker.el] : []), ...(this.finder ? [this.finder.el] : []), ...(this.shelf ? [this.shelf] : []), this.sliders, ...(this.board ? [this.board] : []), ...(caption ? [caption] : []))
+    // With strip="open felt", the curves of the walk stand under the picture (strips.js).
+    if (this.hasAttribute('strip')) import('./strips.js').then(m => { this.strip = new m.Strip(this, this.getAttribute('strip').split(' ')); this.view.after(this.strip.el); if (this.shown) this.curves() })
+    this.view.append(this.company.board); this.append(this.view, this.company.el, this.desk, ...(this.asker ? [this.asker.el] : []), ...(this.finder ? [this.finder.el] : []), ...(this.shelf ? [this.shelf] : []), this.sliders, ...(this.board ? [this.board] : []), ...(caption ? [caption] : []))
     // With start="2" the scene opens at its second tab. Whoever stays there has changed nothing (see edits).
     this.at = this.first = +(this.getAttribute('start') ?? 1) - 1; this.write(this.tabs[this.at].code); this.note.innerHTML = this.tabs[this.at].note; this.mark(); this.contents()
     this.listen()
@@ -171,12 +190,15 @@ class Demo extends HTMLElement {
   }
 
   mark() { this.picker && [...this.picker.children].forEach((b, i) => b.setAttribute('aria-selected', i === this.at)); const t = this.tabs[this.at]; this.reset.hidden = t.code === t.start }
-  open(i) { this.at = i; const t = this.tabs[i]; this.write(t.code); this.note.innerHTML = t.note; this.mark(); this.contents(true); this.values = {}; this.wants = undefined; this.restart() }
+  // On a phone, not all tabs fit side by side. The open one has to be in sight, also in a scene that opens at its last one.
+  aim() { const row = this.picker, tab = row?.children[this.at]; if (!tab || row.scrollWidth <= row.clientWidth) return; const a = row.getBoundingClientRect(), b = tab.getBoundingClientRect(); row.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2 }
+  // With begins="0,57,home,rim", whoever opens a tab of a walk stands where one can see what this tab adds: at a second of it, or at a stretch. The scene itself opens at the beginning, and so does the large view.
+  open(i) { this.at = i; const t = this.tabs[i]; this.write(t.code); this.note.innerHTML = t.note; this.mark(); this.aim(); this.contents(true); this.values = {}; this.wants = undefined; this.sprout = null; const from = this.getAttribute('begins')?.split(',')[i]?.trim(); this.restart(false, () => { if (from && from !== '0' && this.stage?.source?.walk) this.goTo(from, false) }) }
   // With the attribute blocks, the headings of a long program stand above it as buttons. A heading is a comment with four dashes: // ---- 4. Places and roads (3.5).
-  // Those that do not stand in the tab before are marked, and the tab opens at the first of them.
+  // Those that do not stand in any tab before are marked, and the tab opens at the first of them.
   contents(jump = false) {
     if (!this.blocks) return
-    const before = this.at > 0 ? new Set(this.tabs[this.at - 1].start.split('\n').map(l => l.trim())) : null
+    const before = this.at > 0 ? new Set(this.tabs.slice(0, this.at).flatMap(t => t.start.split('\n')).map(l => l.trim())) : null
     const heads = this.text.split('\n').map((l, k) => ({ k, line: l.trim(), title: l.match(/^\s*\/\/ ---- (.+)$/)?.[1].replace(/ \(\d[^()]*\)/g, '').split(',')[0] })).filter(h => h.title).map(h => ({ ...h, fresh: !!before && !before.has(h.line) }))
     const go = (k, behavior = 'smooth') => { const pre = this.code.parentElement; pre.scrollTo({ top: k * 1.62 * parseFloat(getComputedStyle(this.code).fontSize), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : behavior }) }
     this.blocks.replaceChildren(...heads.map(h => el('button', { type: 'button', class: h.fresh ? 'fresh' : '', onclick: () => go(h.k) }, h.title)))
@@ -249,6 +271,7 @@ class Demo extends HTMLElement {
     this.point(e); this.touched = this.clock
     if (this.finder && this.graph) { const b = this.canvas.getBoundingClientRect(); if (this.finder.click(e.clientX - b.left, e.clientY - b.top)) { this.stale = true; return } }
     if (this.asker && this.session) { const b = this.canvas.getBoundingClientRect(); if (this.asker.click(e.clientX - b.left, e.clientY - b.top)) { this.stale = true; return } }
+    if (this.session && this.struck(e)) { this.stale = true; return }
     if (!this.pointer.on || !this.session) return
     if (this.session.do) { this.company.act(this.pointer.at); this.stale = true; return }          // in a shared world, a click is something that everybody has to hear about
     const say = c => c.part.ons.click?.({ __proto__: c.context, at: this.pointer.at, world: this.session, self: c.self })
@@ -256,31 +279,66 @@ class Demo extends HTMLElement {
     this.stale = true
   }
 
-  restart() {
+  // A click on the ground is told to everybody. A hit is told only to the copy under the finger, and heard if it has a voice for that, also if the reader has not asked for sound before.
+  struck(e) {
+    const hit = this.graph.hits ? struck(this, e) : null; if (!hit) return false; const { node, at } = hit
+    if (this.session.do) { if (this.ear.says(node, 'hit') && !this.ear.on) this.ear.start(); this.session.do('hit', { path: node.path, at }); this.touched = this.clock; return true }          // in a shared world everybody has to hear about it
+    node.part.ons.hit?.({ __proto__: node.context, at, world: this.session, self: node.self, t: this.session.now }); this.touched = this.clock; if (!this.ear.says(node, 'hit')) return true
+    if (!this.ear.on) this.ear.start(); this.session.ear?.(node, 'hit', at); return true
+  }
+  // The button Sound says what is the case.
+  heard(on) { this.horn.setAttribute('aria-pressed', on) }
+
+  // now: all at once, for whoever cannot wait. Usually, what grows and its land are worked out in small steps, some milliseconds in every picture (loop), and until then one sees what was there before. then: what to do when the scene stands.
+  // If the reader has changed the program again before it has grown, this one is finished first. Otherwise nothing would ever be seen while somebody drags a number.
+  restart(now = false, then = null) {
     if (!this.near) return
-    if (late(this.tabs[this.at].code, () => this.restart())) { this.report('Loading the compiler'); return }
-    const t0 = performance.now(), built = {}; let since = t0; const done = name => { const now = performance.now(); built[name] = now - since; since = now }          // how long did each part of the work take? stats.js shows it
-    watch.clock?.begin()
+    if (ISLAND.test(this.tabs[this.at].code) && !this.asked && !window.__rest) { this.offer(); return }
+    const waits = late(this.tabs[this.at].code, () => this.restart(now, then)); if (waits) { this.report(waits); return }
+    if (this.sprout && !now) { this.sprout.again = { then }; return }
+    const t0 = performance.now(); watch.clock?.begin()
+    try { const got = run(this.tabs[this.at].code, this.id || 'demo', {}, { slowly: true }); this.given = got.where; this.sprout = { ...got, work: ahead(got.thing, got.where, got.said ?? undefined, Reverie, this.values), then, t0, program: performance.now() - t0 }; this.sprouts(now ? Infinity : 10) } catch (e) { this.sprout = null; this.fail(e) }
+  }
+  // A whole island takes some seconds, and more memory than anything else in the book. So its picture stands there until somebody asks for it.
+  offer() {
+    if (this.gate?.isConnected) return; this.gate = el('button', { type: 'button', class: 'offer', onclick: () => { this.asked = true; this.gate.remove(); activate(this); this.restart() } }, 'Make this island'); this.view.append(this.gate); this.report('It takes some seconds')
+  }
+  sprouts(ms) {
+    const s = this.sprout, end = performance.now() + ms; if (!s) return
     try {
-      const { part, where, says, call, exposure, film, tables } = run(this.tabs[this.at].code, this.id || 'demo'); this.shown = { part, where, tables }; done('program')
-      const s = where.state
-      this.follow(false); this.exposure = exposure ?? null; this.film = film ?? null
-      this.graph = call(() => compile(part, { seed: s.seed, ground: s.ground ?? s.base, habitat: s.habitat, values: this.values ?? {}, first: s.budget ? 120 : Infinity })); done('copies')
-      const orbit = this.stage?.orbit ?? this.orbit
-      call(() => { if (this.stage) this.stage.set(where); else this.stage = new Stage(where) })
-      if (orbit) this.stage.orbit = orbit; done('ground')
-      this.guard = call; this.says = says; this.diary = new Map(); this.told = this.keeps = null; this.keep(s.journal ?? (this.hasAttribute('journal') ? 'traveler' : undefined))
-      call(() => this.stage.show(this.graph)); done('surfaces')
-      this.begin(); done('steps'); built.all = performance.now() - t0; built.lines = watch.clock?.detail() ?? null; this.built = built
-      this.panel()
-      this.problem.hidden = true; this.repaired()
-      this.report(`${count(this.graph.total)} ${this.graph.total === 1 ? 'copy' : 'copies'}, built in ${Math.max(1, Math.round(performance.now() - t0))} ms`)
-      this.drawGraph([])
-      this.stale = true
-      const t = this.tabs[this.at], whole = exposure && !film && t.code === t.start && t.print; this.classList.remove('printed')
-      // wants: true or false after the reader has used the button. Before that, the program decides, and a small screen shows the finished print.
-      if (this.wants === undefined && whole && innerWidth < 700) this.finished(); else if (this.wants ?? (exposure && !film && innerWidth >= 700 && !window.__rest)) this.follow(true)
-    } catch (e) { this.fail(e) }
+      for (;;) { const step = s.call(() => s.work.next()); if (step.done) { this.sprout = null; if (s.page) this.turned(s, ...step.value); else this.build(s, ...step.value); s.then?.(); break } if (performance.now() > end) { if (!this.graph) this.status.textContent = 'growing'; return } }
+    } catch (e) { this.sprout = null; this.fail(e) }
+    if (s.again) this.restart(false, s.again.then); else if (s.next) this.turnPage()
+  }
+  // A param of a page (systems.js) has another value. The new world is worked out in small steps, between the pictures, and until it is there one sees the old one. Whatever has not changed is taken from the store.
+  // Who drags a slider asks for many worlds. The one that is being made is finished first, or nothing would ever be seen, and then the newest wish comes next.
+  turnPage() {
+    if (this.sprout) { if (this.sprout.page) this.sprout.next = true; return } const world = worldOf(this.shown.part), chosen = Object.fromEntries(Object.entries(this.values).filter(([n]) => world.lines[n]?.kind === 'param')); if (Object.entries(chosen).every(([n, v]) => world.get(n) === v)) return
+    this.sprout = { call: this.guard, page: true, t0: performance.now(), work: scenesOf(world.change(chosen), this.shown.given, { was: this.shown.part }) }; this.sprouts(4)
+  }
+  turned({ t0 }, part, where) {
+    const s = where.state; this.shown = { ...this.shown, part, where }; this.guard(() => { this.graph = compile(part, { seed: s.seed, ground: s.ground, habitat: s.habitat, values: this.values }); this.stage.set(where); this.stage.show(this.graph) }); this.begin()
+    const world = worldOf(part), many = world.log.length, made = world.made.length; this.problem.hidden = true; this.report(`${made} of ${many} lines worked out again, in ${Math.max(1, Math.round(performance.now() - t0))} ms`); this.stale = true; this.dispatchEvent(new CustomEvent('turned', { detail: world }))
+  }
+  build({ says, call, t0, program }, thing, place) {
+    const built = { program, grows: performance.now() - t0 - program }; let since = performance.now(); const done = name => { const now = performance.now(); built[name] = now - since; since = now }          // how long did each part of the work take? stats.js shows it
+    const { part, where, exposure, film, tables } = call(() => partAndPlace(thing, place)), s = where.state; this.shown = { part, where, tables, given: worldOf(part) ? this.given : null }
+    this.follow(false); this.exposure = exposure ?? null; this.film = film ?? null
+    this.graph = call(() => compile(part, { seed: s.seed, ground: s.ground ?? s.base, habitat: s.habitat, values: this.values ?? {}, first: s.budget ? 120 : Infinity })); done('copies')
+    const orbit = this.stage?.orbit ?? this.orbit
+    call(() => { if (this.stage) this.stage.set(where); else this.stage = Object.assign(new Stage(where), { news: () => { this.stale = true } }) })
+    if (orbit) this.stage.orbit = orbit; done('ground')
+    this.guard = call; this.says = says; this.diary = new Map(); this.told = this.keeps = null; this.keep(s.journal ?? (this.hasAttribute('journal') ? 'traveler' : undefined))
+    call(() => this.stage.show(this.graph)); done('surfaces')
+    this.begin(); done('steps'); built.all = performance.now() - t0; built.lines = watch.clock?.detail() ?? null; this.built = built
+    this.panel(); this.legs(); this.curves(); this.ahead = false
+    this.problem.hidden = true; this.repaired(); this.hint()
+    this.report(`${count(this.graph.total)} ${this.graph.total === 1 ? 'copy' : 'copies'}, built in ${Math.max(1, Math.round(performance.now() - t0))} ms`)
+    this.drawGraph([])
+    this.stale = true
+    const t = this.tabs[this.at], whole = exposure && !film && t.code === t.start && t.print; this.classList.remove('printed')
+    // wants: true or false after the reader has used the button. Before that, the program decides, and a small screen shows the finished print.
+    if (this.wants === undefined && whole && innerWidth < 700) this.finished(); else if (this.wants ?? (exposure && !film && innerWidth >= 700 && !window.__rest)) this.follow(true)
   }
   // #region follow
   // True light for this picture (lightbox.js). The world holds still meanwhile. A program can ask for it, with show(expose(…)), and every scene of the book has a button for it.
@@ -312,14 +370,34 @@ class Demo extends HTMLElement {
   }
   // Let go of the world. The program, the sliders, the tab and the direction of the view stay, and the scene is built again when it comes near.
   leave() {
-    this.session?.stop?.(); this.follow(false); this.orbit = this.stage?.orbit; this.stage?.dispose(); this.stage = this.graph = this.session = null; this.near = false; this.asker?.leave()
-    this.canvas.width = this.canvas.height = 1; this.classList.remove('drawn')
+    if (!(this.near || this.sprout || this.stage || this.shown)) return
+    this.sprout = this.playing = this.hurries = null; this.ear.leave(); this.session?.stop?.(); this.follow(false); this.orbit = this.stage?.orbit ?? this.orbit; this.stage?.dispose(); this.asker?.leave(); this.finder?.leave(); this.journal?.leave()
+    for (const k of ['stage', 'graph', 'session', 'shown', 'given', 'guard', 'says', 'diary', 'exposure', 'film', 'built', 'slip']) this[k] = null
+    for (const c of this.view.querySelectorAll('canvas')) c.width = c.height = 1; this.classList.remove('drawn'); this.near = false; afresh(this)
   }
   begin() {
-    const s = this.stage.settings; this.session?.stop?.()
-    this.session = this.stage.session = sessionFor(this.shown, this.graph, { height: reader(s.ground ?? s.base ?? 0), land: s.ground ?? s.base ?? 0, water: s.water ?? -Infinity, diary: this.diary, onChange: () => { this.stage.show(this.graph); this.stale = true } })
-    if (this.session.agents.length) this.guard(() => this.session.warm(5)); this.company.begin()
+    const s = this.stage.settings; this.session?.stop?.(); this.slip = null
+    this.session = this.stage.session = sessionFor(this.shown, this.graph, { onSlip: (name, like) => { this.slip = { name, like }; this.hint() }, height: reader(s.ground ?? s.base ?? 0), land: s.ground ?? s.base ?? 0, water: s.water ?? -Infinity, diary: this.diary, onChange: () => { this.stage.show(this.graph); this.stale = true } })
+    if (this.session.agents.length) this.guard(() => this.session.warm(5)); this.company.begin(); this.graph.hits = false; this.graph.each(n => { if (n.part.voices?.hit || n.part.ons.hit) this.graph.hits = true }); this.horn.hidden = this.ear.mute; this.guard(() => this.ear.begin())
   }
+  // #region stretches
+  // A scene with a walk gets one button for each stretch of it. The world runs there without being drawn, so that everything has happened that happens on the way.
+  legs() {
+    const walk = this.stage?.source?.walk, list = walk?.stretches ?? [], names = list.map(q => q.name).join(' '); if (names === (this.stretches?.names ?? '')) return
+    this.stretches?.remove(); this.stretches = null; if (list.length < 2 || this.hasAttribute('strip')) return
+    this.stretches = el('div', { class: 'choice legs', role: 'group', 'aria-label': 'Begin at a stretch of the walk' }, el('span', {}, 'Begin at'), el('div', {}, ...list.map(({ name }) => el('button', { type: 'button', onclick: () => { activate(this); this.goTo(name) } }, name)))); this.stretches.names = names; this.view.after(this.stretches)
+  }
+  curves() { const t = this.tabs[this.at]; this.strip?.load(t.code === t.start ? t.curves : null) }
+  // where: the name of a stretch, or a second of the walk. chosen: the reader has asked for it, so the large view begins there as well.
+  async goTo(where, chosen = true) {
+    const { walk } = this.stage.source, named = Number.isNaN(+where), second = named ? walk.when(where) + (where === walk.stretches[0].name ? 0 : .6) : +where, name = named ? where : walk.where(second) ?? `second ${Math.round(second)}`, token = this.hurries = {}, far = { at: { x: 999, y: 0, z: 999 }, on: false }, mark = () => this.stretches?.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', chosen && b.textContent === name)); mark()
+    const self = () => this.graph?.find(this.stage.source.walker)[0]?.self; if ((self()?.gone ?? 0) > second || !self()) this.restart(true); this.ahead = chosen && second > 0; if (!self()) { this.hurries = null; return }
+    const { session, graph, stage } = this, decks = stateOf(stage.settings.ground ?? stage.settings.base)?.decks?.filter(d => d.name).flatMap(d => graph.find(d.name)) ?? [], were = decks.map(n => n.matrix); const ear = session.ear; session.ear = null; let clock = performance.now(), n = 0; const before = session.now
+    // What moves on a deck asks for its place at every step, so these few parts are put where they are now. All others wait for the next picture.
+    while ((self().gone ?? 0) < second && n++ < 12000) { instant.walked = (self().gone ?? 0) / stage.source.walk.seconds; session.tick(.05, far); for (const d of decks) d.matrix = graph.settle(d); if (performance.now() - clock > 70) { this.status.textContent = `on the way: second ${Math.round(self().gone)} of ${Math.round(second)}`; await new Promise(done => setTimeout(done)); if (this.hurries !== token || this.session !== session) { session.ear = ear; return } clock = performance.now() } }
+    decks.forEach((d, i) => { d.matrix = were[i] }); session.ear = ear; this.touched = this.clock = (this.clock ?? 3) + session.now - before; stage.walked = stage.reached = second / stage.source.walk.seconds; if (stage.turning) stage.weather(); stage.view = null; this.hurries = null; this.report(name); this.stale = true
+  }
+  // #endregion
   // An endless scene counts what exists right now.
   tally() {
     const t = this.session?.tiler
@@ -363,15 +441,20 @@ class Demo extends HTMLElement {
   // The shelf of a sandbox: click a picture, and its part joins the scene.
   stock() {
     const add = line => this.insert(line)
-    return el('div', { class: 'shelf' }, ...Object.entries(SHELF).map(([name, line]) => el('button', { type: 'button', title: line, onclick: () => add(line) }, el('img', { src: `posters/kit/${name}.webp`, alt: '', width: 104, height: 104, loading: 'lazy' }), name)))
+    return el('div', { class: 'shelf' }, ...Object.entries(SHELF).map(([name, line]) => el('button', { type: 'button', title: line, onclick: () => add(line) }, stamp('kit', name), name)))
+  }
+  // A name that nobody has, and that is nearly the name of somebody. The scene runs, and only this one rule finds nobody.
+  hint() {
+    if (!this.slip) return; const { name, like } = this.slip; this.problem.hidden = false; this.problem.classList.add('hint')
+    this.problem.replaceChildren(el('b', {}, `Nobody here is called '${name}'.`), ` The scene runs, but whoever looks for '${name}' finds nobody. Did you mean '${like}'?`)
   }
   fail(e) {
-    this.problem.hidden = false
+    this.problem.hidden = false; this.problem.classList.remove('hint')
     this.problem.replaceChildren(el('b', {}, `${e.line > 0 ? `Line ${e.line}: ` : ''}${e.message}`), ...(e.hint ? [document.createElement('br'), e.hint] : []))
   }
   // The line in the corner of the picture. A program can say something there itself: the third argument of show() returns amounts, or a sentence.
   report(text) {
-    const got = this.says && this.guard(() => this.says({ p: slidersOf(this.graph.values), t: this.clock ?? 0, sent: 0, orders: 0, ...this.stage?.told })), short = v => typeof v === 'number' ? String(+v.toFixed(Math.abs(v) < 10 ? 2 : 1)) : v
+    const got = this.says && this.guard(() => this.says({ p: slidersOf(this.graph.values), t: this.clock ?? 0, walked: this.stage?.walked ?? 0, sent: 0, orders: 0, ...this.stage?.told })), short = v => typeof v === 'number' ? String(+v.toFixed(Math.abs(v) < 10 ? 2 : 1)) : v
     this.status.classList.toggle('says', !!this.says)
     const line = got ? typeof got === 'object' ? Object.entries(got).map(([name, v]) => `${name} ${short(v)}`).join(', ') : String(got) : text
     if (this.status.textContent !== line) this.status.textContent = line
@@ -403,7 +486,8 @@ class Demo extends HTMLElement {
   slide(name, value) {
     this.playing = null
     this.values = { ...this.values, [name]: value }
-    activate(this)
+    activate(this); if (!this.graph) return          // it has been let go, or it is broken. The next world gets this value
+    if (this.shown && worldOf(this.shown.part)?.lines[name]?.kind === 'param') { if (name === 'wind') this.stage.source.windy = this.stage.settings.windy = value; this.turnPage(); this.alive(); return }          // what blows in the wind follows at once
     try {
       const t0 = performance.now(), r = this.guard(() => this.graph.update({ [name]: value }))
       if (r.stale.length) { this.guard(() => this.stage.show(this.graph)); this.begin() }          // a slider that only the place or a live lambda reads changes no copy, and the world goes on
@@ -431,7 +515,7 @@ class Demo extends HTMLElement {
 
   frame(now) {
     const t = now / 1000, dt = Math.min(.05, t - (this.last ?? t)); this.last = t
-    this.advance(dt, calm && !this.stale ? 0 : dt)
+    if (!this.hurries) this.advance(dt, calm && !this.stale ? 0 : dt)
   }
   // The clock goes on. A film is shown as it will be shot: picture after picture, with its own camera, and over again from the start. Returns the time that the picture shows.
   moment(on) {
@@ -440,19 +524,19 @@ class Demo extends HTMLElement {
     return shot?.t ?? this.clock
   }
   // One step of the world without a picture: for a film in true light (theater.js).
-  silently(dt) { const t = this.moment(dt); this.guard(() => this.stage.tick(t, dt, this.pointer)) }
+  silently(dt) { const t = this.moment(dt); this.guard(() => { this.stage.tick(t, dt, this.pointer); this.ear.step(dt) }) }
   // One step of the world, and its picture. dt: how much time passes for whoever acts. on: how far the clock goes on that moves everything else.
   advance(dt, on = dt) {
     if (!this.stage || !this.graph) return
     const box = this.view.getBoundingClientRect()
     if (!box.width) return
-    const [w, h] = pixels(box, this.dark ? 1 : tempo.quality)
+    const [w, h] = pixels(box, this.dark ? 1 : tempo.quality); Stage.fine = forced.size ? 1 : .3 + .7 * tempo.quality          // what has grown gets fewer triangles, too, and small things end sooner
     if (this.classList.contains('printed') && !this.dark) { this.busy = this.stale = false; this.classList.add('drawn'); return }
     if (this.dark) { held = performance.now(); this.dark.most = forced.most ? 1.1e6 : 3e5; try { this.busy = this.dark.frame(w, h, this.stale); this.stale = false; this.classList.add('drawn') } catch (e) { console.error(e); this.follow(false) } return }
     const t = this.moment(on)
     let skipped; const begun = performance.now()
-    try { this.guard(() => { this.stage.tick(t, dt, this.pointer); this.journal?.look(dt); skipped = this.stage.draw(this.canvas, w, h) === false; this.asker?.look(dt); this.finder?.look() }); this.classList.add('drawn'); if (this.built && !skipped) this.built.picture ??= performance.now() - begun } catch (e) { this.fail(e); this.graph = null; console.error(e) }
-    this.stale = !!skipped && this.stale; this.tally(); this.company.look(); if (this.session?.do && (!calm || this.session.stirring)) this.stale = true; if (this.says && !skipped && this.lately !== this.stage.told?.sent && /\bsent\b/.test(String(this.says))) { this.lately = this.stage.told.sent; this.report('') } if (this.chart) this.drawChart()
+    try { this.guard(() => { this.stage.tick(t, dt, this.pointer); this.journal?.look(dt); skipped = this.stage.draw(this.canvas, w, h) === false; this.asker?.look(dt); this.finder?.look(); this.ear.step(dt) }); this.classList.add('drawn'); if (this.built && !skipped) this.built.picture ??= performance.now() - begun } catch (e) { this.fail(e); this.graph = null; console.error(e) }
+    this.stale = !!skipped && this.stale; this.tally(); if (this.strip && this.stage.source.walk) this.strip.now(this.graph.find(this.stage.source.walker)[0]?.self?.gone ?? this.stage.reached * this.stage.source.walk.seconds); this.company.look(); this.company.signs(this.stage); if (this.session?.do && (!calm || this.session.stirring)) this.stale = true; if (this.says && !skipped) { const words = String(this.says), lately = /\bwalked\b/.test(words) ? Math.floor(this.stage.walked * (this.stage.source.walk?.seconds ?? 100)) : /\bsent\b/.test(words) ? this.stage.told?.sent : this.lately; if (this.lately !== lately) { this.lately = lately; this.report('') } } if (this.chart) this.drawChart()
     // Less motion: whoever was sent on a way may arrive, and whoever has not finished its work may finish it. But some walk up and down for ever, and they rest after a minute.
     const sent = this.clock - (this.touched ?? 0) < 60
     if (calm && (this.session?.tiler?.waiting || this.session?.agents.some(a => sent && a.self.goal && !a.self.goal.own || a.self.busy || this.pointer.steer))) this.stale = true
@@ -510,6 +594,8 @@ function describe(v, deep = 0) {
   if (typeof v === 'string') return `'${v}'`
   if (v === null || v === undefined || typeof v === 'boolean') return String(v)
   const kind = typeof v === 'object' || typeof v === 'function' ? kindOf(v) : null
+  if (kind === 'atlas') { const names = Object.keys(stateOf(v).lines); return `a page of ${names.length} line${names.length === 1 ? '' : 's'}: ${names.slice(0, 6).join(', ')}${names.length > 6 ? ' …' : ''}` }
+  if (kind && 'inShort' in v) return v.inShort          // whoever can say in a few words what he is: a world, a map, a life. A part or a kernel complains if somebody reads a word that it does not know, but not about 'in'
   if (kind === 'field') return curveOf(v)
   if (kind === 'trace') return curvesOf(v)
   if (kind === 'arrangement') { let n = 0; compile(Reverie.part('cell').emit(Reverie.part('dot'), v)).each(c => c.name === 'dot' && n++); return `${n} spots` }
@@ -517,6 +603,7 @@ function describe(v, deep = 0) {
   if (kind === 'part' && stateOf(v).table) return `a grammar with the names ${v.names.join(', ')}`
   if (kind === 'part') { const s = stateOf(v), set = Object.entries(s.set).filter(([k]) => k !== 'shape').map(([k, x]) => `${k} ${typeof x === 'function' ? 'ƒ' : describe(x, 1)}`); return `part '${s.name}'${s.set.shape ? ', a shape' : ''}${set.length ? ', ' + set.join(', ') : ''}${s.emits?.length ? `, emits ${s.emits.length}` : ''}` }
   if (kind === 'picture') return `a picture: ${v.formula}`
+  if (kind === 'tables') return v.names.length ? `a world with ${v.names.length === 1 ? "one table" : `${v.names.length} tables`}` : "a world without tables"
   if (kind === 'sites') return `sites, one in each cell of ${stateOf(v).spacing} m`
   if (kind === 'silhouette') return deep ? 'a silhouette' : shapeOf(v)
   if (kind && !['function', 'object', 'array', 'list'].includes(kind)) return `a ${kind}`
@@ -573,6 +660,7 @@ class Cell extends HTMLElement {
     this.out.replaceChildren()
     const put = (line, v, bad) => { const p = el('p', { style: `--line:${line}`, class: bad ? 'bad' : '' }); p.append(v); this.out.append(p) }
     try { run(`const __out = (l, f) => { try { __put(l, f()) } catch (e) { __put(l, e, 1) } }\n${lines.join('\n')}\nshow(part('none'))`, (this.id || 'cell') + '-cell', { __put: (l, v, bad) => put(l, bad ? `${v.message}${v.hint ? '. ' + v.hint : ''}` : describe(v), bad) }) } catch (e) { put(Math.max(0, (e.line ?? 1) - 2), `${e.message}${e.hint ? ' ' + e.hint : ''}`, true) }
+    const all = [...this.out.children], line = p => +p.style.getPropertyValue('--line'); all.sort((a, b) => line(a) - line(b)).at(-1)?.classList.add('last')          // nothing stands below the last answer, so it may need several lines
   }
 }
 
@@ -583,9 +671,9 @@ class Cell extends HTMLElement {
 const KEPT = window.__kept ?? (innerWidth < 700 ? 4 : 8), queue = []
 const near = new IntersectionObserver(list => {
   for (const e of list) {
-    const d = e.target; d.close = e.isIntersecting
+    const d = e.target; d.close = e.isIntersecting; if (e.boundingClientRect.height) d.tall = e.boundingClientRect.height
     if (d.close) {
-      if (!d.near) { d.near = true; queue.push(d) } else if (d.blank) { d.blank = false; d.stale = true; d.flats.forEach(f => f.draw()) }
+      if (!d.near) { d.near = true; queue.push(d); d.aim?.() } else if (d.blank) { d.blank = false; d.stale = true; d.flats.forEach(f => f.draw()) }
       continue
     }
     d.left = performance.now()
@@ -595,11 +683,28 @@ const near = new IntersectionObserver(list => {
   const built = demos.filter(d => d.stage), far = built.filter(d => !d.close).sort((a, b) => a.left - b.left)
   far.slice(0, Math.max(0, built.length - KEPT)).forEach(d => d.leave())
 }, { rootMargin: '900px 0px' })
-const seen = new IntersectionObserver(list => list.forEach(e => e.target.visible = e.isIntersecting ? e.intersectionRatio : 0), { threshold: [0, .1, .3, .6, 1] })
-let quality = 1, slow = 0, fast = 0, before = 0
+const seen = new IntersectionObserver(list => list.forEach(e => { e.target.visible = e.isIntersecting ? e.intersectionRatio : 0; if (e.boundingClientRect.height) e.target.tall = e.boundingClientRect.height }), { threshold: [0, .1, .3, .6, 1] })
+const pace = new Pace(); let before = 0
 // How fast is the page? fixed: how many of the pixels somebody has chosen in stats.js, or 0 if the page may decide by itself. begin and look hear about every picture.
-export const tempo = { fixed: 0, begin: null, look: null, get quality() { return tempo.fixed || quality } }
+export const tempo = { fixed: 0, begin: null, look: null, get quality() { return tempo.fixed || pace.quality } }
 export const enroll = d => { drawn.push(d); near.observe(d); seen.observe(d) }
+// Whoever has been let go wants to hear anew when he comes near, also if he has never been away in between.
+export const afresh = d => { near.unobserve(d); near.observe(d) }
+
+// #region chapters
+// A page that shows one chapter at a time says which one it is, with the event 'chapter'. Whoever leaves a chapter keeps what he has written into it: programs, numbers, sliders. What has been worked out from them is let go, with worlds, copies, meshes and pictures.
+// When he comes back, a scene shows its still and wakes up as on the first visit. The chapter before stays awake, so that going back and forth costs nothing.
+const OPEN = 2, OWN = 16, lately = [], pageOf = e => e.closest('[data-page]')?.dataset.page; let over = false
+addEventListener('chapter', ({ detail: page }) => { lately.splice(0, Infinity, ...[page, ...lately.filter(p => p !== page)].slice(0, OPEN)); clear() })
+function clear() {
+  const left = drawn.filter(d => { const page = pageOf(d); return page && (over || !lately.includes(page)) })          // a scene in the theater stands on no page
+  const island = left.some(d => d.stage && d.tabs && ISLAND.test(d.text)); for (const d of left) { d.asked = false; d.leave() } if (island && !over) here.island?.forget()          // the next island would have taken over a lot from this one (island.js)
+  // An instrument that nobody can set up again for its reader stays (play.js). Of these, only the last few are kept as they are. The others lose what buttons and brushes have done, and nothing else.
+  left.filter(d => d.set).sort((a, b) => b.left - a.left).slice(OWN).forEach(d => d.leave(true)); letGo()
+}
+// The large world takes the whole window (explore.js), and it needs the memory more than what lies behind it.
+export const covered = yes => { over = yes; if (yes) clear() }
+// #endregion
 export const activate = d => { active = d; pinned = performance.now() }
 let pinned = -1e9, stand = null, standing = null, held = -1e9          // held: when a picture of true light was last worked on
 // While a scene is in the theater, nothing else on the page moves. drive(now) is called for every picture instead.
@@ -608,6 +713,7 @@ export const perform = (drive, who = null) => { stand = drive; standing = who; b
 function loop(now) {
   requestAnimationFrame(loop)
   if (document.hidden) { before = now; return }
+  const young = drawn.filter(d => d.sprout); if (young.length) { for (const d of young) if (!d.close && !d.graph) { d.sprout = null; d.near = false } young.filter(d => d.sprout).sort((a, b) => Math.abs(middle(a)) - Math.abs(middle(b))).slice(0, 1).forEach(d => d.sprouts(Math.min(d.sprout.page ? 160 : 24, Math.max(8, .4 * (now - before))))) }          // something grows, and the picture does not wait for it
   if (stand) { const took = now - before; before = now; tempo.begin?.(); stand(now); tempo.look?.(took, standing); adapt(took); return }
   if (queue.length) { queue.sort((a, b) => Math.abs(middle(a)) - Math.abs(middle(b))); const d = queue.shift(); if (!d.close) { d.near = false; return } d.restart(); if (!d.graph) return; d.frame(now); before = now; return }
   const shown = drawn.filter(d => d.visible && d.graph && d.offsetParent)
@@ -618,10 +724,10 @@ function loop(now) {
   const took = now - before; before = now
   tempo.look?.(took, active); adapt(took)
 }
-// Too slow? Then the pictures get fewer pixels, and more again when there is time.
+// Too slow? Then the pictures get smaller (pace.js).
 function adapt(took) {
   if (window.__steady || forced.size || performance.now() - held < 1000) return          // a picture of true light would begin again with every new size
-  if (took > 42) { if (++slow > 12) { quality = Math.max(.45, quality * .85); slow = 0 } fast = 0 } else if (took < 20) { if (++fast > 240) { quality = Math.min(1, quality * 1.1); fast = 0 } slow = 0 }
+  pace.hear(took, before)
 }
 const middle = d => { const b = d.view.getBoundingClientRect(); return b.top + b.height / 2 - innerHeight / 2 }
 
@@ -669,10 +775,11 @@ export function start(saved) {
   try { const c = document.createElement('canvas').getContext('webgl2'); can = !!c?.getExtension('EXT_color_buffer_float') } catch { can = false }
   if (!can) { document.documentElement.classList.add('flat'); return }
   customElements.define('demo-view', Demo); customElements.define('num-dial', Dial); customElements.define('live-cell', Cell)
-  extras.forEach(add => add())
+  extras.forEach(add => add()); const open = document.querySelector('html.paged [data-page].on'); if (open && !lately.length) lately.push(open.dataset.page)
   restore(saved)
   addEventListener('resize', () => drawn.forEach(d => d.stale = true))
   requestAnimationFrame(loop)
 }
 Stage.calm = Session.calm = calm
+helpers.many = Math.max(1, Math.min(4, (navigator.hardwareConcurrency ?? 4) - 2))          // so many workers make casts (cast.js) while the page goes on
 export { demos, drawn, run, Editor }

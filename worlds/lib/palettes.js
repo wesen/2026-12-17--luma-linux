@@ -1,4 +1,4 @@
-// Palettes of 29 named colors. The first eight come from the Reverie prototype.
+// Palettes of 29 named colors. The first eight come from the Reverie prototype. Reed Dusk, Old Dark, Blush Steps, Violet Gorge and Silver Heath belong to regions of the large world.
 // Parts name colors ('moss', 'petal'), so one scene can be printed in any palette.
 import { fail, nearest } from './core.js'
 
@@ -15,6 +15,11 @@ export const palettes = Object.fromEntries(Object.entries({
   //              sky    haze   sun    far    cliff  range  ridge  dark   ink    bark   barkHi lawn   turf   under  deep   moss   mint   water  foam   stone  slate  wood   stain  petal  flower red    wine   straw  light
   'Opal Shallows': '9ec9e8 ffe3d2 fff8e4 d9b9d6 b79cc9 8b78b5 5c5796 2c3065 1a1c40 5a3f73 8a5f94 9fd9c0 5bb9b0 2f8294 1d4f74 7fd6b4 c4f5dc 3fa3b8 b9f0e6 f4e6e0 b79fc0 f7d3c4 a4688f ffb8c9 ff7f8e d64a78 70285f ffe3a3 fff3b8',
   'Vermilion Basin': '8ed3cf f9efcf fff9e0 f0c2a0 e39a7e b96a6c 7c4767 3b2850 221a3a 5b3357 8f4c62 f2a05c e2703f b2464a 6e2f55 f0b45e ffe19a 3d95a0 a6e6d6 fbe3c0 c98f86 ffe9c6 a4556a ffc7a0 ff5a3c c22f3e 6f1e44 ffd06e fff0a6',
+  'Reed Dusk': '568e98 d3dcae fff2bd 93b8a8 6d9e96 4b7d80 2f5b65 183a48 0d2231 3b304b 604b64 82ac79 4f8b73 2a6366 14424f 88bb6d bcde9b 2d6d77 abd2c2 bcc8ab 60828a dcbc8c 8b6059 ffe08a ffab3a db592f 6f3040 ffd25c ffea8c',
+  'Blush Steps': 'a8dcdf fff0dc fffbe6 f3cfd1 e4abb9 b87ba1 7c5589 43316a 25204a 7a4b75 a66b8d ffcac4 ec98a6 af618b 6a4079 9fe1c5 cff7df 53b8bd fdf0e5 f9ddd3 c394b1 ffe3c9 c57b91 ffafc1 ff6f8b d8406d 7c2b5c ffe8a9 fff6c5',
+  'Violet Gorge': 'b7b5d8 f3eefa fffdf4 a6a3c8 8481ac 5e5a8a 3f3c69 252449 141433 4a3654 765169 86b0a5 5b8f91 3a6479 274564 6fb3a1 afe1ce 4e7eae e6f0f6 b0abc9 716d99 e0d0d7 8e6f8c ffb4a1 ff5e3b d53b25 732540 f3e0af ffeab1',
+  'Silver Heath': '7d97c0 f8f6ec ffffee c3cdd4 9bb0b8 6f8696 40566d 23314a 181f32 3a384a 5c5a68 a8c0a4 7a9f93 44667a 283f55 8bb79f bfe0c0 5488a0 cbdfda e3e4d8 8593a0 f0e6c8 cdbf98 e9c6dc c183c4 9a4f8f 5e2f5c f5e7b4 fff0c0',
+  'Old Dark': '639482 d5e2a6 fff6c8 8fb38f 6d957c 4a7667 2b5250 142f2f 0c1c21 2f2f39 5c4b4d 6d9f4b 3d7e4f 1e5c4e 0d3d41 84ad47 b3de8e 2a6865 a4d6ba b7c09f 5d7a6f bd9670 78503f ffe59a f79a30 c5562a 5c292c efd784 ffee8c',
   'Night Bloom': '1c1748 5a3f8f ffd9f0 53408c 3f3378 2f2a69 241f55 140f38 0b0826 2b1a4d 4b2c70 2f6f86 1f5575 17396a 120f45 3fb3a0 8ff5d2 1b3a78 4fd0d8 8f86c0 453a80 d9a9d9 6a3b86 ff9de0 ff5fb0 c02f92 5a1a6e ffd36e a8ffe0',
 }).map(([name, list]) => [name, Object.fromEntries(list.split(' ').map((hex, i) => [NAMES[i], hex]))]))
 
@@ -23,11 +28,16 @@ const SHADOW = { stone: 'slate', slate: 'ridge', moss: 'under', mint: 'moss', la
 
 const parse = hex => { const n = parseInt(hex, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => (v / 255) ** 2.2) }   // to linear light
 export const blend = (a, b, t) => ({ a, b, t })
+// A color with a light in it: 'mint@.8'. A surface that has colors of its own at its corners can glow at its tips or along a seam, and be dark everywhere else (growths.js).
+// The number before the point says how such a light lives in the world from which these plants come. Here only the share behind it counts, from 0 to 1.
+export const glowOf = value => { if (typeof value !== 'string' || !value.includes('@')) return undefined; const v = +value.slice(value.indexOf('@') + 1), f = v % 1; return v >= 1 && f < .001 ? 1 : f }
 
 export function color(value, palette) {
   if (Array.isArray(value)) return value
+  if (value?.shadow !== undefined) return shadowOf(value.shadow, palette)          // the shadow color of another one
   if (value?.a !== undefined) { const a = color(value.a, palette), b = color(value.b, palette), t = Math.min(1, Math.max(0, value.t)); return a.map((v, i) => v + (b[i] - v) * t) }
   if (typeof value !== 'string') fail('E160', `a color cannot be ${JSON.stringify(value)}`, `Use a name such as 'moss', a hex color such as '#ff8800', or blend('moss', 'sun', 0.5).`)
+  if (value.includes('@')) value = value.slice(0, value.indexOf('@'))          // how much it glows is another question (glowOf)
   if (value[0] === '#') return parse(value.slice(1))
   if (!(value in palette)) { const near = nearest(value, NAMES); fail('E161', `the palette has no color '${value}'`, near ? `Did you mean '${near}'?` : `It has ${NAMES.join(', ')}`) }
   return typeof palette[value] === 'string' ? parse(palette[value]) : palette[value]          // the palette of an hour that lies between two others holds amounts of light
@@ -35,6 +45,7 @@ export function color(value, palette) {
 // Two palettes, mixed name by name, for a place that goes over into another one.
 export const paletteBetween = (a, b, t) => Object.fromEntries(NAMES.map(n => { const p = color(n, a), q = color(n, b); return [n, p.map((v, i) => v + (q[i] - v) * t)] }))
 export function shadowOf(value, palette) {
+  if (typeof value === 'string' && value.includes('@')) value = value.slice(0, value.indexOf('@'))
   if (typeof value === 'string' && SHADOW[value]) return color(SHADOW[value], palette)
   if (value?.a !== undefined) { const a = shadowOf(value.a, palette), b = shadowOf(value.b, palette); return a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, value.t))) }
   const c = color(value, palette), ink = color('ink', palette)

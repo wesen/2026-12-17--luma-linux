@@ -26,6 +26,7 @@ const PIECES = {
   scene: ['the scene itself', '#ff7fae', 'All orders for what the camera sees'],
   light: ['paths of light', '#fff0a8', 'True light: the card follows paths, and what they bring is filtered and brought to paper'],
   glow: ['glow and beams', '#f6a6c1', 'Light that spreads around bright things'],
+  sound: ['the sound', '#8fd14f', 'Who is heard, and what stands in between. The numbers for the loudspeaker are made in a thread of its own (section 24.10)'],
   lines: ['pen lines', '#d23a22', 'The outlines and the strokes, for every pixel'],
   print: ['the print', '#a8442f', 'Paper, plates and dots, for every pixel'],
   copy: ['onto the page, and waiting', '#8a86a0', 'The finished picture goes into its place in the page. If the card is not ready with it, the processor waits here'],
@@ -118,10 +119,12 @@ function gather(who, clock) {
     views: list.at(-1)?.views ?? {}, last: Object.fromEntries(['sun', 'mirror', 'eye'].map(n => [n, [...list].reverse().find(p => p.views[n])?.views[n]]).filter(([, v]) => v)), counts: { searches: mean(list.map(p => p.counts.searches ?? 0)), neighbors: mean(list.map(p => p.counts.neighbors ?? 0)) },
     size: stage?.drawn ? [stage.drawn.w, stage.drawn.h] : null, quality: tempo.quality, triangles: stage ? stage.triangles : 0, orders: stage ? stage.meshes.size : 0, surfaces, programs: r.info.programs?.length ?? 0, memory: stage ? bytes(stage) : null, heap: performance.memory?.usedJSHeapSize ?? null,
     copies: graph?.total ?? 0, lines: graph?.sites ? [...graph.sites].map(s => ({ name: s.name, copies: s.copies })).sort((a, b) => b.copies - a.copies) : [], agents: session?.agents.length ?? 0, actors: [...actors.values()].sort((a, b) => b.ms - a.ms), tiler: session?.tiler ? { count: session.tiler.count, waiting: session.tiler.waiting, made: session.tiler.made, forgotten: session.tiler.forgotten } : null, moving: stage?.moving?.length ?? 0, bright: stage?.bright?.size ?? 0,
-    light: lightOf(who, list), built: who?.built ?? null, sliders: who?.values && Object.keys(who.values).length ? who.values : null, clock: who?.clock ?? null,
+    light: lightOf(who, list), sound: who?.ear?.on ? who.ear.facts : null, built: who?.built ?? null, sliders: who?.values && Object.keys(who.values).length ? who.values : null, clock: who?.clock ?? null,
   }
 }
 // #endregion
+// What there is to hear, in one line. busy: how much of its time the thread of the sound needs.
+const soundLine = q => [`sound: ${count(q.voices)} voices, ${count(q.lists)} lists`, q.news ? `the loudspeaker needs ${Math.round(100 * q.news.busy)}% of its thread` : '', q.room ? `an echo lasts ${q.room.long.toFixed(1)} s` : '', q.runs === 'a thread of its own' ? '' : q.runs].filter(Boolean).join(', ')
 const cardName = () => { const gl = Stage.card.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) }
 const titleOf = who => { const id = who?.id || who?.play?.id || 'scene', tab = who?.tabs?.length > 1 ? `, tab “${who.tabs[who.at].name}”` : '', chapter = (who?.el ?? who)?.closest?.('.chapter, article')?.id ?? ''; return `${id}${tab}${chapter ? ` (${chapter})` : ''}` }
 // What is the slow part? One sentence, for people who do not want to read tables.
@@ -155,7 +158,7 @@ export function report(d, who) {
   rows.push('', line(`world: ${count(d.copies)} copies in ${d.lines.length} lines, ${count(d.agents)} act, ${count(d.moving)} have live settings`, d.tiler ? `${d.tiler.count} tiles, ${d.tiler.waiting ? 'some are waiting' : 'none is waiting'}, ${d.tiler.made} made` : ''))
   for (const a of d.actors.slice(0, 10)) rows.push(`  ${pad(a.name, 22)}${num(count(a.copies), 7)} copies, ${count(a.resting)} at rest, ${ms(a.ms)} ms in every step`)
   if (d.counts.searches >= .5) rows.push(`  ${count(Math.round(d.counts.searches))} searches for neighbors in every step, which found ${count(Math.round(d.counts.neighbors))}`)
-  if (d.light) rows.push('', ...lightText(d.light))
+  if (d.light) rows.push('', ...lightText(d.light)); if (d.sound) rows.push('', soundLine(d.sound))
   if (d.built) { rows.push('', `built in ${ms(d.built.all + (d.built.picture ?? 0))} ms: ` + STAGES.filter(([k]) => d.built[k] !== undefined).map(([k, n]) => `${n} ${ms(d.built[k])}`).join(', ')); for (const [n, v] of (d.built.lines ?? []).slice(0, 10)) rows.push(`  ${pad(n, 40)}${num(ms(v), 9)} ms`) }
   return rows.join('\n') + '\n'
 }
@@ -258,12 +261,12 @@ class Panel {
     this.lamp.replaceChildren(...[el('p', { class: 'verdict' }, lightWords(a)), a.reads ? el('p', {}, lightReads(a.reads)) : null, this.table(['', ...KINDS.map(([, n]) => n)], lightRows(a)), this.table(['known before the first path', { t: '', words: true }], Object.entries(a.says).map(([k, t]) => [k, { t, words: true }])), el('p', {}, `The scene as lists: ${count(a.lists.triangles)} triangles, ${count(a.lists.copies)} copies, ${count(a.lists.boxes)} boxes and ${count(a.lists.lamps)} lamps, ${megabytes(a.lists.bytes)}.`)].filter(Boolean)); this.body.scrollTop = top
   }
   world(d) {
-    return [el('p', {}, `${count(d.copies)} copies, ${count(d.agents)} of them act, ${count(d.moving)} have live settings, ${count(d.bright)} glow.${d.tiler ? ` ${count(d.tiler.count)} tiles, ${count(d.tiler.made)} made, ${count(d.tiler.forgotten)} forgotten${d.tiler.waiting ? ', and some are waiting' : ''}.` : ''}`),
+    return [el('p', {}, `${count(d.copies)} copies, ${count(d.agents)} of them act, ${count(d.moving)} have live settings, ${count(d.bright)} glow.${d.tiler ? ` ${count(d.tiler.count)} tiles, ${count(d.tiler.made)} made, ${count(d.tiler.forgotten)} forgotten${d.tiler.waiting ? ', and some are waiting' : ''}.` : ''}`), ...d.sound ? [el('p', {}, soundLine(d.sound).replace(/^s/, 'S') + '.')] : [],
       d.actors.length ? this.table(['who acts', 'copies', 'at rest', 'ms a step'], d.actors.slice(0, 12).map(a => [a.name, count(a.copies), count(a.resting), { t: ms(a.ms), v: a.ms }]), { bars: 3 }) : el('p', {}, 'Nobody acts here.'), ...(d.counts.searches >= .5 ? [el('p', {}, `In every step, they search ${count(Math.round(d.counts.searches))} times for others, and find ${count(Math.round(d.counts.neighbors))}.`)] : []),
       this.table(['line of the program', 'copies'], d.lines.slice(0, 14).map(l => [l.name, { t: count(l.copies), v: l.copies }]), { bars: 1 })]
   }
   built(d) {
-    const b = d.built, again = el('button', { type: 'button', class: 'wide', onclick: () => { this.who.restart(); this.fresh() } }, 'Build it again, and measure every line'); if (!b) return [el('p', {}, 'Nothing is known about how this scene was built.')]
+    const b = d.built, again = el('button', { type: 'button', class: 'wide', onclick: () => { this.who.restart(true); this.fresh() } }, 'Build it again, and measure every line'); if (!b) return [el('p', {}, 'Nothing is known about how this scene was built.')]
     const rows = STAGES.filter(([k]) => b[k] !== undefined).map(([k, n, title]) => [{ t: n, title }, { t: ms(b[k]), v: b[k] }]), all = ['all', { t: ms(b.all + (b.picture ?? 0)) }]; all.strong = true
     return [this.table(['before the scene appeared', 'ms'], [...rows, all], { bars: 1 }), ...(this.who.restart && this.who.tabs ? [again] : []), b.lines?.length ? this.table(['in detail', 'ms'], b.lines.slice(0, 24).map(([n, v]) => [n, { t: ms(v), v }]), { bars: 1 }) : el('p', {}, 'The numbers were switched off when this scene was built, so single lines were not measured.')]
   }

@@ -3,7 +3,7 @@ import type {Vec} from '../../reverie/luma/pilot.ts'
 import type {TwoEyes} from './eyes.js'
 import type {Door, Page, Thing} from './wander.ts'
 
-export type Spot = {x:number, z:number, turn:number}
+export type Spot = {x:number, z:number, turn:number, floor?:number}
 export type Note = {at:Vec, page:Page}
 export interface Land {
   readonly name:string

@@ -21,7 +21,7 @@ try {
   const page = await browser.newPage({viewport: {width: 3840, height: 1200}}), url = `http://127.0.0.1:${port}/long.html?ws=${port + 1}&at=640`, cdp = await page.context().newCDPSession(page)
   for (let i = 0; ; i++) try { await page.goto(url, {waitUntil: 'commit'}); break } catch (e) { if (i > 50) throw e; await new Promise(r => setTimeout(r, 100)) }
   await cdp.send('HeapProfiler.enable'); if (where) await cdp.send('HeapProfiler.startSampling', {samplingInterval: 65536})
-  await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.ready, null, {timeout: 45000}); await page.waitForTimeout(1500)
+  await page.waitForFunction(() => window.worlds?.loaded >= 1 && !window.worlds.coming && window.worlds.land.stage.pairReady, null, {timeout: 45000}); await page.waitForTimeout(1500)
   await cdp.send('HeapProfiler.collectGarbage'); const {usedSize, backingStorageSize} = await cdp.send('Runtime.getHeapUsage')
   console.log(`kept after loading: ${MB(usedSize)} of objects, and ${MB(backingStorageSize)} of numbers in arrays`); if (where) console.log('what is kept: ' + most((await cdp.send('HeapProfiler.stopSampling')).profile, 18))
   const run = s => page.evaluate(s => new Promise(done => {

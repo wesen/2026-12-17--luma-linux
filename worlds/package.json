@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "collection": "python3 collection/import.py ~/Downloads/worlds-workspace.zip && node build.mjs && node build.mjs --page && cp dist/the-long-waking.html collection/ready/ && mkdir -p collection/ready/walk && cp -R web/build web/cover.jpg web/visit.html collection/ready/walk/",
+    "reader": "python3 -m http.server 8080 --bind 127.0.0.1 --directory collection/ready",
+    "test:collection": "node test/collection.mjs",
     "test:pixels": "node test/pixels.mjs",
     "profile": "node test/profile.mjs",
     "build": "node build.mjs",

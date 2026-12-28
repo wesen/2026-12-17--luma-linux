@@ -1,0 +1,39 @@
+110 m, ink, 1312 x 806: left eye differs in 0.000 % (at most must be 0). Right eye: 1.43 of 255, 2.03 % clearly (control, the left picture instead: 8.59, 19.14 %)
+  left eye, true: 9.99 ms  (scene 5.97, lines 2.91, glow 0.55, print 0.47, page 0.09)
+  left eye, lent: 10.52 ms  (scene 6.24, lines 2.93, glow 0.61, print 0.47, page 0.09)
+  right eye, true: 10.51 ms  (scene 6.00, lines 2.90, glow 0.56, print 0.47, page 0.09)
+  right eye, lent: 5.06 ms  (scene 3.44, lines 1.02, print 0.46, page 0.09)
+140 m, ink, 1312 x 806: left eye differs in 0.000 % (at most must be 0). Right eye: 1.57 of 255, 1.68 % clearly (control, the left picture instead: 10.43, 27.88 %)
+  left eye, true: 10.73 ms  (scene 5.50, lines 2.37, glow 0.71, print 0.42, page 0.08)
+  left eye, lent: 10.60 ms  (scene 6.80, lines 2.54, glow 0.75, print 0.39, page 0.07)
+  right eye, true: 10.66 ms  (scene 5.70, lines 2.49, glow 0.68, print 0.43, page 0.08)
+  right eye, lent: 5.36 ms  (scene 3.70, lines 0.93, print 0.39, page 0.08)
+156 m, ink, 1312 x 806: left eye differs in 0.000 % (at most must be 0). Right eye: 1.47 of 255, 1.78 % clearly (control, the left picture instead: 9.95, 24.35 %)
+  left eye, true: 9.01 ms  (scene 5.57, lines 2.20, glow 0.63, print 0.38, page 0.07)
+  left eye, lent: 11.17 ms  (scene 5.27, lines 2.30, glow 0.71, print 0.42, page 0.08)
+  right eye, true: 10.77 ms  (scene 6.02, lines 2.22, glow 0.67, print 0.42, page 0.08)
+  right eye, lent: 5.01 ms  (scene 3.09, lines 0.82, print 0.37, page 0.07)
+172 m, ink, 1312 x 806: left eye differs in 0.000 % (at most must be 0). Right eye: 1.65 of 255, 2.63 % clearly (control, the left picture instead: 9.45, 22.45 %)
+  left eye, true: 7.85 ms  (scene 4.78, lines 2.06, glow 0.49, print 0.33, page 0.06)
+  left eye, lent: 8.96 ms  (scene 5.82, lines 2.09, glow 0.55, print 0.33, page 0.06)
+  right eye, true: 7.43 ms  (scene 4.39, lines 2.05, glow 0.50, print 0.33, page 0.06)
+  right eye, lent: 3.86 ms  (scene 2.71, lines 0.76, print 0.32, page 0.06)
+exit 0
+forward -1.5: reached 183, pushed 0.00 m, held 0 steps
+back -1.5: reached 145, pushed 0.00 m, held 0 steps
+forward -0.75: reached 183, pushed 0.00 m, held 0 steps
+back -0.75: reached 145, pushed 0.00 m, held 0 steps
+forward 0: reached 183, pushed 0.00 m, held 0 steps
+back 0: reached 145, pushed 0.00 m, held 0 steps
+forward 0.75: reached 183, pushed 0.05 m, held 5 steps
+back 0.75: reached 145, pushed 0.04 m, held 0 steps
+forward 1.5: reached 183, pushed 0.05 m, held 1 steps
+back 1.5: reached 145, pushed 0.05 m, held 1 steps
+[]
+## journey 0 to 1250 m with the gate
+0 to 1248 m in 490 steps and 18 s, longest pause 37 ms, 355 MB, sound running
+phases: asleep, leads
+titles: The Hollow | First Light | The Open Pasture | The Moss Cathedral | The Hanging Gardens
+46 different things could be looked at: A note under the stones, Toadstool, Fiddlehead, Parasol leaf, Fern, Tree fern, Nest, Offering, The small one with the lamp, Root span, Umbel, Moss cushion, A round hill, Husk, Dart, Posy, Float tree, Coneback, Lantern tree, The Turning Village, Picker, Cup flower, Dish, Rain carrier, Print, Whirl, Elder, Nurse log, The Ship in the Trees, Lodger, Porter, Pagoda, Chimes, Jug plant, Rosette, Dry fan, Candle column, Cistern, A closed jar, Granary, The Garden on Nine Ropes, Gleaner, Moth, One-rain herb, Gourd mother, Napper
+This part of the way works.
+exit 0

@@ -1,0 +1,143 @@
+I read the draft only; I did not run anything in the repository. So “what ran” below means what the report says ran.
+
+## What problem it solves
+
+The walk and the chapter-28 book program each contain a copy of the same small scene library. JavaScript runs a module once per resolved path, so two copies mean two separate executions of `const STATE = Symbol('state')`. A gate built by the book’s copy stores its description under the book copy’s private symbol. When the walk’s copy tries to read it, the property is absent, and the first access to `[STATE].name` throws.
+
+The report solves two related problems:
+
+1. **The immediate fault:** make both programs use one library instead of two.
+2. **The risky part:** the walk’s library contained later work for stereo rendering, while the book’s copy contained newer general features. The walk adopts the book’s copy and merges its stereo changes into it rather than discarding either side.
+
+It also corrects several tempting but wrong diagnoses: that the models themselves were incompatible, that a missing leaf shader caused torn crowns, that the new library was 11% slower, and that equal old pictures proved the migration complete.
+
+## How it works
+
+The report’s mechanism is:
+
+- A part is a description object with hidden state.
+- `compile` reads that hidden state.
+- Two copies of the module create two different hidden keys.
+- Sharing the keys would make the objects readable across copies, but would also ship two copies and weaken the privacy the symbol provides.
+- A three-way Git merge is possible because the original imported library was committed unchanged. That commit is the common ancestor.
+- The merge keeps both the walk’s stereo work and the book’s newer features.
+- Three runtime integration faults then had to be fixed: an unknown stereo pass name, a low-detail crown representation, and welded geometry losing per-corner colours.
+- A silent shader-text replacement was made to fail loudly when its target is missing.
+- Performance comparisons were redesigned to run both versions in turns in one browser, with an old-versus-old control.
+
+## A normal use, traced
+
+1. The walk starts and loads its own library copy.
+2. A program calls `part(...)` to describe an object such as a trunk or gate.
+3. The object carries its description under the library copy’s `STATE` symbol.
+4. `compile` receives that object and reads `part[STATE]`.
+5. The geometry is compiled into placed pieces and rendered.
+
+With the gate from the book, step 2 happens inside the book copy and step 4 happens inside the walk copy. The keys differ, so `part[STATE]` is `undefined`, and reading `.name` produces the reported error.
+
+## A failure, traced
+
+The smallest failure is the `part.mjs` / `try.mjs` example:
+
+- `part.mjs?walk` and `part.mjs?book` are two module instances.
+- `walk.part('lamp')` is readable by `walk.nameOf`.
+- `book.part('gate')` has a name, but under `book`’s symbol.
+- `walk.nameOf(book.part('gate'))` dereferences `undefined.name`.
+
+The larger walk failure has several layers:
+
+- **Unknown pass:** the stereo right-eye pass is called `gaps`; the book renderer’s pass table only knows `eye`, `mirror`, and `sun`. Fixed by `groupOf`.
+- **Torn crowns at distance:** asking for 30% detail selects a lower-detail model form that damages crowns. Asking for at least 50% selects a whole-crown middle form.
+- **Lost glow colours:** welding merges plant pieces into one surface but copies only one colour per piece. The gate stores colours at corners, so they disappear. Fixed by preparing colours through `inksOf`.
+- **Silent shader replacement:** if the source text changes, `replace` does nothing and returns the shader unchanged. The check now records whether replacements happened and stops if one is missing.
+
+## What actually ran
+
+According to the draft, these were executed:
+
+- The Node reproduction with two module instances.
+- A test sharing keys between copies, under which all 31 chapter-28 models could be read.
+- The three-way merge and the walk running on the newer library.
+- Twelve chapter pictures compared between old and new libraries; maximum channel difference reported as 7/255.
+- Unit tests and the two-eye test.
+- Simulation of the full 3.7 km walk, plus 1.25 km with the gate.
+- Ten simulated crossings near the gate, with up to 1.5 m lateral offset in both directions; maximum push reported as 5 cm.
+- The first sequential timing run, a second four-run session after removing code, and the interleaved 40-pair experiment with an old-versus-old control.
+- The branch build commands are given for reproducing the visual result.
+
+Some of these are described only in prose. The report does not give commands for the tests, the simulation, the model-sharing test, or the benchmark harness, so a newcomer cannot directly rerun all of them.
+
+## What remains proposed or untested
+
+- **Nobody has worn the glasses.** The stereo approximation is visually unvalidated. The report explicitly says 1.7–2.6% of pixels near the gate differ clearly from a full render, and only a person can judge whether that is noticeable.
+- **The book’s own scenes still use a separate library copy.** Unifying them is unfinished.
+- **The book’s planting rules are not integrated with the walk.** The book expects a completed plan for a place; the walk creates and removes surroundings while moving.
+- The “new switch” mentioned for low-detail models was designed but not needed; it is not part of the delivered change.
+- The recommendations—commit foreign libraries untouched, read conflicts before counting them, draw foreign content early, benchmark in alternating pairs—are process proposals based on this experience, not pending implementation work.
+
+## What I would try first
+
+1. Run the three-file `part.mjs` reproduction with Node and confirm the exact error.
+2. Change `Symbol('state')` to `Symbol.for('state')` and confirm both names print, then note why that is a diagnostic, not the preferred fix.
+3. Build the branch with the given `pnpm` commands and open `dist/the-long-waking.html?at=120`. Check that the gate appears over the path and that its posts show the thin glowing lines.
+4. If the gate does not appear correctly, check first for failed shader replacements, the renderer pass name, and whether distant crowns are being drawn at a low detail level.
+5. Only then consider rerunning the interleaved performance comparison; the sequential four-run comparison should not be trusted as evidence of a slowdown.
+
+## Where I had to guess or jump ahead
+
+The draft is readable as a narrative, but it assumes more project knowledge than a newcomer has.
+
+> “Two trees made of cables grow together over a path. Their gate was written for chapter 28 of the interactive textbook *Programs that write worlds*.”
+
+I first had to guess that “the walk” and “the book” are two separate programs in one repository, that the trees are virtual objects, and that “gate” is a model or scene description rather than a control-flow gate. I needed a short orientation before this: what the walk is, what the book is, where each lives, and what “chapter 28” supplies.
+
+> “The library builds scenes from *parts*. A part is a description, such as ‘a trunk, 35 metres high, with ten limbs’. A second function, `compile`, turns the description into a list of placed pieces.”
+
+My interpretation is that parts are declarative data and `compile` is the geometry builder. That is enough for this article, but I did not know which package or file owns `compile`, or how the walk imports it. I needed that before the later discussion of copies and merge conflicts.
+
+> “The walk had to move to the newer copy. The difficulty was that our copy contained the work that makes two eyes affordable.”
+
+I interpret “two eyes” as stereo rendering for VR, where drawing the second eye cheaply matters. “Affordable” means performance cost, not money. I needed an earlier sentence making clear that the walk’s fork added stereo-specific rendering changes to the library.
+
+> “An earlier study had tried to exchange the folders and had counted nine places in the renderer where both sides had changed the same lines. It decided to keep the copies apart.”
+
+I had to guess what “the folders” were and why nine changed-line locations were treated as a reason not to merge. My interpretation: the study counted overlapping edits, not actual semantic conflicts, and the author later read them and found they were additive. I needed the earlier study’s conclusion stated here, or a link to it, before being told the conclusion was too cautious.
+
+> “The book’s plant renderer keeps a list for each pass and knows only `eye`, `mirror` and `sun`. It looked up `gaps`, found nothing and crashed. A method `groupOf` now says which list serves a pass.”
+
+I understood that `gaps` is a render pass used to fill the right-eye picture, but I had to infer what a “pass” is and why the renderer dispatches model lists by pass name. I needed one earlier paragraph explaining that the stereo renderer draws the scene more than once, with different passes for full eye, mirrored content, sun-related content, and gaps.
+
+> “The model has a middle form of its own, and asking for at least half of the detail selects it.”
+
+My interpretation is that the model exposes multiple levels of detail and that a request below 50% falls into a low-detail representation that damages crown geometry, while 50–99% selects a different, intact middle form. I needed the detail-level API or at least a sentence saying that “30%” is a request for reduced detail and that the model itself chooses among representations.
+
+> “The walk welds all pieces of a plant into one surface before the walk starts, so that a tree is one object and not hundreds.”
+
+I infer that “welds” means merging geometry attributes into a single mesh, probably to reduce draw calls, and that the welding code carries positions, normals, and one colour per part but not per-corner colours. I needed that explanation before the gate example, because otherwise “one colour per piece” and “stored at its corners” are hard to connect.
+
+> “The colours also depend on the palette of the chapter, so they are now mixed when a palette is prepared, in `inksOf` in `worlds/luma/vast.js`.”
+
+This is the most implementation-specific sentence in the draft. I understand it as: colour values are not static per model; they are derived from the active chapter palette, so the fix moved colour preparation into palette setup. I needed to know earlier what a “palette of the chapter” is and why a model cannot simply carry fixed colours.
+
+> “Each run starts a new browser, and the clock of the chip and other programs on the computer change between them. Four runs in one session share such conditions, so they are not four independent observations.”
+
+This was clear on a second reading. My interpretation: the four runs are clustered by session, so treating them as independent samples overstates the evidence. I needed the paired, alternating design explained immediately after, which the draft does provide. The only jump is that “session” is never defined technically.
+
+> “We let both copies share their keys for one test, and all 31 models that two kits of chapter 28 supply could be read at once.”
+
+I had to guess what “kits” are and how keys were shared for the test. I assume a test replaced or bypassed the private symbols so both copies recognized the same objects, demonstrating that the model descriptions were compatible. I needed the test mechanism or a link to it.
+
+## Unseen figures
+
+I cannot see `_assets/luma-018-gate-in-first-light.jpg`. The draft says it shows the gate in First Light from 40 metres before it and below both eyes from 24 metres, with the two small lower pictures being the left and right eyes, and glowing lines on the posts that had been lost. I cannot verify any of that from the image itself, so the visual claim remains unverified for me.
+
+The Mermaid diagram is present as source rather than a rendered image in my view, but its content is legible: first import as ancestor, branching into stereo changes and the 25 December library, then a three-way merge into the walk on the new library.
+
+I did not find other referenced figures. The tables are visible as text.
+
+<summary>
+This turn: Reviewed the gate/library migration report as a new developer, tracing the failure, fixes, evidence, open work, and unclear passages.
+Session so far: No repository commands were run; this was a close reading of the draft only.
+Issues: The report needs earlier project orientation, clearer definitions of passes, welding, palettes, detail levels, and rerunnable commands; the gate image was unseen.
+Next steps: Start with the Node Symbol reproduction, then build the branch and inspect the gate at ?at=120 before attempting any performance conclusion.
+</summary>

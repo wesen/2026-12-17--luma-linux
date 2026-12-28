@@ -137,15 +137,15 @@ export { sizeOf }
 // ---------------------------------------------------------------- is there room?
 
 const CUBE = .25
-// Positions all over its surfaces, close enough that no cube between them is missed.
+// Positions all over its surfaces, close enough that no cube between them is missed. Only the first one in each small cube counts. The three numbers of a cube are written behind each other as one number.
 const surface = remembered(state => {
-  const found = new Map(), step = CUBE * .7
+  const found = new Map(), step = CUBE * .7, side = 2 ** 17, cube = v => Math.round(v / step) + side / 2
   asNew(state).each(n => {
     if (!n.shape) return
     const { position, index } = n.shape.mesh(), at = i => point(n.matrix, [position[3 * i], position[3 * i + 1], position[3 * i + 2]]), corner = index ? i => at(index[i]) : at, count = index ? index.length : position.length / 3
     for (let i = 0; i + 2 < count; i += 3) {
       const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)], cuts = Math.max(1, Math.ceil(Math.max(far(a, b), far(b, c), far(c, a)) / step))
-      for (let j = 0; j <= cuts; j++) for (let k = 0; k <= cuts - j; k++) { const p = a.map((v, q) => v + (b[q] - v) * j / cuts + (c[q] - v) * k / cuts), key = p.map(v => Math.round(v / step)).join(); if (!found.has(key)) found.set(key, p) }
+      for (let j = 0; j <= cuts; j++) for (let k = 0; k <= cuts - j; k++) { const x = a[0] + (b[0] - a[0]) * j / cuts + (c[0] - a[0]) * k / cuts, y = a[1] + (b[1] - a[1]) * j / cuts + (c[1] - a[1]) * k / cuts, z = a[2] + (b[2] - a[2]) * j / cuts + (c[2] - a[2]) * k / cuts, key = (cube(x) * side + cube(y)) * side + cube(z); if (!found.has(key)) found.set(key, [x, y, z]) }
     }
   })
   return [...found.values()]

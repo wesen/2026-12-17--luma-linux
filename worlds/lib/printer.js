@@ -265,7 +265,7 @@ class Panel {
     dispatchEvent(new CustomEvent('print-panel', { detail: on }))
   }
 }
-const SURFACES = Object.keys(MARKS).filter(m => !['film', 'veil', 'beam', 'glass'].includes(m))
+const SURFACES = Object.keys(MARKS).filter(m => !['film', 'veil', 'beam', 'glass', 'crown'].includes(m))
 const EMPTY = `// The shortest press: gray dots where it is dark, and lines.\nconst mine = press('Mine')\n  .plate('#1d1838', ({ dark, edge, tone }) =>\n    tone(dark.clamp().times(0.7)).over(edge))\ndraw(mine)`
 // A color that a well can show. Names stand for the colors of a scene, and here one palette stands for all of them.
 const shown = value => '#' + color(value, palettes['Vermilion Basin']).map(v => Math.round(255 * Math.min(1, Math.max(0, v)) ** (1 / 2.2)).toString(16).padStart(2, '0')).join('')

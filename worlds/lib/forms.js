@@ -1,5 +1,5 @@
 // Forms: more ways to make a surface, for things that are alive and for what they leave behind.
-import { asks, compile, point, noise, clamp, unit, arrangement, resolve, identity, multiply, compose, frame } from './core.js'
+import { asks, compile, point, noise, clamp, unit, arrangement, resolve, identity, multiply, compose, frame, stateOf } from './core.js'
 import { shape, Sheet, curve, tube, some } from './shapes.js'
 
 // ---------------------------------------------------------------- spots
@@ -24,7 +24,7 @@ export const polar = (turn, far, high = 0) => [far * Math.sin(turn * Math.PI / 1
 export const melt = asks('melt', { seed: 1, colors: false }, (made, { seed, colors }) => {
   let nodes = null
   const all = from => { const list = []; compile(from, { seed }).each(n => n.shape && list.push(n)); return list }, pieces = () => nodes ??= all(made)
-  return shape('melt', o => {
+  const melted = shape('melt', o => {
     const s = new Sheet(), used = []
     for (const { shape: piece, matrix, paint } of o.share < 1 ? all(made.detail(o.share)) : pieces()) {
       const { position: p, along, across, index } = piece.mesh(), first = s.along.length
@@ -39,6 +39,7 @@ export const melt = asks('melt', { seed: 1, colors: false }, (made, { seed, colo
     }
     return s
   }, u => pieces()[0].shape.spine(u))
+  return shape.from({ ...stateOf(melted), melted: { made, seed, colors } })          // what it was made of, for whoever wants to take it apart again (cast.js)
 })
 // #endregion
 

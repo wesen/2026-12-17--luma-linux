@@ -33,8 +33,8 @@ export const TURN = told(({ self, dt }) => {
 // #region session
 export class Session {
   // diary: what has changed since the start, by address. budget: milliseconds for new tiles in each step.
-  constructor(graph, { height = () => 0, water = -Infinity, onChange = () => {}, diary = new Map(), budget = 4 } = {}) {
-    Object.assign(this, { graph, height, water, onChange, diary, budget, now: 0, timers: [], audience: null })
+  constructor(graph, { height = () => 0, water = -Infinity, onChange = () => {}, onSlip = null, diary = new Map(), budget = 4 } = {}) {
+    Object.assign(this, { graph, height, water, onChange, onSlip, diary, budget, now: 0, timers: [], audience: null })
     this.agents = []; this.said = []; this.saying = []
     graph.each(node => this.join(node))
     this.tiler = graph.roaming?.size ? new Tiler(this) : null
@@ -44,7 +44,7 @@ export class Session {
   // was is the self that it had before its tile was made again with other details.
   join(node, was) {
     if (!node.part.acts.length && !node.part.keeps.length && !node.part.state) return
-    const m = node.matrix, { state } = node.part
+    const { state } = node.part, m = node.part.acts.length || node.part.keeps.length ? node.matrix : node.from          // whoever only has a state stays where it has been put, and its own .lift() comes on top of that
     node.born ??= { x: m[12], y: m[13], z: m[14] }          // where the rule has put it
     node.self = { name: node.name, at: { x: m[12], y: m[13], z: m[14] }, velocity: { x: 0, y: 0, z: 0 }, heading: Math.atan2(node.from[8], node.from[10]), ...structuredClone(state ?? {}), ...structuredClone(this.diary.get(node.path)), ...was, node }
     this.agents.push(node)
@@ -93,7 +93,8 @@ export class Session {
   everybody(dt, pointer) {
     let who = null
     for (const node of [...this.agents]) {
-      const { self } = node, c = node.context
+      const { self } = node, c = node.context, guest = this.guest?.node === node ? this.guest : null          // the visitor of the large view goes in the place of this copy, and nobody sees it (theater.js)
+      if (guest?.at) { const { x, y, z } = self.at, v = self.velocity; Object.assign(self.at, guest.at); if (dt > 0) Object.assign(v, { x: (self.at.x - x) / dt, y: (self.at.y - y) / dt, z: (self.at.z - z) / dt }); self.heading = guest.heading; self.goal = null; node.still = false; node.placed = null; node.from = frame([self.at.x, self.at.y - 900, self.at.z]); continue }
       if (watch.clock && node.name !== who) lap('step ' + (who = node.name))
       Object.assign(c, { self, dt, t: this.now, pointer: this.hands ? this.hands(node) : pointer, world: this, near: (name, within) => this.near(self, name, within), send: signal => this.send(self, signal), heard: (signal, within) => this.heard(self, signal, within) })
       c.setting = 'act' + Math.floor(this.now * 4)
@@ -102,6 +103,7 @@ export class Session {
       // Add up the forces.
       for (const act of node.part.acts) { const force = called(act, c); if (force) { x += force.x ?? 0; y += force.y ?? 0; z += force.z ?? 0 } }
       MOVE({ self, dt, x, y, z })
+      if (this.aside && node.part.acts.length && node.part.keeps.length) { const [x, z] = this.aside(self.at.x, self.at.z, .3, self.at.y); self.at.x = x; self.at.z = z }          // nobody walks through a trunk that has grown there (thicket.js)
       // #region keeps
       // Constraints may correct the new position. The speed is then the one that the body really had.
       if (node.part.keeps.length) {
@@ -113,7 +115,7 @@ export class Session {
       TURN({ self, dt })
       if (self.frame) { node.still = false; node.from = self.frame; continue }          // a body that turns in all directions brings its own frame (movers.js)
       const h = self.heading, { x: sx = 0, y: sy = 0, z: sz = 0 } = self.shift ?? {}          // shift: how far the body leans over to the feet that carry it
-      const now = [self.at.x + sx, self.at.y + sy, self.at.z + sz, h, ...self.up ?? [0, 1, 0]]
+      const now = [self.at.x + sx, self.at.y + sy - (guest ? 900 : 0), self.at.z + sz, h, ...self.up ?? [0, 1, 0]]
       node.still = node.placed?.every((v, i) => Math.abs(v - now[i]) < 1e-6) ?? false          // whoever has not moved does not have to be placed again
       if (node.still) continue
       node.placed = now
@@ -132,7 +134,8 @@ export class Session {
   near(self, name, within = Infinity) {
     const last = this.last, { x, y, z } = self.at
     if (last?.self === self && last.name === name && last.within === within && last.x === x && last.y === y && last.z === z) return last.found.slice()       // the same question twice in one step
-    const all = this.graph.find(name), found = (within < Infinity && all.length > 40 ? this.crowd(name, within, self) : all).filter(n => n.self !== self).map(n => {
+    const all = this.graph.find(name); if (!all.length) this.nobody(name)
+    const found = (within < Infinity && all.length > 40 ? this.crowd(name, within, self) : all).filter(n => n.self !== self).map(n => {
       const s = this.shown(n), p = s?.at ?? this.spotOf(n)
       const d = { x: p.x - self.at.x, y: p.y - self.at.y, z: p.z - self.at.z }, far = Math.hypot(d.x, d.y, d.z) || 1e-6
       return { node: n, self: s, far, to: { x: d.x / far, y: d.y / far, z: d.z / far } }
@@ -141,6 +144,14 @@ export class Session {
     if (watch.clock) { tally('searches'); tally('neighbors', found.length) }
     return found
   }
+  // #region nobody
+  // Somebody asks for a name that nobody has. That alone is no mistake, because whoever is meant may still come. But if somebody else has nearly the same name, it is a slip of the pen, and the page says so.
+  nobody(name) {
+    if (!this.onSlip || (this.missed ??= new Set()).has(name)) return; this.missed.add(name)
+    const like = nearest(String(name), [...new Set((this.graph.sites ?? []).map(s => s.name.split('~')[0]))]); if (like && like !== name) this.onSlip(name, like)
+  }
+  // #endregion
+
   // #region crowd
   // In a crowd, asking everybody takes too long. Once in each step, all copies with this name are sorted into square cells that are a little
   // wider than the distance asked for. Whoever is near then stands in one of nine cells. The extra half meter is for those who have moved since.
@@ -159,7 +170,8 @@ export class Session {
 
   // #region signals
   // A signal is a word, sent from the place where somebody stands. It is heard once, in the next step, by all who are near enough.
-  send(self, signal) { this.saying.push({ signal, self, x: self.at.x, y: self.at.y, z: self.at.z }) }
+  // ear: somebody at a loudspeaker who wants to hear it, too (listen.js).
+  send(self, signal) { this.saying.push({ signal, self, x: self.at.x, y: self.at.y, z: self.at.z }); this.ear?.(self.node, signal, self.at) }
   // How many of the others have sent this signal in the last step, from nearer than within?
   heard(self, signal, within = Infinity) {
     let n = 0
@@ -172,7 +184,7 @@ export class Session {
   // Everyone with this name who stands near self, found without looking at the rest.
   // Those who do not act never move, so they are sorted into cells once. A cell is as wide as the distance asked for.
   around(name, self, within) {
-    const list = this.graph.find(name), key = name + within, old = this.cells?.[key]
+    const list = this.graph.find(name), key = name + within, old = this.cells?.[key]; if (!list.length) this.nobody(name)
     let cells = old?.n === list.length ? old : null
     if (!cells) {
       cells = { n: list.length, map: new Map(), loose: [] }
@@ -198,7 +210,7 @@ export class Session {
   spawn(part, { at = { x: 0, y: 0, z: 0 }, seconds } = {}) {
     const node = this.graph.spawn(part, frame([at.x, at.y ?? 0, at.z]))
     if (!node) return null
-    this.join(node); this.crowds = this.last = null
+    walk(node, n => this.join(n)); this.crowds = this.last = null          // whoever comes along on it acts as well
     if (seconds) this.timers.push({ at: this.now + seconds, node })
     this.onChange()
     return node
