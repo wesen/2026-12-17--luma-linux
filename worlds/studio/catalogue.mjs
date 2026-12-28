@@ -14,7 +14,7 @@ if (process.argv[2] === '--colors') {
   const {open} = await import(resolve('test/browser.mjs')), b = await open({width: 200, height: 200})
   for (const name of process.argv.slice(3)) console.log(name.padEnd(16), await b.page.evaluate(async name => {
     const R = await import('/lib/reverie.js'), C = await import('/lib/cablewood.js'), U = await import('/lib/undergrowth.js'), G = await import('/lib/growths.js'), {compile} = await import('/lib/graph.js').catch(() => R); await R.compiler()
-    const make = {...R.kit, ...R.flora, ...G.growths, ...U.undergrown, ...C.works}[name]; if (!make) return 'there is no such model'
+    let make = {...R.kit, ...R.flora, ...G.growths, ...U.undergrown, ...C.works}[name]; if (!make) { const own = (await import('/luma/cast.js')).KINDS[name]; if (!own) return 'there is no such model, and no such kind in cast.js'; make = () => own.make(0, 1) }
     const found = new Set(), graph = (compile ?? R.compile)(R.part('one').emit(typeof make === 'function' ? make({}) : make, R.points([[0, 0]])), {seed: 1})
     graph.each(node => { const list = node.shape?.mesh?.().hue?.list; if (list) list.forEach(c => found.add(String(c).split('@')[0])); else for (const c of [node.paint?.tint]) if (typeof c === 'string') found.add('(' + c + ')') }); return [...found].join(' ')
   }, name).catch(e => e.message.slice(0, 160))); await b.close(); process.exit()

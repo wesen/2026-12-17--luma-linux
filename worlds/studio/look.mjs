@@ -7,7 +7,7 @@ import {resolve} from 'node:path'
 const args = process.argv.slice(2), tries = []; for (let i; (i = args.indexOf('--try')) >= 0;) tries.push(args.splice(i, 4).slice(1))
 const take = n => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true }
 const glasses = take('--glasses'), [out, ...poses] = args, {open} = await import(resolve('test/browser.mjs')), b = await open({width: 1280, height: 800})
-for (const file of new Set(tries.map(q => q[0]))) await b.page.route('**/' + file, async r => { let text = await readFile(file, 'utf8'); for (const [f, was, now] of tries) if (f === file) { if (text.split(was).length !== 2) throw new Error('not exactly once in ' + f + ': ' + was); text = text.replace(was, () => now) } await r.fulfill({contentType: 'text/javascript', body: text}) })
+for (const file of new Set(tries.map(q => q[0]))) await b.page.route('**/' + file, async r => { let text = await readFile(file, 'utf8'); for (const [f, was, now] of tries) if (f === file) { const often = text.split(was).length - 1; if (often !== 1) throw new Error(`this text stands ${often} times in ${f}, and not once: ${was}`); text = text.replace(was, () => now) } await r.fulfill({contentType: 'text/javascript', body: text}) })
 await mkdir(out, {recursive: true}); const t0 = Date.now()
 try {
   const stops = [...new Set(poses.map(p => +p.split(':')[0]))]
@@ -23,9 +23,9 @@ try {
       const {w, h} = stage.held_, d = new Uint8Array(4 * w * h), c = document.createElement('canvas'); c.width = w; c.height = h
       R.Stage.card.readRenderTargetPixels(stage.pairs[0].sides[0].page, 0, 0, w, h, d)
       const x = c.getContext('2d'), p = x.createImageData(w, h); for (let y = 0; y < h; y++) p.data.set(d.subarray(4 * w * (h - 1 - y), 4 * w * (h - y)), 4 * w * y); for (let q = 3; q < p.data.length; q += 4) p.data[q] = 255; x.putImageData(p, 0, 0)
-      return c.toDataURL('image/jpeg', .9)
+      const {see, line} = await import('/studio/see.js'); return [c.toDataURL('image/jpeg', .9), line(see(stage, p.data, w, h))]
     }, [m, turn, tilt, aside, up, (glasses ? 52 : 85) * Math.PI / 180])
-    await writeFile(`${out}/${pose.replaceAll(':', '_')}.jpg`, Buffer.from(r.split(',')[1], 'base64'))
+    await writeFile(`${out}/${pose.replaceAll(':', '_')}.jpg`, Buffer.from(r[0].split(',')[1], 'base64')); console.log(pose.padEnd(12), r[1])
   }
   console.log(poses.length, 'pictures after', ((Date.now() - t0) / 1000).toFixed(1), 's', b.wrong)
 } catch (e) { console.log('FAILED', e.message.slice(0, 900), b.wrong) } finally { await b.close() }

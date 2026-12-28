@@ -6,7 +6,7 @@ import { biotopes as book } from '../lib/biotopes.js'
 import { ease, field, noise, stateOf } from '../lib/core.js'
 import { kit, flora } from '../lib/reverie.js'
 import { CHAPTERS, Heights, composedAt, landsAt, paintAt, toWay, wayAt } from './valley.js'
-import { PLANTINGS } from './planting.js'
+import { grove, limit } from './planting.js'
 
 const by = (far, reach) => ease(reach, 0, far)                // 1 right at it, and 0 so many meters away
 const elder = kit.elder({ height: 20, leaves: 5 }), giantLeaf = kit.broadleaf({ height: 1.35 }), cup = kit.cupflower({ height: .75 }), grass = kit.grass({ length: .62 })
@@ -28,6 +28,18 @@ export const BIOTOPES = {
     .trees(kit.fiddlehead({ height: 2.4 }), { apart: 2.6, size: [.6, 1.5], patches: 10, share: .42, name: 'curl' })
     .bushes(...front()).herbs(kit.toadstool({ height: .5 }), { apart: 1.7, size: [.6, 1.7], patches: 8, share: .34, reach: 60, name: 'toadstool' })
     .rocks(...finds(kit.nest(), kit.stump(), kit.napper({ size: .8 }), kit.shell({ size: .8 }))).with(book.cliffs),
+  // The groups, the meadow and the reeds of First Light are written in planting.js. This is what grows between them, beside the trail, and on the rock.
+  // On the rock there are a few lush places, and much calm between them, since the light needs large surfaces. The flowers are pale: coral belongs to the tree and to the one who lives there.
+  gorge: biotope('Gorge')
+    .rocks(kit.crag({ size: 3, layers: 5, lean: .15 }), { apart: 3.2, on: 'wall', patches: 15, share: .2, size: [.5, 1], clear: .4, lean: 0, thick: 0, reach: 95, name: 'step' })
+    .rocks(kit.crack(), { apart: 12, on: 'wall', dense: .3, size: [1, 1.8], clear: -1, flat: true, solid: 0, thick: 0, shadow: false, reach: 60, name: 'crack' })
+    .bushes(kit.fernlet(), { apart: 1.5, on: 'wall', patches: 13, share: .16, lean: .8, size: [.6, 1.2], thick: 0, reach: 60, triangles: 320, name: 'wall fern' })
+    .bushes(kit.fernlet(), { around: 'step', on: 'top', apart: 1.1, size: [.6, 1.1], dense: .8, thick: 0, reach: 70, name: 'step fern' })
+    .hanging(kit.climber({ long: 2.4, wide: 1.6 }), { around: 'step', on: 'front', apart: 1.4, dense: .6, reach: 80, name: 'step climber' })
+    .bushes(...front({ size: [.7, 1.35], patches: 7, share: .34, dense: ({ way }) => .5 + .5 * by(way, 5) }))
+    .bushes(kit.broadleaf({ height: .85 }), { apart: 1.3, patches: 6, share: .36, name: 'broadleaf' }).bushes(kit.fernlet(), { apart: 1.05, patches: 5, share: .42, dense: ({ foot }) => .5 + .5 * by(foot, 4), name: 'fernlet' })
+    .herbs(kit.blooms({ tint: 'petal', heart: 'light' }), { apart: .75, patches: 8, share: .2, reach: 45, name: 'pale blooms' }).herbs(kit.mosscushion(), { apart: 1.2, dense: ({ foot }) => .1 + .5 * by(foot, 2), name: 'mosscushion' })
+    .cover(kit.tussock(), { apart: .7, patches: 5, share: .52, reach: 30, name: 'tussock' }).cover(kit.shingle(), { apart: .8, size: [.5, .8], dense: ({ way }) => way > .8 && way < 1.9 ? .5 : 0, reach: 18, clear: -.2, name: 'pebbles', triangles: 420 }),
   // Low grass, and farther away high grass in waves. One should see everything at once here: flowers in patches, single trees, and whoever is already up.
   pasture: book.meadow.without('oats', 'spire').change('umbrella', { apart: 8, patches: 42, share: .24 }).change('high tussock', { dense: .2 })
     .trees(flora.balloon, { apart: 15, size: [.8, 1.6], dense: .35, name: 'balloon' })
@@ -138,13 +150,13 @@ export class Growth {
   *square(a, b) {
     const box = [a * SIDE, b * SIDE, (a + 1) * SIDE, (b + 1) * SIDE], [x0, z0, x1, z1] = [box[0] - MARGIN, box[1] - MARGIN, box[2] + MARGIN, box[3] + MARGIN], N = Heights.SIDE, near = (x, z, r) => x + r > x0 && x - r < x1 && z + r > z0 && z - r < z1
     for (let j = Math.floor(z0 / N); j * N <= z1; j++) for (let i = Math.floor(x0 / N); i * N <= x1; i++) yield* this.heights.fill(i, j)
-    const marks = this.marks.filter(m => near(...m.at, 150)), windows = marks.flatMap(m => this.windows(m, near)), keep = this.rooms.filter(([x, z, r]) => near(x, z, r + 8)); yield
+    const marks = this.marks.filter(m => near(...m.at, 150)), windows = [...marks.flatMap(m => this.windows(m, near)), { shuts: (x, y, z, top, crown, size) => size !== 'cover' && top - y > limit(x, z) }], keep = this.rooms.filter(([x, z, r]) => near(x, z, r + 8)); yield
     yield* squareOf(ALL, this.land, {
       box, margin: MARGIN, seed: this.seed, keep, windows, wide: 1,
       measure: (x, z) => { const w = toWay(x, z); return [w.far, 1.2, w.meters] },
-      where: s => { const w = toWay(s.at.x, s.at.z), id = landOf(s.at.x, s.at.z, w); return BIOTOPES[id] && !(PLANTINGS[id] && composedAt(w.meters)) ? IDS.indexOf(id) : -1 },
-      // Thick and open are felt near the way. Farther away than thirty meters, it is always thick.
-      rhythm: s => { const v = Math.max(.15, .3 + .7 * beat(s.second)) * (1 - .8 * opening(s.second, marks)); return v + (1 - v) * ease(18, 32, s.way) * .85 },
+      where: s => { const w = toWay(s.at.x, s.at.z), id = landOf(s.at.x, s.at.z, w); return BIOTOPES[id] ? IDS.indexOf(id) : -1 },
+      // Thick and open are felt near the way. Farther away than thirty meters, it is always thick. Where somebody has composed the land, it is thick in the groups, and thinner between them.
+      rhythm: s => { if (composedAt(s.second)) return .3 + .7 * grove(s.at.x, s.at.z); const v = Math.max(.15, .3 + .7 * beat(s.second)) * (1 - .8 * opening(s.second, marks)); return v + (1 - v) * ease(18, 32, s.way) * .85 },
     })
   }
   /** Views to a landmark, from three places before it. Nothing that grows there rises above the line from the eye to a little over its foot. */
