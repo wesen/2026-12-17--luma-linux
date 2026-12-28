@@ -17,7 +17,7 @@ This book explains how to compose a place in this world. Everything in it was tr
 **Contents**
 
 1. [The world in ten minutes](#1-the-world-in-ten-minutes)
-2. [Twenty-three rules](#2-twenty-three-rules)
+2. [Twenty-four rules](#2-twenty-four-rules)
 3. [Recipes](#3-recipes)
 4. [When something looks wrong](#4-when-something-looks-wrong)
 5. [All words and their numbers](#5-all-words-and-their-numbers)
@@ -53,14 +53,14 @@ This is how a place should feel: you stand *in* it, and not in front of it. Look
 2998         bare ground 21  rock  0  water  0 | near 16  middle 19  far 14 | sky 30 %   violet 41, blue 33, turquoise 17, pink 5
 ```
 
-`near` is everything closer than 4 metres. `middle` goes up to 16. This is what we have measured at our full places:
+`near` is everything closer than 4 metres. `middle` goes up to 16. These are the numbers of the six pictures above:
 
-| | Full places | If your number is |
+| | The six pictures | If your number is |
 | --- | --- | --- |
-| bare ground | 17 to 28 | above 32, it looks like a lawn with things on it |
-| near | 7 to 16 | below 5, one looks *at* the place, as at a picture on a wall |
-| middle | 15 to 24 | below 9, everything far away looks cut out |
-| the first colour | 40 to 65 | above 70, there is no second colour |
+| bare ground | 21 to 29 | above 32, it looks like a lawn with things on it |
+| near | 5 to 16 | below 5, one looks *at* the place, as at a picture on a wall |
+| middle | 12 to 22 | below 9, everything far away looks cut out |
+| the first colour | 39 to 65 | above 70, there is no second colour |
 
 These numbers are no law. The Long White has 56 percent of bare ground, because emptiness is what it is about. But if you leave them, do it on purpose, and be able to say why.
 
@@ -186,7 +186,7 @@ studio/pair.sh /tmp/three.jpg "now" /tmp/a/142.jpg "darker" /tmp/b/142.jpg "ligh
 
 ---
 
-## 2. Twenty-three rules
+## 2. Twenty-four rules
 
 ### Space
 
@@ -232,6 +232,17 @@ floor: [[ 112,  3.4,  5,   8,  23,  .6, .3],     // narrow: 8.4 metres, with wal
 ![What the words of the floor mean](pictures/guidebook/words-floor.jpg)
 
 `left` and `right` are the two halves of the floor. `rise` says within how many metres the side goes up, so a small number is a steep wall, and `wall` says how high. `low` is the height of the floor above the water, and `rough` is the height of its bumps.
+
+![From the gap onto the sill, and out over the Night Bloom](pictures/guidebook/step-out.jpg)
+
+*The end of the Dark. In the gap, on the sill, a few steps later, and from the sill to the left.*
+
+**What makes the step out strong.** Here one comes from a gap of 6.6 metres into the widest night of the walk. Our first version was a disappointment, because one stood on an empty lawn. Four things changed that:
+
+1. **A bend right before it.** The narrowest place lies in the bend, so the rock hides everything until the last step.
+2. **A sill.** `low` climbs from 1.1 to 5.6, and behind the gap it sinks to 1.6 again. So one does not stand in front of the land. One looks out over it.
+3. **Clear air.** `mist` goes down from .9 to .22 within 22 metres.
+4. **It begins at once.** Groups of plants stand right behind the gap (`groves`), and the plants of the next chapter begin there, about 35 metres earlier than they would have (`grows`).
 
 **Check.** Draw the plan with `node studio/plan.mjs /tmp/plan.png 90 280`. The narrow part should be less than half as wide as the room behind it.
 
@@ -422,7 +433,25 @@ Each colour moves one or two steps towards ink. None of them is black. `node stu
 
 **Check.** `studio/squint.sh /tmp/squint.jpg <picture>`. There should be black, grey and white, and the white should be where you want people to look.
 
-#### Rule 11. Let a second colour answer the first
+#### Rule 11. In the dark, make the air lighter, and not the things
+
+![The Dark, before and after](pictures/guidebook/dark.jpg)
+
+*The same gorge, before and after. It has also become narrower, and plants grow there now. But what lets you see all of this is the haze.*
+
+**Why.** In the dark, one does not see things. One sees their outlines, in front of something that is a little lighter. If you make everything equally dark, there is nothing left to see. If you make the things lighter, it is no longer dark. So the lightest thing should be the air. What is near stays black, and with every metre it sinks deeper into the haze and gets paler. That also tells the eye how far away it is.
+
+**How.** Write a mood whose `haze` is clearly lighter than ground, rock and plants, and give it a `mist` of 1.5 or more. Then put things with a clear outline in front of it: a fern, a curl, a fallen trunk across the gorge, somebody with long legs.
+
+```js
+gloom: { of: 'The Dark', colors: { sky: '262452', haze: '5a5698', sun: '8f8ad0', wood: '57507a' }, sunlight: [.8, .86, 1.15], shade: [.72, .78, 1.15], … },
+```
+
+In such a place `look.mjs` says that nearly everything is blue. That is right here. The second colour comes when one steps out.
+
+**Check.** Make the picture as small as a stamp. Can you still tell what stands there? And count three steps: black in front, dark in the middle, pale at the end.
+
+#### Rule 12. Let a second colour answer the first
 
 **Why.** A place in one colour looks like a picture through coloured glass. After a few seconds the eye has got used to it, and then it sees grey. A second colour, far away from the first one, keeps it awake. The orange mushrooms make the blue of the Hollow deeper than any blue paint could.
 
@@ -438,7 +467,7 @@ An artist once laid a yellow straw hat on a yellow-green lawn, in the middle of 
 
 **Check.** The colours at the end of the line that `look.mjs` prints. Then cover the most important thing with your thumb. Does anything else in the picture have its colour?
 
-#### Rule 12. Put thin things between the eye and the sun
+#### Rule 13. Put thin things between the eye and the sun
 
 ![The same crown without and with light through its leaves](pictures/guidebook/leafy.jpg)
 
@@ -452,7 +481,7 @@ An artist once laid a yellow straw hat on a yellow-green lawn, in the middle of 
 
 **Check.** Stand so that the plants are between you and the sun. They should be brighter than from the other side.
 
-#### Rule 13. Still water shows everything twice
+#### Rule 14. Still water shows everything twice
 
 ![The sun in the gate, and again in a small pool](pictures/guidebook/sun-twice.jpg)
 
@@ -477,7 +506,7 @@ mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
 
 ### Plants and things
 
-#### Rule 14. Fill the place from large to small
+#### Rule 15. Fill the place from large to small
 
 ![A wood, layer by layer](pictures/guidebook/layers.jpg)
 
@@ -503,7 +532,7 @@ mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
 
 **Check.** `near` and `middle` in the line of `look.mjs`.
 
-#### Rule 15. Plants have neighbours
+#### Rule 16. Plants have neighbours
 
 ![The same three places before and after the biotopes](pictures/guidebook/grown.jpg)
 
@@ -525,7 +554,7 @@ mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
 
 **Check.** Choose five plants in your picture, and say for each of them why it stands there. "By chance" is allowed once.
 
-#### Rule 16. Take fewer, and make them rich
+#### Rule 17. Take fewer, and make them rich
 
 ![Twelve small curtains of ivy, and five large ones](pictures/guidebook/ivy.jpg)
 
@@ -542,7 +571,7 @@ The bare wall between them is worth as much as the ivy.
 
 **Check.** Take one of them away. If nobody notices, you still have too many.
 
-#### Rule 17. Decide what is drawn and what is painted
+#### Rule 18. Decide what is drawn and what is painted
 
 ![Grass with ink and grass whose ink fades](pictures/guidebook/ink.jpg)
 
@@ -558,7 +587,7 @@ const DRESS = { oats: { soft: true, swap: { stain: 'wood', lawn: 'straw' } }, fe
 
 **Check.** Look at the plant from 2 metres and from 20 metres. Is it still the same colour?
 
-#### Rule 18. You write the rules, chance makes suggestions, and you choose
+#### Rule 19. You write the rules, chance makes suggestions, and you choose
 
 ![Four throws of the palms](pictures/guidebook/dice.jpg)
 
@@ -574,7 +603,7 @@ node studio/look.mjs /tmp/b --try luma/ecology.js "name: 'parasol' }" "name: 'pa
 
 If something grows `around` this layer, it has to ask for the new name.
 
-#### Rule 19. Where two things touch, something has to happen
+#### Rule 20. Where two things touch, something has to happen
 
 ![Water, stones, ferns and foam](pictures/guidebook/shade.jpg)
 
@@ -586,7 +615,7 @@ If something grows `around` this layer, it has to ask for the new name.
 
 ### Craft
 
-#### Rule 20. If you change a colour and nothing changes, it is not about the colour
+#### Rule 21. If you change a colour and nothing changes, it is not about the colour
 
 ![Six colours for the crown, from two places](pictures/guidebook/crowns.jpg)
 
@@ -596,7 +625,7 @@ If something grows `around` this layer, it has to ask for the new name.
 
 **How.** Paint it red, with `swap: { deep: 'red', moss: 'red' }` or whatever names the model uses. If the picture hardly changes, look for the real reason. Is it in the shade? Is it covered by its outline? Does something else stand in front of it? Is it the simple form for far away?
 
-#### Rule 21. Do not repair what you cannot explain
+#### Rule 22. Do not repair what you cannot explain
 
 ![126 metres, with a wedge of rock and without it](pictures/guidebook/net-126.jpg)
 
@@ -608,7 +637,7 @@ If something grows `around` this layer, it has to ask for the new name.
 
 **How.** Before you hide something, say in one sentence why it is there. If you cannot, ask a programmer. When the real reason is found, take the old repair out again.
 
-#### Rule 22. Make it too strong first, then take half of it back
+#### Rule 23. Make it too strong first, then take half of it back
 
 **Why.** While you work on something, you see it everywhere, because you know where to look. Others do not. A mist that is correct and that nobody notices is no mist.
 
@@ -616,7 +645,7 @@ If something grows `around` this layer, it has to ask for the new name.
 
 **Check.** Show somebody the picture before and the picture after, and do not say what you have changed. If they have to search, it is too weak. If you are alone, make both pictures as small as a stamp. Can you still tell them apart?
 
-#### Rule 23. First make it look good, then make it fast
+#### Rule 24. First make it look good, then make it fast
 
 **Why.** Speed can be repaired later, and a boring place cannot. If you think about the graphics chip with every plant that you set, you will build small and careful places. Nearly everything that was slow in First Light became fast later without anyone seeing a difference.
 
@@ -653,7 +682,7 @@ pasture: {
 
 Everything else stays as it was, until you say something about it:
 
-- **Plants.** The biotope of the chapter grows on your land as well. It knows your walls, ledges and pools. In `groves` it is thick, and between them it is thinner. In `views` nothing rises above `high`, and in a clearing (`open`) only low herbs grow ([recipe 7](#recipe-7-groups-and-clearings)).
+- **Plants.** The biotope of the chapter grows on your land as well. It knows your walls, ledges and pools. In `groves` it is thick, and between them it is thinner. In `views` nothing rises above `high`, and in a clearing (`open`) only low herbs grow ([recipe 7](#recipe-7-groups-and-clearings)). If the plants of the next chapter should begin earlier or later, say so with `grows`: `[[2798, 'dark'], [2811, 'bloom']]`.
 - **Light.** Add `sky` and `moods` ([recipe 4](#recipe-4-the-course-of-the-sun)).
 - **Colours.** If your place needs other colours, write them into the `colors` of a mood ([recipe 5](#recipe-5-a-mood)). They hold for the ground, the plants and the things between the metres of this mood.
 
@@ -687,7 +716,7 @@ A room must overlap the floor, or nobody gets in. Here the middle of the round r
 pools: [{ at: [[189, 12], [203, 15]], r: 7.5, deep: 1.3, bank: 4 }],
 ```
 
-The pool lies along a line between two places. `r` is how far it reaches on each side of this line. Keep 1.5 metres between the water and the trail. If the water should reflect, add `mirror` ([rule 13](#rule-13-still-water-shows-everything-twice)).
+The pool lies along a line between two places. `r` is how far it reaches on each side of this line. Keep 1.5 metres between the water and the trail. If the water should reflect, add `mirror` ([rule 14](#rule-14-still-water-shows-everything-twice)).
 
 ### Recipe 4. The course of the sun
 
@@ -700,7 +729,9 @@ The pool lies along a line between two places. `r` is how far it reaches on each
 2. **Decide where the visitor should look into the sun,** for example from the bend at 130 metres through a gate at 164.
 3. **Find that direction on the plan.** `node studio/plan.mjs /tmp/p.png 90 280 11@164` draws a line in the direction 11 through the place at 164 metres. Try numbers until it lies right.
 4. **Write a line for this place,** and one before it and one after it.
-5. **Run `pnpm test`.** It fails if the sun turns by more than 2.2 degrees for a metre.
+5. **Run `pnpm test`.** It fails if the sun turns by more than 2.2 degrees within one metre, or if the mist changes by more than .06, and it names the metre.
+
+Look at both *ends* of your list. Behind them, the usual light comes back. Once we ended a list at 2850 metres with a mist of .5, where the usual mist is 1.26. It would have jumped up in a single step, and no picture showed it, because we had taken none there.
 
 If something feels wrong along a whole stretch, look for the places where you have *not* written a line. There, the lines before and after decide for you.
 
@@ -747,7 +778,7 @@ The book has twelve that you can begin with: `forest`, `gorge`, `meadow`, `shore
 
 | Word | What it means | Usual |
 | --- | --- | --- |
-| `apart` | metres from one to the next | see [rule 14](#rule-14-fill-the-place-from-large-to-small) |
+| `apart` | metres from one to the next | see [rule 15](#rule-15-fill-the-place-from-large-to-small) |
 | `size` | the smallest and the largest, as a share of the model | `[.75, 1.25]` |
 | `dense` | how much it wants to be there: a number from 0 to 1, or a rule | 1 |
 | `patches`, `share` | it grows in patches of so many metres, on such a share of the land | everywhere |
@@ -859,7 +890,7 @@ It falls from the first place to the second. Both are `[metres, aside]`, and it 
  -13   -0.4 m   ~ water
 ```
 
-The upper place lies on the edge of the ledge, and the lower one in a pool, two or three metres in front of the wall. Put stones and ferns next to both ends ([rule 19](#rule-19-where-two-things-touch-something-has-to-happen)).
+The upper place lies on the edge of the ledge, and the lower one in a pool, two or three metres in front of the wall. Put stones and ferns next to both ends ([rule 20](#rule-20-where-two-things-touch-something-has-to-happen)).
 
 ---
 
@@ -869,21 +900,21 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 
 | What you see | Why | What to do |
 | --- | --- | --- |
-| **1.** A wedge or a triangle of rock where the ground should be flat | The coarse ground sticks out of the fine one ([rule 21](#rule-21-do-not-repair-what-you-cannot-explain)) | This is repaired. If you see it again, tell a programmer the pose. |
-| **2.** Grass or reeds look burnt from a distance | Their outlines cover them | `soft: true` ([rule 17](#rule-17-decide-what-is-drawn-and-what-is-painted)) |
+| **1.** A wedge or a triangle of rock where the ground should be flat | The coarse ground sticks out of the fine one ([rule 22](#rule-22-do-not-repair-what-you-cannot-explain)) | This is repaired. If you see it again, tell a programmer the pose. |
+| **2.** Grass or reeds look burnt from a distance | Their outlines cover them | `soft: true` ([rule 18](#rule-18-decide-what-is-drawn-and-what-is-painted)) |
 | **3.** Leaves turn into flat strips from a distance | The simple form has lost its leaves | Give it more details: `Math.max(LEAFY, .7 * d)` |
 | **4.** A crown or a bush is nearly black from below | The model comes from a dark place and paints its lower sides `deep` | `swap: { deep: 'flower' }`, and `leafy: 1` in the mood |
 | **5.** Something ends in the air above the water | Its height was counted from another ground | Compare it with its reflection. Look at `high` in [recipe 10](#recipe-10-somebody-who-lives-there). |
-| **6.** The reflection is torn, or there is none | Water only lies still and reflects where `mirror` says so | Add `mirror` to your chapter ([rule 13](#rule-13-still-water-shows-everything-twice)) |
-| Something seems to float, but the numbers are right | Nothing marks the place where it touches | [Rule 19](#rule-19-where-two-things-touch-something-has-to-happen) |
+| **6.** The reflection is torn, or there is none | Water only lies still and reflects where `mirror` says so | Add `mirror` to your chapter ([rule 14](#rule-14-still-water-shows-everything-twice)) |
+| Something seems to float, but the numbers are right | Nothing marks the place where it touches | [Rule 20](#rule-20-where-two-things-touch-something-has-to-happen) |
 | A plant that you want does not appear at all | A rule forbids it. Often it is taller than a line of sight allows. | Look at the legend of `groups.mjs`. If it is not there, ask for `dense: 1` once. If it comes now, your rule is too strict. If not, look for `views`, `open`, `clear` or a landmark that keeps its room. |
-| It looks like a lawn with things on it | There are no bushes, and nothing stands close to the trail | [Rule 14](#rule-14-fill-the-place-from-large-to-small) |
-| It looks like a picture through coloured glass | There is no second colour | [Rule 11](#rule-11-let-a-second-colour-answer-the-first) |
+| It looks like a lawn with things on it | There are no bushes, and nothing stands close to the trail | [Rule 15](#rule-15-fill-the-place-from-large-to-small) |
+| It looks like a picture through coloured glass | There is no second colour | [Rule 12](#rule-12-let-a-second-colour-answer-the-first) |
 | The rock looks as if it had a rash | Many small things are spread evenly over it | A few lush places, and calm between them: `patches: 15, share: .2` |
-| You see your effect, and nobody else does | You know where to look | [Rule 22](#rule-22-make-it-too-strong-first-then-take-half-of-it-back) |
+| You see your effect, and nobody else does | You know where to look | [Rule 23](#rule-23-make-it-too-strong-first-then-take-half-of-it-back) |
 | A trunk hangs in the air in front of a wall | A single thing stands on steep ground | Take a place from `cut.mjs` that is flat for as many metres as the trunk is wide |
 | A small pool looks like a grey plate | Its shore is too steep, and nothing stands at its edge | `bank` 4 to 5, less `deep`, and a layer with `dense: ({ water }) => by(water, 2)` |
-| After a small change, plants have moved somewhere else | A layer has got another name, or something larger takes the place | [Rule 18](#rule-18-you-write-the-rules-chance-makes-suggestions-and-you-choose) |
+| After a small change, plants have moved somewhere else | A layer has got another name, or something larger takes the place | [Rule 19](#rule-19-you-write-the-rules-chance-makes-suggestions-and-you-choose) |
 | `kit.something is not a function` | The model is not part of `kit` | `catalogue.mjs --names` prints from which file to import it |
 | Everything is equally bright | There is no dark thing | [Rule 10](#rule-10-a-dark-frame-makes-a-bright-picture) |
 | `--try` says that a text stands 0 or 2 times in a file | It has to stand there exactly once | Copy it from the file, and take a longer piece of the line |
@@ -908,6 +939,7 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | `groves` | `at`, `r`, `deep` | `r` 3 to 6 | It becomes a wall of plants |
 | `views` | `from`, then `to` or `turn` and `long`, then `wide` and `high` | `wide` 2 to 9 | The place becomes bare |
 | `open` | a clearing: `at`, `r`, and `high`, the tallest that may grow in it | `r` 8 to 18 | It looks forgotten |
+| `grows` | what grows where, if the chapters do not say it: `[metres, name of a chapter]` | 10 to 30 metres between two different names | Both mix in patches for a long time, and neither is clear |
 
 ### `compose.js`: the light
 
@@ -916,7 +948,7 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | `turn` | From where the sun shines, in degrees on the map | at most 2.2 degrees for each metre |
 | `high` | How high it stands, in degrees | sunrise 5, morning 15, noon 40 |
 | `power` | How strong it is | night .1 to .3, day 1 |
-| `mist` | How thick the air is | clear .5, morning .9, thick 1.5 |
+| `mist` | How thick the air is | very clear .2, clear .5, morning .9, thick 1.5 |
 | `mirror` | How much still water reflects | 0 or 1, with 10 metres between. Leave it out if there is no still water. |
 | `sunlight`, `shade` | `[red, green, blue]`, multiplied with every colour | .5 to 1.15 |
 | `dusk` | The horizon away from the sun: `[colour, how much]` | how much: .7 to .9 |
