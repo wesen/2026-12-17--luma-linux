@@ -93,7 +93,7 @@ A mood paints everything that stands where it holds, and it colors the light. A 
 | Word | What it means | Values that work |
 | --- | --- | --- |
 | `of` | The palette that it starts from. `node studio/sky.mjs 2290` prints the usual one. | |
-| `colors` | What is different from it, as six digits. The names are those of `lib/palettes.js`. | change few |
+| `colors` | What is different from it, as six digits. The names are those of `lib/palettes.js`. The trail is painted with `wood`, and in the shade with `stone`. | change few |
 | `sunlight`, `shade` | `[red, green, blue]`, multiplied with every color in the sun, and out of it | .4 to 1.3 |
 | `dusk` | The horizon on the side away from the sun: `[color, how much]` | .5 to .9 |
 | `halo` | More or less light around the sun: `[far from it, close to it]` | -.2 to 0 |
