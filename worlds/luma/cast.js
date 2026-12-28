@@ -163,6 +163,7 @@ export const FIXED = [
   ['rootspan', 256, beside(256, -3), { seen: 200 }],
   // Stones and ferns at both edges that the water falls over, so that nobody sees where it begins.
   ...[[182.4, -15, 1.5, 20], [184.9, -15.1, 1.3, 130], [182.1, -19.4, 1.3, 70], [184, -19.5, 1.5, 200]].map(([m, off, size, turn]) => ['mossrock', m, beside(m, off, turn), { size, seen: 120 }]), ...[[182, -14.7, 1.3], [185.4, -14.8, 1.5], [184.6, -19, 1.4]].map(([m, off, size]) => ['fernlet', m, facing(m, off), { size, seen: 100 }]),
+  ['crossing', 2694, beside(2694, .4, -14), { seen: 130, up: 9.5, lean: 8 }], ['crossing', 2742, beside(2742, -.6, 11), { seen: 130, up: 8, lean: -7, size: .9 }],          // in the Dark they are only black beams across the last of the sky
   ['crossing', 107, beside(107, -.8, 4), { seen: 110, up: 7.5, lean: -6 }],
   ...IVY.map(([m, side, high, size]) => { const r = rim(m, side, high); return ['ivy', m, r.at, { seen: 95, up: r.up, size }] }),
   ['husk', 396, beside(396, -25, 40), { room: 6 }], ['dish', 616, beside(616, 25), { room: 6, seen: 170 }], ...[0, 1, 2, 3].map(k => ['print', 630 + 11 * k, beside(630 + 11 * k, k % 2 ? -8 : -13, 170), { room: 3 }]),
@@ -236,7 +237,7 @@ export const PLACES = (() => {
   // The dark.
   { const c = beside(M.dark - 26, 1.9); add('tall', M.dark - 26, c, 10, () => part('tall place').emit(kit.snuffer({ size: 1.15, within: 9 }), points([c])).emit(part('wick').act(() => null), points([[0, 0]])), { see: 70 }) }
   // The bloom.
-  wonder('flower', M.bloom + 34, wonders.flower(), beside(M.bloom + 34, 16, 10))
+  wonder('flower', M.bloom + 34, wonders.flower(), beside(M.bloom + 34, 16, 10), { see: 280 })          // one sees it from the sill at the end of the Dark
   // The doors, and two who lie there.
   wonder('doors', M.ladder + 8, wonders.doors(), beside(M.ladder + 8, -15, 0)); wonder('two', M.ladder + 84, wonders.two(), beside(M.ladder + 84, 22, 0))
   // The shore: the sea, the others, and the hill that wakes.

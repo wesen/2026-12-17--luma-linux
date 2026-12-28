@@ -65,6 +65,33 @@ export const COMPOSED = {
     /** The colors of light and air. From one line to the next, one mood goes over into the other one. A name that is not below is a palette, with white light. */
     moods: [[20, 'Lantern Marsh'], [56, 'Lantern Marsh'], [94, 'cold'], [128, 'cold'], [150, 'gate'], [168, 'gate'], [190, 'basin'], [280, 'basin'], [403, 'Spore Reach']],
   },
+  /**
+   * The Dark. "It is the gorge of the morning once more, without a sun, and at its end one steps out into a light that comes from the ground."
+   * Nothing shines here, so everything has to be read from its outline: near things are black, and what is far away is lighter, because the mist holds the last of the sky.
+   * It gets narrower until 2790, where the way turns. The turn hides what comes. Behind it there is a low sill, and from there one sees everything at once.
+   */
+  dark: {
+    from: 2548, to: 2850, fade: 24, ledges: 3,
+    //        m    left right rise wall  low rough
+    floor: [[2548, 26,  26,  20,  16,  1.8, .9],
+            [2582, 11,  12,  11,  21,  1.5, .5],
+            [2616,  6.5, 7.5, 8,  25,  1.3, .35],
+            [2648,  7.5, 8.5, 8,  27,  1.3, .3],         // the tall one stands here, in the only wide place
+            [2678,  4.4, 4.8, 7,  27,  1.2, .35],
+            [2718,  4.4, 5.4, 7,  26,  1.1, .35],
+            [2758,  3.6, 4,   6,  24,  1.1, .3],
+            [2788,  3.4, 3.2, 5,  20,  3.4, .3],         // the narrowest place, at the turn. The trail climbs here
+            [2804,  5,   5,   8,  14,  5.6, .3],         // the sill
+            [2818, 24,  24,  18,   8,  5.0, .4],
+            [2850, 70,  70,  26,  10,  1.6, .8]],
+    /** What grows where, if it is not what the parts of the way say. From one line to the next, one biotope goes over into the other. */
+    grows: [[2600, 'dark'], [2798, 'dark'], [2811, 'bloom'], [2900, 'bloom']],
+    views: [{ from: [2596, 0], to: [2650, 0], wide: 3, high: .5 },              // the tall one, from its feet to its head
+            { from: [2803, 0], to: [3032, 16], wide: 6, high: 1.1 }],            // from the sill to the great flower
+    groves: [{ at: [2814, -8], r: 6, deep: 1 }, { at: [2818, 9], r: 6, deep: 1 }, { at: [2830, -10], r: 7, deep: 1 }, { at: [2838, 8], r: 7, deep: 1 }],
+    sky:   [[2600, 10, 30, .05, 2.6], [2630, 10, 30, .16, 1.7], [2762, 12, 28, .16, 1.5], [2782, 14, 27, .26, .9], [2804, 15, 26, .36, .22], [2850, 16, 26, .4, .4], [2910, 16, 26, .4, .5]],      // clear air on the sill, so that one sees the great flower
+    moods: [[2600, 'The Dark'], [2622, 'gloom'], [2776, 'gloom'], [2804, 'Night Bloom'], [2910, 'Night Bloom']],
+  },
 }
 
 /** What everything in First Light is made of. The names are those of ../lib/palettes.js. */
@@ -79,5 +106,7 @@ export const COLORS = {
 export const MOODS = {
   cold:  { of: 'First Light', colors: { sky: '5a78b4', haze: 'c7a4b8', sun: 'ffd9a0', cliff: '6f6aa6', far: '9a8fc0' }, sunlight: [1.12, .82, .55], shade: [.66, .76, 1], dusk: ['6f7fb6', .8], halo: [-.06, -.12], leafy: 1, hills: 1 },
   gate:  { of: 'First Light', colors: { sky: '6f93cc', haze: 'ffb387', sun: 'fff0c8', cliff: '9a7fb4' }, sunlight: [1.12, .86, .6], shade: [.72, .8, 1.02], dusk: ['8a86bf', .9], halo: [-.02, -.16], leafy: 1, hills: 1 },
+  // The last of the sky hangs in the mist. The haze is much lighter than anything that stands here, so whatever is near becomes an outline.
+  gloom: { of: 'The Dark', colors: { sky: '262452', haze: '5a5698', sun: '8f8ad0', wood: '57507a' }, sunlight: [.8, .86, 1.15], shade: [.72, .78, 1.15], dusk: ['3a3672', .5], halo: [0, 0], leafy: 0, hills: 0 },
   basin: { of: 'First Light', colors: {}, sunlight: [1.06, .95, .78], shade: [.85, .92, 1.03], dusk: ['b3a6d6', .7], halo: [0, -.1], leafy: 1, hills: 1 },
 }

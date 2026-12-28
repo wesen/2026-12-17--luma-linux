@@ -7,6 +7,7 @@ import { ease, field, noise, stateOf } from '../lib/core.js'
 import { kit, flora } from '../lib/reverie.js'
 import { CHAPTERS, Heights, composedAt, landsAt, paintAt, toWay, wayAt } from './valley.js'
 import { grove, limit, openAt } from './planting.js'
+import { COMPOSED } from './compose.js'
 
 const by = (far, reach) => ease(reach, 0, far)                // 1 right at it, and 0 so many meters away
 const elder = kit.elder({ height: 20, leaves: 5 }), giantLeaf = kit.broadleaf({ height: 1.35 }), cup = kit.cupflower({ height: .75 }), grass = kit.grass({ length: .62 })
@@ -79,8 +80,9 @@ export const BIOTOPES = {
     .rocks(kit.crag({ size: 3.6, layers: 6, lean: .1 }), { apart: 4.6, size: [.6, 1.4], dense: ({ foot }) => .75 * by(foot, 5), name: 'crag' })
     .rocks(kit.mossrock(), { apart: 2.6, size: [.7, 1.4], dense: ({ foot }) => .08 + .5 * by(foot, 4), name: 'mossrock' })
     .hanging(kit.hangroot({ long: 3 }), { apart: 2.4, on: 'rim', dense: .5, name: 'roots' })
-    .bushes(kit.fernlet({ tint: 'slate' }), { apart: 1.4, dense: ({ foot }) => .5 * by(foot, 3), name: 'pale fern' })
-    .bushes(kit.shelf({ size: .9 }), { apart: 1.3, on: 'wall', patches: 5, share: .22, lean: 0, clear: 0, size: [.4, 1.1], name: 'shelf', triangles: 260 }),
+    .trees(kit.fiddlehead({ height: 2.6 }), { apart: 3.4, size: [.6, 1.4], patches: 12, share: .36, clear: .5, name: 'curl' })
+    .bushes(kit.fernlet({ height: .9 }), { apart: 1.2, size: [.8, 1.6], patches: 8, share: .42, clear: .1, thick: 0, name: 'black fern' })
+    .bushes(kit.broadleaf({ height: 1.3 }), { apart: 2.6, size: [.8, 1.5], patches: 10, share: .3, clear: .1, thick: 0, name: 'black leaf' }),
   // A garden for the night. Its light comes from the ground.
   bloom: book.night.with(book.marsh.without('lamp fungi', 'tussock', 'mosscushion', 'mossrock')).change('stilttree', { apart: 19, dense: .6 })
     .bushes(...front()).rocks(...finds(kit.shell({ size: 1.2 }), kit.ringstone(), kit.jar({ height: 1.8 }))),
@@ -123,8 +125,12 @@ export function kinds() {
   return all
 }
 
+const GROWS = Object.values(COMPOSED).flatMap(c => c.grows ? [c.grows] : [])      // where somebody has said what grows (compose.js)
 /** At the border of two parts, both grow into each other in patches. */
-const patchy = (x, z, t) => t + .8 * (noise(x / 13 + 7, z / 13 - 4) - .5) > .5, landOf = (x, z, w) => { const { a, b, t } = landsAt(w.part); return (patchy(x, z, t) ? b : a).id }
+const patchy = (x, z, t) => t + .8 * (noise(x / 13 + 7, z / 13 - 4) - .5) > .5, landOf = (x, z, w) => {
+  for (const l of GROWS) if (w.meters > l[0][0] && w.meters < l.at(-1)[0]) { const i = l.findIndex(([m]) => m >= w.meters), [m0, a] = l[i - 1], [m1, b] = l[i]; return a === b || !patchy(x, z, (w.meters - m0) / (m1 - m0)) ? a : b }
+  const { a, b, t } = landsAt(w.part); return (patchy(x, z, t) ? b : a).id
+}
 const paint = (x, z) => { const { a, b, t } = paintAt(toWay(x, z).part); return a === b || !patchy(x, z, t) ? a : b }
 
 const SIDE = 64, MARGIN = 18, NONE = [], FLOORS = Object.fromEntries(IDS.map(id => [id, BIOTOPES[id] ? Object.entries(stateOf(BIOTOPES[id]).floor) : []]))
