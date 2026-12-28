@@ -158,7 +158,7 @@ function shaped(s, x, z, w) {
   const k = n => keyed(s.floor, w.meters, n), d = beyondFloor(s, x, z, w), rise = k(3), wall = k(4), lane = 1 - smooth(1.5, 7, w.far)
   let y = k(5) + k(6) * hum(x, z, 12, 2) * (1 - .8 * lane)
   // Rock lies in layers. So the side goes up in steps, and each step has a ledge on which something can grow.
-  const n = s.ledges, q = d + .8 * hum(x, z, 5, 73), u = clamp(q / rise) * n, i = Math.min(n - 1, Math.floor(u)), step = smooth(.28, 1, u - i), up = (i + step) / n
+  const n = s.ledges, dug = s.terraces ?? 0, q = d + (dug ? .3 : .8) * hum(x, z, 5, 73), u = clamp(q / rise) * n, i = Math.min(n - 1, Math.floor(u)), step = smooth(dug || .28, 1, u - i), up = (i + step) / n          // terraces: somebody has dug these steps, so they are wide and flat, and their edges run straight
   ledge = i > 0 && q <= rise; climbed = q < -2 ? q + 2 : q > rise ? -1 : mix(-1, step / n * wall, smooth(.55, .9, wall / rise))          // a side that rises slowly is a hill and no wall. There the slope decides, and grass grows on it
   y += up * wall * (1 + .22 * hum(x, z, 21, 41)) + 1.3 * up * hum(x, z, 6, 43)
   for (const { on: [a, b], r, flat, high } of s.mounds) { const e = Math.hypot(x - a, z - b); if (e < 1.2 * r) y += high * (1 - smooth(flat, r, e * (1 + .12 * hum(x, z, 19, 79)))) }
