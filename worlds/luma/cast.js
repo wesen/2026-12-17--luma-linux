@@ -177,8 +177,8 @@ export const PLACES = (() => {
   // The hollow. Something small is awake, and some that hide.
   { const at = beside(66, -6); live_('delvers', 66, at, 4, () => part('delvers place').emit(kit.delver({ height: 1 }), points(around(at, [[0, 0], [1.1, .9], [-.9, 1.3], [.4, -1.4], [-1.5, -.4]]))), { room: [[at[0], at[1], 2.6]] }) }
   // The gorge: roots across it, a garland in the strip of sky, and a light on the rim that nobody needs any more.
-  { const at = beside(268, 0, 90); live_('garland', 268, at, 16, () => part('garland place').emit(sleepy(kit.garland({ floats: 13 }), .6).lift(9), points([at])), { see: 200 }) }
-  { const at = beside(304, 19); live_('beacon', 304, at, 3, () => part('beacon place').emit(sleepy(kit.beacon(), .6), points([at])), { see: 200 }) }
+  { const at = beside(268, 0); live_('garland', 268, at, 16, () => part('garland place').emit(sleepy(kit.garland({ floats: 13 }), .6).lift(9), points([at])), { see: 200 }) }
+  { const at = beside(277, 22); live_('beacon', 277, at, 3, () => part('beacon place').emit(sleepy(kit.beacon(), .6), points([at])), { see: 200 }) }
   // Water comes down on the shaded side, from one ledge to the next, and into a small pool.
   fall('upper fall', [183, -19.3], [183.2, -15.7], { wide: 1.1, strokes: 14, seed: 3, mist: false }); fall('lower fall', [183.6, -14.8], [183.8, -12.2], { wide: 1.6, strokes: 20, seed: 5 })
   // Somebody stands at the end of the jetty and looks at the sun. The jetty is as high as the bank that it begins on.
