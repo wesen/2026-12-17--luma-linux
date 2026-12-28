@@ -36,6 +36,7 @@ export const COMPOSED = {
     ledges: 3,
     /** Rooms beside the way: at, r. With turn and long, a room is a gorge of its own: in which direction it leads, in degrees on the map as for the sun, and how far. */
     rooms: [{ at: [198, 16], r: 23 }, { at: [236, -8], turn: -35, long: 88, r: 6.5 }],
+    /** mounds: [{ at, r, flat, high }]: round hills. r: how far they reach. flat: how wide their top is. */
     /** Standing water: from one place to another, r meters wide on each side, deep in the middle. bank: within how many meters the shore rises. */
     pools: [{ at: [[189, 12], [203, 15]], r: 7.5, deep: 1.3, bank: 4 },
             { at: [[136.5, -3.1], [147, -3.6]], r: 1.5, deep: .7, bank: 1.5 },
@@ -60,10 +61,36 @@ export const COMPOSED = {
             [ 164,  11,   5, .95,  .9],
             [ 184, -14,  10, 1,    .9],
             [ 230, -36,  15, 1,    .85],
-            [ 264, -39,  20, 1,    .35],          // behind the arch the air is clear, and one sees the wheel of the next chapter
-            [ 403, -46,  28, 1,    .5]],
+            [ 264, -39,  19, 1,    .35],          // behind the arch the air is clear, and one sees the wheel of the next chapter
+            [ 302, -40,  19.5, 1,  .38]],
     /** The colors of light and air. From one line to the next, one mood goes over into the other one. A name that is not below is a palette, with white light. */
-    moods: [[20, 'Lantern Marsh'], [56, 'Lantern Marsh'], [94, 'cold'], [128, 'cold'], [150, 'gate'], [168, 'gate'], [190, 'basin'], [280, 'basin'], [403, 'Spore Reach']],
+    moods: [[20, 'Lantern Marsh'], [56, 'Lantern Marsh'], [94, 'cold'], [128, 'cold'], [150, 'gate'], [168, 'gate'], [190, 'basin'], [302, 'basin']],
+  },
+  /**
+   * The Open Pasture. "Everybody is already up." After the gorge, this is the first place without walls. The trail climbs to a crest at 392 meters, and on the way up only the top of the wheel looks over it.
+   * On the crest the land falls away, and one sees everything at once: the wheel, the herd, and the wind in the grass.
+   */
+  pasture: {
+    from: 304, to: 640, fade: 22, ledges: 1,
+    //        m    left right rise wall  low rough
+    floor: [[ 304, 34,  34,  22,  13,  1.7, 1],
+            [ 336, 24,  22,  26,  11,  4.6, .8],
+            [ 366, 15,  14,  22,   8,  9.8, .6],
+            [ 391,  9,   9,  18,   5, 13.5, .35],        // the crest, a saddle between two shoulders
+            [ 403, 24,  24,  30,   5, 12.4, .3],
+            [ 440, 66,  70,  34,   7,  3.8, .6],         // behind it the land falls away
+            [ 464, 70,  76,  34,   8,  2.2, .8],
+            [ 540, 72,  80,  34,   8,  2,   .9],
+            [ 640, 60,  60,  26,  10,  2.6, 1]],
+    mounds: [{ at: [530, -32], r: 36, flat: 14, high: 6 }],                      // the wheel stands on it
+    views: [{ from: [300, 0], to: [402, -4], wide: 3, high: .8 },                // over the crest, to the top of the wheel
+            { from: [391, 0], to: [418, 0], wide: 15, high: .3 },                // short turf on the brink. A tuft that reaches to the knee would hide half of the land behind it
+            { from: [388, 0], to: [530, -32], wide: 10, high: 1.1 },             // the wheel
+            { from: [388, 0], to: [470, 30], wide: 13, high: 1.1 },              // the herd
+            { from: [388, 0], to: [560, 8], wide: 9, high: 1.1 }],               // the trail, and what flies above it
+    groves: [{ at: [378, -13], r: 6, deep: 1 }, { at: [382, 13], r: 5.5, deep: 1 }, { at: [346, -11], r: 6, deep: 1 }, { at: [338, 12], r: 6, deep: 1 }],
+    sky:   [[300, -40, 19.5, 1, .38], [356, -43, 20, 1, .5], [388, -45, 21, 1, .2], [450, -46, 23, 1, .3], [560, -46, 28, 1, .5], [596, -46, 28, 1, .5]],      // on the crest the air is clear
+    moods: [[300, 'basin'], [350, 'awake'], [560, 'awake'], [596, 'Spore Reach']],
   },
   /**
    * The Dark. "It is the gorge of the morning once more, without a sun, and at its end one steps out into a light that comes from the ground."
@@ -106,6 +133,8 @@ export const COLORS = {
 export const MOODS = {
   cold:  { of: 'First Light', colors: { sky: '5a78b4', haze: 'c7a4b8', sun: 'ffd9a0', cliff: '6f6aa6', far: '9a8fc0' }, sunlight: [1.12, .82, .55], shade: [.66, .76, 1], dusk: ['6f7fb6', .8], halo: [-.06, -.12], leafy: 1, hills: 1 },
   gate:  { of: 'First Light', colors: { sky: '6f93cc', haze: 'ffb387', sun: 'fff0c8', cliff: '9a7fb4' }, sunlight: [1.12, .86, .6], shade: [.72, .8, 1.02], dusk: ['8a86bf', .9], halo: [-.02, -.16], leafy: 1, hills: 1 },
+  // A morning that has been up for a while: the sun is still warm, and the shade is still blue.
+  awake: { of: 'Spore Reach', colors: { sky: '78bfda', haze: 'ffe8bd', sun: 'fff3cc' }, sunlight: [1.07, .99, .84], shade: [.76, .87, 1.05], dusk: ['9fc3d6', .55], halo: [0, 0], leafy: 1, hills: 1 },
   // The last of the sky hangs in the mist. The haze is much lighter than anything that stands here, so whatever is near becomes an outline.
   gloom: { of: 'The Dark', colors: { sky: '262452', haze: '5a5698', sun: '8f8ad0', wood: '57507a' }, sunlight: [.8, .86, 1.15], shade: [.72, .78, 1.15], dusk: ['3a3672', .5], halo: [0, 0], leafy: 0, hills: 0 },
   basin: { of: 'First Light', colors: {}, sunlight: [1.06, .95, .78], shade: [.85, .92, 1.03], dusk: ['b3a6d6', .7], halo: [0, -.1], leafy: 1, hills: 1 },

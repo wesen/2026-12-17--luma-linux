@@ -333,7 +333,7 @@ export class Hill {
 
 const RINGS = [{ side: 32, cell: 1, far: 62 }, { side: 128, cell: 4, far: 250 }]
 export class Ground {
-  /** floor(x, z, high, way): other colors of the ground at a place, [[name, share], …], or nothing. */
+  /** floor(x, z, high, way, away): other colors of the ground at a place, [[name, share], …], or nothing. away: 1 for the coarse ground, which is only seen from more than 60 meters away. */
   constructor(stage, heights, floor = null) { Object.assign(this, { stage, heights, floor, tiles: new Map(), queue: [], work: null, group: stage.land }) }
   look(x, z) {
     const wanted = new Set(); this.queue = []
@@ -375,7 +375,7 @@ export class Ground {
         // The outermost rows hang down at the edge, so that no crack opens between a fine and a coarse square.
         const skirt = u === 0 || v === 0 || u === N - 1 || v === N - 1, U = Math.min(n, Math.max(0, u - 1)), V = Math.min(n, Math.max(0, v - 1)), x = i * side + U * cell, z = j * side + V * cell, k = v * N + u, m = (V + 1) * N + U + 1, y = H[m], e = cell, a = H[m + 1] - H[m - 1], b = H[m + N] - H[m - N], l = Math.hypot(a, 2 * e, b)
         pos.set([x, y - low - (skirt ? 1.6 * cell : 0), z], 3 * k); nor.set([-a / l, 2 * e / l, -b / l], 3 * k); most = Math.max(most, y); least = Math.min(least, y)
-        const w = toWay(x, z), { a: p, b: q, t } = paintAt(w.part), P = this.inks(p), Q = this.inks(q), patches = this.floor?.(x, z, y, w)
+        const w = toWay(x, z), { a: p, b: q, t } = paintAt(w.part), P = this.inks(p), Q = this.inks(q), patches = this.floor?.(x, z, y, w, ring ? 1 : 0)
         { const ends = w.meters <= 0 || w.meters >= LENGTH; along[k] = 100 + w.side * w.far; across[k] = ends ? 9 : -trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); if (w.far > 3 && !ends) { const [composed, climb] = climbAt(x, z); pace[2 * k] = composed; pace[2 * k + 1] = 10 + climb } else { pace[2 * k] = w.meters; pace[2 * k + 1] = ends ? 0 : printsAt(w.part) } }
         for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) inks[c][3 * k + r] = 65535 * Math.min(1, mix(P[c][r], Q[c][r], t))
         // Patches of moss, straw or leaves, as the biotope here wants them.

@@ -16,6 +16,12 @@ const finds = (...who) => [who, { apart: 30, dense: ({ way }) => way > 2.4 && wa
 // Leaves as large as somebody who walks by, right beside the trail. One looks past them, so what is behind them seems far away.
 const front = (more = {}) => [giantLeaf, { apart: 2.1, size: [.9, 1.8], patches: 9, share: .38, clear: .1, name: 'giant leaf', ...more }]
 
+/**
+ * Swaths lie across the pasture, as the wind has sown them: gold where this is near 1, red where it is near 0, and green between them. Plants ask it close by, and the color of the ground asks it far away, where no small plants are drawn.
+ * So one can stand on the crest and look over it, and nobody sees where the plants end.
+ */
+const swath = ({ at: { x, z }, noise }) => .5 + .5 * Math.sin((x * .5 - z * .86) / 7 + 5 * noise(52, 2)), gold = f => ease(.6, .78, swath(f)), poppies = f => ease(.36, .2, swath(f)), climb = ({ meters }) => ease(306, 322, meters) * ease(386, 376, meters)
+
 // ---------------------------------------------------------------- the biotopes
 
 /**
@@ -42,10 +48,15 @@ export const BIOTOPES = {
     .herbs(kit.blooms({ tint: 'petal', heart: 'light' }), { apart: .75, patches: 8, share: .2, reach: 45, name: 'pale blooms' }).herbs(kit.mosscushion(), { apart: 1.2, dense: ({ foot }) => .1 + .5 * by(foot, 2), name: 'mosscushion' })
     .cover(kit.tussock(), { apart: .7, patches: 5, share: .52, reach: 30, name: 'tussock' }).cover(kit.shingle(), { apart: .8, size: [.5, .8], dense: ({ way }) => way > .8 && way < 1.9 ? .5 : 0, reach: 18, clear: -.2, name: 'pebbles', triangles: 420 }),
   // Low grass, and farther away high grass in waves. One should see everything at once here: flowers in patches, single trees, and whoever is already up.
-  pasture: book.meadow.without('oats', 'spire').change('umbrella', { apart: 8, patches: 42, share: .24 }).change('high tussock', { dense: .2 })
+  pasture: book.meadow.without('oats', 'spire', 'blooms', 'pale blooms').change('umbrella', { apart: 8, patches: 42, share: .24 }).change('high tussock', { dense: .2 })
+    .floor({ straw: f => (.7 + .3 * f.away) * gold(f), flower: f => (.3 + .55 * f.away) * poppies(f), moss: ({ noise }) => .35 * ease(.52, .66, noise(10, 4)) })
     .trees(flora.balloon, { apart: 15, size: [.8, 1.6], dense: .35, name: 'balloon' })
-    .bushes(kit.feathergrass({ height: .95, stalks: 10 }), { apart: .95, size: [.7, 1.2], patches: 26, share: .4, dense: ({ way }) => ease(2.5, 8, way), thick: .2, name: 'waves' })
-    .herbs(grass, { apart: .8, patches: 6, share: .6, thick: 0, name: 'grass' }).herbs(cup, { apart: 1, patches: 8, share: .22, name: 'cup' })
+    .bushes(kit.feathergrass({ height: .95, stalks: 10 }), { apart: .85, size: [.7, 1.2], dense: f => gold(f) * ease(1.2, 3.4, f.way), thick: 0, name: 'waves' })
+    .bushes(...front({ dense: f => climb(f) })).bushes(kit.fernlet(), { apart: 1.1, patches: 6, share: .45, dense: f => climb(f), thick: 0, name: 'fernlet' })          // on the way up, leaves stand close. On the crest there is only short turf
+    .bushes(kit.broadleaf({ height: .85 }), { apart: 1.4, patches: 7, share: .36, dense: f => 1 - .85 * gold(f), thick: .2, name: 'broadleaf' })
+    .herbs(kit.blooms(), { apart: .7, dense: f => poppies(f), thick: 0, reach: 60, name: 'blooms' }).herbs(cup, { apart: 1.15, dense: f => .75 * poppies(f), thick: 0, reach: 60, name: 'cup' })
+    .herbs(kit.blooms({ tint: 'petal', heart: 'light' }), { apart: .75, patches: 9, share: .4, dense: f => (1 - gold(f)) * (1 - poppies(f)), thick: 0, reach: 60, name: 'pale blooms' })
+    .herbs(grass, { apart: .8, patches: 6, share: .6, dense: f => (1 - gold(f)) * (1 - .6 * poppies(f)), thick: 0, name: 'grass' })
     .rocks(...finds(kit.stump(), kit.cart(), kit.jug(), kit.ringstone(), kit.nest())),
   // Old trees, as thick as houses, and everything small at their feet.
   cathedral: biotope('Cathedral').giants(elder, { apart: 15.5, size: [.85, 1.35], dense: .85, clear: 1.6, triangles: 20000, name: 'elder' })
@@ -139,11 +150,11 @@ export class Growth {
   constructor({ heights, rooms = [], marks = [], seed = 5 }) { Object.assign(this, { heights, rooms, marks, seed, squares: new Map(), land: field(({ at: { x, z } }) => heights.at(x, z)) }) }
   /**
    * Patches of other colors on the ground: [[name of a color, share], …], as the biotope wants them (.floor() in ../lib/biotope.js), or null. The ground is laid before anything grows on it, so nobody knows yet where trees stand.
-   * Their shade is guessed, in patches of the same size.
+   * Their shade is guessed, in patches of the same size. away: 1 where the ground is only seen from more than 60 meters away. No small plants are drawn there, so it can carry their colors.
    */
-  floor = (x, z, y, w) => {
+  floor = (x, z, y, w, away = 0) => {
     const rules = FLOORS[landOf(x, z, w)]; if (!rules.length || y < -.4) return null
-    const say = (size = 8, own = 0) => noise(x / size + own * 17.3 + 40, z / size + own * 9.1 + 40), facts = { at: { x, z }, noise: say, shade: ease(.3, .7, say(15, 5)), trunk: 14 * say(9, 6), foot: 99, rim: 99, wall: 99, water: 4 * Math.max(0, y), deep: -y, high: y, way: w.far, slope: 0, lee: 0, thick: 1 }, out = []; let sum = 0
+    const say = (size = 8, own = 0) => noise(x / size + own * 17.3 + 40, z / size + own * 9.1 + 40), facts = { at: { x, z }, noise: say, shade: ease(.3, .7, say(15, 5)), trunk: 14 * say(9, 6), foot: 99, rim: 99, wall: 99, water: 4 * Math.max(0, y), deep: -y, high: y, way: w.far, slope: 0, lee: 0, thick: 1, meters: w.meters, aside: -w.side * w.far, away }, out = []; let sum = 0
     for (const [name, rule] of rules) { const v = Math.min(1, Math.max(0, typeof rule === 'function' ? rule(facts) : rule)) || 0; if (v > .02) { out.push([name, v]); sum += v } }
     if (sum > 1) for (const o of out) o[1] /= sum; return out.length ? out : null
   }

@@ -22,7 +22,7 @@ for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[
 export const CHAPTERS = [
   { id: 'hollow', horizon: [0.35, 0.45], prints: 0.25, trail: 0.5, title: 'The Hollow', palette: 'Lantern Marsh', at: [0, 0], wide: 15, wall: 11, rough: [.5, 9], low: 1.2, hour: 4.6, sun: [-60, 12, .22], mist: 1.5, loud: .12, says: 'Something small is awake.' },
   { id: 'gorge', horizon: [0.5, 0.5], prints: 0.35, trail: 0.6, title: 'First Light', palette: 'First Light', at: [46, -165], wide: 8, wall: 24, rough: [.9, 12], low: 1.1, hour: 6.2, sun: [-52, 13, .75], mist: 1.25, loud: .3, says: 'The stone is still cold. The light is not.' },
-  { id: 'pasture', horizon: [0.6, 1], prints: 0.12, trail: 0.75, title: 'The Open Pasture', palette: 'Spore Reach', at: [170, -440], wide: 125, wall: 15, rough: [2.8, 34], low: 3, hour: 8.5, sun: [-46, 28, 1], mist: .5, loud: .9, says: 'Everybody is already up.' },
+  { id: 'pasture', horizon: [0.75, 0.3], prints: 0.12, trail: 0.75, title: 'The Open Pasture', palette: 'Spore Reach', at: [170, -440], wide: 125, wall: 15, rough: [2.8, 34], low: 3, hour: 8.5, sun: [-46, 28, 1], mist: .5, loud: .9, says: 'Everybody is already up.' },
   { id: 'cathedral', horizon: [0, 0], prints: 0.2, trail: 0.6, title: 'The Moss Cathedral', palette: 'Moss Cathedral', at: [440, -640], wide: 78, wall: 20, rough: [2.6, 21], low: 2.6, hour: 11.5, sun: [14, 46, 1], mist: .95, loud: .4, says: 'Speak softly, or not at all.' },
   { id: 'gardens', horizon: [0.5, 0.8], prints: 0.2, trail: 0.7, title: 'The Hanging Gardens', palette: 'Pollen Noon', at: [730, -585], wide: 62, wall: 17, rough: [3.4, 24], low: 3, hour: 13.5, sun: [30, 40, 1], mist: .55, loud: .75, says: 'Somebody planted this, and then let go.' },
   { id: 'shallows', horizon: [0.3, 0.55], prints: 0.5, trail: 0.55, title: 'The Opal Shallows', palette: 'Opal Shallows', at: [1010, -790], wide: 145, wall: 9, rough: [1.5, 17], low: .12, hour: 15.5, sun: [44, 24, 1], mist: .6, loud: .6, says: 'Knee-deep to the horizon.' },
@@ -128,7 +128,7 @@ const hum = (x, z, size, seed) => { let v = 0, h = 1, s = size; for (let k = 0; 
 /** A place beside the way: [x, z]. off: meters to the right. */
 export function spotOf(meters, off = 0) { const w = wayAt(meters); return [w.x + off * Math.cos(w.turn), w.z - off * Math.sin(w.turn)] }
 // The composed chapters, with all their places as points on the map. Their light is a list along the way as well. Here it is counted in parts, as skyAt() is asked for these.
-const SHAPED = Object.values(COMPOSED).map(c => ({ ...c, rooms: (c.rooms ?? []).map(r => { const a = spotOf(...r.at), k = (r.turn ?? 0) * Math.PI / 180, l = r.long ?? 0; return { ...r, on: [a, [a[0] + l * Math.sin(k), a[1] - l * Math.cos(k)]] } }), pools: (c.pools ?? []).map(p => ({ ...p, on: p.at.map(a => spotOf(...a)) })) }))
+const SHAPED = Object.values(COMPOSED).map(c => ({ ...c, rooms: (c.rooms ?? []).map(r => { const a = spotOf(...r.at), k = (r.turn ?? 0) * Math.PI / 180, l = r.long ?? 0; return { ...r, on: [a, [a[0] + l * Math.sin(k), a[1] - l * Math.cos(k)]] } }), pools: (c.pools ?? []).map(p => ({ ...p, on: p.at.map(a => spotOf(...a)) })), mounds: (c.mounds ?? []).map(p => ({ flat: .3 * p.r, ...p, on: spotOf(...p.at) })) }))
 const LIT = Object.values(COMPOSED).filter(c => c.sky).map(c => { const [sky, moods, mirror] = [c.sky, c.moods, c.mirror].map(l => l?.map(([m, ...v]) => [wayAt(m).part, ...v])); return { sky, moods, mirror, from: sky[0][0], to: sky.at(-1)[0] } })
 /** Still water in the composed chapters: [x, z, radius], for whoever wants to know if it is in view. */
 export const POOLS = SHAPED.flatMap(s => s.pools.map(({ on: [[a, b], [c, d]], r }) => [(a + c) / 2, (b + d) / 2, Math.hypot(a - c, b - d) / 2 + r]))
@@ -154,8 +154,9 @@ function shaped(s, x, z, w) {
   let y = k(5) + k(6) * hum(x, z, 12, 2) * (1 - .8 * lane)
   // Rock lies in layers. So the side goes up in steps, and each step has a ledge on which something can grow.
   const n = s.ledges, q = d + .8 * hum(x, z, 5, 73), u = clamp(q / rise) * n, i = Math.min(n - 1, Math.floor(u)), step = smooth(.28, 1, u - i), up = (i + step) / n
-  ledge = i > 0 && q <= rise; climbed = q < -2 ? q + 2 : q > rise ? -1 : step / n * wall
+  ledge = i > 0 && q <= rise; climbed = q < -2 ? q + 2 : q > rise ? -1 : mix(-1, step / n * wall, smooth(.55, .9, wall / rise))          // a side that rises slowly is a hill and no wall. There the slope decides, and grass grows on it
   y += up * wall * (1 + .22 * hum(x, z, 21, 41)) + 1.3 * up * hum(x, z, 6, 43)
+  for (const { on: [a, b], r, flat, high } of s.mounds) { const e = Math.hypot(x - a, z - b); if (e < 1.2 * r) y += high * (1 - smooth(flat, r, e * (1 + .12 * hum(x, z, 19, 79)))) }
   for (const p of s.pools) { const e = toLine(x, z, p.on) - p.r * (1 + .12 * hum(x, z, 6, 71)); if (e < p.bank) { const dry = smooth(-.15 * p.bank, p.bank, e); y = e < 0 ? -.03 - p.deep * smooth(0, .7 * p.r, -e) : Math.max(y, .1) * dry; climbed = Math.max(0, climbed) * dry + (ledge ? 8 * (1 - dry) : 0) } }
   return y
 }

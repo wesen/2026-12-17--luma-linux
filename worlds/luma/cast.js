@@ -133,7 +133,7 @@ function pools([x, z], n, reach, deep) {
 export const NOTES = [
   [40, 1.9, 'We left before it was light. If the stones are still warm, you are not far behind. Come after us.'],
   [132, -1.8, 'There was a small one with a lamp in the hollow. It did not want to come with us. It kept looking back the way we had come, as if somebody was missing.'],
-  [420, 2, 'The youngest of us counted forty animals. Then she lay down in the grass and forgot to go on. We stayed until the sun was high. Nobody minded.'],
+  [394, 2, 'The youngest of us counted forty animals. Then she lay down in the grass and forgot to go on. We stayed until the sun was high. Nobody minded.'],
   [934, -2, 'The youngest asked who has built this. For a while nobody said anything. Then the oldest said: rain.'],
   [1292, -2, 'We have eaten something red. It was a good decision. The yellow one was not.'],
   [1664, 2, 'I took my shoes off this morning. I do not know where they are now, and I do not miss them.'],
@@ -191,7 +191,7 @@ const flock = ([x, z], high, radius, n) => part('darts place').emit(kit.dart({ s
  */
 export const PLACES = (() => {
   const list = [], add = (name, meters, at, radius, build, more = {}) => list.push({ name, meters, at: [at[0], at[1]], radius, palette: paintOf(wayAt(meters).part), build, room: [], seed: 1 + sum(name) % 97, see: Math.min(280, 70 + 9 * radius), ...more })
-  const wonder = (name, meters, thing, at, more) => add(name, meters, at, thing.space.radius, () => part(name + ' place').emit(thing, points([at])).emit(WATCHER, points([[0, 0]])), { title: thing.title, room: [[at[0], at[1], thing.space.radius * .92]], ...more })
+  const wonder = (name, meters, thing, at, { size = 1, ...more } = {}) => add(name, meters, at, thing.space.radius * size, () => part(name + ' place').emit(size === 1 ? thing : thing.size(size), points([at])).emit(WATCHER, points([[0, 0]])), { title: thing.title, room: [[at[0], at[1], thing.space.radius * size * .92]], ...more })
   const live_ = (name, meters, at, radius, thing, more) => add(name, meters, at, radius, () => thing().emit(WATCHER, points([[0, 0]])), more)
   // Falling water, from one place to another, both as [meters, to the right]. It begins on the ground, for example on a ledge, and ends on the ground or in a pool. The thing stands on the ground of the point 0, 0, so its heights are counted from there.
   const fall = (name, from, to, options) => { const zero = planned(0, 0), on = ([m, off]) => { const [x, z] = spotOf(m, off), y = planned(x, z); return [x, (y < 0 ? .02 : y - .06) - zero, z] }; live_(name, to[0], beside(...to), 8, () => part(name + ' place').emit(kit.fall(on(from), on(to), options), points([[0, 0]])), { see: 150 }) }
@@ -207,7 +207,7 @@ export const PLACES = (() => {
   { const bank = beside(195, 23), c = beside(195, 19.6), high = planned(...bank) + .44 - planned(...c); live_('early one', 195, c, 3, () => part('early one place').emit(kit.neighbor({ tint: 'flower' }).as('early one').size(1.35).lift(high), points([[c[0], c[1], 198]])), { see: 140, tells: { 'early one': { title: 'The early one', group: 'Neighbours', lives: 'In the house on stilts.', text: 'They are up before everybody else, every day, and stand here until the light has reached the tree. Then they go in and put the kettle on. They have not noticed you, or they are too polite to say so.' } } }) }
   { const c = beside(300, 0); live_('swifts', 300, c, 26, () => flock(c, 17, 20, 12), { see: 190 }) }
   // The pasture: loud.
-  wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -21, 20), { see: 400 })          // one sees its wheel from under the arch of First Light, as soon as the rock opens
+  wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -32, 20), { see: 400, size: 1.45 })          // it stands on a mound (compose.js), and one sees it from under the arch of First Light, over the crest
   at = beside(M.pasture - 40, 24); { const c = at; live_('herd', M.pasture - 40, c, 34, () => part('herd place').emit(giants(graze({ range: 9, eat: [10, 24] })), points(around(c, [[0, 0, 52], [12, -9, 236], [-13, 10, 120], [22, 8, 10], [-6, -20, 80]])))
     .emit(calf(.42), points(around(c, [[3, 4, 40], [14, -4, 215], [-10, 13, 0]]))).emit(kit.picker().act(sitOn('plate', { rest: [4, 12] })), points(around(c, [[1, 2], [4, -3], [-3, 5], [9, 0], [-8, 8], [13, -7], [16, 4], [-12, -4]])))) }
   { const c = beside(M.pasture + 74, 47); live_('raincarriers', M.pasture + 74, c, 26, () => part('raincarriers place').emit(sleepy(kit.raincarrier(), .55).act(graze({ speed: .8, range: 14 })), points(around(c, [[0, 0, 60], [17, 14, 200]])))) }
