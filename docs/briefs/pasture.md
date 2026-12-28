@@ -20,7 +20,7 @@
 
 And what one does not see on this picture:
 
-7. **The way up is half bare.** At 340 meters there is nothing on the right side. This has to be a hollow way: leaves and ferns as high as your chest on both sides, close to the trail, and crowns above. The narrower it feels, the wider is the crest.
+7. **The way up is half bare.** At 340 meters there is nothing on the right side, because my line of sight from `[300, 0]` to `[402, -4]` runs across it. Let it go along the trail instead. This has to be a hollow way: leaves and ferns as high as your chest on both sides, close to the trail, and crowns above. The narrower it feels, the wider is the crest.
 8. **The way down is too steep,** 35 percent at 421 meters, and the empty shell (`husk`) stands on a slope. `check.mjs` tells you both.
 
 **What I want to see at the end.** Take these seven pictures in every round: `264:14:2`, `340`, `374`, `394:-4:-7`, `398:18:-9`, `430` and `500:-30`. The one at 394 has to look like my painting, only better.

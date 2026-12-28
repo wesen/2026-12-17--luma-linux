@@ -60,13 +60,13 @@ for f in glob.glob(c+'sessions/**/*.jsonl',recursive=True):
         m=json.loads(l).get('message',{}); u=m.get('usage') or {}; tokens+=u.get('totalTokens',0) or 0; money+=((u.get('cost') or {}).get('total') or 0)
         if m.get('role')=='assistant' and isinstance(m.get('content'),list): calls+=sum(x.get('type') in('toolCall','tool_use') for x in m['content'])
 t=[int(x) for x in open(c+'tmp/times').read().split()] if os.path.exists(c+'tmp/times') else []; busy=len(t)%2; import time; spent=sum(b-a for a,b in zip(t[::2],t[1::2]))+(time.time()-t[-1] if busy else 0)
-d=subprocess.run(['git','-C',c,'diff','HEAD','--shortstat','--','worlds'],capture_output=True,text=True).stdout.strip(); r=sorted(glob.glob(c+'persona/report*.md'))
+subprocess.run(['git','-C',c,'add','-AN','--','worlds']); d=subprocess.run(['git','-C',c,'diff','HEAD','--shortstat','--','worlds'],capture_output=True,text=True).stdout.strip(); r=sorted(glob.glob(c+'persona/report*.md'))
 print(f"{n:24} {'works' if busy else 'is done'}, {spent/60:.0f} min, {calls} steps, {len(os.listdir(c+'persona/pictures'))} pictures, {len(glob.glob(c+'sessions/**/*.jsonl',recursive=True))} sessions, {tokens/1e6:.1f} M tokens, ${money:.2f} | {d or 'nothing changed'} | {', '.join(os.path.basename(x) for x in r) or 'no report'}")
 PY
     done;;
   sheet)
     r=${3:-$(ls "$C/persona/pictures" | grep -o '^r[0-9]*' | tr -d r | sort -n | tail -1)}; montage "$C"/persona/pictures/r"$r"-*.jpg -tile 3x -geometry 640x400+4+4 -background '#222' "$C/sheet.jpg" && echo "$C/sheet.jpg: round $r, from left to right: $(cd "$C/persona/pictures" && ls r"$r"-*.jpg | tr '\n' ' ')";;
-  diff) git -C "$C" diff HEAD -- worlds docs;;
-  take) git -C "$C" diff HEAD --binary -- worlds docs > "$C/tmp/work.patch" && git -C "$ROOT" apply --3way "$C/tmp/work.patch" && git -C "$ROOT" diff --stat HEAD | tail -8;;
+  diff) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD -- worlds docs;;          # new files count as well
+  take) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD --binary -- worlds docs > "$C/tmp/work.patch" && git -C "$ROOT" apply --3way "$C/tmp/work.patch" && git -C "$ROOT" diff --stat HEAD | tail -8;;
   *) sed -n 2,10p "$0";;
 esac

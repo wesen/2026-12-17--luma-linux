@@ -12,8 +12,8 @@ Your current folder is your own copy of the project. You may change everything i
 **One round,** always in this order:
 1. Change one thing.
 2. `node studio/check.mjs <chapter>`. It finds mistakes before you take a picture.
-3. Take the pictures that the brief names, always the same ones. Keep them as `../persona/pictures/r<round>-<place>.jpg`.
-4. Put them on one sheet, and LOOK at the sheet by reading the file. In one session you can look at no more than 16 pictures, so never look at single ones, except at the end.
+3. `studio/round.sh <round> <pose> <pose> …` with the pictures that the brief names, always the same ones. It takes them, prints what is in them, and makes ONE sheet: the round before above, and this round below. `--find <name>` also tells how well one sees a thing.
+4. LOOK at the sheet by reading `../persona/pictures/sheet-r<round>.jpg`. In one session you can look at no more than 16 pictures, so look at sheets, and at single pictures only at the end. `node studio/plan.mjs /tmp/plan.png <from> <to>` draws everything on a map.
 5. Say in one sentence what is the *worst* thing in it. That is your next round.
 
 Do at least eight rounds. In round 2, go too far on purpose: twice as much light, color or plants as seems right. From there you go back.
