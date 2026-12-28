@@ -162,7 +162,7 @@ Then turn around in it (`around.mjs`), and walk through it. A place that only wo
 | Mist in 1 and 2 | There is none. | None of them mentions any. |
 | 3 | A field of cabbage | "Cultivated field", "cabbage-like", "giant cabbage-looking plants" |
 | The least finished ones | 12 and 6 | 7 (all three), 12 (two of them), 6 (one) |
-| 6, which is meant to be half past one | *I had not noticed anything.* | Late afternoon, late afternoon, evening |
+| 6, which is meant to be half past one | *I had not noticed anything.* | "Late afternoon or sunset", "late afternoon", "evening" |
 | The lit houses | *I had not noticed anything.* | "A welcome that nobody is giving" |
 
 So they cannot replace the first look of the director, because they do not know what we want. The Dark came last with all three of them, and there it belongs, since nobody should *like* to be there. But they see what one no longer sees after a week.
@@ -231,7 +231,7 @@ studio/crew.sh take evening                                 # their changes come
 | 3a | A programmer gets a list of commands that we will run | Nine minutes, three tools, all right at the first try |
 | 3b | A programmer gets 200 words about the shade of clouds, and the name of a similar function | Eleven minutes. Clean code, but far too much shade. We changed three numbers. |
 | 3c | Two programmers get the same notes about mist. One of them also gets code. | About fifteen minutes each. Equally good, and both too careful |
-| 4 | The one without code gets notes with a drawing | Now it is mist. Eleven minutes, and as small as a stamp it looks like the drawing. |
+| 4 | The one without code gets notes with a drawing | Now it is mist. Fourteen minutes, and as small as a stamp it looks like the drawing. |
 | 5 | A lighting artist gets a picture of what somebody else has made there before, and the solution of its most difficult part | The best work so far. 26 minutes, twelve rounds. The evening comes slowly now, which was the main fault of the one before. |
 | 6 | A landscape gardener gets our own draft, a drawing, and a list of its faults | The land behind the crest is wonderful. On the crest, a model with the wrong name turned short turf into cabbage. The second round is running, with a drawing. |
 | 7 | A programmer who builds light for the stage gets the drawing of the clearing, and the name of a similar function | Right at the first try, in 16 minutes. Two faults that no picture shows: the word began with a jump, and nothing in the clearing threw a shadow. |

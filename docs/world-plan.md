@@ -17,7 +17,7 @@ Nobody can win, lose or miss anything.
 - **The hour.** Every chapter has its own light, and the day never goes back. The Shore has the same hour as First Light, one day later, with nothing left between you and the sun.
 - **Narrow and wide.** The two narrowest places stand before the two largest openings: First Light before the Open Pasture, and the Dark before the Night Bloom. The second gorge is the first one again, without a sun.
 - **Loud and quiet.** The Long White is almost silent. The Dark is silent. The Night Bloom is the loudest of all.
-- **Somebody is at home.** Three visitors who knew nothing about this world looked at twelve pictures of it, and all of them missed the people. "An empty stilt hut and a red boat: they look like props for a welcome that nobody is giving." So in the main view of each chapter, one sees at least one living being, large enough to recognize it. The Long White and the Dark are the exceptions, each for a reason.
+- **Somebody is at home.** Three visitors who knew nothing about this world looked at twelve pictures of it, and all of them missed the people. One wrote about "the empty stilt hut and red boat—they look like props for a welcome that nobody is giving". So in the main view of each chapter, one sees at least one living being, large enough to recognize it. The Long White and the Dark are the exceptions, each for a reason.
 - **The next one is already in sight.** From the end of each chapter, one sees the landmark of the next.
 
 ## The twelve chapters
@@ -109,7 +109,7 @@ The metres are the middle between two chapters. They go over into each other for
 
 **What stays with you:** a harp, alone.
 
-**Land and light.** One line and one thing. Everything else is left out, and it has to stay that way. Whoever adds something here must take away something else. But all three visitors called it unfinished: "mostly blank white plain", "the same pale blue-white", and "the arch ends in midair". Emptiness has to look like a decision. A low winter sun could do that: long blue shadows, gold on every crest, and one small warm thing.
+**Land and light.** One line and one thing. Everything else is left out, and it has to stay that way. Whoever adds something here must take away something else. But all three visitors called it unfinished: "mostly blank white plain", "the same pale blue-white", and an arch whose "other end stops in midair". Emptiness has to look like a decision. A low winter sun could do that: long blue shadows, gold on every crest, and one small warm thing.
 
 ### 8. Where the Large Ones Lay Down
 
