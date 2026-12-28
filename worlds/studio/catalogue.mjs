@@ -1,13 +1,25 @@
-// A catalogue of the models: one picture each, in the colors of a chapter, with height, width and triangles. From worlds/:
-//   node studio/catalogue.mjs <folder> <palette> <k>/<n> [name ...]       k/n: only every n-th name, so that several of these can run at once
+// The models of the library. From worlds/:
+//   node studio/catalogue.mjs --names [part of a name]           lists them with their options. Those with "kit." can be used in cast.js as they are, the others have to be imported from the file that is named.
+//   node studio/catalogue.mjs --colors name ...                  which names of colors a model uses, for `swap`
+//   node studio/catalogue.mjs <folder> <palette> [name ...]      a picture of each, in the colors of a chapter, with height, width and triangles
+//   node studio/catalogue.mjs <folder> <palette> <k>/<n>         only every n-th of all, so that several of these can run at once
 import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
+import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
-// node studio/catalogue.mjs --names [part of a name]       only lists the models with their options, without a picture
 if (process.argv[2] === '--names') {
-  const all = new Map(); for (const f of await readdir('lib')) if (f.endsWith('.js')) for (const [, name, options] of (await readFile('lib/' + f, 'utf8')).matchAll(/asks\('kit\.(\w+)', (\{[^}]*\})/g)) if (!all.has(name)) all.set(name, options)
-  for (const [name, options] of [...all].sort()) if (name.includes(process.argv[3] ?? '')) console.log(name.padEnd(16), options); process.exit()
+  const {kit} = await import(pathToFileURL(resolve('lib/reverie.js'))), all = new Map(); for (const f of await readdir('lib')) if (f.endsWith('.js')) for (const [, name, options] of (await readFile('lib/' + f, 'utf8')).matchAll(/asks\('kit\.(\w+)', (\{[^}]*\})/g)) if (!all.has(name)) all.set(name, [f, options.replace(/\s+/g, ' ')])
+  for (const [name, [f, options]] of [...all].sort()) if (name.includes(process.argv[3] ?? '')) console.log((kit[name] ? 'kit.' + name : name).padEnd(20), options, kit[name] ? '' : `   import from ../lib/${f}`); process.exit()
 }
-const [out, palette, share = '0/1', ...names] = process.argv.slice(2), [k, n] = share.split('/').map(Number), {open} = await import(resolve('test/browser.mjs')), b = await open({width: 400, height: 400})
+if (process.argv[2] === '--colors') {
+  const {open} = await import(resolve('test/browser.mjs')), b = await open({width: 200, height: 200})
+  for (const name of process.argv.slice(3)) console.log(name.padEnd(16), await b.page.evaluate(async name => {
+    const R = await import('/lib/reverie.js'), C = await import('/lib/cablewood.js'), U = await import('/lib/undergrowth.js'), G = await import('/lib/growths.js'), {compile} = await import('/lib/graph.js').catch(() => R); await R.compiler()
+    const make = {...R.kit, ...R.flora, ...G.growths, ...U.undergrown, ...C.works}[name]; if (!make) return 'there is no such model'
+    const found = new Set(), graph = (compile ?? R.compile)(R.part('one').emit(typeof make === 'function' ? make({}) : make, R.points([[0, 0]])), {seed: 1})
+    graph.each(node => { const list = node.shape?.mesh?.().hue?.list; if (list) list.forEach(c => found.add(String(c).split('@')[0])); else for (const c of [node.paint?.tint]) if (typeof c === 'string') found.add('(' + c + ')') }); return [...found].join(' ')
+  }, name).catch(e => e.message.slice(0, 160))); await b.close(); process.exit()
+}
+const wanted = process.argv.slice(4), share = /^\d+\/\d+$/.test(wanted[0] ?? '') ? wanted.shift() : '0/1', [out, palette] = process.argv.slice(2), names = wanted, [k, n] = share.split('/').map(Number), {open} = await import(resolve('test/browser.mjs')), b = await open({width: 400, height: 400})
 await mkdir(out, {recursive: true}); const rows = [], end = Date.now() + 80000
 const known = await b.page.evaluate(async () => { await import('/luma/valley.js'); const R = await import('/lib/reverie.js'), C = await import('/lib/cablewood.js'), U = await import('/lib/undergrowth.js'); await R.compiler(); window.R = R; window.known = {...R.kit, ...R.flora, ...U.undergrown, ...C.works}; return Object.keys(window.known) }), all = names.length ? names : known
 for (const [i, name] of all.entries()) {

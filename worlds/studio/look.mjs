@@ -1,6 +1,6 @@
 // Photographs the walk at eye height. From worlds/:  node studio/look.mjs <folder> [--glasses] [--try <file> <old text> <new text>] ... pose ...
 // --try: what if this text of a program were another one? The browser gets the changed text, and the file stays as it is. So one can try several values at the same time.
-// pose: meters[:turn[:tilt[:aside[:up]]]]   turn: degrees to the left of the way. tilt: degrees up. aside: meters to the right. up: meters above the eyes.
+// pose: meters[:turn[:tilt[:aside[:up]]]]   turn: degrees to the right of the way, as for the sun and for rooms. Below 0 is to the left. tilt: degrees up. aside: meters to the right. up: meters above the eyes.
 // 85 degrees is the picture of the window, 52 the one of the glasses. One browser for all poses, so that a walk of 12 pictures takes some seconds.
 import {mkdir, readFile, writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
@@ -18,7 +18,7 @@ try {
     const r = await b.page.evaluate(async ([m, turn, tilt, aside, up, diagonal]) => {
       const s = window.S, {stage, R} = s, view = {width: 1280, height: 800, ipd: 0, x: 0, y: 0, diagonal}; stage.single = true
       if (window.at !== m) { s.go(m, view, 1); window.at = m }
-      const head = s.head(m, {turn: turn * Math.PI / 180, tilt: tilt * Math.PI / 180, aside, up})
+      const head = s.head(m, {turn: -turn * Math.PI / 180, tilt: tilt * Math.PI / 180, aside, up})
       for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.tick(3 + k / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
       const {w, h} = stage.held_, d = new Uint8Array(4 * w * h), c = document.createElement('canvas'); c.width = w; c.height = h
       R.Stage.card.readRenderTargetPixels(stage.pairs[0].sides[0].page, 0, 0, w, h, d)

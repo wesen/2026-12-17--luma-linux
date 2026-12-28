@@ -1,6 +1,7 @@
 // What the rules of planting know, seen from above, as SVG: the groups, the free lines of sight, and every plant that stands there in the running walk. From worlds/:
-//   node studio/groups.mjs out.svg from to
+//   node studio/groups.mjs out.png from to       (or out.svg)
 import {writeFileSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 const load = f => import(pathToFileURL(resolve(f))), V = await load('luma/valley.js'), {grove, limit} = await load('luma/planting.js'), {open} = await load('test/browser.mjs'), [out, from, to] = [process.argv[2], +process.argv[3], +process.argv[4]]
@@ -23,4 +24,4 @@ const DOT = {tussock: ['#7aa35a', 2.4], fernlet: ['#2f7f6d', 3.4], broadleaf: ['
 for (const [key, x, z] of plants) { const kind = Object.keys(DOT).find(n => key.includes(n)); if (!kind || x < x0 || x > x1 || z < z0 || z > z1) continue; counted[kind] = (counted[kind] ?? 0) + 1; s += `<circle cx="${X(x)}" cy="${Z(z)}" r="${DOT[kind][1]}" fill="${DOT[kind][0]}" stroke="#fff" stroke-width=".6"/>` }
 for (const [m, p] of pts) if (m % 20 === 0) s += `<text x="${+X(p.x) - 14}" y="${+Z(p.z) + 5}" fill="#5a3f73" font-weight="bold">${m}</text>`
 let i = 0; const kinds = Object.entries(DOT); s += `<rect x="10" y="10" width="182" height="${kinds.length * 24 + 14}" rx="6" fill="#fffaf0" opacity=".93"/>`; for (const [n, [c, r]] of kinds) { s += `<circle cx="32" cy="${32 + 24 * i}" r="${r}" fill="${c}"/><text x="52" y="${38 + 24 * i}" fill="#3a2850">${n} ${counted[n] ?? 0}</text>`; i++ }
-writeFileSync(out, s + '</svg>'); console.log(plants.length, 'things,', JSON.stringify(counted)); process.exit()
+if (out.endsWith('.png')) { writeFileSync(out + '.svg', s + '</svg>'); execFileSync('convert', ['-density', '70', out + '.svg', '-resize', '1300x', out]); execFileSync('rm', [out + '.svg']) } else writeFileSync(out, s + '</svg>'); console.log(plants.length, 'things,', JSON.stringify(counted)); process.exit()

@@ -1,7 +1,7 @@
 // Who lives where. The plants of every part of the way, its landmark, its animals, and what others have left behind.
 import { part, points, scatter, live, pair, kit, flora, wonders, blade, orb, turned, graze, stay, shy, sitOn, sail, afloat, seek, onLand, wander, match, away, roam, outOf } from '../lib/reverie.js'
 import { cablegate, cablelog } from '../lib/cablewood.js'
-import { CHAPTERS, LENGTH, MIDDLES, planned, spotOf, wayAt } from './valley.js'
+import { CHAPTERS, LENGTH, MIDDLES, composedAt, planned, spotOf, toWay, wayAt } from './valley.js'
 import { PLANTINGS } from './planting.js'
 
 const fine = (thing, d) => thing.detail ? thing.detail(d) : thing
@@ -93,7 +93,6 @@ const WET = [-.5, .1], SWIM = [-1.4, -.25]
 /** What grows where: [kind, how many on 1000 square meters, how]. The empty places are empty on purpose. */
 export const TABLE = {
   hollow: [['tuft', 150], ['curl', 26, { off: 2.4 }], ['parasol', 16, { off: 3 }], ['toadstool', 22, { off: 1.8 }], ['fern', 8, { off: 4 }], ['treefern', 3, { off: 6 }], ['pebble', 20, { off: 1.6 }], ['boulder', 6, { off: 5, size: [.6, 1.6] }]],
-  gorge: PLANTINGS.gorge,
   pasture: [['grass', 260, { off: 1.7 }], ['tuft', 60, { off: 1.5 }], ['parasol', 1.8, { off: 5 }], ['boulder', 1.3, { off: 5, size: [.5, 1.5] }], ['posy', 3.5, { off: 3, clump: .8 }], ['cup', 16, { off: 1.8, clump: .7 }], ['balloon', .5, { off: 14, size: [1, 1.7] }], ['oldtree', .06, { off: 30 }]],
   cathedral: [['grass', 110, { off: 2 }], ['tuft', 70], ['curl', 14, { off: 2.4 }], ['treefern', 3.6, { off: 5 }], ['elder', 1.9, { off: 6.5, size: [.85, 1.3] }], ['fern', 9, { off: 3 }], ['toadstool', 14, { clump: .7 }], ['parasol', 5, { off: 3 }], ['boulder', 2, { off: 4 }], ['fungus', 6]],
   gardens: [['grass', 150], ['herb', 22, { clump: .6 }], ['cup', 26, { clump: .65 }], ['candles', 5, { off: 3 }], ['chimes', 6, { off: 3 }], ['jugs', 5, { off: 3 }], ['posy', 7, { off: 2.6 }], ['umbel', 4, { off: 3 }], ['rosette', 6, { off: 3 }], ['pagoda', 4, { off: 4 }], ['balloon', 1.8, { off: 7 }], ['cistern', .7, { off: 10 }], ['fan', 4, { off: 3.4 }]],
@@ -105,6 +104,8 @@ export const TABLE = {
   ladder: [['tuft', 110], ['fern', 8, { off: 3 }], ['pagoda', 4, { off: 4 }], ['treefern', 2, { off: 6 }], ['boulder', 6, { off: 4, size: [.5, 1.8] }], ['canopy', 1.2, { off: 8 }], ['curl', 8, { off: 3 }]],
   shore: [['grass', 170, { off: 1.6 }], ['reed', 60, { wet: WET }], ['posy', 3, { off: 3, clump: .7 }], ['cup', 14, { clump: .7 }], ['balloon', .5, { off: 14 }], ['lily', 8, { wet: SWIM }], ['pebble', 8]],
 }
+// Where somebody composes the land, the rules of planting.js hold, and the rows above end there.
+for (const [id, rows] of Object.entries(PLANTINGS)) TABLE[id] = [...(TABLE[id] ?? []).map(([kind, many, how = {}]) => [kind, many, { ...how, where: at => composedAt(toWay(at.x, at.z).meters) ? 0 : how.where ? how.where(at) : 1 }]), ...rows]
 for (const list of Object.values(TABLE)) for (let i = list.length; i--;) if (!list[i][1]) list.splice(i, 1)
 
 // ---------------------------------------------------------------- where things stand
@@ -187,6 +188,8 @@ export const PLACES = (() => {
   const list = [], add = (name, meters, at, radius, build, more = {}) => list.push({ name, meters, at: [at[0], at[1]], radius, palette: chapterOf(meters).palette, build, room: [], seed: 1 + sum(name) % 97, see: Math.min(280, 70 + 9 * radius), ...more })
   const wonder = (name, meters, thing, at, more) => add(name, meters, at, thing.space.radius, () => part(name + ' place').emit(thing, points([at])).emit(WATCHER, points([[0, 0]])), { title: thing.title, room: [[at[0], at[1], thing.space.radius * .92]], ...more })
   const live_ = (name, meters, at, radius, thing, more) => add(name, meters, at, radius, () => thing().emit(WATCHER, points([[0, 0]])), more)
+  // Falling water, from one place to another, both as [meters, to the right]. It begins on the ground, for example on a ledge, and ends on the ground or in a pool. The thing stands on the ground of the point 0, 0, so its heights are counted from there.
+  const fall = (name, from, to, options) => { const zero = planned(0, 0), on = ([m, off]) => { const [x, z] = spotOf(m, off), y = planned(x, z); return [x, (y < 0 ? .02 : y - .06) - zero, z] }; live_(name, to[0], beside(...to), 8, () => part(name + ' place').emit(kit.fall(on(from), on(to), options), points([[0, 0]])), { see: 150 }) }
   let at
   // The hollow. Something small is awake, and some that hide.
   at = beside(66, -6); live_('delvers', 66, at, 4, () => part('delvers place').emit(kit.delver({ height: 1 }), points(around(at, [[0, 0], [1.1, .9], [-.9, 1.3], [.4, -1.4], [-1.5, -.4]]))), { room: [[at[0], at[1], 2.6]] })
@@ -194,8 +197,7 @@ export const PLACES = (() => {
   at = beside(268, 0, 90); live_('garland', 268, at, 16, () => part('garland place').emit(sleepy(kit.garland({ floats: 13 }), .6).lift(9), points([at])), { see: 200 })
   at = beside(304, 19); live_('beacon', 304, at, 3, () => part('beacon place').emit(sleepy(kit.beacon(), .6), points([at])), { see: 200 })
   // Water comes down on the shaded side, from one ledge to the next, and into a small pool.
-  { const c = beside(183.5, -13), zero = planned(0, 0), on = (off, m, high) => { const [x, z] = spotOf(m, off); return [x, (high ?? planned(x, z) - .06) - zero, z] }          // the falls stand on the ground of the point 0, 0
-    live_('two falls', 183.5, c, 8, () => part('two falls place').emit(kit.fall(on(-19.3, 183), on(-15.7, 183.2), { wide: 1.1, strokes: 14, seed: 3, mist: false }), points([[0, 0]])).emit(kit.fall(on(-14.8, 183.6), on(-12.2, 183.8, .02), { wide: 1.6, strokes: 20, seed: 5 }), points([[0, 0]])), { see: 150 }) }
+  fall('upper fall', [183, -19.3], [183.2, -15.7], { wide: 1.1, strokes: 14, seed: 3, mist: false }); fall('lower fall', [183.6, -14.8], [183.8, -12.2], { wide: 1.6, strokes: 20, seed: 5 })
   // Somebody stands at the end of the jetty and looks at the sun. The jetty is as high as the bank that it begins on.
   { const bank = beside(195, 23), c = beside(195, 19.6), high = planned(...bank) + .44 - planned(...c); live_('early one', 195, c, 3, () => part('early one place').emit(kit.neighbor({ tint: 'flower' }).as('early one').size(1.35).lift(high), points([[c[0], c[1], 198]])), { see: 140, tells: { 'early one': { title: 'The early one', group: 'Neighbours', lives: 'In the house on stilts.', text: 'They are up before everybody else, every day, and stand here until the light has reached the tree. Then they go in and put the kettle on. They have not noticed you, or they are too polite to say so.' } } }) }
   { const c = beside(300, 0); live_('swifts', 300, c, 26, () => flock(c, 17, 20, 12), { see: 190 }) }

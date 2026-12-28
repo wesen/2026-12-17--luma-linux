@@ -1,0 +1,28 @@
+First look means before reading the caption.
+
+1. **plan.jpg** — First look: a top-down valley map with a white route between violet rock, green floor and blue pools; it teaches route length and landmarks. Caption check: yes—metre dots, red feature squares and terrain colours all appear—but the bright white bands on the left cliff and dark rim are unexplained. Red labels at the pools overlap and are tiny. **Improvement:** separate those labels with leader lines and key the white/dark terrain marks.
+
+2. **words-floor.jpg** — First look: a cross-section of a stepped purple valley with a visitor, arrows for left/right, rise, wall and low; it teaches terrain terms. Caption check: those terms appear, but *low* is not clearly tied to the “height 0” water line, and the top notes are tiny. *Rise* is drawn as a horizontal span though the note discusses steepness. **Improvement:** add a compact key tying every arrow to the water datum, and state that left/right are from the visitor’s facing direction.
+
+3. **words-sun.jpg** — First look: a plan compass shows light direction (“turn”) and a side view shows sun height (“high”); it teaches sun coordinates. Caption check: those two are visualised, but power and mist are only tiny definitions at the bottom, with no visual scale. “Turn -36” can be misread rather than seen as 324°. **Improvement:** give all four terms a worked example and show power/mist as small matching scene swatches.
+
+4. **narrow.jpg** — First look: two views of one path contrast a broad “24 meters wide” floor with a confined “8 meters wide” floor; it teaches enclosure and sight width. Caption check: the widths are shown, but the caption’s “120 metres” length is absent; I also missed that “floor” means corridor width, not ground surface. Labels are tiny. **Improvement:** add a plan inset/scale bar marking the 120 m stretch and a cross-section of both widths.
+
+5. **groups-map.jpg** — First look: a plan with yellow view corridors, green plant groups and hundreds of coloured dots keyed by species; it teaches where plants and views occur. Caption check: yellow and green are present, but the species colours/sizes and tiny numbered legend are unexplained; dots cannot be resolved and green “groups” have no boundaries. **Improvement:** add a magnified inset with the plant key and outline the groups so “every dot is a plant” is checkable.
+
+6. **light-plans.jpg** — First look: five small plans follow a walker through yellow/light-green sunlit areas and dark shade; it teaches how light changes along the route. Caption check: the metre labels match, but the walker is a tiny dot and “look into the light” cannot be verified without gaze direction. Pale green could be misread as shade. **Improvement:** enlarge the walker, add a sight-line cone, and label each panel shade or sun.
+
+7. **squint.jpg** — First look: three gate scenes in two colour treatments, each paired with a black/white/grey reduction; it teaches that squinting reveals value masses. Caption check: usual colours above, darker below, masks underneath—yes—but the caption calls all three columns “a gate” and never says what differs between them. The masks look like sharp thresholds, not squinting. **Improvement:** label the columns and key white=lightest, black=darkest, grey=middle, beside a blurred thumbnail.
+
+8. **colors.jpg** — First look: named swatches for sky, rock, plants and accents sit above a 3×5 lighting grid for three moods; it teaches palette vocabulary and lighting variants. Caption check: swatches and moods are there, but “all colours” is not self-evident, the grid’s five columns are named only in the heading, and the row names cold/gate/basin are unexplained. **Improvement:** put clear column headings above the grid and define the three moods in one line each.
+
+9. **faults.jpg** — First look: six labelled mistakes—phantom rock wedge, burnt meadow, tape-like ivy, black crown, air-ending water, torn mirror; it teaches fault spotting. Caption check: yes, exactly six faults, but the caption gives no cause or remedy. Several faults are subtle at this scale, and “burnt meadow” could pass for dark planting. **Improvement:** add an arrow or close-up plus one correction cue—or a corrected version—for each panel.
+
+10. **leafy.jpg** — First look: two paths under large trees compare an opaque-looking crown with a glowing, backlit crown; it teaches leaf translucency. Caption check: roughly yes, but “light only on its leaves” means light on the outside, not every leaf lit—I misread that first. The comparison is uncontrolled: sun position, sky and composition change, so the leaf effect is confounded. **Improvement:** keep camera, sun and scene identical in both panels, changing only leaf translucency, with a crown close-up.
+
+<summary>
+This turn: Reviewed all ten images, compared them with captions, and suggested one improvement each.
+Session so far: Single review task completed.
+Issues: None.
+Next steps: Await further instructions.
+</summary>
