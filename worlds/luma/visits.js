@@ -1,19 +1,36 @@
 // A visit runs one product's modules for the lifetime of the document.
 // Keep its workers, worklet, type registry and shader generators together.
 import {binocular} from './binocular.js'
+import {tuning,numbers,tableNoise,rests} from './visit-options.js'
 import {rotate} from '../../reverie/luma/pilot.ts'
 
 export async function visit(params, pilot) {
   const product = params.get('product') ?? 'book'
   if (!['book','understorey','ninety-nine'].includes(product)) throw Error('Unknown collection')
   const root = new URL('build/visits/' + product + '/', location.href)
-  const load = file => import(new URL('lib/' + file + '.js', root).href)
+  // The book runs on the library of the long walk. Each game brings its own.
+  const library = product === 'book' ? new URL('build/visits/lib/', location.href) : new URL('lib/', root)
+  const load = file => import(new URL(file + '.js', library).href)
   const progress = text => document.querySelector('#loading').textContent = text
   await load('even')
   const R = await load('reverie')
   await R.compiler()
   // Native stages schedule sun and lamp maps in draw, not in the local sun job.
   class Eyes extends binocular(R.Stage) { sun() {} }
+  // The importer writes these choices into the stages of the games. The shared stage asks for them.
+  class BookEyes extends Eyes {
+    constructor(settings) {
+      super(settings)
+      this.tuning = tuning
+      if (tuning.noise) this.U.numbers = this.waterU.numbers = {value:numbers()}
+      if (tuning.motion) this.rests = node => rests(this,node)
+    }
+    tailor(text) { return tuning.noise ? tableNoise(text) : text }
+    halos() { return tuning.post ? [2.2] : super.halos() }
+    // Both eyes see the same shadows, so only the first one may renew them.
+    darkens() { return !this.metered && super.darkens() }
+    tick(...now) { this.steps = (this.steps ?? 0)+1; super.tick(...now) }
+  }
   let host, world, name, title, spawn, lamp, walk, feet, again, shift, next
   let map, been, offPage, collecting, chapter
   const things = []
@@ -42,7 +59,7 @@ export async function visit(params, pilot) {
     })
     const s = shown.where.state, ground = s.ground ?? s.base ?? 0
     const graph = R.compile(shown.part,{seed:s.seed,ground,habitat:s.habitat,...options})
-    const stage = new Eyes(shown.where)
+    const stage = new BookEyes(shown.where)
     const session = stage.session = R.sessionFor(shown,graph,{height:R.reader(ground),land:ground,water:s.water??-Infinity,onChange:()=>stage.show(graph)})
     if (id === 'storey26-1') {
       const {Feet} = await load('feet')

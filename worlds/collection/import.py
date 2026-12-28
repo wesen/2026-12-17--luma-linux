@@ -3,6 +3,7 @@ from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
 import json
+import shutil
 import sys
 
 zip_path = Path(sys.argv[1])
@@ -84,14 +85,17 @@ with ZipFile(zip_path) as archive:
         path = info.filename.removeprefix('worlds-workspace/')
         if path.startswith('ready/'):
             write(root/'collection'/path, browser_input(path, archive.read(info)))
-    for product in ['book','understorey','ninety-nine']:
+    # The book uses worlds/lib, which build.mjs copies. Earlier versions of this program left a copy here.
+    for old in [base/'book', root/'collection/ready/walk/build/visits/book']:
+        for part in ['lib','vendor']: shutil.rmtree(old/part, ignore_errors=True)
+    for product in ['understorey','ninety-nine']:
         source = 'worlds-workspace/source/'+product+'/'
         for info in archive.infolist():
             if info.is_dir() or not info.filename.startswith(source+'site/lib/'): continue
             path = info.filename.removeprefix(source+'site/')
             data = archive.read(info)
             if path == 'lib/stage.js': data = stage(data)
-            if product != 'book' and path == 'lib/wander.js':
+            if path == 'lib/wander.js':
                 data = change(data,'new Stage(shown.where)', 'new this.Stage(shown.where)')
             if path.endswith('.js'):
                 data = data.replace(b"../vendor/three.module.min.js",b"../../vendor/three.module.min.js")

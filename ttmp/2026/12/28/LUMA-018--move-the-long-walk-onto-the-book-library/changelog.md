@@ -19,3 +19,7 @@ Steps 1 to 3 done: library committed, slowdown refuted, cable gate in First Ligh
 ## 2026-12-28
 
 Rebuilt both sites, tested all 23 visit pages, delivered the corrected guide to reMarkable, opened the pull request.
+
+## 2026-12-28
+
+Merged pull requests 3 and 4. Moved the book visits to worlds/lib. Built, not tested.

@@ -1426,7 +1426,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     const [colors, shapes, hints] = B.main.texture, q = [1 / B.a.width, 1 / B.a.height], [spread, beams] = this.settings.without.includes('shine') ? [0, 0] : this.settings.shine
     lap('glow'); const glows = !Stage.skip.has('glow') && !this.lent; if (!glows && !this.lent) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
     if (glows) pass(P.bright, B.a, { colors, texel: [1 / w, 1 / h], amount: Math.min(1, spread) })
-    if (glows) for (const k of [1, 2.2].map(k => k * Math.max(1, spread))) { pass(P.blur, B.b, { colors: B.a.texture, dir: [q[0] * k, 0] }); pass(P.blur, B.a, { colors: B.b.texture, dir: [0, q[1] * k] }) }
+    if (glows) for (const k of this.halos().map(k => k * Math.max(1, spread))) { pass(P.blur, B.b, { colors: B.a.texture, dir: [q[0] * k, 0] }); pass(P.blur, B.a, { colors: B.b.texture, dir: [0, q[1] * k] }) }
     const sun = u.sunDir.value.clone().multiplyScalar(80).add(this.camera.position), ahead = sun.clone().sub(this.camera.position).dot(this.camera.getWorldDirection(new T.Vector3())) > 0
     sun.project(this.camera)
     if (glows) pass(P.shafts, B.shafts, { colors, shapes, sun: [sun.x * .5 + .5, sun.y * .5 + .5], amount: ahead && this.settings.far ? .62 * clamp(u.mist.value, 0, 1.3) * beams * Math.max(1, beams) * u.sunPower.value : 0, narrow: 3.4 * Math.max(1, beams), most: beams > 1 ? .6 : 0 })
@@ -1491,9 +1491,11 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   tailor(text) { return text }
   // lent: this picture was made from another one, whose glow still holds (../luma/eyes.js).
   buffers(w, h) { this.lent = false; return buffers(w, h) }
-  // Is it time for a new map of shadows?
+  // How wide the glow is spread, one round after the other. A stage may do with fewer (../luma/visits.js).
+  halos() { return [1, 2.2] }
   /** Which prepared group of the grown and poured things serves this pass: 'eye', 'mirror' or 'sun'. A stage that adds a pass says here which one it is. */
   groupOf(pass) { return pass }
+  // Is it time for a new map of shadows?
   darkens() { return this.dirtyShadow || sunOwner !== this || (this.frame = (this.frame ?? 0) + 1) % 4 === 0 }
 
   // What lies below the surface of the water, as it is seen from above, without the air in between.
