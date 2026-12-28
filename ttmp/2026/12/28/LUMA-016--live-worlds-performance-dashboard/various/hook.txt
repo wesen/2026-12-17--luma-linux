@@ -1,0 +1,9 @@
+[
+  3,
+  true,
+  [ 'frame', 'calls', 'triangles', 'points', 'lines' ],
+  [ 88, 1, 0 ],
+  true,
+  16.699999999999818
+]
+exit=0

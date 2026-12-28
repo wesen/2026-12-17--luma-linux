@@ -1,0 +1,114 @@
+I reviewed this as a draft only; I did not run the repository or open the referenced artifacts. So I treated the reported browser numbers as claims to check, not as verified results.
+
+## What problem the chapter solves
+
+The chapter explains a misleading observation: removing the right-eye scene draw did not increase the stereo pair rate. A draw call is only one kind of work. A stereo pair is a scheduled state, and the viewer’s callback slots, pair publication and presentation work still matter.
+
+The chapter separates two controllers:
+
+- **`Turns`** decides which jobs run together: the sequence `S`, `L`, `R`, and whether `R` is joined to the following `S`.
+- **`Budget`** decides how many pixels to render and whether one or two jobs are allowed.
+
+Both controllers respond to measured timing, not to the presence or absence of a draw call alone. That is why cheaper work may free capacity without immediately producing more pairs per second.
+
+## A normal use, in my words
+
+A stereo visit starts by producing an initial pair in one callback, then estimates the callback period from 25 gaps. On each browser callback the viewer reads tracking and walking input, chooses the next job or jobs, executes them, and presents the latest complete pair using the current head pose.
+
+The important distinction is:
+
+- `S` advances the world.
+- `L` makes the left source image.
+- `R` finishes the right side and publishes the pair.
+- `R+S` means `R` publishes first, then `S` advances the world. The order matters.
+
+At a steady 60 callbacks per second, the repeating job orders give the quoted rates: 20, 24, 30 or 40 stereo pairs per second depending on job count and join level. Mouse views give 30 or 60. These are schedule counts from the actual classes with no graphics workload, not browser measurements of rendering throughput.
+
+Presentation is separate from job completion. Between published pairs, the viewer can reproject the held picture for the current head pose, so the picture can respond to turning even while the simulation has not advanced. Prediction aims the source image near the middle of the interval in which it will be shown, reducing the correction needed later.
+
+## A failure trace
+
+The central failure is the reuse case at Join level 0:
+
+1. The job order remains `S L R`.
+2. `R` no longer draws the right scene, so its right-job draw count can become zero.
+3. But `R` still runs in its own callback slot, publishes the borrowed pair, and presentation still performs the right-eye projection work.
+4. `Budget` has no right-eye cost input and keeps using the left-eye cost for its `both` estimate.
+5. The join controller can see the right cost, but it requires sustained timing evidence and hysteresis before promoting.
+6. Therefore the short observation still shows 20 pairs per second. The saved GPU work has not automatically become another pair.
+
+A second kind of failure is diagnostic. A first reporting interval may be distorted by shader compilation, too few completed states, partial cycles or a period calibrated while callbacks were already slow. Without a GPU timer, mouse mode substitutes a guessed cost, while stereo substitutes the measured left job cost for missing chip time. The dashboard can say “Timers unavailable”, but the scheduling input is still only an estimate. Age is also not motion-to-photon latency.
+
+## What actually ran, what remains proposed
+
+What appears to have actually run:
+
+- `scripts/trace.mjs` against the real `Turns`/schedule classes, with fixed callback counts and no graphics.
+- Browser checks in `worlds/test/dashboard.mjs` in Chrome with hardware WebGL: independent stereo and reuse in the valley, a mouse visit with the timer extension hidden, and the pasture.
+- A dashboard capture on Intel Iris Xe at 1920×600, reporting roughly 60 callbacks, 21 steps and 20 pairs per second.
+- Independent stereo reportedly issued 240 left and 163 right calls; reuse issued 240 left and zero right calls.
+- Object counting was corrected after discovering that opaque and transparent passes replaced the scene render list; the corrected count was 91 submitted objects.
+
+What remains proposed or untested:
+
+- The `refresh/3` prediction: stable `Jobs 1`, `Join 0`, `S L R` should give pair rate close to refresh rate divided by three.
+- Repeating that check under `--tune=reuse`.
+- A headset measurement.
+- A final performance comparison with diagnostics disabled.
+- Sustained thermal or long-window measurements.
+
+The 20/24/30/40 rates are not all browser observations. Only 20 was reported in the live sample; the others come from the offline schedule count.
+
+What I would try first: run `scripts/trace.mjs` and the tests to verify the job sequences without graphics, then open the mouse valley with the dashboard, hold a stable interval, check `refresh/3`, and only then compare reuse. I would inspect the job sequence and scale before concluding that scheduling changed.
+
+## Where I had to guess or jump ahead
+
+1. **Two meanings of “reconstruct”.**
+   > “The second run used the depth of the left picture to reconstruct the view for the right eye.”
+   > “Between completions the viewer adjusts the previous picture for the latest head pose. This operation is called reprojection.”
+
+   I first merged these into one mechanism. My interpretation: reuse reconstructs the right display eye from the left source and its depth, while presentation reprojects the held pair for the current head pose. They are related but serve different roles. I needed a comparison of the two reprojections earlier, near the opening result.
+
+2. **What the remaining callback is for.**
+   > “It left a scheduled operation that marks the pair complete. In the interval we observed, the viewer still reserved a separate browser callback for that operation.”
+
+   I read this as the `R` job still occupying its own callback under Join level 0, even though it draws no right scene. The “operation” is pair publication/borrowing, not necessarily the presentation draw itself. A short S/L/R job table before this paragraph would have removed the guess.
+
+3. **`Budget.jobs = 1` versus one job per callback.**
+   > “This setting allows `Turns.refresh()` to choose a single job or a right job followed by a step.”
+
+   This initially sounded contradictory: “single job” followed by two jobs. My interpretation is that `Budget.jobs` limits the job stream count, while joining packs two jobs into one callback. That distinction should be stated before the join-level table.
+
+4. **Which “next moment” parity is tested.**
+   > “At level one the viewer joins only the following step that lacks this scheduled shadow work. `next()` advances the counter when it returns R, so `refresh()` tests the parity of the *next* moment.”
+
+   I had to infer that the parity belongs to the `S` that would follow `R`, not to the `R` or the current callback. The paragraph also says imported stages inherit a convention whose shadow work is empty. A small two-moment example would make this much easier.
+
+5. **Argument order in `Budget.judge`.**
+   > “`Budget.judge(6, 1, 1000/60, 6)`”
+
+   From the surrounding example I inferred `(chip, show, period, world)`: 6 ms GPU, 1 ms presentation, 16.67 ms period, 6 ms left job cost. The prose gives the variables but not their positional order. A signature or named call would prevent a wrong reading.
+
+6. **Stereo’s missing-GPU fallback.**
+   > “Stereo has a different fallback. It passes the measured left job cost when the chip time is missing.”
+
+   I interpret “measured left job cost” as the larger of the left job’s CPU and GPU medians, passed into the `chip` slot when GPU time is absent. That is why CPU submission can influence pixel scale even in a GPU-limited viewer. I needed a short per-mode fallback table before the explanation.
+
+7. **How the dashboard hooks timing.**
+   > “The dashboard attaches to the active product’s `watch.clock` during a timed job and restores the previous observer afterward.”
+
+   I had to guess that `watch.clock` is an observer-style hook in the stopwatch system and that restoring it avoids disturbing the product’s own timing. The chapter explains the pass-splitting problem well, but a brief description of the timing-hook architecture before this paragraph would help a newcomer.
+
+## Unseen figures and evidence
+
+- The embedded dashboard image, `_assets/luma-016-stereo.png`, is not visible in the text I received. I only have the caption and prose.
+- I did not see the outputs of `scripts/trace.mjs`, `various/trace.txt`, `various/dashboard.txt`, or the browser test logs.
+- The reported numbers—60 callbacks, 21 steps, 20 pairs, 163 versus zero right calls, 240 left calls, 55% scale and 91 objects—are therefore accepted from the prose only.
+- There is no headset trace, no diagnostics-disabled comparison, and no sustained thermal measurement. The chapter is appropriately careful about those limits, but a developer should not treat the short Chrome captures as final performance proof.
+
+<summary>
+This turn: Reviewed the draft as a new developer, tracing normal use, reuse failure, evidence, proposals, and confusing passages.
+Session so far: Single review of the stereo-scheduling chapter; no repository code was run.
+Issues: Reuse versus presentation reprojection and job-versus-callback distinctions arrive late; trace artifacts and dashboard image are unseen.
+Next steps: Run the offline schedule trace and tests, then reproduce a stable valley interval, check refresh/3, and compare reuse with the dashboard.
+</summary>
