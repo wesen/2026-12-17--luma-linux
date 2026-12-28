@@ -1,0 +1,72 @@
+#!/bin/bash
+# Artists who build this world: language models (pi), each with a profession, a brief, and a copy of the project of their own. See ../docs/art-director-playbook.md. From worlds/:
+#   studio/crew.sh start <name> <brief.md>     makes a copy of the last commit and lets somebody work on the brief, until there is a report. Takes a while, so run it in the background.
+#                                              '<!-- frame: artist -->' in a brief adds ../docs/briefs/frame-artist.md. Pictures of the brief lie in a folder with its name, and arrive as tmp/brief/
+#   studio/crew.sh notes <name> <notes.md>     the same one goes on with their own work, with notes of the art director
+#   studio/crew.sh state                       who has done how much, and what it has cost
+#   studio/crew.sh sheet <name> [round]        the pictures of the last round, or of another one, on one sheet: <copy>/sheet.jpg
+#   studio/crew.sh diff <name>                 what they have changed
+#   studio/crew.sh take <name>                 brings their changes into this project, where they fit. Nothing is committed
+# Everybody can only write into their own copy, and sees neither this project nor the copies of the others.
+W=$(cd "$(dirname "$0")/.." && pwd); ROOT=$(dirname "$W"); CREW=$ROOT/.studio/crew; MODEL=${MODEL:-lunaroute/deepseek-4.1-flash}; VAULT=${VAULT:-$HOME/code/wesen/go-go-golems/go-go-parc}
+act=$1; n=$2; C=$CREW/$n
+box() {
+  bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --tmpfs "$ROOT" --ro-bind "$W/node_modules" "$W/node_modules" --bind "$C" "$C" --bind "$C/tmp" /tmp $([ -d "$VAULT" ] && echo --tmpfs "$VAULT") \
+    --bind "$HOME/.pi/agent" "$HOME/.pi/agent" --tmpfs "$HOME/.cache" --tmpfs "$HOME/.config/google-chrome" --chdir "$C" --die-with-parent "$@"
+}
+# What they have said and done so far, for the next session: one session of the provider holds at most 16 pictures.
+memory() {
+  python3 - "$C" <<'PY' > "$C/tmp/so-far.md"
+import glob,json,sys
+print('# What you have said and done so far\n')
+for f in sorted(glob.glob(sys.argv[1]+'/sessions/**/*.jsonl',recursive=True)):
+    print('\n## A session\n')
+    for l in open(f):
+        r=json.loads(l); m=r.get('message',{}); c=m.get('content')
+        if m.get('role')!='assistant' or not isinstance(c,list): continue
+        for x in c:
+            if x.get('type')=='text' and x['text'].strip(): print('- said:',x['text'].strip()[:700].replace('\n',' '))
+            elif x.get('type') in('toolCall','tool_use'):
+                a=x.get('arguments',x.get('input')) or {}; print('- did:',str(a.get('command',a.get('path',a)))[:220].replace('\n',' '))
+PY
+}
+# work <name of the report>: sessions, until the report is there
+work() {
+  local report=$C/persona/$1 ask=$2
+  for k in 1 2 3 4 5; do
+    [ "$(cat "$report" 2>/dev/null | wc -w)" -gt 120 ] && break
+    [ $k = 1 ] || { memory; ask="You are continuing a task, because one session can hold only 16 pictures and the last one was full. Read tmp/task.md$([ -f "$C/tmp/notes.md" ] && echo ' and tmp/notes.md, the notes of the art director'). Everything that you have built is still there: see 'git diff HEAD -- worlds'. What you have said and done so far is in tmp/so-far.md. Put several pictures on one sheet before you look at them. Go on where you stopped, and write persona/$1 at the end."; }
+    date +%s >> "$C/tmp/times"; timeout 2400 "$0" inside "$n" pi -p --model "$MODEL" --no-context-files --no-skills --no-mcp --session-dir "$C/sessions" --name "$n" "$ask" < /dev/null > "$C/tmp/answer.txt" 2> "$C/tmp/errors.txt"; date +%s >> "$C/tmp/times"
+    echo "$n, session $k: exit $?, $(ls "$C/persona/pictures" | wc -l) pictures. $(tail -c 160 "$C/tmp/errors.txt" | tr '\n' ' ')"
+  done
+  echo "$n: $1 has $(cat "$report" 2>/dev/null | wc -w) words"
+}
+case $act in
+  start)
+    [ -f "$3" ] || { echo "there is no brief '$3'"; exit 1; }; [ -e "$C" ] && { echo "$n is already there: $C"; exit 1; }
+    mkdir -p "$CREW" && git clone -q --no-hardlinks "$ROOT" "$C" && rm -rf "$C/ttmp" "$C/docs/art-director-playbook.md" "$C/docs/briefs" && ln -s "$W/node_modules" "$C/worlds/node_modules" && printf 'tmp/\nsessions/\npersona/\nsheet.jpg\nnode_modules\n' >> "$C/.git/info/exclude"
+    mkdir -p "$C/persona/pictures" "$C/tmp" "$C/sessions"; f=$(grep -o "frame: [a-z]*" "$3" | head -1 | cut -d" " -f2); { grep -v "frame: " "$3"; [ -n "$f" ] && cat "$ROOT/docs/briefs/frame-$f.md"; } > "$C/tmp/task.md"; [ -d "${3%.md}" ] && cp -r "${3%.md}" "$C/tmp/brief"; git -C "$C" -c user.name=crew -c user.email=crew@localhost add -A && git -C "$C" -c user.name=crew -c user.email=crew@localhost commit -q -m 'A copy for somebody who works on it'
+    work report.md "$(cat "$C/tmp/task.md")";;
+  notes)
+    [ -f "$3" ] || { echo "there are no notes '$3'"; exit 1; }; k=2; while [ -e "$C/persona/report-$k.md" ]; do k=$((k + 1)); done; cp "$3" "$C/tmp/notes.md"; cp "$3" "$C/persona/notes-$k.md"; memory
+    work "report-$k.md" "You go on with your own work. The art director has looked at your pictures and has written notes. First read tmp/notes.md (the notes), then tmp/task.md (your brief, which still holds) and tmp/so-far.md (what you have said and done). Your changes are still there: see 'git diff HEAD -- worlds'. Work through the notes from top to bottom, in rounds, with pictures. Put several pictures on one sheet before you look at them, since a session can hold only 16. At the end write persona/report-$k.md: for each note what you did, and what is still weak. At most 400 words.";;
+  inside) shift 2; box "$@";;
+  state)
+    for c in "$CREW"/*/; do n=$(basename "$c"); python3 - "$c" "$n" <<'PY'
+import glob,json,os,sys,subprocess
+c,n=sys.argv[1:]; calls=pics=0; money=0.; tokens=0
+for f in glob.glob(c+'sessions/**/*.jsonl',recursive=True):
+    for l in open(f):
+        m=json.loads(l).get('message',{}); u=m.get('usage') or {}; tokens+=u.get('totalTokens',0) or 0; money+=((u.get('cost') or {}).get('total') or 0)
+        if m.get('role')=='assistant' and isinstance(m.get('content'),list): calls+=sum(x.get('type') in('toolCall','tool_use') for x in m['content'])
+t=[int(x) for x in open(c+'tmp/times').read().split()] if os.path.exists(c+'tmp/times') else []; busy=len(t)%2; import time; spent=sum(b-a for a,b in zip(t[::2],t[1::2]))+(time.time()-t[-1] if busy else 0)
+d=subprocess.run(['git','-C',c,'diff','HEAD','--shortstat','--','worlds'],capture_output=True,text=True).stdout.strip(); r=sorted(glob.glob(c+'persona/report*.md'))
+print(f"{n:24} {'works' if busy else 'is done'}, {spent/60:.0f} min, {calls} steps, {len(os.listdir(c+'persona/pictures'))} pictures, {len(glob.glob(c+'sessions/**/*.jsonl',recursive=True))} sessions, {tokens/1e6:.1f} M tokens, ${money:.2f} | {d or 'nothing changed'} | {', '.join(os.path.basename(x) for x in r) or 'no report'}")
+PY
+    done;;
+  sheet)
+    r=${3:-$(ls "$C/persona/pictures" | grep -o '^r[0-9]*' | tr -d r | sort -n | tail -1)}; montage "$C"/persona/pictures/r"$r"-*.jpg -tile 3x -geometry 640x400+4+4 -background '#222' "$C/sheet.jpg" && echo "$C/sheet.jpg: round $r, from left to right: $(cd "$C/persona/pictures" && ls r"$r"-*.jpg | tr '\n' ' ')";;
+  diff) git -C "$C" diff HEAD -- worlds docs;;
+  take) git -C "$C" diff HEAD --binary -- worlds docs > "$C/tmp/work.patch" && git -C "$ROOT" apply --3way "$C/tmp/work.patch" && git -C "$ROOT" diff --stat HEAD | tail -8;;
+  *) sed -n 2,10p "$0";;
+esac
