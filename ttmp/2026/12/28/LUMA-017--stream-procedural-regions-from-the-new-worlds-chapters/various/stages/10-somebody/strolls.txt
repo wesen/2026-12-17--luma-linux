@@ -1,0 +1,7 @@
+to the edge of the small pool    arrives after 8 m, largest step 10 cm, steepest 33%
+to the pond                      arrives after 8 m, largest step 10 cm, steepest 66%
+round the pond to the house      arrives after 37 m, largest step 10 cm, steepest 13%
+from the house to the tree       arrives after 21 m, largest step 10 cm, steepest 18%
+into the side gorge              arrives after 55 m, largest step 10 cm, steepest 16%
+against a wall                   stops 6.6 m before after 7 m, largest step 10 cm, steepest 1%
+out to the pasture               arrives after 46 m, largest step 10 cm, steepest 51%

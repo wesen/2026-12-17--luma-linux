@@ -1,0 +1,79 @@
+// What is composed by hand. The other chapters get their land from one line of numbers in valley.js and their plants from rules. A chapter that is listed here says more:
+// how the floor widens and narrows, where the rock is steep, where a room opens, where water stands, and how the light goes along.
+// These are plain lists, so that one can change a number and look (see the book "First Light" in the vault, and scripts/03-walk.mjs of the ticket LUMA-017).
+//
+// Places are [meters along the way, meters to the right of it]. To the left is below 0.
+
+/** A value between the entries of a list [[meters, a, b, …], …]. It rests at every entry and goes over smoothly in between. k: which column. */
+export function keyed(list, m, k) {
+  if (m <= list[0][0]) return list[0][k]
+  for (let i = 1; i < list.length; i++) if (m <= list[i][0]) { const a = list[i - 1], b = list[i], t = (m - a[0]) / (b[0] - a[0]); return a[k] + (b[k] - a[k]) * t * t * (3 - 2 * t) }
+  return list.at(-1)[k]
+}
+
+export const COMPOSED = {
+  gorge: {
+    // Between these meters the land below holds. At both ends it goes over into the usual one, within `fade` meters.
+    from: 82, to: 306, fade: 16,
+    /**
+     * The floor. left, right: how far it reaches to each side. rise: within how many meters the side goes up, so a small number is a steep wall. wall: how high it goes.
+     * low: how high the floor lies above the water. rough: how high its bumps are.
+     */
+    //        m   left right rise wall  low rough
+    floor: [[  82, 13,   13,  22,  13, 1.1, .7],
+            [  98,  5,    6,  11,  19,  .8, .5],
+            [ 112,  3.4,  5,   8,  23,  .6, .3],
+            [ 128,  3,    5.5, 8,  25,  .55, .25],
+            [ 143,  4.5,  5,   8,  25,  .6, .3],
+            [ 156, 12,   13,   9,  25,  .8, .4],
+            [ 172, 13,   15,  10,  24,  .9, .5],
+            [ 200, 14,   20,  11,  24, 1.0, .6],
+            [ 228, 14,   16,  11,  23, 1.0, .6],
+            [ 250, 13,    7,   9,  21, 1.0, .5],
+            [ 276, 14,    9,  12,  18, 1.2, .7],
+            [ 306, 34,   34,  20,  15, 1.7, 1]],
+    /** How many ledges the rock has. */
+    ledges: 3,
+    /** Rooms beside the way: at, r. With turn and long, a room is a gorge of its own: in which direction it leads, in degrees on the map as for the sun, and how far. */
+    rooms: [{ at: [198, 16], r: 23 }, { at: [236, -8], turn: -35, long: 88, r: 6.5 }],
+    /** Standing water: from one place to another, r meters wide on each side, deep in the middle. bank: within how many meters the shore rises. */
+    pools: [{ at: [[189, 12], [203, 15]], r: 7.5, deep: 1.3, bank: 4 },
+            { at: [[136.5, -3.1], [147, -3.6]], r: 1.5, deep: .7, bank: 1.5 }],
+    /** Free lines of sight, from a place to another one, or in a direction. Within `wide` meters of them, nothing grows taller than `high` meters. */
+    views: [{ from: [100, 0], to: [132, 0], wide: 1.8, high: .7 },               // round the corner
+            { from: [126, 0], turn: 11, long: 115, wide: 3.4, high: .8 },        // the sun in the gate
+            { from: [168, 0], to: [214, 15], wide: 5, high: .8 },                // the tree
+            { from: [170, 0], to: [196, 27], wide: 6, high: .8 },                // the house
+            { from: [186, 4], to: [204, 14], wide: 9, high: .8 },                // the whole pond
+            { from: [228, 0], to: [164, 0], wide: 4, high: .8 },                 // back to the gate
+            { from: [232, 0], turn: -35, long: 92, wide: 3.5, high: .8 },        // the sun in the side gorge
+            { from: [220, 0], to: [300, 0], wide: 4, high: .8 }],                // through the arch
+    /** How much the still water mirrors, from 0 to 1. While it does, everything above the water is drawn twice. */
+    mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
+    /** The light. turn: from where the sun shines, in degrees, 0 is straight ahead on the map. high: how high it stands. power: how strong it is. */
+    //        m   turn high power mist
+    sky:   [[  20, -60,  12, .22, 1.5],
+            [  96,  11,   5, .7,  1.0],
+            [ 164,  11,   5, .95,  .9],
+            [ 184, -14,  10, 1,    .9],
+            [ 230, -36,  15, 1,    .85],
+            [ 403, -46,  28, 1,    .5]],
+    /** The colors of light and air. From one line to the next, one mood goes over into the other one. A name that is not below is a palette, with white light. */
+    moods: [[20, 'Lantern Marsh'], [56, 'Lantern Marsh'], [94, 'cold'], [128, 'cold'], [150, 'gate'], [168, 'gate'], [190, 'basin'], [280, 'basin'], [403, 'Spore Reach']],
+  },
+}
+
+/** What everything in First Light is made of. The names are those of ../lib/palettes.js. */
+export const COLORS = {
+  'First Light': { sky: '7fb0e2', haze: 'ffd8ae', sun: 'fff1cf', far: 'c9b2d6', cliff: 'a58fc6', range: '7c74b4', ridge: '4c4a88', dark: '272a5c', ink: '17183a', bark: '5b3a66', barkHi: '8d5f8c', lawn: 'a9d39a', turf: '58b08f', under: '2a6f86', deep: '1c3f70',
+    moss: '8fcf8a', mint: 'd3f2b0', water: '3f9fc0', foam: 'c9f2ea', stone: 'f6dcc4', slate: 'b98aa6', wood: 'f0b98c', stain: '8f5a7d', petal: 'ffb8b0', flower: 'ff7a6b', red: 'cf4668', wine: '6c2858', straw: 'ffdf9a', light: 'ffe9a0' },
+}
+/**
+ * Moods: what is different from the palette of the chapter, and what the light does. sunlight and shade: by how much each color is multiplied in the sun and out of it [red, green, blue].
+ * dusk: the horizon on the side away from the sun, and how much of it there is. halo: light around the sun, less than usual, far from it and close to it. leafy: how much of the sun shines through crowns. hills: 1 if far hills throw shadows.
+ */
+export const MOODS = {
+  cold:  { of: 'First Light', colors: { sky: '5a78b4', haze: 'c7a4b8', sun: 'ffd9a0', cliff: '6f6aa6', far: '9a8fc0' }, sunlight: [1.12, .82, .55], shade: [.66, .76, 1], dusk: ['6f7fb6', .8], halo: [-.06, -.12], leafy: 1, hills: 1 },
+  gate:  { of: 'First Light', colors: { sky: '6f93cc', haze: 'ffb387', sun: 'fff0c8', cliff: '9a7fb4' }, sunlight: [1.12, .86, .6], shade: [.72, .8, 1.02], dusk: ['8a86bf', .9], halo: [-.02, -.16], leafy: 1, hills: 1 },
+  basin: { of: 'First Light', colors: {}, sunlight: [1.06, .95, .78], shade: [.85, .92, 1.03], dusk: ['b3a6d6', .7], halo: [0, -.1], leafy: 1, hills: 1 },
+}

@@ -2,9 +2,15 @@
 // Nothing here draws. The same numbers come out for the ground that is drawn, for the feet, for the plants, and for the tests.
 import { noise } from '../lib/core.js'
 import { NAMES, color, palettes } from '../lib/palettes.js'
+import { COLORS, COMPOSED, MOODS, keyed } from './compose.js'
 
 // A palette for the dark part of the way: the colors of the night, with almost all light taken out of them. What glows keeps its color.
 { const night = palettes['Night Bloom']; palettes['The Dark'] = Object.fromEntries(NAMES.map(n => { const [r, g, b] = color(n, night), grey = .3 * r + .59 * g + .11 * b, k = ['light', 'petal', 'flower'].includes(n) ? .8 : .16; return [n, [r, g, b].map((v, i) => (v * .55 + grey * .45) * k * [.9, .95, 1.15][i])] })) }
+
+// The palettes of the composed chapters, and their moods.
+Object.assign(palettes, COLORS)
+const PLAIN = { sunHue: [0, 0, 0], shadeHue: [0, 0, 0], dusk: [0, 0, 0, 0], halo: [0, 0], leafy: 0, mirror: 0, hills: 0 }, AIRS = { }
+for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[m.of], ...m.colors }; AIRS[name] = { sunHue: m.sunlight.map(v => v - 1), shadeHue: m.shade.map(v => v - 1), dusk: [...color('#' + m.dusk[0], {}), m.dusk[1]], halo: m.halo, leafy: m.leafy ?? 0, mirror: 0, hills: m.hills } }
 
 /**
  * The twelve parts of the way. at: the middle, in meters. wide: how far the open land reaches to each side, before the walls of the valley rise. wall: their height.
@@ -15,7 +21,7 @@ import { NAMES, color, palettes } from '../lib/palettes.js'
  */
 export const CHAPTERS = [
   { id: 'hollow', horizon: [0.35, 0.45], prints: 0.25, trail: 0.5, title: 'The Hollow', palette: 'Lantern Marsh', at: [0, 0], wide: 15, wall: 11, rough: [.5, 9], low: 1.2, hour: 4.6, sun: [-60, 12, .22], mist: 1.5, loud: .12, says: 'Something small is awake.' },
-  { id: 'gorge', horizon: [0.5, 0.5], prints: 0.35, trail: 0.6, title: 'First Light', palette: 'Opal Shallows', at: [46, -165], wide: 8, wall: 24, rough: [.9, 12], low: 1.1, hour: 6.2, sun: [-52, 13, .75], mist: 1.25, loud: .3, says: 'The stone is still cold. The light is not.' },
+  { id: 'gorge', horizon: [0.5, 0.5], prints: 0.35, trail: 0.6, title: 'First Light', palette: 'First Light', at: [46, -165], wide: 8, wall: 24, rough: [.9, 12], low: 1.1, hour: 6.2, sun: [-52, 13, .75], mist: 1.25, loud: .3, says: 'The stone is still cold. The light is not.' },
   { id: 'pasture', horizon: [0.6, 1], prints: 0.12, trail: 0.75, title: 'The Open Pasture', palette: 'Spore Reach', at: [170, -440], wide: 125, wall: 15, rough: [2.8, 34], low: 3, hour: 8.5, sun: [-46, 28, 1], mist: .5, loud: .9, says: 'Everybody is already up.' },
   { id: 'cathedral', horizon: [0, 0], prints: 0.2, trail: 0.6, title: 'The Moss Cathedral', palette: 'Moss Cathedral', at: [440, -640], wide: 78, wall: 20, rough: [2.6, 21], low: 2.6, hour: 11.5, sun: [14, 46, 1], mist: .95, loud: .4, says: 'Speak softly, or not at all.' },
   { id: 'gardens', horizon: [0.5, 0.8], prints: 0.2, trail: 0.7, title: 'The Hanging Gardens', palette: 'Pollen Noon', at: [730, -585], wide: 62, wall: 17, rough: [3.4, 24], low: 3, hour: 13.5, sun: [30, 40, 1], mist: .55, loud: .75, says: 'Somebody planted this, and then let go.' },
@@ -87,6 +93,14 @@ export const chapterAt = part => CHAPTERS[Math.round(clamp(part, 0, CHAPTERS.len
 export const landsAt = part => { const [i, t] = share(part); return { a: CHAPTERS[i], b: CHAPTERS[i + 1], t } }
 /** Light, air and time. They follow the way, and not the clock: nobody has to hurry. */
 export function skyAt(part) {
+  const sky = usualSky(part); sky.air = PLAIN
+  for (const c of LIT) if (part > c.from && part < c.to) {
+    const k = n => keyed(c.sky, part, n), i = Math.max(0, c.moods.findIndex(([p]) => p >= part) - 1), [from, a] = c.moods[i], [to, b] = c.moods[i + 1], t = smooth(from, to, part), A = AIRS[a] ?? PLAIN, B = AIRS[b] ?? PLAIN
+    sky.sun = [k(1), k(2), k(3)]; sky.mist = k(4); Object.assign(sky, { a, b, t, air: Object.fromEntries(Object.keys(PLAIN).map(n => [n, Array.isArray(A[n]) ? A[n].map((v, q) => mix(v, B[n][q], t)) : mix(A[n], B[n], t)])) }); sky.air.mirror = c.mirror ? keyed(c.mirror, part, 1) : 0
+  }
+  return sky
+}
+function usualSky(part) {
   const [i, t] = share(part), a = CHAPTERS[i], b = CHAPTERS[i + 1]
   return { part, a: a.palette, b: b.palette, t, sun: a.sun.map((v, k) => mix(v, b.sun[k], t)), mist: mix(a.mist, b.mist, t), hour: mix(a.hour, b.hour, t) % 24, loud: mix(a.loud, b.loud, t), hills: mix(a.horizon[0], b.horizon[0], t), growths: mix(a.horizon[1], b.horizon[1], t), prints: mix(a.prints, b.prints, t) }
 }
@@ -100,9 +114,54 @@ export const wideAt = part => between(part, c => c.wide)
 // ---------------------------------------------------------------- the ground
 
 const hum = (x, z, size, seed) => { let v = 0, h = 1, s = size; for (let k = 0; k < 3; k++) { v += h * (noise(x / s + 17.3 * seed + 5 * k, z / s - 9.1 * seed) - .5) * 2; h *= .46; s *= .47 } return v }
+/** A place beside the way: [x, z]. off: meters to the right. */
+export function spotOf(meters, off = 0) { const w = wayAt(meters); return [w.x + off * Math.cos(w.turn), w.z - off * Math.sin(w.turn)] }
+// The composed chapters, with all their places as points on the map. Their light is a list along the way as well. Here it is counted in parts, as skyAt() is asked for these.
+const SHAPED = Object.values(COMPOSED).map(c => ({ ...c, rooms: (c.rooms ?? []).map(r => { const a = spotOf(...r.at), k = (r.turn ?? 0) * Math.PI / 180, l = r.long ?? 0; return { ...r, on: [a, [a[0] + l * Math.sin(k), a[1] - l * Math.cos(k)]] } }), pools: (c.pools ?? []).map(p => ({ ...p, on: p.at.map(a => spotOf(...a)) })) }))
+const LIT = Object.values(COMPOSED).filter(c => c.sky).map(c => { const [sky, moods, mirror] = [c.sky, c.moods, c.mirror].map(l => l?.map(([m, ...v]) => [wayAt(m).part, ...v])); return { sky, moods, mirror, from: sky[0][0], to: sky.at(-1)[0] } })
+/** Still water in the composed chapters: [x, z, radius], for whoever wants to know if it is in view. */
+export const POOLS = SHAPED.flatMap(s => s.pools.map(({ on: [[a, b], [c, d]], r }) => [(a + c) / 2, (b + d) / 2, Math.hypot(a - c, b - d) / 2 + r]))
+const shapeAt = m => SHAPED.find(s => m > s.from && m < s.to), share_ = (s, m) => smooth(s.from, s.from + s.fade, m) * (1 - smooth(s.to - s.fade, s.to, m))
+/** The smaller of two distances, with a round corner of the size k where both are alike. */
+const nearer = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k / 4 }
+const toLine = (x, z, [[a, b], [c, d]]) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v || 1)); return Math.hypot(x - a - t * u, z - b - t * v) }
+/** How many meters beyond the edge of the floor this place lies, where the land is composed. Below 0 one stands on the floor. */
+function beyondFloor(s, x, z, w) {
+  let d = w.far - keyed(s.floor, w.meters, w.side < 0 ? 2 : 1) * (1 + .14 * hum(x, z, 17, 61))
+  for (const r of s.rooms) d = nearer(d, toLine(x, z, r.on) - r.r * (1 + .1 * hum(x, z, 23, 67)), 9)
+  return d
+}
+function shaped(s, x, z, w) {
+  const k = n => keyed(s.floor, w.meters, n), d = beyondFloor(s, x, z, w), rise = k(3), wall = k(4), lane = 1 - smooth(1.5, 7, w.far)
+  let y = k(5) + k(6) * hum(x, z, 12, 2) * (1 - .8 * lane)
+  // Rock lies in layers. So the side goes up in steps, and each step has a ledge on which something can grow.
+  const n = s.ledges, u = clamp((d + .8 * hum(x, z, 5, 73)) / rise) * n, i = Math.min(n - 1, Math.floor(u)), up = (i + smooth(.28, 1, u - i)) / n
+  y += up * wall * (1 + .22 * hum(x, z, 21, 41)) + 1.3 * up * hum(x, z, 6, 43)
+  for (const p of s.pools) { const e = toLine(x, z, p.on) - p.r * (1 + .12 * hum(x, z, 6, 71)); if (e < p.bank) y = e < 0 ? -.03 - p.deep * smooth(0, .7 * p.r, -e) : Math.max(y, .1) * smooth(-.15 * p.bank, p.bank, e) }
+  return y
+}
+/**
+ * What the composed land is like at a place, or null where nothing is composed: meters along the way, off to the right of it, beyond: how far behind the edge of the floor, below 0 on it,
+ * shore: how far from the nearest water, below 0 in it, steep: from 0 on flat ground to nearly 1 at a wall.
+ */
+export function groundAt(x, z) {
+  const w = toWay(x, z), s = shapeAt(w.meters); if (!s) return null
+  const dx = planned(x + .7, z) - planned(x - .7, z), dz = planned(x, z + .7) - planned(x, z - .7)
+  return { meters: w.meters, off: -w.side * w.far, beyond: beyondFloor(s, x, z, w), shore: s.pools.reduce((d, p) => Math.min(d, toLine(x, z, p.on) - p.r), 1e9), steep: 1 - 1 / Math.hypot(1, dx / 1.4, dz / 1.4) }
+}
+/** Does somebody compose the land here (compose.js), or does it follow from the numbers of its chapter? */
+export const composedAt = meters => !!shapeAt(meters)
+/** How many meters beyond the place where one can still walk this is. Below 0 everything is fine. sides: how far one gets up the sides of the usual land. */
+export function beyond(x, z, sides) {
+  const w = toWay(x, z), usual = w.far - wideAt(w.part) - sides, s = shapeAt(w.meters); return s ? mix(usual, beyondFloor(s, x, z, w) - .8, share_(s, w.meters)) : usual
+}
 /** The height as the plan has it. Everything else reads it from the grid of heights below. */
 export function planned(x, z) {
-  const w = toWay(x, z), part = w.part, wide = between(part, c => c.wide), wall = between(part, c => c.wall), low = between(part, c => c.low)
+  const w = toWay(x, z), s = shapeAt(w.meters), k = s ? share_(s, w.meters) : 0
+  return k >= 1 ? shaped(s, x, z, w) : k > 0 ? mix(usualLand(x, z, w), shaped(s, x, z, w), k) : usualLand(x, z, w)
+}
+function usualLand(x, z, w) {
+  const part = w.part, wide = between(part, c => c.wide), wall = between(part, c => c.wall), low = between(part, c => c.low)
   const [i, t] = share(part), h = c => c.rough[0] * hum(x, z, c.rough[1], CHAPTERS.indexOf(c) + 1), hills = mix(h(CHAPTERS[i]), h(CHAPTERS[i + 1]), t)
   const lane = 1 - smooth(1.5, Math.min(16, wide * .8), w.far)                 // the way itself is almost flat
   let y = low + hills * (1 - .72 * lane)

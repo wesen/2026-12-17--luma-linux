@@ -11,7 +11,8 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, Heights, LENGTH, landsAt, printsAt, toWay, trailAt, smooth } from './valley.js'
+import { CHAPTERS, Heights, LENGTH, POOLS, landsAt, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
+import { Ridge } from './ridge.js'
 
 const mix = (a, b, t) => a + (b - a) * t
 /** Numbers by chance, but always the same ones for the same place. */
@@ -28,13 +29,14 @@ const sizeOf = m => Math.sqrt(Math.max(m[0] ** 2 + m[1] ** 2 + m[2] ** 2, m[4] *
  * cell: corners of one piece that lie this close together, in meters, become one, because they would fall into the same dot of the display.
  * most: so many triangles at most, if that can be done without breaking the plant: its stem and branches always stay.
  */
-function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false, cell = 0 } = {}) {
+const SOFT = .033                                             // the number that tells the pen so (INK in ../lib/stage.js)
+function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false, cell = 0, swap = null, soft = false } = {}) {
   const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), lights = [], roll = dice(seed, 77); let all = []
   const kept = { moving: stage.moving, acting: stage.acting, bright: stage.bright, growing: stage.growing }; Object.assign(stage, { moving: [], acting: [], bright: new Set() })
   const visit = (node, on) => {
     const shape = stage.prepare(node); let piece = on
     if (shape) {
-      const data = shape.mesh(), m = node.matrix, scale = sizeOf(m), { position } = data, kind = node.paint.marks === 'beam' ? 'beam' : node.paint.marks === 'glass' ? 'glass' : 'surface'; let r = 0
+      const own = shape.mesh(), data = swap && own.hue ? { ...own, hue: { list: own.hue.list.map(n => swap[n] ?? n), share: own.hue.share } } : own, m = node.matrix, scale = sizeOf(m), { position } = data, kind = node.paint.marks === 'beam' ? 'beam' : node.paint.marks === 'glass' ? 'glass' : 'surface'; let r = 0
       for (let i = 0; i < position.length; i += 3) r = Math.max(r, position[i] ** 2 + position[i + 1] ** 2 + position[i + 2] ** 2)
       all.push(piece = { node, data, scale, on, kind, r: Math.sqrt(r) * scale, shines: node.paint.glow > .3, frame: /stem|branch|limb|strand/.test(node.name) || node.lines.some(l => l.kids.some(k => k.name === node.name)), gone: false })
       if (piece.shines && !asleep) lights.push([m[12], m[13], m[14], node.paint.glow])
@@ -75,7 +77,7 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = 
         l = Math.sqrt(l) || 1; for (let q = 0; q < 3; q++) out.normal[o + q] /= l
         far = Math.max(far, out.position[o] ** 2 + out.position[o + 2] ** 2)
         out.along[v + i] = data.along[i]; out.across[v + i] = data.across[i]; out.pace[2 * (v + i)] = pace[2 * i] / scale; out.pace[2 * (v + i) + 1] = pace[2 * i + 1] / scale
-        const glow = glowAt(data.hue, i) ?? d.glow; out.iData.set([d.id, d.grain, asleep && glow > .05 ? -glow : glow, d.look], 4 * (v + i)); out.iSway.set(d.sway, 2 * (v + i))
+        const glow = glowAt(data.hue, i) ?? d.glow; out.iData.set([soft ? SOFT : d.id, d.grain, asleep && glow > .05 ? -glow : glow, d.look], 4 * (v + i)); out.iSway.set(d.sway, 2 * (v + i))
       }
       for (let i = 0; i < data.index.length; i++) index[k++] = data.index[i] + v
       // Only what the colors depend on is kept. The piece itself would hold the whole plan of the plant in memory, and every cleanup would have to go through it.
@@ -143,9 +145,9 @@ const WALL = .3
 const NOTHING = { m: new Array(12).fill(0), rise: [0, 0, 0, 0] }
 export class Scenery {
   /**
-   * kinds: { name: { layer, make(i, detail), variants, solid } }. table: for each part of the way, by id: [[kind, how many on 1000 square meters, { size, off, wet, where }]].
+   * kinds: { name: { layer, make(i, detail), variants, solid, seed, swap } }. swap: other colors for some that the model has at its corners, such as { deep: 'stain' }. soft: from ten meters on, its ink fades, so that many thin blades become one mass. table: for each part of the way, by id: [[kind, how many on 1000 square meters, { size, off, wet, where, dice }]]. dice: a number of its own for this row. Without it, a new row above this one would throw everything here again.
    * clear(x, z): how far the next landmark is from here. Nothing grows inside of one.
-   * fixed: single things: [{ kind, at: [x, z, turn], size, palette, seen }].
+   * fixed: single things: [{ kind, at: [x, z, turn], size, palette, seen, up, lean }]. up: meters above the ground. lean: degrees by which its right end is higher.
    */
   constructor(stage, { kinds, table, fixed = [], heights, clear = () => 1e9, seed = 7 }) {
     Object.assign(this, { stage, kinds, table, fixed, heights, clear, seed, cells: new Map(), looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
@@ -156,10 +158,10 @@ export class Scenery {
     for (const [name, k] of Object.entries(this.kinds)) {
       const variants = []
       for (let i = 0; i < (k.variants ?? 2); i++) {
-        const seed = 11 + 7 * i, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, most: big ? 34000 : 45000, cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
+        const seed = (k.seed ?? 11) + 7 * i, { swap, soft } = k, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, swap, soft, most: big ? 34000 : 45000, cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
         const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 90, large = k.layer === 'large' || k.layer === 'fixed'
-        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, least: radius * .03, most: large ? 9000 : 2600, cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, least: radius * .07, most: large ? 2600 : 700, cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
+        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, swap, soft, least: radius * .03, most: large ? 9000 : 2600, cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, swap, soft, least: radius * .07, most: large ? 2600 : 700, cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
         variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
@@ -172,7 +174,7 @@ export class Scenery {
   /** Puts the single things in their places. After prepare(). */
   settle() {
     this.walls = new Set(); this.single = this.fixed.map(f => {
-      const { kind, at: [x, z, turn = 0], size, palette, seen } = f, v = this.prepared.get(kind)[0], a = turn * Math.PI / 180, s = Math.sin(a) * size, c = Math.cos(a) * size, y = this.heights.at(x, z), m = [c, 0, s, x, 0, size, 0, y, -s, 0, c, z]
+      const { kind, at: [x, z, turn = 0], size, palette, seen, up = 0, lean = 0 } = f, v = this.prepared.get(kind)[0], a = turn * Math.PI / 180, s = Math.sin(a) * size, c = Math.cos(a) * size, k = Math.sin(lean * Math.PI / 180), q = Math.cos(lean * Math.PI / 180), y = this.heights.at(x, z) + up, m = [c * q, -c * k, s, x, k * size, q * size, 0, y, -s * q, s * k, c, z]
       const one = this.put(null, v, palette, m, v.radius * size, [0, 0, 0, 0], 0); one.seen = seen ?? Math.min(200, 50 + 12 * v.radius * size); one.fixed = f
       // Where it has a corner between the knee and the head, nobody can walk.
       if (this.kinds[kind].walls) for (const { kind: matter, g } of v.near.bodies) if (matter === 'surface') { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const X = m[0] * p[i] + m[2] * p[i + 2] + x, Z = m[8] * p[i] + m[10] * p[i + 2] + z, up = y + size * p[i + 1] - this.heights.at(X, Z); if (up > .45 && up < 1.8) this.walls.add(Math.floor(X / WALL) * 65536 + Math.floor(Z / WALL)) } }
@@ -206,20 +208,20 @@ export class Scenery {
   *plant(c) {
     const { side, far } = LAYERS[c.layer], cell = { ...c, own: [] }, x0 = c.i * side, z0 = c.j * side, w = toWay(x0 + side / 2, z0 + side / 2), { a, b } = landsAt(w.part), lands = [...new Set([a, b])]; let n = 0
     for (let j = Math.floor(z0 / Heights.SIDE); j * Heights.SIDE < z0 + side; j++) for (let i = Math.floor(x0 / Heights.SIDE); i * Heights.SIDE < x0 + side; i++) yield* this.heights.fill(i, j)
-    for (const land of lands) for (const [e, [name, many, { size = [.8, 1.2], off = 2.2, reach = 1e9, wet = null, where = null, sunk = 0, clump = 0 } = {}]] of (this.table[land.id] ?? []).entries()) {
+    for (const land of lands) for (const [e, [name, many, { size = [.8, 1.2], off = 2.2, reach = 1e9, wet = null, where = null, sunk = 0, clump = 0, dice: own } = {}]] of (this.table[land.id] ?? []).entries()) {
       const kind = this.kinds[name]; if (!kind) throw new Error(`the table of '${land.id}' asks for '${name}', and there is no such kind`)
       if (kind.layer !== c.layer) continue
-      const roll = dice(this.seed, CHAPTERS.indexOf(land), e, c.i, c.j), exact = many * side * side / 1000, count = Math.floor(exact) + (roll() < exact % 1 ? 1 : 0)
+      const roll = dice(this.seed, CHAPTERS.indexOf(land), own ?? e, c.i, c.j), exact = many * side * side / 1000, count = Math.floor(exact) + (roll() < exact % 1 ? 1 : 0)
       for (let k = 0; k < count; k++) {
         if ((++n & 7) === 0) yield
-        const x = x0 + roll() * side, z = z0 + roll() * side, chance = roll(), turn = roll() * Math.PI * 2, large = mix(size[0], size[1], roll() ** 1.5), which = Math.floor(roll() * (kind.variants ?? 2)), thin = roll()
-        const at = toWay(x, z), here = landsAt(at.part); if ((chance < here.t ? here.b : here.a) !== land) continue
-        if (at.far < off + (kind.solid ?? 0) * large || at.far > reach) continue
+        const x = x0 + roll() * side, z = z0 + roll() * side, chance = roll(), turn = roll() * Math.PI * 2, wish = mix(size[0], size[1], roll() ** 1.5), which = Math.floor(roll() * (kind.variants ?? 2)), thin = roll()
+        let size_ = 1; const at = toWay(x, z), here = landsAt(at.part); if ((chance < here.t ? here.b : here.a) !== land) continue
+        if (at.far < off + (kind.solid ?? 0) * wish || at.far > reach) continue
         if (clump && Math.sin(x * .13 + 3 * e) * Math.cos(z * .11 - e) + .35 * Math.sin(x * .41 - z * .37) < clump - .9 + .3 * thin) continue
         const y = this.heights.at(x, z); if (wet === null ? y < .12 : y < wet[0] || y > wet[1]) continue
-        if (where && !where({ x, y, z, far: at.far, part: at.part, side: at.side })) continue
-        if (this.clear(x, z) < (kind.solid ?? .2) * large + .4) continue
-        const v = this.prepared.get(name)[which], s = Math.sin(turn) * large, co = Math.cos(turn) * large
+        if (where) { const fits = where({ x, y, z, far: at.far, part: at.part, side: at.side }); if (!fits) continue; size_ = +fits }          // a number says how large it is at this place
+        if (this.clear(x, z) < (kind.solid ?? .2) * wish + .4) continue
+        const large = wish * size_, v = this.prepared.get(name)[which], s = Math.sin(turn) * large, co = Math.cos(turn) * large
         this.put(cell, v, land.palette, [co, 0, s, x, 0, large, 0, (kind.floats ? Math.max(y, 0) : y) - sunk * large, -s, 0, co, z], v.radius * large, [x, z, far + 6, v.high * large + .3], (kind.solid ?? 0) * large)
       }
     }
@@ -234,13 +236,15 @@ export class Scenery {
     for (const mesh of this.drawn_) mesh.visible = false
     const key = camera.projectionMatrix.elements.join() + camera.matrixWorldInverse.elements.join() + this.news, had = (this.had ??= {})[name]
     if (had?.key === key) { for (const m of had.meshes) m.visible = true; return had }          // the second eye sees what was found for the first one
-    const sun = name === 'sun', meshes = [], first = !(this.warmed ??= new Set()).has(name); let sent = 0, orders = 0; this.warmed.add(name)          // the first picture contains everything once, with the size 0. After that all of it is on the graphics chip
+    // In the water everything is drawn at half the size, and the waves blur it. So small plants are left out there, and the others take a simpler form.
+    const sun = name === 'sun', below = name === 'mirror', meshes = [], first = !(this.warmed ??= new Set()).has(name); let sent = 0, orders = 0; this.warmed.add(name)          // the first picture contains everything once, with the size 0. After that all of it is on the graphics chip
     for (const look of this.looks.values()) {
+      if (below && !first && this.kinds[look.v.name]?.layer === 'small') continue
       const lists = [[], [], []]
       for (const one of look.list) {
         const { x, z, radius: r } = one, y = one.y + r * .5, dx = x - spot.x, dz = z - spot.z, d = Math.sqrt(dx * dx + dz * dz); if (d > one.seen) continue
         let out = false; for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * 1.25) { out = true; break }
-        if (!out) lists[sun ? d < r + 4 ? 1 : 2 : d < (look.v.name === 'elder' ? .8 : 1.1) * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
+        if (!out) lists[sun || below ? d < (below ? 1.6 * r + 9 : r + 4) ? 1 : 2 : d < (look.v.name === 'elder' ? .8 : 1.1) * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
       }
       if (first) for (const list of lists) if (!list.length) list.push(NOTHING)
       lists.forEach((list, f) => { if (list.length) for (const { b, meshes: made } of look.forms[f]) {
@@ -339,8 +343,20 @@ export class Ground {
     for (const [key, m] of this.tiles) if (!wanted.has(key) && Math.hypot(m.mid[0] - x, m.mid[1] - z) > RINGS[m.ring].far + RINGS[m.ring].side * 1.6) { this.group.remove(m); m.geometry.dispose(); this.tiles.delete(key) }
     this.queue.sort((a, b) => b.d - a.d); this.show()
   }
-  // A coarse square is drawn only where no fine ones cover it. It lies a little lower, so that no edge shows.
-  show() { for (const m of this.tiles.values()) { if (m.ring === 0) continue; let all = true; for (let v = 0; v < 4 && all; v++) for (let u = 0; u < 4 && all; u++) all = this.tiles.has(`0,${m.i * 4 + u},${m.j * 4 + v}`); m.visible = !all } }
+  // A coarse square is drawn only where no fine ones cover it, and one cell farther, so that no crack shows. It lies a little lower. Under the fine ground it has to be cut away: at the foot of a wall, its large triangles would stick out of it.
+  show() {
+    const fine = (i, j) => this.tiles.has(`0,${i},${j}`)
+    for (const m of this.tiles.values()) {
+      if (m.ring === 0) continue
+      let mask = ''; for (let v = -1; v < 5; v++) for (let u = -1; u < 5; u++) mask += fine(m.i * 4 + u, m.j * 4 + v) ? 1 : 0; if (mask === m.mask) continue; m.mask = mask
+      const has = (u, v) => mask[(v + 1) * 6 + u + 1] === '1', { index } = m.geometry, all = m.whole ??= index.array.slice(), n = Math.sqrt(all.length / 6), k = (n - 2) / 4; let used = 0
+      for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) {
+        const [u0, u1, v0, v1] = [u - 2, u, v - 2, v].map(c => Math.floor(c / k)); if (has(u0, v0) && has(u1, v0) && has(u0, v1) && has(u1, v1)) continue          // the first cell is the edge that hangs down
+        const from = 6 * (v * n + u); for (let i = 0; i < 6; i++) index.array[used++] = all[from + i]
+      }
+      m.geometry.setDrawRange(0, used); index.needsUpdate = true; m.visible = used > 0
+    }
+  }
   grow(ms) {
     const end = performance.now() + ms
     while (this.work || this.queue.length) { this.work ??= this.lay(this.queue.pop()); while (true) { if (this.work.next().done) { this.work = null; this.show(); break } if (performance.now() > end) return false } if (performance.now() > end) return !this.queue.length }
@@ -376,13 +392,25 @@ export class Ground {
 const SKIES = [23, 41, 7]                                     // the shape of the horizon. It changes in the forest and in the dark, where nobody sees it
 const HAZE = .42                                              // one sees farther here than in a scene of the library, or the walls of the valley would be paler than the horizon behind them
 const NEAR = 90, SEE = 270                                    // a place wakes up at this distance from its edge, and is drawn from that one, in meters
+const MIRRORS = new Set(['mirror']), PLAIN = new Set(), m4 = new T.Matrix4(), seen = new T.Frustum(), ball = new T.Sphere()
 export class Vast extends TwoEyes {
   constructor(where, { kinds, table, fixed, clear, heights = new Heights() }) {
-    super(where); this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
+    super(where); this.waterU.mirroring = { value: 0 }; this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
     this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear }); this.soil = new Ground(this, heights); this.spot = [NaN, NaN]; this.lampsAt = 0
   }
+  // The water of the walk has one color and mirrors nothing, since a mirror means that everything is drawn twice. In a composed chapter it may do so, while still water is in view.
+  tailor(text) {
+    text = super.tailor(text); if (!/sampler2D reflection/.test(text)) return text; if (!/uniform float landSize,hasLand;/.test(text) || !/\/\/OWN/.test(text) || !/vec2 bend=vec2\([^;]*;/.test(text) || !/float streak=[^;]*;/.test(text)) throw new Error('the program of the water has changed')
+    return text.replace('uniform float landSize,hasLand;', 'uniform float landSize,hasLand,mirroring;').replace('//OWN', 'vec3 whole=c;\n  //OWN\n  c=mix(c,whole,mirroring);').replace(/vec2 bend=vec2\([^;]*;/, '$&bend*=1.-STILL*mirroring;').replace(/float streak=[^;]*;/, '$&streak*=1.-STILL*mirroring;').replaceAll('STILL', '.8')          // in the first light, the water lies nearly still
+  }
+  draw(canvas, w, h) {
+    const share = (this.sky?.air.mirror ?? 0) && this.sky.air.mirror * this.poolInView(); this.waterU.mirroring.value = share; if (this.mine.water) this.mine.water.asks = share > .01 ? MIRRORS : PLAIN
+    return super.draw(canvas, w, h)
+  }
+  /** 1 while still water is in view, less if it is more than 20 meters away, and 0 from 30 meters on. There one hardly sees what it mirrors. */
+  poolInView() { const c = this.both; let most = 0; m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); seen.setFromProjectionMatrix(m4); for (const [x, z, r] of POOLS) { const near = 1 - T.MathUtils.smoothstep(Math.hypot(x - c.position.x, z - c.position.z) - r, 20, 30); if (near <= most) continue; ball.center.set(x, 0, z); ball.radius = r; if (seen.intersectsSphere(ball)) most = near } return most }
   /** Compiles a place and puts it to sleep. at: its middle. radius: how far it reaches. always: it never sleeps. */
   add(name, thing, { at, radius = 20, palette, seed = 1, always = false, see = SEE }) {
     const graph = compile(thing, { seed, ground: this.floor }), kept = this.open({ graph, meshes: new Map(), moving: [], acting: [], bright: new Set(), running: null, growing: false, fresh: true }), colors = this.palette; this.adding = this.palette = palettes[palette]
@@ -401,7 +429,16 @@ export class Vast extends TwoEyes {
     const wave = Math.sin(this.time * Math.PI * 2 / 11), breath = this.breath = .5 + .5 * wave * (1 - .25 * wave * wave) / .75; U.mist.value = mist * HAZE * (1 + .1 * breath); U.wind.value = .45 + 1.25 * breath
     const [turn, high] = sun.map(d => d * Math.PI / 180), now = [turn, high, sun[2]].map(v => v.toFixed(4)).join(); if (now !== this.sunKey) { this.sunKey = now; U.sunDir.value.set(Math.sin(turn) * Math.cos(high), Math.sin(high), -Math.cos(turn) * Math.cos(high)).normalize(); this.dirtyShadow = true }
     U.sunPower.value = sun[2] * (.96 + .08 * breath); U.rise.value = hills; U.skyline.value = growths; U.tread.value = prints > .3 ? prints : 0; U.skySeed.value = SKIES[(this.sky.part > 3) + (this.sky.part > 8)]
+    const { air } = this.sky; U.sunHue.value.set(...air.sunHue); U.shadeHue.value.set(...air.shadeHue); U.dusk.value.set(...air.dusk); U.halo.value.set(...air.halo); U.leafy.value = air.leafy; this.overHills(turn, high, air.hills)
     if (key !== this.shown) { this.shown = key; this.palette = t <= 0 ? palettes[a] : t >= 1 ? palettes[b] : paletteBetween(palettes[a], palettes[b], t); for (const n of NAMES) U['c_' + n].value.set(...color(n, this.palette)) }
+  }
+  /** Hills that stand in the way of a low sun, also far away. share: how much they count here. */
+  overHills(turn, high, share) {
+    const { U } = this, { x, z } = U.focus.value; U.ridgeAt.value.w = share; if (share <= 0) return
+    if (!this.ridge) { const r = this.ridge = new Ridge(planned), exact = Stage.card.extensions.get('OES_texture_float_linear'); this.ridgeMap = new T.DataTexture(exact ? r.data : new Uint16Array(r.data.length), r.n, r.n, T.RGFormat, exact ? T.FloatType : T.HalfFloatType); this.ridgeMap.minFilter = this.ridgeMap.magFilter = T.LinearFilter; U.ridge.value = this.ridgeMap }
+    if (!this.ridge.look(x, z, turn, high)) return
+    const { ridge: r, ridgeMap: map } = this, { data } = map.image; if (data !== r.data) for (let i = 0; i < data.length; i++) data[i] = T.DataUtils.toHalfFloat(r.data[i])
+    map.needsUpdate = true; const [a, b] = r.from; U.ridgeAt.value.set(a - r.cell / 2, b - r.cell / 2, r.size, share)          // a number of the map stands for the middle of its cell
   }
   // Nothing in this world moves by the matrix of its mesh: plants, ground and animals have their places in the data of their copies. So three.js need not ask
   // every one of them for its place before each picture. Only the sky, the water and the motes go along with the wearer.

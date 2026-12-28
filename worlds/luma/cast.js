@@ -1,10 +1,14 @@
 // Who lives where. The plants of every part of the way, its landmark, its animals, and what others have left behind.
 import { part, points, scatter, live, pair, kit, flora, wonders, blade, orb, turned, graze, stay, shy, sitOn, sail, afloat, seek, onLand, wander, match, away, roam, outOf } from '../lib/reverie.js'
-import { cablegate } from '../lib/cablewood.js'
-import { CHAPTERS, LENGTH, MIDDLES, planned, wayAt } from './valley.js'
+import { cablegate, cablelog } from '../lib/cablewood.js'
+import { CHAPTERS, LENGTH, MIDDLES, planned, spotOf, wayAt } from './valley.js'
+import { PLANTS } from './planting.js'
 
 const fine = (thing, d) => thing.detail ? thing.detail(d) : thing
 // ---------------------------------------------------------------- kinds of plants and stones
+
+// The cable trees of First Light are seen against the sun. Their usual colors are as light as the sky behind them.
+const OLDWOOD = { slate: 'ridge', ridge: 'dark', stone: 'stain', stain: 'bark', far: 'stain', foam: 'slate' }
 
 /** layer: from how far it is seen. solid: the radius that nobody can walk through. d is 1 for the form that is seen from near, and less for the one far away. */
 export const KINDS = {
@@ -37,6 +41,19 @@ export const KINDS = {
   lampflower: { layer: 'middle', variants: 2, solid: .15, make: (i, d) => fine(kit.lampflower({ height: 1.7 + .7 * i }), .5 * d) },
   lamp: { layer: 'middle', variants: 1, solid: .12, make: (i, d) => fine(kit.lamp({ height: 1.7 }), .5 * d) },
   medusa: { layer: 'middle', variants: 2, make: (i, d) => fine(part('hover').emit(kit.medusa({ size: .9 }), points([[0, 0]]), m => m.lift(3.4 + 1.8 * i)), .4 * d) },
+  // From the undergrowth of the book. They stand in First Light (planting.js).
+  tussock: { layer: 'small', variants: 3, make: (i, d) => fine(kit.tussock({ height: .45 + .1 * i, heads: i }), d) },
+  fernlet: { layer: 'small', variants: 3, make: (i, d) => fine(kit.fernlet({ height: .6 + .15 * i }), .8 * d) },
+  blooms: { layer: 'small', variants: 2, make: (i, d) => fine(kit.blooms({ height: .5 + .15 * i }), .8 * d) },
+  goldgrass: { layer: 'small', variants: 3, soft: true, make: (i, d) => fine(kit.feathergrass({ height: .9 + .12 * i, stalks: 9 }), .7 * d) },
+  oats: { layer: 'small', variants: 2, soft: true, swap: { stain: 'wood', lawn: 'straw' }, make: (i, d) => fine(kit.oats({ stalks: 11 }), .7 * d) },
+  mosscushion: { layer: 'small', variants: 2, make: (i, d) => fine(kit.mosscushion(), .7 * d) },
+  broadleaf: { layer: 'middle', variants: 3, make: (i, d) => fine(kit.broadleaf({ height: .8 + .2 * i }), .8 * d) },
+  thicket: { layer: 'middle', variants: 3, solid: .5, make: (i, d) => fine(kit.thicket(), .8 * d) },
+  reedbed: { layer: 'middle', variants: 3, make: (i, d) => fine(kit.reedbed({ height: 1.6 + .3 * i }), .8 * d) },
+  mossrock: { layer: 'middle', variants: 3, solid: .5, make: (i, d) => fine(kit.mossrock(), .8 * d) },
+  ledgerock: { layer: 'large', variants: 3, solid: 1.5, make: (i, d) => fine(kit.crag({ layers: 3 + i }), .8 * d) },
+  fernpalm: { layer: 'large', variants: 3, solid: .3, make: (i, d) => fine(kit.fernpalm({ height: 3.4 + .7 * i }), .8 * d) },
   treefern: { layer: 'large', variants: 3, solid: .35, make: (i, d) => fine(kit.treefern(), .3 * d) },
   elder: { layer: 'large', variants: 3, solid: 1.5, make: (i, d) => fine(kit.elder({ height: 18 + 3 * i, leaves: 5 }), .3 * d) },
   bare: { layer: 'large', variants: 2, solid: 1.1, make: (i, d) => fine(kit.elder({ height: 12 + 4 * i, leaves: 0 }), .28 * d) },
@@ -50,11 +67,20 @@ export const KINDS = {
     nest: () => kit.nest(), cairn: () => kit.cairn({ stones: 5, size: .62 }), offering: () => kit.offering(), rootspan: () => kit.rootspan({ span: 21, height: 7.5 }), dish: () => kit.dish(), print: () => kit.print({ size: 1.1 }),
     husk: () => kit.husk(), nurselog: () => kit.nurselog(), shaft: () => kit.beam({ length: 24, width: 1.7, strength: .4 }), napper: () => kit.napper({ size: .8 }), jar: () => kit.jar({ height: 2.6 }),
     mast: () => kit.mast({ vines: 24 }), pacer: () => kit.pacer(), capsule: () => kit.capsule(), hull: () => kit.hull({ plates: .4 }), ribs: () => kit.ribs({ length: 24, height: 8 }), fewribs: () => kit.ribs({ length: 13, height: 4.4, skin: .2 }), pipes: () => kit.pipes({ length: 17 }), oldlamp: () => kit.oldlamp(),
+    stilthouse: () => kit.stilthouse(), jetty: () => kit.jetty(),
   }).map(([name, make]) => [name, { layer: 'fixed', variants: 1, walls: !['shaft', 'print'].includes(name), make: (i, d) => fine(make(), .55 * d) }])),
   // The giant, as it looks from very far away.
   hill: { layer: 'fixed', variants: 1, make: (i, d) => fine(kit.drowser({ trees: 5 }), .3 * d) },
   // From the Understorey of the book. With less than half of its details its trees lose their crowns, so welding alone makes it simpler.
-  cablegate: { layer: 'fixed', variants: 1, walls: true, make: (i, d) => cablegate().detail(Math.max(.5, d)) },
+  cablegate: { layer: 'fixed', variants: 1, walls: true, swap: OLDWOOD, make: (i, d) => cablegate().detail(Math.max(.5, d)) },
+  // The tree at the pond in First Light. It comes from a jungle, where the lower side of every cloud of leaves is nearly black. Here it stands in the first sun.
+  greattree: { layer: 'fixed', variants: 1, walls: true, seed: 15, swap: { deep: 'flower', moss: 'petal', turf: 'light' }, make: (i, d) => fine(kit.greattree({ height: 21, wide: 3.2, limbs: 8, tint: 'light' }), .55 * d) },
+  // Another tree of the gate, which has fallen across the narrow part. Roots and ivy hang down from it.
+  crossing: { layer: 'fixed', variants: 1, swap: OLDWOOD, make: (i, d) => part('crossing').emit(fine(cablelog({ long: 21, thick: 1.15 }), Math.max(.5, d)))
+    .emit(fine(kit.hangroot({ long: 3.4, strands: 7 }), d).lift(.5), points([[-6.2, .3, 20], [-2.1, -.3, 100], [.9, .3, 250], [4.6, 0, 170], [7.3, .2, 60]]))
+    .emit(fine(kit.climber({ wide: 3.2, long: 3.4 }), .7 * d).lift(1.3), points([[-4.2, 1, 0], [2.4, -1, 180], [6.2, 1, 0]])) },
+  // A curtain of ivy that hangs over an edge.
+  ivy: { layer: 'fixed', variants: 1, make: (i, d) => fine(kit.climber({ wide: 5.4, long: 7, strands: 24 }), .62 * d) },
   // One of the thousand: a flame, a small dark body, and two wings.
   spark: { layer: 'fixed', variants: 1, palettes: ['Night Bloom', 'Lantern Marsh', 'Coral Sky'], make: () => part('spark')
     .emit(part('flame').shape(turned([[.0, -.13], [.05, -.1], [.075, -.02], [.06, .05], [.02, .1], [0, .11]]).sides(9)).tint('light').fade('light').shade('sun').glow(1.3))
@@ -66,7 +92,7 @@ const WET = [-.5, .1], SWIM = [-1.4, -.25]
 /** What grows where: [kind, how many on 1000 square meters, how]. The empty places are empty on purpose. */
 export const TABLE = {
   hollow: [['tuft', 150], ['curl', 26, { off: 2.4 }], ['parasol', 16, { off: 3 }], ['toadstool', 22, { off: 1.8 }], ['fern', 8, { off: 4 }], ['treefern', 3, { off: 6 }], ['pebble', 20, { off: 1.6 }], ['boulder', 6, { off: 5, size: [.6, 1.6] }]],
-  gorge: [['tuft', 130, { off: 1.9 }], ['pebble', 60, { off: 1.4 }], ['boulder', 14, { off: 3.6, size: [.5, 1.8] }], ['fern', 9, { off: 3 }], ['umbel', 5, { off: 4 }], ['crag', 2.4, { off: 11, size: [.8, 1.6] }], ['cushion', 5, { off: 3 }]],
+  gorge: PLANTS,
   pasture: [['grass', 260, { off: 1.7 }], ['tuft', 60, { off: 1.5 }], ['parasol', 1.8, { off: 5 }], ['boulder', 1.3, { off: 5, size: [.5, 1.5] }], ['posy', 3.5, { off: 3, clump: .8 }], ['cup', 16, { off: 1.8, clump: .7 }], ['balloon', .5, { off: 14, size: [1, 1.7] }], ['oldtree', .06, { off: 30 }]],
   cathedral: [['grass', 110, { off: 2 }], ['tuft', 70], ['curl', 14, { off: 2.4 }], ['treefern', 3.6, { off: 5 }], ['elder', 1.9, { off: 6.5, size: [.85, 1.3] }], ['fern', 9, { off: 3 }], ['toadstool', 14, { clump: .7 }], ['parasol', 5, { off: 3 }], ['boulder', 2, { off: 4 }], ['fungus', 6]],
   gardens: [['grass', 150], ['herb', 22, { clump: .6 }], ['cup', 26, { clump: .65 }], ['candles', 5, { off: 3 }], ['chimes', 6, { off: 3 }], ['jugs', 5, { off: 3 }], ['posy', 7, { off: 2.6 }], ['umbel', 4, { off: 3 }], ['rosette', 6, { off: 3 }], ['pagoda', 4, { off: 4 }], ['balloon', 1.8, { off: 7 }], ['cistern', .7, { off: 10 }], ['fan', 4, { off: 3.4 }]],
@@ -115,11 +141,21 @@ export const NOTES = [
 // The giant lies at the edge of the water, ahead of whoever comes to the shore and a little to the right, beside the rising sun. It looks at the way.
 const giant = (() => { const w = wayAt(LENGTH - 52), s = Math.sin(w.turn), c = Math.cos(w.turn), x = w.x - 62 * s + 24 * c, z = w.z - 62 * c - 24 * s, to = wayAt(LENGTH - 30); return [x, z, Math.atan2(to.x - x, to.z - z) * 180 / Math.PI] })(), HEARTH = facing(LENGTH - 50, 8.5, 15)
 /** Single things that do not move: { kind, at: [x, z, turn], size, palette, seen, meters }. */
+/** Where the wall of the gorge has an edge that something can hang over: the first one above `high` meters, on the left (-1) or on the right (1). It turns to the way. */
+function rim(m, side, high) {
+  const here = off => { const p = spotOf(m, side * off); return planned(...p) }; let off = 2; while (off < 40 && !(here(off) > high && here(off + .5) - here(off) < .45 && here(off) - here(off - .5) > .45)) off += .1
+  const [x, z] = spotOf(m, side * off), w = wayAt(m), to = spotOf(m, 0); return { at: [x, z, Math.atan2(to[0] - x, to[1] - z) * 180 / Math.PI], up: .1, off, y: planned(x, z), w }
+}
+/** Ivy in the narrow part: [meters, side, above this height, size]. */
+const IVY = [[100, -1, 8, 1.1], [116, -1, 9, 1], [119, 1, 11, 1.2], [131, 1, 7, .9], [140, -1, 8, 1.1]]
 export const FIXED = [
   ...NOTES.map(n => ['cairn', n.meters, n.at, { seen: 55, room: .8 }]),
   ['nest', 8, facing(8, 5.4), { room: 2.6 }], ['offering', 27, facing(27, -3.6), { room: 1.5 }],
   ['cablegate', 164, beside(164, 0), { seen: 170, room: 9 }],
-  ['rootspan', 208, beside(208, 0), { seen: 160 }],
+  ['greattree', 214, beside(214, 15), { seen: 230, room: 4 }], ['stilthouse', 196, facing(196, 28), { seen: 200, room: 4 }], ['jetty', 195, facing(195, 23), { seen: 160, room: 2 }],
+  ['rootspan', 256, beside(256, -3), { seen: 200 }],
+  ['crossing', 107, beside(107, 1, 4), { seen: 90, up: 7.4, lean: -7 }],
+  ...IVY.map(([m, side, high, size]) => { const r = rim(m, side, high); return ['ivy', m, r.at, { seen: 95, up: r.up, size }] }),
   ['husk', 396, beside(396, -25, 40), { room: 6 }], ['dish', 616, beside(616, 25), { room: 6, seen: 170 }], ...[0, 1, 2, 3].map(k => ['print', 630 + 11 * k, beside(630 + 11 * k, k % 2 ? -8 : -13, 170), { room: 3 }]),
   ['offering', 770, facing(770, 5), { room: 1.5 }], ['nurselog', 796, beside(796, 9, 60), { room: 5 }], ...[[816, -4.5], [829, 6], [843, -7], [856, 3.4]].map(([m, off]) => ['shaft', m, beside(m, off), { size: 1 + .1 * (m % 3), seen: 110 }]),
   ['jar', 1101, beside(1101, 11), { room: 2 }], ['jar', 1106, beside(1106, 14.5), { size: .7, room: 1.5 }], ['napper', 1274, facing(1274, 5.2, 25), { room: 2.4 }],
@@ -128,7 +164,7 @@ export const FIXED = [
   ['offering', 2580, facing(2580, -3.2), { room: 1.5, seen: 90 }],
   ...Array.from({ length: 13 }, (_, k) => ['oldlamp', 3196 + 23 * k, facing(3196 + 23 * k, k % 2 ? -2.3 : 2.3), { seen: 150, room: .8 }]),
   ['pipes', 3486, beside(3486, -13, 95), { room: 7, seen: 150 }], ['offering', LENGTH - 40, [giant[0] + 15.5 * Math.sin(giant[2] * Math.PI / 180), giant[1] + 15.5 * Math.cos(giant[2] * Math.PI / 180), giant[2]], { room: 1.5 }],
-].map(([kind, meters, at, { size = 1, seen, room = 0 } = {}]) => ({ kind, meters, at, size, seen, room, palette: chapterOf(meters).palette }))
+].map(([kind, meters, at, { size = 1, seen, room = 0, up, lean } = {}]) => ({ kind, meters, at, size, seen, room, up, lean, palette: chapterOf(meters).palette }))
 
 // ---------------------------------------------------------------- who lives there
 
@@ -153,6 +189,8 @@ export const PLACES = (() => {
   // The gorge: roots across it, a garland in the strip of sky, and a light on the rim that nobody needs any more.
   at = beside(268, 0, 90); live_('garland', 268, at, 16, () => part('garland place').emit(sleepy(kit.garland({ floats: 13 }), .6).lift(9), points([at])), { see: 200 })
   at = beside(304, 19); live_('beacon', 304, at, 3, () => part('beacon place').emit(sleepy(kit.beacon(), .6), points([at])), { see: 200 })
+  // Somebody stands at the end of the jetty and looks at the sun. The jetty is as high as the bank that it begins on.
+  { const bank = beside(195, 23), c = beside(195, 19.6), high = planned(...bank) + .44 - planned(...c); live_('early one', 195, c, 3, () => part('early one place').emit(kit.neighbor({ tint: 'flower' }).as('early one').size(1.35).lift(high), points([[c[0], c[1], 198]])), { see: 140, tells: { 'early one': { title: 'The early one', group: 'Neighbours', lives: 'In the house on stilts.', text: 'They are up before everybody else, every day, and stand here until the light has reached the tree. Then they go in and put the kettle on. They have not noticed you, or they are too polite to say so.' } } }) }
   { const c = beside(300, 0); live_('swifts', 300, c, 26, () => flock(c, 17, 20, 12), { see: 190 }) }
   // The pasture: loud.
   wonder('village', M.pasture + 34, wonders.village(), beside(M.pasture + 34, -21, 20))

@@ -148,13 +148,17 @@ const SHARED = `
 precision highp float;
 uniform vec3 ${NAMES.map(n => 'c_' + n).join(',')};
 uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
+// The hue of a low sun. All of these are 0 by default, and then nothing changes. sunHue and shadeHue: how much redder, greener and bluer than white the sunlight and the shade are.
+// leafy: how much of the sun behind a crown shines through its leaves. dusk: the color of the horizon on the side away from the sun, and how much of it there is. halo: how much more light there is around the sun, far from it and close to it.
+uniform vec3 sunHue,shadeHue;uniform vec4 dusk;uniform vec2 halo;uniform float leafy;
 ${NOISE}
 vec3 skyColor(vec3 d){
   float up=clamp(d.y,0.,1.);
-  vec3 c=mix(c_haze,mix(c_haze,c_sky,.62),smoothstep(0.,.16,up));
+  vec3 rim=mix(c_haze,dusk.rgb,dusk.w*(1.-smoothstep(-.35,.85,dot(d.xz,sunDir.xz)/max(.001,length(d.xz)*length(sunDir.xz)))));
+  vec3 c=mix(rim,mix(rim,c_sky,.62),smoothstep(0.,.16,up));
   c=mix(c,c_sky,smoothstep(.08,.55,up));
   float s=max(0.,dot(d,sunDir));
-  return c+c_sun*(.20*pow(s,6.)+.30*pow(s,48.))*sunPower;
+  return c+c_sun*((.20+halo.x)*pow(s,6.)+(.30+halo.y)*pow(s,48.))*sunPower;
 }
 // #region air
 // Air between the eye and the point: thicker with distance and near the ground, warmer near the sun.
@@ -205,6 +209,13 @@ const SURFACE = SHARED + `
 layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(location=2) out vec4 outHint;
 in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw,vPace;vec2 vAt;flat in vec4 vData;uniform vec3 steps[24];uniform float tread;
 uniform highp sampler2D shadowMap;uniform mat4 sunView,viewMatrix;uniform float mirror,perPixel,order,usual[16],widen;uniform vec3 shadowing;
+// Hills that are farther away than the map of shadows reaches. ridge holds for each cell from which height on the sun is seen, and how soft that edge is. ridgeAt: where it begins (x, z), its size, and how much it counts, or 0 (../luma/ridge.js).
+uniform highp sampler2D ridge;uniform vec4 ridgeAt;
+float overHills(vec3 p){
+  if(ridgeAt.w<=0.)return 1.;
+  vec2 u=(p.xz-ridgeAt.xy)/ridgeAt.z,e=min(u,1.-u);float inside=smoothstep(0.,.04,min(e.x,e.y));if(inside<=0.)return 1.;
+  vec2 h=texture(ridge,u).rg;return mix(1.,smoothstep(-h.g,h.g,p.y-h.r),inside*ridgeAt.w);
+}
 // #region shadow
 // Does the sun reach this point? p is the point, and n the way that its surface faces.
 // shadowing holds what .shadows() has set: how much of the usual tolerance, how much of the usual softness, and the number of cells, or 0.
@@ -214,14 +225,14 @@ float sunlit(vec3 p,vec3 n){
   // measured, 3.7 in all. When the sun stands only 15 degrees high, its light goes 3.7 meters to the side for every meter that it falls: 3.7 * 3.7 = 14.
   // 3 of the 14 are a step away from the surface.
   vec4 h=sunView*vec4(p+n*.03*shadowing.x,1.);vec3 q=h.xyz*.5+.5;
-  if(max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>.999)return sunPower;      // outside of the map, everything is in the light
+  float hills=overHills(p)*sunPower;if(max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>.999)return hills;      // outside of the map, only hills throw shadows, if somebody has measured them
   float sum=0.,a=hash(gl_FragCoord.xy)*6.283;
   for(int i=0;i<8;i++){                                     // eight questions around the place, for a soft edge
     float r=.0011*shadowing.y*sqrt((float(i)+.5)/8.),b=a+float(i)*2.4;vec2 u=q.xy+r*vec2(cos(b),sin(b));
     if(shadowing.z>0.)u=(floor(u*shadowing.z)+.5)/shadowing.z;
     sum+=step(q.z-.0012*shadowing.x,texture(shadowMap,u).r);      // 1 if the point is not farther away than the map says. The other 11 centimeters are taken off here
   }
-  return sum/8.*sunPower;
+  return sum/8.*hills;
 }
 // #endregion
 // #region tone
@@ -379,10 +390,11 @@ void main(){
   float high=smoothstep(.56,.64,facing)*sun;                // the parts that face the sun most
   float sky=.5+.5*n.y;                                      // blue light from above fills the shadow
   vec3 c=mix(shade,tint,.10+.26*smoothstep(.35,.45,sky)+.12*smoothstep(.75,.85,sky));
-  c=mix(c,c*c_sky*1.6+shade*.12,.22);
-  c=mix(c,tint,.86*lit);
-  c=mix(c,tint*1.10+c_sun*.07,.75*high);
+  c=mix(c,c*c_sky*1.6+shade*.12,.22)*(1.+shadeHue);vec3 sunned=tint*(1.+sunHue);
+  c=mix(c,sunned,.86*lit);
+  c=mix(c,sunned*1.10+c_sun*.07,.75*high);
   if(look==3.)c=mix(c,tint*vec3(1.05,1.12,.62)+c_sun*.10,.6*smoothstep(.0,.35,-dot(normalize(vN)*sign(dot(normalize(vN),v)),sunDir))*mix(.35,1.,sun)*pow(max(0.,dot(-v,sunDir)),.7));
+  if(look==16.&&leafy>0.)c=mix(c,tint*vec3(1.16,1.06,.62)+c_sun*.12,leafy*pow(max(0.,dot(-v,sunDir)),.7)*mix(.35,1.,sun)*(.30+.70*(1.-abs(dot(normalize(vN),v)))));
   if(look==11.){float through=smoothstep(-.05,.45,-dot(n,sunDir))*mix(.45,1.,sun);c=mix(c,tint*1.18+c_sun*.16,.80*through*(.55+.45*pow(max(0.,dot(-v,sunDir)),.6)));c=mix(c,tint,.30);}   // the sun behind it shines through
   // Short strokes where the light turns to shadow, across the form, broken like a pen that skips.
   if(look!=6.&&tone<2.5){
@@ -628,6 +640,7 @@ void main(){
     c=mix(c,mix(c*.38,c*c_ink*2.2,.35),min(1.,mark*.62*pen.z)*(1.-smoothstep(.0,.7,a))*(1.-base.a));
   }
   float w=clamp(max(line*.42,crease*.17),0.,1.)*pen.y*(1.-.80*smoothstep(.1,.9,a))*(1.-.6*base.a);
+  if(abs(s.z-.033)<.004)w*=1.-.9*smoothstep(3.,10.,z);        // a meadow (../luma/vast.js): from farther away its blades are thinner than their outlines, and nothing but ink would be left
   c=mix(c,mix(c*.16,c_ink,.55),w*.88);
   c+=texture(bloom,xy).rgb*.95;
   c+=mix(c_sun,c_haze,.3)*texture(shafts,xy).r;
@@ -729,7 +742,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wider: uni(1), wind: uni(1), windTurn: uni(new T.Vector2(1, 0)), windLean: uni(new T.Vector2()), unlined: uni(0), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), widen: uni(0), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }

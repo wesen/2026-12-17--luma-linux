@@ -9,7 +9,7 @@ import type {Land, Note, Realm, Spot} from './realm.ts'
 import {PINS, pinned, solids, type Graph, type Told} from './regions.js'
 import {ballOf, cornersOf} from './six.ts'
 import {MARKS, Story, type Happening} from './story.ts'
-import {CHAPTERS, LENGTH, MIDDLES, chapterAt, skyAt, smooth, toWay, wayAt, wideAt, type Sky} from './valley.js'
+import {CHAPTERS, LENGTH, MIDDLES, beyond, chapterAt, composedAt, skyAt, smooth, toWay, wayAt, wideAt, type Sky} from './valley.js'
 import {Hill, Swarm, Vast, type Copied, type Placed} from './vast.js'
 import type {Page, Thing} from './wander.ts'
 
@@ -111,7 +111,10 @@ export function long(front:T.Scene):Realm {
       constrain(x, z) {
         for (const h of homes) if (h.awake && !h.hidden && Math.hypot(h.at[0] - x, h.at[1] - z) < h.radius + 14) for (const [a, b, r] of h.solid(x, z)) { const d = Math.hypot(x - a, z - b); if (d < r && d > 1e-6) { x = a + (x - a) * r / d; z = b + (z - b) * r / d } }
         for (const [a, b, r] of scenery.solid(x, z)) { const d = Math.hypot(x - a, z - b); if (d < r && d > 1e-6) { x = a + (x - a) * r / d; z = b + (z - b) * r / d } }
-        const w = toWay(x, z), most = wideAt(w.part) + SIDES; if (w.far > most) { const p = wayAt(w.meters), d = Math.hypot(x - p.x, z - p.z); x = p.x + (x - p.x) * most / d; z = p.z + (z - p.z) * most / d }
+        // Back to where one can walk. Usually that is a strip along the way. In a composed chapter it may have rooms, so there one goes back to the nearest edge.
+        const w = toWay(x, z), most = wideAt(w.part) + SIDES
+        if (!composedAt(w.meters)) { if (w.far > most) { const p = wayAt(w.meters), d = Math.hypot(x - p.x, z - p.z); x = p.x + (x - p.x) * most / d; z = p.z + (z - p.z) * most / d } }
+        else for (let i = 0; i < 12; i++) { const out = beyond(x, z, SIDES); if (out <= 0) break; const a = beyond(x + .1, z, SIDES) - beyond(x - .1, z, SIDES), b = beyond(x, z + .1, SIDES) - beyond(x, z - .1, SIDES), l = Math.hypot(a, b) || 1; x -= out * a / l; z -= out * b / l }
         for (let i = 0; i < 60 && high(x, z) < -DEEP; i++) { const a = high(x + .05, z) - high(x - .05, z), b = high(x, z + .05) - high(x, z - .05), l = Math.hypot(a, b) || 1; x += .05 * a / l; z += .05 * b / l }
         return [x, z]
       },
