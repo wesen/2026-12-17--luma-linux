@@ -134,3 +134,55 @@ I carried out steps 1 to 3 of the guide on the branch `luma-018-book-library`. T
 
 - Results: `various/chip.txt`, `chip-gate.txt`, `trial-page.txt`, `trial-gate.txt`.
 
+
+## Step 3: Pull request, rebuild and report
+
+The branch is on GitHub as pull request 4, on top of pull request 3. Both sites were rebuilt, and a report went into the vault.
+
+### Prompt Context
+
+- **User prompts (verbatim):** "yes, PR. rebuild, what should I see now? did we do all the work?" and "dude it's fine, this is all mine"
+- **Assistant interpretation:** publish the branch, rebuild what the running servers show, and say what is still missing. The library is the user's own work.
+- **Inferred user intent:** to see the result and to know its real state.
+
+### What I did
+
+- `pnpm collection`, then all 23 pages of `test/collection.mjs` in three parallel parts.
+- Removed the caveat about redistribution from `worlds/SOURCE.md` and the pull request.
+- Wrote the vault report, with one newcomer review.
+
+### Why
+
+- The reader on port 8080 and the page on port 8251 serve built files, so they showed the old walk until then.
+
+### What worked
+
+- The gate stands in both served pages. All 23 pages passed.
+
+### What didn't work
+
+- `gh pr edit` failed with a message about classic projects. `gh api -X PATCH` changed the text.
+
+### What I learned
+
+- Ten older commits of `luma-010-web-page` had never been pushed. They are part of this pull request until that branch is pushed.
+
+### What was tricky to build
+
+- Nothing.
+
+### What warrants a second pair of eyes
+
+- The view in the glasses.
+
+### What should be done in the future
+
+- Steps 4 and 5 of the guide.
+
+### Code review instructions
+
+- See the text of the pull request.
+
+### Technical details
+
+- `various/rebuilt-visits.txt`, `sources/vault-report-v1.md`, `sources/vault-report-review.txt`.
