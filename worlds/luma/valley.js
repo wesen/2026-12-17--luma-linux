@@ -131,13 +131,21 @@ function beyondFloor(s, x, z, w) {
   for (const r of s.rooms) d = nearer(d, toLine(x, z, r.on) - r.r * (1 + .1 * hum(x, z, 23, 67)), 9)
   return d
 }
+let climbed = 0, ledge = false                                                                // left behind by shaped(): see climbAt()
+/**
+ * For the edge between grass and rock in the composed land: how many meters a place lies above the floor, or above the next ledge below it. Rock begins at the same height everywhere, so its edge is a straight line on every wall.
+ * (The slope would not do: it is only known at the corners of the ground, one meter apart, and at a steep wall the edge would have teeth as high as a person.)
+ * Below 0 on the open floor and on top of the rock, more than 2 meters from the wall. There the slope decides, and also where nothing is composed. So the answer has two numbers: how much of the land is composed here, from 0 to 1, and that height.
+ */
+export function climbAt(x, z) { const w = toWay(x, z), s = shapeAt(w.meters), k = s ? share_(s, w.meters) : 0; if (!k) return [0, -1]; shaped(s, x, z, w); return [k, climbed > 0 || ledge ? k * climbed + (ledge ? 8 * (1 - k) : 0) : Math.max(-1, climbed)] }      // where the composed land begins, and at a pool below a wall, the ledges run down like cracks. No grass grows there
 function shaped(s, x, z, w) {
   const k = n => keyed(s.floor, w.meters, n), d = beyondFloor(s, x, z, w), rise = k(3), wall = k(4), lane = 1 - smooth(1.5, 7, w.far)
   let y = k(5) + k(6) * hum(x, z, 12, 2) * (1 - .8 * lane)
   // Rock lies in layers. So the side goes up in steps, and each step has a ledge on which something can grow.
-  const n = s.ledges, u = clamp((d + .8 * hum(x, z, 5, 73)) / rise) * n, i = Math.min(n - 1, Math.floor(u)), up = (i + smooth(.28, 1, u - i)) / n
+  const n = s.ledges, q = d + .8 * hum(x, z, 5, 73), u = clamp(q / rise) * n, i = Math.min(n - 1, Math.floor(u)), step = smooth(.28, 1, u - i), up = (i + step) / n
+  ledge = i > 0 && q <= rise; climbed = q < -2 ? q + 2 : q > rise ? -1 : step / n * wall
   y += up * wall * (1 + .22 * hum(x, z, 21, 41)) + 1.3 * up * hum(x, z, 6, 43)
-  for (const p of s.pools) { const e = toLine(x, z, p.on) - p.r * (1 + .12 * hum(x, z, 6, 71)); if (e < p.bank) y = e < 0 ? -.03 - p.deep * smooth(0, .7 * p.r, -e) : Math.max(y, .1) * smooth(-.15 * p.bank, p.bank, e) }
+  for (const p of s.pools) { const e = toLine(x, z, p.on) - p.r * (1 + .12 * hum(x, z, 6, 71)); if (e < p.bank) { const dry = smooth(-.15 * p.bank, p.bank, e); y = e < 0 ? -.03 - p.deep * smooth(0, .7 * p.r, -e) : Math.max(y, .1) * dry; climbed = Math.max(0, climbed) * dry + (ledge ? 8 * (1 - dry) : 0) } }
   return y
 }
 /**

@@ -11,7 +11,7 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, Heights, LENGTH, POOLS, landsAt, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
+import { CHAPTERS, Heights, LENGTH, POOLS, climbAt, landsAt, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
 import { Ridge } from './ridge.js'
 
 const mix = (a, b, t) => a + (b - a) * t
@@ -372,7 +372,7 @@ export class Ground {
         const skirt = u === 0 || v === 0 || u === N - 1 || v === N - 1, U = Math.min(n, Math.max(0, u - 1)), V = Math.min(n, Math.max(0, v - 1)), x = i * side + U * cell, z = j * side + V * cell, k = v * N + u, m = (V + 1) * N + U + 1, y = H[m], e = cell, a = H[m + 1] - H[m - 1], b = H[m + N] - H[m - N], l = Math.hypot(a, 2 * e, b)
         pos.set([x, y - low - (skirt ? 1.6 * cell : 0), z], 3 * k); nor.set([-a / l, 2 * e / l, -b / l], 3 * k); most = Math.max(most, y); least = Math.min(least, y)
         const w = toWay(x, z), { a: p, b: q, t } = landsAt(w.part), P = this.inks(p.palette), Q = this.inks(q.palette)
-        { const ends = w.meters <= 0 || w.meters >= LENGTH; along[k] = 100 + w.side * w.far; across[k] = ends ? 9 : -trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); pace[2 * k] = w.meters; pace[2 * k + 1] = ends ? 0 : printsAt(w.part) }
+        { const ends = w.meters <= 0 || w.meters >= LENGTH; along[k] = 100 + w.side * w.far; across[k] = ends ? 9 : -trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); if (w.far > 3 && !ends) { const [composed, climb] = climbAt(x, z); pace[2 * k] = composed; pace[2 * k + 1] = 10 + climb } else { pace[2 * k] = w.meters; pace[2 * k + 1] = ends ? 0 : printsAt(w.part) } }
         for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) inks[c][3 * k + r] = 65535 * Math.min(1, mix(P[c][r], Q[c][r], t))
       }
       yield
