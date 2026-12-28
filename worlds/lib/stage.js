@@ -151,7 +151,7 @@ uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 
 uniform float lowmist;uniform vec4 pond[16];
 // The hue of a low sun. All of these are 0 by default, and then nothing changes. sunHue and shadeHue: how much redder, greener and bluer than white the sunlight and the shade are.
 // leafy: how much of the sun behind a crown shines through its leaves. dusk: the color of the horizon on the side away from the sun, and how much of it there is. halo: how much more light there is around the sun, far from it and close to it.
-uniform vec3 sunHue,shadeHue;uniform vec4 dusk;uniform vec2 halo;uniform float leafy,clouds;
+uniform vec3 sunHue,shadeHue;uniform vec4 dusk;uniform vec2 halo;uniform float leafy,clouds,starry;
 // canopy: how much of the sunlight the crowns take, from 0 to 1. clearings: up to eight holes in them, as x, z, radius, and 1. The rest comes through in slow flecks.
 uniform float canopy;uniform vec4 clearings[8];
 ${NOISE}
@@ -566,6 +566,10 @@ void main(){
     vec2 st=d.xz/max(d.y+.16,.03);
     vec2 cell=floor(st*70.);float star=hash(cell);float tw=.6+.4*sin(time*2.+star*90.);
     c+=night*c_sun*step(.985,star)*tw*(1.-smoothstep(.05,.22,length(fract(st*70.)-.5)))*smoothstep(.1,.3,d.y);
+    if(starry>0.)for(int i=0;i<2;i++){                       // a clear night: more of them, a few of them large, and they reach down to the horizon
+      float many=i==0?34.:115.;vec2 at=floor(st*many),off=vec2(hash(at+3.1),hash(at+7.7))*.5-.25;float who=hash(at+19.);
+      c+=night*starry*mix(c_sun,c_light,hash(at+5.))*step(i==0?.972:.93,who)*(.65+.35*sin(time*1.3+who*400.))*(1.-smoothstep(.02,i==0?.10:.2,length(fract(st*many)-.5-off)))*smoothstep(.03,.14,d.y)*(i==0?1.:.5);
+    }
     float r=acos(clamp(dot(d,sunDir),-1.,1.));
     float disc=(1.-smoothstep(.074,.076,r))*sunPower;c=mix(c,c_sun*1.05,disc);glow=disc*.55;
     c=mix(c,c_sun,.5*(1.-smoothstep(.001,.0028,abs(r-.094)))*(1.-night*.4)*sunPower);
@@ -582,8 +586,8 @@ void main(){
     float w=time*.006;                                       // clouds: long flat brush strokes
     float b=fbm(st*vec2(.55,2.3)+vec2(w,0.))+.35*noise(st*vec2(3.,11.)+w*4.);
     float cloud=smoothstep(.62,.66,b)*smoothstep(.03,.2,d.y);
-    c=mix(c,mix(c_haze,c_sun,.4),cloud*mix(.55,.13,night)*(1.-disc));
-    c=mix(c,mix(c_sky,c_far,.5),smoothstep(.76,.79,b)*.35*smoothstep(.05,.2,d.y)*(1.-disc));
+    c=mix(c,mix(c_haze,c_sun,.4),cloud*mix(.55,.13,night)*(1.-disc)*(1.-.9*starry));
+    c=mix(c,mix(c_sky,c_far,.5),smoothstep(.76,.79,b)*.35*smoothstep(.05,.2,d.y)*(1.-disc)*(1.-.9*starry));
     float a=atan(d.x,-d.z),e=d.y;                            // three rows of far hills, each paler than the next
     float back=a-sign(a)*6.28319,seam=.5*smoothstep(2.4,3.14159,abs(a));      // behind the usual camera the row closes: both ends go over into each other
     for(int i=0;i<3;i++){float k=float(i);
@@ -808,7 +812,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wider: uni(1), wind: uni(1), windTurn: uni(new T.Vector2(1, 0)), windLean: uni(new T.Vector2()), unlined: uni(0), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), widen: uni(0), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), canopy: uni(0), lowmist: uni(0), pond: uni(Array.from({ length: 16 }, () => new T.Vector4())), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), starry: uni(0), canopy: uni(0), lowmist: uni(0), pond: uni(Array.from({ length: 16 }, () => new T.Vector4())), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }

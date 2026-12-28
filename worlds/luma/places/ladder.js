@@ -3,10 +3,37 @@
 //
 // Everything that an artist says about this chapter stands here. README.md explains the words. Places are [meters along the way, meters to the right of it], so the left side is below 0.
 export default {
-  // Wet ground under a wide sky.
-  plants: ({ book, kit, by, finds }) => book.moor.change('reedbed', { dense: ({ water }) => .9 * by(water, 1.2) })
-    .trees(kit.pagoda({ height: 4.4 }), { apart: 6, size: [.7, 1.4], patches: 18, share: .3, name: 'pagoda' }).trees(kit.treefern(), { apart: 7, size: [.8, 1.2], patches: 20, share: .3, name: 'treefern' })
-    .rocks(...finds(kit.ringstone(), kit.waymark({ high: 3 }), kit.oldlamp(), kit.stump())),
+  // A wide, wet moor. No cliff is left here, so the tower stands alone against the sky, and the water in front of it holds it a second time.
+  land: {
+    from: 3176, to: 3500, fade: 26, ledges: 1, thick: .2,
+    //        m    left right rise wall  low  rough
+    floor: [[ 3176, 40,  40,  30,  10,  2.2, 1],
+            [ 3226, 80,  66,  60,   4,  .8,  .3],
+            [ 3300, 90,  80,  60,   3,  .6,  .22],
+            [ 3352, 90,  80,  60,   3,  .6,  .22],
+            [ 3424, 70,  70,  60,   4,  .9,  .4],
+            [ 3500, 40,  40,  30,  10,  2.2, 1]],
+    pools:  [{ at: [[3288, -11.5], [3330, -12.5]], r: 8.5, deep: .7, bank: 2.5 },      // still water on both sides. One walks through the stars, and the tower stands in them a second time
+             { at: [[3284, 12], [3332, 12.5]], r: 8.5, deep: .7, bank: 2.5 }],
+    mounds: [{ at: [3346, -16], r: 13, flat: 8, high: 1.1 }],                  // it stands on dry ground
+    views:  [{ from: [3222, 0], to: [3344, -15], wide: 10, high: .5 }, { from: [3356, 0], to: [3420, 22], wide: 8, high: .7 }],
+  },
+  light: {
+    sky:    [[3170, 'usual'], [3232, -8, 9, .16, .3], [3430, -8, 9, .16, .3], [3500, 'usual']],      // the moon stands ahead, and from 3360 meters on it hangs between the two who lie there
+    moods:  [[3170, 'usual'], [3226, 'bottle'], [3440, 'bottle'], [3500, 'usual']],
+    mirror: [[3258, 0], [3268, 1], [3336, 1], [3346, 0]],
+  },
+  moods: {
+    // Bottle green, and copper. What lies in the shade is nearly black, so that every light counts.
+    bottle: { of: 'Lantern Marsh',
+      colors: { sky: '051614', haze: '3f7158', sun: 'e6f2d0', far: '244c42', cliff: '1a3d37', range: '163631', ridge: '112b29', dark: '0a1e1c', ink: '040d0d',
+        lawn: '35633c', turf: '2b5239', under: '18382c', deep: '0e2823', moss: '4f8044', mint: 'a4cc98', water: '16403a', foam: '6fae90', stone: '66826e', slate: '3c6054', wood: 'a3a878', straw: 'e2b850' },
+      sunlight: [.9, 1.05, .8], shade: [.13, .24, .22], dusk: ['0d2a24', .6], halo: [-.1, -.22], leafy: 1, hills: 1, starry: 1 },
+  },
+  plants: ({ book, kit, by, front, finds }) => book.moor.without('pillar', 'spire', 'stilttree', 'mossrock')
+    .change('reedbed', { dense: ({ water }) => .9 * by(water, 1.2) })
+    .bushes(...front({ share: .12 }))
+    .rocks(...finds(kit.ringstone(), kit.waymark({ high: 3 }), kit.stump())),
   things: [
     ...Array.from({ length: 13 }, (_, k) => ['oldlamp', [3196 + 23 * k, k % 2 ? -2.3 : 2.3], { faces: 'way', seen: 150, room: .8 }]),          // lamps on both sides of the trail
     ['pipes', [3486, -13, 95], { room: 7, seen: 150 }],

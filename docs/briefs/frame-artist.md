@@ -16,7 +16,7 @@ Your current folder is your own copy of the project. You may change everything i
 4. LOOK at the sheet by reading `../persona/pictures/sheet-r<round>.jpg`. In one session you can look at no more than 16 pictures, so look at sheets, and at single pictures only at the end. `node studio/plan.mjs /tmp/plan.png <from> <to>` draws everything on a map.
 5. `studio/round.sh <round> --next "what I see, and what I will do because of it"`. Say what is the *worst* thing in the picture. That is your next round. Without this line it does not begin.
 
-Do at least eight rounds. In round 2, go too far on purpose: twice as much light, color or plants as seems right. From there you go back.
+Your brief says how many rounds you do, and when you are done. If it says nothing about it, do at least eight. In round 2, go too far on purpose: twice as much light, color or plants as seems right. From there you go back.
 
 **How to look.** Ask in this order. Where does my eye go first, and is that the thing the brief is about? Is there dark, middle and light, and does the light lie where one should look? Is something close to me, something in the middle and something far away? Which two colors answer each other? Do not believe that something can be seen because you have put it there. If you cannot point at it in the picture, nobody will see it.
 
