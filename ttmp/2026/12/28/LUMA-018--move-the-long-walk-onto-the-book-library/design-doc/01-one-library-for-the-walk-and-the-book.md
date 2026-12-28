@@ -244,7 +244,7 @@ The two games, Understorey and Ninety-Nine, have libraries of their own with fur
 
 The merge worked because `b84a28a` holds an untouched original. Keep that property: one commit with the book's files exactly as delivered, a second one with our changes. The next release can then be merged with the first commit as its base.
 
-*Open question, blocks the first commit:* `worlds/SOURCE.md` says that the repository licence does not establish redistribution rights for the 25 December collection. Manuel has to decide whether these files may be committed. If not, `import.py` has to generate the merged library locally from the archive, as it does for the visits.
+*Settled on 28 December:* the library is the repository owner's own work, so it can be committed and published here.
 
 ### Decision 3: our hooks stay small and named
 
