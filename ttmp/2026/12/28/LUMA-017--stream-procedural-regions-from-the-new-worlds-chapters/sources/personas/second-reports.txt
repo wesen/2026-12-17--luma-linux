@@ -1,0 +1,484 @@
+################ environment-artist
+# Report — A clearing in the Moss Cathedral
+
+## 1. The sentence and what I made
+
+**The sentence.**
+
+> The forest closes in, then it opens for a moment, and in the middle of the clearing lies something that somebody has left behind.
+
+**What I made.** Between 790 and 890 metres I composed the land as a narrow, tree-walled corridor (804–828 m) that opens into a sun-warmed clearing (836–884 m) and closes again at the far end. The clearing is set slightly left of the trail so that the existing wonder of the chapter, *The Ship in the Trees* (at 874 m, 21 m to the left), stands in its left edge rather than on a new cliff. In the middle of the clearing, just left of the trail at 863 m, a pale flat stone holds a red-banded straw sun hat (`kit.hat`) — the thing somebody left behind. It is the only coral-red object in the clearing: I gave the chapter a mood with a coral `red`, removed `red` from the ground litter, and painted the hat with it. A shaft of light falls near the hat.
+
+Two (actually three) kinds of plants have places of their own:
+
+- **Pale blooms** (`kit.blooms({ tint: 'petal', heart: 'light' })`) grow only in the clearing (meters 838–886), as a low carpet.
+- **Clearing toadstools** (`kit.toadstool`, small `size: [.45, .85]`) grow only in the clearing, in a few clumps; the chapter's larger toadstools stay at the feet of the elders.
+- **Short clearing grass** (`kit.grass`) and **fiddlehead curls** at the edge; the elders and the book's forest layers make the closing walls, and eight `groves` ring the opening.
+
+One free line of sight runs from the dark corridor to the hat (from 844 m at 0 m aside, to 863 m at −1.6 m aside, wide 5, high .8), and another from the trail to the ship. I moved the existing `nurselog` from 796 m / 9 m (which would have ended on the new wall) to the clearing's left edge at 848 m / −17 m, and moved one light shaft to fall over the hat.
+
+**Files and lines changed** (all under `worlds/luma/`):
+
+- `compose.js` lines 69–107: new `COMPOSED.cathedral` entry — floor, ledges, groves, views, open, sky, moods.
+- `compose.js` lines 117–120: new `MOODS.cathedral`, and its line in the mood table (line 120).
+- `ecology.js` lines 50–61: `BIOTOPES.cathedral` — removed `litter`/`blooms` from `book.forest`, added `pale blooms`, `clearing toadstool`, `clearing grass`, and a red-free `litter`.
+- `cast.js` line 73: added `slate` to the fixed model list; line 76: new `KINDS.hat` with `swap: { straw: 'red', stain: 'wine' }`; lines 167–168: fixed `slate` and `hat` in the clearing; line 174: moved `nurselog` and one `shaft`.
+
+Pictures of every round are in `persona/pictures/` (`r1-…` through `r10-…`), plus the around strip `r10-860-around.jpg` and the comparison `r10-pair-with-book.jpg`. `pnpm test` passed (43 tests).
+
+## 2. Three best pictures
+
+1. **`persona/pictures/r10-845.jpg`** — the reveal from inside the opening: the ship lifted by its trees fills the upper left, the trail passes into the sunlit clearing, and the hat on its pale stone is visible small at the trail's left edge.
+   **Weak:** the hat is only about 40–60 px wide at this distance and can be confused with the orange toadstools; `look.mjs` reports 30 % bare ground and only 2 % sky (forest does close well), and the pale trail still takes too much of the frame.
+2. **`persona/pictures/r10-838.jpg`** — the moment the forest opens: ship on the left, trunks and hanging roots framing the gap, light shafts crossing the clearing.
+   **Weak:** `look.mjs` says bare ground 35 % (above the book's 32), near 5 / middle 11 (middle below the recommended 15), and the green total is 66 % — the clearing reads slightly like a park clearing with a very wide pale trail; the right-hand trees are still fairly evenly spaced.
+3. **`persona/pictures/r10-858.jpg`** — the clearing middle: the hat on its slab at the left of the trail, leaf shadows and shafts, ship hull behind.
+   **Weak:** bare ground 33 %; the green total is 76 %; the hat and slab are clipped by the bottom-left edge at this pose, and the broad understory leaves at the bottom are busy and a little uniform.
+
+(Also worth keeping: `r10-860-around.jpg`, the 360° strip from the clearing middle — ship left, hat centre, pale rock ledge and trees right, forest and trail behind. It is not empty in any direction.)
+
+## 3. Stumbles
+
+1. **Where is the palette of a chapter?** The table in part 1 says `COLORS` in `compose.js` is “The palette of a chapter: 29 colours with names”. When I looked for `Moss Cathedral` in `COLORS` I found only `First Light`. The real palette is in `lib/palettes.js`, and `sky.mjs` prints it. I believed I had to write a palette entry for the new chapter; I found out by reading `COLORS` and `valley.js` (`palettes[name] = { ...palettes[m.of], ...m.colors }`). The table should say that `COLORS` is only for adding colours that are not in `lib/palettes.js`, or point to the palette file.
+2. **Existing landmarks inside the stretch are not mentioned.** Recipe 1 says “Everything else stays as it was, until you say something about it: Plants. Light. Colours.” What stayed as it was for me was a 21-metre wonder (`ship`) at 874 m / −21 m and a `nurselog` at 796 m / 9 m. Once the ground became composed, the nurselog and the ship would have stood on a new wall. I only noticed because `look.mjs` showed the ship in the baseline pictures; I then read `cast.js` and `PLACES` to get its metres and aside. `studio/plan.mjs` draws `FIXED` as red squares but **does not draw `PLACES` / wonders**, so the ship never appeared on the plan I was asked to make first. Believed: new land would not disturb existing things. True: every existing thing in the stretch needs its footprint inside the new floor. Fix in the book: add the `PLACES` query to the plan tool and a sentence to Recipe 1.
+3. **`plan.mjs ... @metres` did not show the shade I was trying to make.** Rule 8: “`node studio/plan.mjs /tmp/light.png 110 280 @190` shows the light for somebody who stands at 190 metres. A plan takes a second, so move the rock there, and take pictures afterwards.” Before lowering the sun I asked the same ridge module `plan.mjs` uses (`Ridge.look` and `Ridge.light`) at five asides at 802, 820, 838, 858 and 878 metres. It returned **1.00 everywhere** — no shaded ground — even though the narrow corridor had 13-metre walls within 5 metres of the trail. Only after I changed `sky` `high` from 42–46° down to 27–34° in the corridor did the pictures show shafts and shadow bands (`r4` → `r5`). The plan shows far-hill/ridge shade, not the local wall-and-tree shade that makes a forest corridor dark. Believed: if the plan shows sunlit ground, the picture will be sunlit. True: I had to check the picture; the plan could not predict this. The rule should say what `@metres` does and does not include.
+4. **Changing `shade` had almost no visible effect, and the book doesn't warn why.** Rule 9 says: “Look at something white in the sun and at the same thing in the shade. You should see two colours, and not only two degrees of brightness.” I changed `shade` from `[.6,.76,.8]` to `[.42,.6,.78]` and `sunlight` from `[1.14,1.02,.78]` to `[1.22,1.08,.76]`. The two sheets (`r3` and `r4`) looked identical to me. I believed the mood was not loaded; `skyAt(wayAt(858).part)` showed `air = cathedral` with `shadeHue [-.58,-.4,-.22]`, and an RMSE comparison gave only 0.0256 at 858. True: almost every visible surface was in direct sun (a 44° sun clears even deeply cut walls), and the shader mixes `shadeHue` into only a fraction of the colour. Rule 20 (“If you change a colour and nothing changes, it is not about the colour”) applied here; the book should add: “A mood cannot make shade where there is no shadow. Lower the sun or make a real shadow first, then adjust `shade`.”
+5. **The sun's `high` has no stated limit.** Rule 8: “A limit. The sun may turn by at most 2.2 degrees for each metre of the way. If it turns faster, the shadows slide while people walk, and that makes them feel ill. A test checks this for the whole world.” My sky goes from `high 46` at 790 to `31` at 808, `27` at 826, `34` at 858 and `46` at 890. That is a much faster change of elevation than 2.2°/m, and `pnpm test` passes. Is that allowed? The book only discusses `turn`; it should say what holds for `high` and `power`, and whether a test checks them.
+6. **`catalogue.mjs --colors` misses colours that depend on an option.** Rule 10: “`node studio/catalogue.mjs --colors cabletree` tells you which names a model uses. These are all that you can choose from.” `--colors hat` printed only `(straw)`. But `kit.hat` takes `ribbon`; with `ribbon: 'red'` it emits a ribbon and two streamers tinted with `red`/`petal` and shaded `wine` (`lib/belongings.js`, lines 22–30, which I read only because the book did not say what `ribbon` colours). The `--names` output does show `ribbon: null`, but not that it accepts palette colour names. The sentence should say: “Options can add colours; `--colors` shows the colours of the model with its default options.”
+7. **Model size is not what the `height` number suggests.** Recipe 6's table says `size` is “the smallest and the largest, as a share of the model”. I added `kit.toadstool({ height: .45 })` with `size: [.6, 1.5]` and got giant orange caps almost 1.5–2 m across filling the clearing (`r6`). The cap profile of `kit.toadstool` has radius `.5` and its own internal `size(between(.4,1.1))`, so the requested height says little about the footprint. I had to take a picture to discover it and then halve the size to `[.45,.85]` in `r7`. The book warns about giant `climber`/`greattree`/`front` leaves, but could add one line: “For a new kind, take one picture with `catalogue.mjs` before you set a size; many models are much wider than their `height` suggests.”
+8. **`look.mjs` defaults are not in its usage line.** The guidebook's pose description (“`172:20:4`”) and tool help do not say the default tilt is −3°. A newcomer may wonder why a pose without a tilt looks slightly up/down. I found the default in `studio/look.mjs` (`tilt = -3`). Small, but add it to the pose table.
+9. **`open` and `groves` are invisible on the plan.** Recipe 7 tells you to put groups around the clearing to give it an edge. After placing eight `groves` in `compose.js`, `plan.mjs` drew only the floor and the sun; I could not see where the groves or the open circle landed without reading `groups.mjs` output and composing the coordinates by hand. (The plan does not draw `open` or `groves` at all.) Add them to `plan.mjs` or say plainly in Recipe 7 that you can only see them in `groups.mjs` / in a picture.
+10. **A small thing: `kit.hat` is not named anywhere in the book.** I chose it because “something that somebody has left behind” wanted a small object, and found it only by searching `catalogue.mjs --names`. That is fine, the catalogue is the library, but a recipe (“A single small thing lying on the ground”) with the hat, its `ribbon` option, `swap`, and the `slate` support would have saved a round.
+
+## 4. What I would add to the book, as finished text
+
+### In part 1, the four files table — correction
+
+> `COLORS` holds colours for the chapters worked in First Light's palette. The palette of every other chapter, such as `Moss Cathedral`, already stands in `lib/palettes.js`, and `sky.mjs` prints its name. Do not copy it into `COLORS`; use `colors` inside a mood when you want to change a few of its names.
+
+### In Recipe 1 — a new paragraph
+
+> **Before you change the floor, look at what already stands there.** Open `cast.js` and search for the metres of your stretch in `FIXED` and in `PLACES` (the wonders and the ones who live there). A single thing is drawn on the plan as a red square, but a wonder from `PLACES` is not drawn there at all. Write down every `[metres, aside]` that lies in your stretch, and make the floor reach at least as far as its furniture. Here is a small way to list them:
+>
+> ```js
+> import('./luma/cast.js').then(C => {
+>   const inRange = f => f.meters >= 790 && f.meters <= 890
+>   console.log([...C.FIXED, ...C.PLACES].filter(inRange).map(f => [f.kind ?? f.name, f.meters, f.at]))
+> })
+> ```
+>
+> Whoever wants the plan to show them too can add the wonders to `marks` in `studio/plan.mjs`:
+>
+> ```js
+> // after the marks from FIXED
+> const { PLACES } = await import(pathToFileURL(resolve('luma/cast.js')))
+> marks.push(...PLACES.filter(p => p.meters >= from && p.meters <= to).map(p => [p.name, p.at]))
+> ```
+
+### In Rule 8, after “A limit” — a second paragraph
+
+> **The height of the sun has no speed limit in the test, but use the same care.** The test checks `turn`, not `high` or `power`. A sun that falls from 46° to 27° in 18 metres can make the light shafts of a forest jump, and can make the change of shade between two steps obvious. Walk a few metres with `stroll.mjs` or take a series of pictures at 4-metre steps before you trust a fast change of `high`. If the shadows slide like curtains, spread the change over more metres.
+>
+> What `plan.mjs ... @metres` shows is the shade of the far hills (`Ridge`), not the local wall or the trunks. A narrow corridor with 13-metre walls 5 metres from the trail can be dark in the picture while the `@metres` plan shows its ground as lit. Check shade in a picture; use the plan for the direction of the sun and the far light.
+
+### In Rule 9, after “Check” — a warning
+
+> **First make a shadow, then colour it.** A mood does not create shade. Where there is no shadow, `shade` and `shadeHue` change only a small part of the colour, and a change from `[.6,.76,.8]` to `[.42,.6,.78]` can leave the picture looking the same. If a new `shade` does nothing, do not keep changing it (rule 20): lower the sun, narrow the walls, or stand under a crown until the same white thing stands once in the sun and once out of it.
+
+### In Recipe 6, after the table
+
+> **Some models are wider than their height.** `kit.toadstool({ height: .45 })` with `size: [.6, 1.5]` can make caps two metres across; `kit.broadleaf` and the `front()` leaves are the same. Before you place a kind that is new to you, look at one in the catalogue:
+>
+> ```sh
+> node studio/catalogue.mjs /tmp/one 'Moss Cathedral' toadstool
+> ```
+>
+> and read the picture. When a whole kind is too large in a clearing, halve `size` before you remove the kind: one more round is cheaper than losing a layer.
+
+### In Recipe 5, about colours from options
+
+> `catalogue.mjs --colors <name>` prints the colours of a model with its default options. An option can add more. `kit.hat({ ribbon: 'red' })` adds a ribbon and two streamers in `red`/`petal`, shaded `wine`, although `--colors hat` prints only `(straw)`. When you need the colours of a model with an option, read its lines in `lib/belongings.js` or `lib/kit.js`, or render it once with `catalogue.mjs`.
+
+### In Recipe 8, a short recipe for a left-behind thing
+
+> **A hat on a stone.** Someone has walked on and left a hat. Put a flat stone in the clearing and the hat a little above it; the stone marks the place where something lies, and the hat's red ribbon is the one spot of its colour in the chapter:
+>
+> ```js
+> // in cast.js, KINDS
+> hat: { layer: 'fixed', variants: 1, swap: { straw: 'red', stain: 'wine' }, make: (i, d) => fine(kit.hat({ size: 1, ribbon: 'red' }), .55 * d) },
+> // in FIXED
+> ['slate', 863, facing(863, -1.6, 30), { size: 2.2, seen: 90, room: 1.7 }],
+> ['hat',   863, facing(863, -1.6, 35), { size: 2.0, seen: 150, room: 1.5, up: .24 }],
+> ```
+>
+> In the mood of the place, write the palette name you used for the hat's ribbon (`red: 'ff6a4d'`) and take that name out of the ground litter, so that the spot belongs to the hat alone. Keep a line of sight to it from where people first see the clearing.
+
+### In the tool table / `look.mjs` paragraph
+
+> Pose fields that you leave out are `turn 0`, `tilt −3`, `aside 0`, `up 0`. Write `:0` for a level eye.
+
+## 5. Rules that helped, and rules I ignored
+
+**Helped most.**
+
+- **Rule 1 (the sentence).** It decided everything: narrow floor at 804–828, wide floor at 856–870, the clearing slightly left, the hat on the stone, the ship as the large thing at the edge. I removed a toadring layer that served no word in the sentence.
+- **Rule 2 (narrow before wide).** The corridor at 4.4–4.6 m made the 33 m opening feel like a clearing; the before/after sheets showed it immediately.
+- **Rule 3 (something at every distance).** Adding a low grass carpet and pale blooms gave real `near` and `middle`; the first version of the clearing had only middle-distance plants.
+- **Rule 4 (free lines of sight).** Two `views` to the hat and one to the ship; the hat stayed visible through the opening at 845 m.
+- **Rule 6 (compose the place, not the picture).** The `around.mjs` strip at 860 m / −2 m decided the layout: ship left, hat centre, rock ledge right. I would not have moved the clearing centre without turning around.
+- **Rule 14 and Rule 15 (large to small, neighbours).** The lug of broadleaf and grass near the trail, elder rows behind, toadstools at elder feet, pale blooms and toadstools only in the clearing.
+- **Rule 19 (where two things touch).** The stone under the hat and the `nurselog` at the clearing edge gave the clearing a joint; the ship's stilts already mark their own contact.
+- **Rule 22 (too strong, then half back).** Round 6's clearing grass and toadstools were far too big and dense (`bare ground 12 %`). Halving size and density in round 7 gave the best sheets. The rule paid for itself.
+- **Rule 20 (if a colour change does nothing, it is not the colour).** Exactly what happened with `shade`; the real cause was no shadow.
+
+**Ignored or bent.**
+
+- **Rule 5 (put somebody beside what should look large).** I did not add a person. The ship already has its own scale from the trees and the existing wonder `lodgers` lives nearby; I was afraid a second figure would compete with the hat in the clearing. The book should not make this imperative without saying when a wonder already does the job.
+- **Rule 11 (only the important thing has the third colour).** I used coral red for the hat and removed red from the litter, but there are still warm orange/red toadstool caps in the clearing (from the `flower`/`red` palette), so orange is not exclusively the hat's. I chose mushrooms over a strict third colour; the hat is still the only *red-banded* thing. On the green total the `look.mjs` warning remains at 76–85 % in the clearing: the Moss Cathedral palette and the surrounding forest are green on purpose, and I did not find a way to bring green below 70 % without painting the forest against its palette. I leave the warning in place and say why.
+- **Rule 13 (water) and Recipe 3.** No pool: the sentence has nothing about water, and the ship is lifted by trees, not floating; I did not want a second reflected story.
+- **Rule 18 (dice / `--try`).** I changed one value per round in files, not several `--try` throws at once. With a 16-picture limit, the single round comparisons were already what I could look at.
+- **Rule 23 / speed.** As instructed, I did not measure speed or run `cost.mjs`. I have no suspicion to log except that the clearing's added cover is dense; `pnpm test` did not complain.
+- **Rule 21 (do not repair what you cannot explain).** Not applicable: the pale rock slab on the left of the corridor at 802 is the book's cliffs layer, not a fault, and I left it; it is still my least favourite part of the pictures.
+################ lighting-artist
+# Lighting the Vermilion Basin
+
+## 1. The sentence, what I made, and what I changed
+
+**The sentence:**
+> The last sun of the day touches only the bones, and everything else is already blue.
+
+**What I made.** I turned the stretch of the way between 2160 m and 2480 m (the heart of
+`basin`, around the great ribs at 2290 m on the left and the smaller ribs at 2368 m on
+the right) from the usual flat, orange basin into a narrow, blue evening gorge.
+
+- A tall, steep slot holds the low sun back: walls of 24–26 m with a floor only 6–10 m
+  wide on the approach (2200–2270 m), then it opens into two short clefts, one left at
+  2290 m and one right at 2368 m, where the bones lie.
+- The two clefts are the *only* gaps in the rock (`rooms`, each a long side gorge pointing
+  in the direction of the sun at the metre where it must enter): one behind the great ribs
+  (`turn: -70`, `long: 110, r: 4`) and one behind the smaller ribs (`turn: -70, long: 110,
+  r: 2.2`). The sun's course (`sky`) turns quickly from the usual 65° at 2160 m to −70° by
+  2255 m, stays there while the visitor passes the ribs, and then swings back toward the
+  usual light at 2480 m; so the light is steady and touches the bones as one walks past
+  them, while the corridor itself stays in the shadow of its own walls.
+- A still pool lies in front of the great ribs (`pools`, `mirror`) and shows the lit ribs a
+  second time. This is the moment I built the place around: walking into the left cleft at
+  2290 m and seeing the warm rib cage and its reflection in the blue water, with
+  everything around it in blue shade.
+- Two moods of my own, `bluehour` and `lastsun`: deep blue-indigo paint for ground, rock
+  and plants, warm stone and flower for the bones, blue shade `[.46,.58,.98]` and
+  `[.42,.55,1.02]`, and orange sunlight `[1.22,.84,.6]` / `[1.3,.86,.55]`. The bones use
+  the palette names `stone` and `flower`, which I keep warm; the rest is shifted cool.
+- A contact palette, `Basin Dusk`, equal to the linear blend of `Vermilion Basin` and
+  `The Dark` at 2480 m, so the evening mood meets the usual paint of the next chapter
+  without a seam (`to: 2480`, `fade: 20`, so the land is back to the usual by 2500 m).
+- In the biotope for `basin` I added large leaves beside the trail (`front`), an evening
+  feather grass, pale blooms, and more rosettes; in `cast.js` I added two single things
+  near the eye at 2234/2236 m and made the smaller ribs a little denser (12 pairs instead
+  of 9).
+
+**Files and lines changed.**
+- `worlds/luma/compose.js`:
+  - lines 69–112: new `basin` entry in `COMPOSED` (`from/to/fade`, `floor`, `ledges`,
+    `rooms`, `pools`, `groves`, `views`, `mirror`, `sky`, `moods`).
+  - line 120: new `'Basin Dusk'` palette in `COLORS`.
+  - lines 131–132: new moods `bluehour` and `lastsun` in `MOODS`.
+- `worlds/luma/ecology.js`:
+  - lines 74–80: `BIOTOPES.basin` gets `front()`, `evening grass`, `pale blooms`, and
+    more rosettes.
+- `worlds/luma/cast.js`:
+  - line 71: `KINDS.fewribs` now uses `pairs: 12`.
+  - lines 173–174: two `FIXED` single things beside the trail at 2234 m and 2236 m.
+
+**Short log of the ten rounds** (all pictures in `persona/pictures/`):
+- **R0** baseline: flat orange plain, `near 4–9`, 46% orange, everything equally bright.
+- **R1**: composed the gorge, two backlit gaps, two moods. First look: blue works, the hero
+  is already there, but the exit at 2430 m is orange daylight and the approach has
+  `near 0`.
+- **R2**: moved the gap axes to the wall normals and matched the sun turn to them; tried
+  an earlier/wide gap. Hero improved, but the sun flooded the canyon straight ahead at
+  2326 m.
+- **R3**: added `front()` giant leaves, feather grass, pale blooms, more groves. Near
+  plants improved except at 2235 m; the small-rib view was blocked by a giant leaf.
+- **R4**: fixed the exit range and sun course, added view line for the small ribs. The sun
+  still shone down the whole canyon at 2326 m (it crossed the direction of the way).
+- **R5**: kept the sun at a single plateau around −70° for both rib sets and extended the
+  composition to 2480 m. Great ribs stay warm, small ribs light up, but the sun still
+  crossed the way direction at 2260 m and the exit at 2400 m.
+- **R6**: shortened the transition, added the palette blend exit. Still a sun gate at
+  2235–2260 m.
+- **R7**: narrowed the left cleft and the small-rib cleft, moved the pool closer. Same
+  approach problem.
+- **R8**: made the approach a very narrow, steep slot (floor 3.2 m, rise 4 m, wall 26 m):
+  the sun gate at 2235–2260 m closed. Approach blue, hero good.
+- **R9**: made the small ribs denser and its gap thinner; miscalculated the exit and left
+  the sun on the trail at 2400 m.
+- **R10**: swapped the wall the exit trail hugs so that wall holds the low sun back, cooled
+  the blue paints and warmed the bone paints. `pnpm test` passes (43/43, including "light
+  changes slowly"). Took `r10-around-2290.jpg`; no other chapter's centre was touched
+  (composition is 2160–2480 and fades back inside the basin).
+
+## 2. Three best pictures, and what is still weak in each
+
+1. **`r10-2290_-90.jpg`** — looking left at the great ribs from the pool: the glowing rib
+   cage, its reflection in still water, dark blue rosettes and brambles in front.
+   *Still weak:* the warm area reads more as a flat salmon-orange wall behind the ribs
+   than as a crisp low sun; the sun disc itself is never seen; the ribs are pink rather
+   than golden; the foreground is a heavy blue mass with little variation in value; no sky.
+2. **`r10-2235_0.jpg`** — the narrow blue slot on the way in: cliff faces close on both
+   sides, a giant leaf and a rosette near the eye, a warm rim on the cliff top and a hint
+   of glow far ahead.
+   *Still weak:* `bare ground 32%` (still above the guide's ~23%), the right wall is a
+   large flat banded surface with few plants, and `near` is only 6% — the giant leaf is
+   only a corner of the frame.
+3. **`r10-2368_95.jpg`** — the smaller ribs on the right, lit warm in a blue grove.
+   *Still weak:* the lit back wall of the gap takes a big share of the frame and is much
+   brighter than the ribs, so the eye goes to stone, not bones; the foreground ground is
+   washed lavender-pink; the ground still holds a little scattered warm light rather than
+   being fully blue.
+
+Honourable mention: `r10-2400_0.jpg` (the trail hugging the wall, the last sun only a
+sliver over the rock) is the quiet hand-off I like, but at 2420–2450 m the plain
+afterwards is a little empty, and the `near` value at 2380–2400 m is low (3%).
+
+## 3. Stumbles
+
+### 3.1 A mood named `basin` already exists — and belongs to First Light
+*Where:* Part 5 / Recipe 5. The book says "Give it a name" and never warns that names
+are global. `MOODS` already contains
+`basin: { of: 'First Light', … }`, used by `gorge`'s mood list at `[190, 'basin'], [280,
+'basin']`. I believed a mood for the basin chapter could be called `basin`. It would have
+silently changed First Light. I found out by reading `luma/compose.js` before editing.
+
+### 3.2 "A low sun behind high walls only gets in where the rock lets it in" — not always
+*Quote (Rule 8):* "A low sun behind high walls only gets in where the rock lets it in. So
+you do not place lights in this world. You place *gaps*."
+*What I believed:* a narrow gorge with 24–26 m walls on both sides would keep its floor
+blue whenever the sun's turn was not exactly aligned with my gap.
+*What was true:* two things the book never says.
+1. The sun's `turn` is global for the whole scene at the metre where the visitor stands.
+   As the visitor walks, the sun sweeps around the world. Whenever the sun's turn crosses
+   the direction the way runs, a low sun shines straight down the whole corridor and
+   floods the trail, however high the walls are. In my R4/R5 the sun swept from +65° to
+   −70° and exactly at the crossing (2260 m, then 2326 m) lit the trail orange and showed
+   a sun disc at the end of the canyon. I fixed it by keeping the middle plateau at −70°
+   (far from the way's direction, which is around −48° there) and by making the approach a
+   very steep slot; the crossing itself was moved to the entry mouth.
+2. The shadow map is only about **24 m in radius** around the point one looks at
+   (`test/spot.js`: `R.place('Spore Reach').…extent(24)`), and outside the map `sunlit()`
+   falls back to far hills (`if (…q.z>.999) return hills;` in `lib/stage.js`). A low sun
+   ray that leaves that box is treated as unshadowed. So a wall farther than ~24 m does
+   not hold a low sun back in the picture, even if `plan.mjs @m` says the ground is shaded.
+   I found this by rendering 2235–2260 m where the trail was lit despite the walls, then
+   reading `castShadow()` in `lib/stage.js` and `test/spot.js`.
+*Where it should be:* Rule 8, under "Check", together with the side-gorge recipe.
+
+### 3.3 The 2.2°/m rule and `keyed()`'s smoothstep
+*Quote (Rule 8):* "The sun may turn by at most 2.2 degrees for each metre of the way."
+*What I believed:* an average between two waypoints under 2.2°/m would pass.
+*What was true:* `keyed()` in `compose.js` uses `t*t*(3-2*t)`, whose maximum slope is 1.5×
+the average between two entries. My 130° over 89 m (1.46°/m average) failed the test at
+2.24°/m. I found out with a small script calling `skyAt(wayAt(m).part)` at every metre
+(it reproduces `test/valley.test.ts`). Safe wording: keep the average between two `sky`
+lines below about 1.45°/m.
+
+### 3.4 Where a composed stretch ends: the book ignores `paintAt()` and palettes
+*Quote (Recipe 4):* "Copy these lines as the first and the last line of your lists, so
+that nothing jumps at the ends: … `moods: [[440, 'Spore Reach'], [560, 'Spore Reach']],
+// a name that is not in MOODS is a palette, with white light`."
+*What I believed:* matching the `sky` lines and putting the neighbouring palette name at
+the end of `moods` was enough.
+*What was true:* outside the composed stretch `paintAt()` blends the chapter palettes by
+`share()` (smooth from 0.3 to 0.7 of a part), while inside the composed stretch it uses
+the palette of the mood name. A palette name in `moods` also makes the light `PLAIN`
+(white), so my exit at 2430 m looked like bright orange noon (R1 picture `r1-2430_0.jpg`).
+Also `sky.mjs` at 2500 m prints `moods: [2500, 'The Dark']` next to "goes over into 'The
+Dark' (50%)", which suggests the palette is already `The Dark` when it is a 50/50 blend.
+I fixed it by ending at 2480 m and adding `'Basin Dusk'` to `COLORS`, computed as the
+linear blend of the two palettes (`paletteBetween`) at that metre. That trick is not in
+the book. *Where it should be:* Recipe 4, step 1, and part 6 beside the `paintAt()` row.
+
+### 3.5 Composed land silently thins all plants between groves
+*Quote (Recipe 7):* "`groves: [{ at: [190.5, -13], r: 5.5, deep: 1 }], // here there HAS to
+be a group`" and Rule 14: "Do not forget the bushes… Put some of them right beside the
+trail."
+*What I believed:* once I added `.bushes(...front())` to the biotope, the giant leaves
+would stand beside the trail.
+*What was true:* in `ecology.js` the `rhythm` of composed land is `.3 + .7 * s.group`,
+so outside a grove every layer grows at 30% density. I had `near 0` at 2235 m even after
+adding `front()`. I found it by reading `Growth.square()`/`rhythm` in `ecology.js` and
+then placing a `groves` line every 20–30 m (and adding two FIXED things at 2234/2236 m).
+*Where it should be:* Recipe 7 (and Rule 3's how): one sentence that composed land is
+thin outside `groves`.
+
+### 3.6 `DRESS` is keyed by the model's name, not the layer's `name`
+*Quote (Rule 17):* "For masses of thin things, write `soft: true` into the list `DRESS` in
+`ecology.js`." *Recipe 6* says `name` is "its name, for `around`, `change` and `without`,
+and for the dice".
+*What I believed:* a layer entry named `evening grass` should get a `DRESS` key
+`evening grass`. *What was true:* `kinds()` looks up `DRESS[called]` where `called =
+s.alias ?? s.name` — the model's own name (`feathergrass`), never the layer name.
+`feathergrass` already had `soft: true`, so my entry was dead code. I found it by reading
+`kinds()` and removed it. *Where it should be:* Recipe 6, table of layer words, `name`
+row, and Rule 17.
+
+### 3.7 Shared palette names make "colour the bones, not the rest" harder than Rule 11 suggests
+*Quote (Rule 11):* "The third one belongs to the one thing that matters, and to nobody
+else there." *Rule 10* says `swap` replaces names in a model.
+I could use `swap` on kinds, but the fixed ribs use `stone` and `flower`, which the
+ground plants and trumpets also use. So I could not simply turn `flower` blue; I had to
+keep `stone`/`flower` warm and paint everything else cool, relying on the blue shade to
+keep the unlit ribs blue. This is workable but the book could say that palette names are
+shared across models, and that `catalogue.mjs --colors` prints names in parentheses — it
+does not say what parentheses mean (I guessed: a colour the model uses by default/from
+another part). *Where it should be:* Rule 10/11 and the tools table (`--colors`).
+
+### 3.8 Small things
+- `plan.mjs @m` shows the light on the ground with a different model from the renderer's
+  shadow map (see 3.2); the book presents it as the check for Rule 8 without mentioning
+  the difference.
+- `look.mjs`'s colour line names coarse hue buckets (`blue`, `violet`, `pink`, `red`),
+  not the 29 palette names; the guide says "The colours at the end of the line" without
+  saying they are not the palette names. Fine once you notice.
+################ graphics-programmer
+# Report — a new word for artists: `veil`
+
+## 1. The sentence of my place, and what I made
+
+**Sentence:** *In the morning a thin mist lies low over the still pond at First Light, as high as a knee or a hip, thicker over the water than on the shore, drifting slowly.*
+
+I added one word for artists: **`veil`**. It is written in `COMPOSED` in `worlds/luma/compose.js` as a list of `[metres, strength]` along the way (like `mirror`), and it can also be written on a single pool as `veil: .6`. It creates a world-fixed, stereo-correct volume of low mist over the pools whose along-way position the list asks for. It is:
+
+- **low** — density falls off with height above the water surface (e-folding ~0.62 m, knee to hip);
+- **thickest over water and fades on the shore** — per-pool capsule distance: full inside the pool, fading to zero across the pool's `bank`;
+- **slow** — two layers of world-space noise drift by `time` at ~0.1–0.2 m/s;
+- **in the world** — computed from the world point `p.xz`, `p.y` and `eye`, not from the screen; both eyes and the water mirror evaluate it from the world, so it has parallax and reflection;
+- **coloured by the light** — pale cool sky/haze away from the sun, warm `c_sun`/`haze` towards it, a little `c_foam` for luminosity.
+
+It is **neutral when unused**: with no veil pools `veil` is 0 and `air()` returns exactly as before. I checked neutral views (`130:180`, `160:180`, `500:0`, `900:0`, plus `130:20` which sees the pond) with `studio/same.sh`: `500` and `900` and `130:180`/`160:180` had **0 points differ**; `130:20` differed only because the pond is in view through the gate. `pnpm test` (43 tests) and `pnpm test:eyes` pass.
+
+### Files and lines changed
+
+| File | Lines | Change |
+| --- | --- | --- |
+| `worlds/luma/compose.js` | 56–57 | New artist word in `COMPOSED.gorge`: comment and `veil: [[165, 0], [171, .6], [209, .6], [215, 0]]` |
+| `worlds/luma/valley.js` | 135–140 | New export `VEILS`: turns pools + `veil` into world-space pool lines `{a, b, r, bank, strength}` (max 8 sent to the chip) |
+| `worlds/luma/vast.js` | 14 | imports `VEILS` |
+| `worlds/luma/vast.js` | 406 | sets `U.veil`, `U.veilA`, `U.veilB` once from `VEILS` |
+| `worlds/lib/stage.js` | 150 | `uniform float …,veil; uniform vec4 veilA[8],veilB[8];` in `SHARED` |
+| `worlds/lib/stage.js` | 175–192 | `veilAt(p)` and the new `air()` inside the `//AIR … //END` block |
+| `worlds/lib/stage.js` | 762 | new uniforms `veil`, `veilA`, `veilB` in `U` |
+
+Show case: First Light pond, 165–215 m. Because the list is evaluated at each pool's along-way middle, the large pond at 189–203 m gets strength .6; the small **outside** pool at 136–147 m gets 0 (it is left untouched); the small waterfall pool at 181.5–186 m also gets .6 because it is within the list.
+
+## 2. Three best pictures, and what is still weak
+
+Pictures are in `persona/pictures/`.
+
+1. **`r10-172.jpg`** (172 m, turn 20°, tilt 2°) — the first view from behind the gate: the pond now has a pale drifting band in front of the tree and house. *Weak:* at first glance the mist can still be mistaken for a sunlit pale bank; the reflection of the cliff in the pond is mostly washed; from this high viewing angle the "hip-high" top of the layer has no silhouette edge.
+2. **`r10-186.jpg`** (186 m, turn 24°, tilt −2°) — at the pond edge: near water keeps its teal and some reflection, the far half and the tree base fade into a pale low layer. *Weak:* the far-half mist is still fairly smooth; the individual wisps are subtle; reed and far-bank ink outlines stay crisp through the mist because the ink pass does not use the veil.
+3. **`r10-195.jpg`** (195 m, turn 50°, tilt −1°) — looking along the pond with the tree trunk and house behind the mist. *Weak:* the right foreground water is still quite white/flat at this angle, and the mist can swallow the pond's teal; the place itself has a lot of bare rock in this frame (pre-existing, I did not alter the place).
+
+Also kept: `r10-around-186.jpg` (all the way round the pond), `r10-glasses-172.jpg`, `r10-glasses-186.jpg`, `r10-best-with-guidebook.jpg` (next to the guidebook's basin picture).
+
+## 3. Stumbles
+
+1. **The word `veil` is already taken as a setting.** Part 6 says: *"Look for your word in `stage.js` before you take it. Many short words are already the name of a setting."* I read the file and still named my uniform `veil`; later I found `stage.js` line 61 `veil: (s, on = true) => ({ veil: on })` and line 1440 `if (this.settings.veil) { … camera.far … }` (the library's `.veil()` setting for culling thick mist), plus a comment `look==11 … // veil` for a skin material. What I believed: "look for your word" meant shader uniform names. What was true: the setting methods and option names of the place builder count too, and grep should be word-based over the whole file. How I found out: grepping every `veil` after the first implementation. Functionally there is no clash (different objects), but this is a trap the task itself walks into by suggesting `veil`.
+2. **The `mirror` path in Part 6 is not a place-fixed volume.** Part 6: *"A word for a **place** begins in `COMPOSED`, and it may need its own way to the graphics chip. This is the one of `mirror`… `skyAt()` asks for a part, and artists write metres… It is read for a part of the way… `sky.air.mirror = keyed(c.mirror, part, 1)` in `skyAt()`."* I first did exactly that with `sky.air.veil`. What I believed: a list along the way would make the mist stay in its metres. What was true: `skyAt(part)` is evaluated for the **wearer's** position, so the uniform is global to the picture; standing at 186 m put veil onto low ground and pools outside 165–215 m (e.g. the small pool at 136–147 m) when they were in view, and the extent popped in and out as the visitor walked. How I found out: by reasoning after the first `skyAt` version, then confirming with the picture at `186:180` after refactoring to world-space pool data (`VEILS`). This should have been in Part 6: *air words that belong to a shape in the world must pass their world-space geometry to the chip once (like `POOLS`), not only a per-wearer number through `skyAt()`.*
+3. **`airAmount` in the ink pass is given a fake point.** Part 6 says: *"The pen fades with the air as well. For air of its own it has to know the whole point, and lines end where the air hides everything."* That was true only for custom `own.air`; the default `INK` program calls, at `stage.js` line 632: `float a=sky?0.:airAmount(eye-vec3(0.,0.,z));`. What I believed: I could put the veil into `airAmount` so ink lines would fade in mist too. What was true: that argument is not a world point; subtracting `eye` makes `length(p-eye) = z`, and its `y`/`xz` are the camera's, so a world-dependent veil inside `airAmount` would be evaluated at the eye and would slide with the display (and differ per eye). How I found out: reading line 632 before changing `airAmount`. I kept the veil only inside `air()`; the weakness is that ink stays crisp in the mist. The book should say explicitly: *the default ink pass only passes a distance-like fake point; do not put world-position-dependent air into `airAmount` unless you also give `INK` the real point.*
+4. **Where pool geometry becomes world coordinates is never stated.** Part 6 only says *"The places of the pools are in `POOLS` in `valley.js`."* What I was looking for: how to turn an artist's `pools` entry (metres/aside) into the `[x, z]` line the shader needs. It is in the private `SHAPED` array in `valley.js` line 131 (`p.on = p.at.map(a => spotOf(...a))`) and `POOLS` line 134. The book should name `SHAPED` (or define a public `POOLS` entry with the two endpoints and width/bank), because `POOLS` itself only stores `[x, z, radius]` — not the capsule line or the bank.
+5. **A word in `PLAIN` must also exist in every `AIRS` entry.** Part 6 says *"It is 0 for everybody else: `PLAIN`"* and shows `AIRS[name] = { …, leafy: m.leafy ?? 0, … }`, and says *"`PLAIN` is one object for all places that are not composed. Never write into `sky.air` outside of the composed branch."* What was silent: `skyAt()` builds the composed air with `Object.keys(PLAIN).map(n => mix(A[n], B[n], t))`; if you add a key to `PLAIN` but not to every `AIRS` entry, `mix(undefined, undefined, t)` is `NaN` and the uniform becomes `NaN`. I caught it from reading `skyAt()`, but the book's table could state: *every key of `PLAIN` must be present in every `AIRS` entry as a number or array of the same length.* (In the end I did not use the `sky.air` path for `veil`; this applies to any air word that does.)
+6. **Part 5 has no place for a pool option.** Part 5 `pools` row lists only *"`at` two places, `r`, `deep`, `bank`"*. There is no list of what else a pool may carry, so adding `veil: .6` inside a pool object (which my implementation supports) has no documented home. A short `pools` option table (including a new `veil` row) belongs in Part 5.
+7. **`look.mjs` is nearly blind to air.** All my pond rounds printed nearly the same numbers (`white 18→20%`, `turquoise 20%`); the mist never showed up in the `->` remarks, and the book's numbers (`bare ground`, `near`, `middle`, colours) don't include haze/mist. What I believed: the measurements would help me judge the veil. What was true: I had to trust the pictures and sheets (Rule 22/23 spirit); the printed line was only useful to check that nothing else changed. The book could say: *air and mist are not measured by `look.mjs`; compare small sheets and squint.*
+8. **First frames / camera far and `.veil()`.** Not a book error, but a near miss: an area of `stage.js` already reacts to `settings.veil` by changing `camera.far`; if a test scene had used `.veil()`, the name would have been confusing. Worth separating in naming advice: library setting names (`veil`) vs world words (`veil` in `COMPOSED`) should preferably differ.
+9. **No statement about the 8-pool uniform limit.** Any array uniforms have a size; I chose 8 (`veilA[8]`). The book should tell artists/programmers how many places a word can serve (`POOLS` has no such limit), or say "up to eight pools per chapter; tell a programmer if you need more".
+
+## 4. What I would add to the book
+
+### A recipe in Part 3
+
+**Recipe 12. A veil of morning mist over still water**
+
+Mist that lies low over a pond is a word of `COMPOSED`, next to `pools`:
+
+```js
+pools: [{ at: [[189, 12], [203, 15]], r: 7.5, deep: 1.3, bank: 4 }],
+veil:  [[165, 0], [171, .6], [209, .6], [215, 0]],   // metres along the way, strength 0 to 1
+```
+
+The mist belongs to the **pools**. A pool whose middle along the way falls where `veil` is above 0 gets a seal of mist; a pool outside stays clear. You can also write the strength directly on one pool:
+
+```js
+pools: [{ at: [[189, 12], [203, 15]], r: 7.5, deep: 1.3, bank: 4, veil: .6 }],
+```
+
+- **What it looks like:** low over the water, as high as a knee or a hip; thickest over the water and fading out across the pool's `bank`; drifting slowly in the world. It reflects in the water and has parallax in glasses.
+- **Numbers that work:** strength .4 to .8. Below .3 it is hard to notice; above .9 it turns the pond into a white plate. The height is built in (~0.62 m e-folding). Up to 8 veil pools in a composed chapter.
+- **Check:** look across a pond from the bank, then look back at the gate. The mist must stay on the pond, not follow you; the near water must keep some reflection and colour, the far half and the tree base should soften into it. Compare two pictures as stamps (Rule 22) and take a strip (`around.mjs`) to be sure it is only over water. Keep it out of air where the white balance is already high; it is meant for a still pond at morning.
+
+### A paragraph for Part 5
+
+Add to `compose.js: the land`:
+
+| Word | What it means | Values that work | If it is too large |
+| --- | --- | --- | --- |
+| `veil` | Low morning mist over still water, in a list along the way (or a number on one pool). World-fixed and reflected. | strength .4 to .8; list `[[m, 0], [m, .6], …, [m, 0]]` | The pond turns white and flat; the reflection disappears |
+
+And in the `pools` row, add: *`at`, `r`, `deep`, `bank`, optional `veil`*.
+
+### Text for Part 6, "How to add a new word for artists"
+
+Add after the `mirror` table:
+
+> **A word that belongs to a shape in the world** (a pool, a room) is not carried by `skyAt()`. `skyAt()` is asked for the part of the way where the *wearer* stands, so a number from it is the same for every point of the picture. If your mist must stay over a pond when the visitor looks back, turn the artist's `pools` and `veil` into world geometry once, in `valley.js`:
+>
+> ```js
+> // valley.js
+> export const VEILS = SHAPED.flatMap(s => s.pools.flatMap(p => {
+>   if (!s.veil?.length && p.veil === undefined) return []
+>   const middle = (p.at[0][0] + p.at[1][0]) / 2, strength = p.veil ?? keyed(s.veil, middle, 1)
+>   return strength > 0 ? [{ a: p.on[0], b: p.on[1], r: p.r, bank: p.bank ?? 2, strength }] : []
+> }))
+> ```
+>
+> Send the pools to the chip as a small uniform array (here `veilA[8]` for the two ends in x,z and `veilB[8]` for width, shore and strength; `U.veil` is 1 when any pool exists and 0 otherwise). Implement the effect in the default `//AIR … //END` block in `stage.js`, from the world point `p`: height with `p.y - waterY`, shore distance to the pool line with `p.xz`, and `time` for slow drift. Because the point is in the world, both eyes and the real mirror see it correctly:
+>
+> ```glsl
+> float veilAt(vec3 p){
+>   if(veil<=0.)return 0.;
+>   float h=exp(-max(0.,p.y-waterY)/.62);
+>   float w=smoothstep(.28,.68,.65*fbm(p.xz*.055+vec2(time*.010,time*.005))+.35*fbm(p.xz*.21+vec2(time*.030,time*.015)));
+>   float d=length(p-eye), shore=0.;
+>   for(int i=0;i<8;i++){
+>     if(veilB[i].z<=0.)continue;
+>     vec2 a=veilA[i].xy,b=veilA[i].zw,ab=b-a;
+>     float t=clamp(dot(p.xz-a,ab)/max(dot(ab,ab),1e-5),0.,1.);
+>     float dist=length(p.xz-a-ab*t);
+>     shore+=veilB[i].z*(1.-smoothstep(veilB[i].x,veilB[i].x+veilB[i].y,dist));
+>   }
+>   return shore<=0.?0.:1.-exp(-shore*h*(.02+1.5*w)*min(max(d-3.,0.),40.)*.18);
+> }
+> ```
+>
+> **Two traps.** (1) Do not put a world-position-dependent air term into `airAmount()`: the default `INK` program calls `airAmount(eye-vec3(0.,0.,z))`, which is only a distance-like fake point (its `y` and `xz` are the eye's). Put it in `air()`; ink will stay crisp. (2) Every key of `PLAIN` must also exist in every `AIRS` entry as a number or an array of the same length, because `skyAt()` mixes `Object.keys(PLAIN)`; a missing key gives `NaN`.
+>
+> **Check neutrality:** with no pools asking for the word, `U.veil` is 0 and `air()` returns exactly as before. Take five views before and after (one that sees the pond, one looking back, and views in another chapter) and run `studio/same.sh`.
+
+And for Part 5, a warning next to `veil`: *the library already has a setting `.veil()` (thick-mist culling in `stage.js`); the world word `veil` is a different thing. Prefer another name for a new world word if you can, or document both.*
+
+## 5. Rules that helped, and rules I ignored
+
+**Helped most**
+
+- **Rule 22 (too strong first, take half back).** I went from .045 to .10, then to .18, and could see the right strength only after seeing the pond turn into a white plate. Starting from "too little" would have stopped at .045, which was invisible in 172.
+- **Rule 13 (still water shows everything twice).** Keeping the near water clear (`max(d-3, 0)`) so the reflection and teal survive, while mist thickens with distance, is what made 186 read as mist over water instead of frosted water.
+- **Rule 6 (compose the place, not the picture).** The around strip at 186 caught the essential check: on the left the waterfall and bench stayed clear, on the right the pond held its veil. It also made me check the world-fixed requirement, not just the forward picture.
+- **Rule 11 / 9 (second colour, light has a colour).** The mist had to answer the low sun: warm towards the sun, cool away from it. A single flat haze colour looked like painted dirt on the lens.
+- **Rule 23 (first make it look good, then make it fast).** I wrote the 8-pool loop without measuring speed. Logged for a programmer: the loop currently runs for every fragment of a place whenever any veil pool exists; a JS distance/frustum gate around `U.veil` would save it (and the whole word costs nothing in chapters with no veil data).
+
+**Ignored, and why**
+
+- **Rules 1, 2, 4, 5, 7, 8, 10, 12, 14–17, 19–21** are about composing the place (floor, views, plants, rock, sun, frame). The task explicitly said *the rest of the world must look exactly as before*; changing the pond's own composition or plants would have broken that. I used Rule 1 only to write the one-sentence target for the mist and checked the existing place as it is.
+- **Rule 18 (dice and chance)** does not apply directly to a continuous shader volume; my "chance" is world-space noise, and I chose its scales and drift by eye in the same way.
+- **Rule 20/21** were not needed because I did not change colours of existing models and did not hide any fault; the only change is in the shared air function, and it is neutral unless asked for.
+- **The suggestion to work in ten to twenty rounds** I did not meet in full: I did ten recorded rounds (r0–r9, final r10) and looked at 15 images within the 16-image limit, using sheets. More rounds would have gone into softening the ink-through-mist weakness and refining the first-view readability of the pond.

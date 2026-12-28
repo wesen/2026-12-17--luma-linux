@@ -1,3 +1,20 @@
+---
+Title: Log of the rounds
+Ticket: LUMA-017
+Status: active
+Topics:
+    - webgl
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles: []
+ExternalSources: []
+Summary: "One paragraph of numbers for every round of work on First Light."
+LastUpdated: 2026-12-28T15:09:35-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
 # Composing First Light: the log of the pictures
 
 Every round has a folder here. The same viewpoints are photographed each time (`scripts/03-walk.mjs`), so that one spot can be compared through all rounds.
@@ -123,3 +140,10 @@ Question: is the gate hidden at 96 m if the gorge is only half as wide? `wide: 8
 
 - `sky` has a new line at 264 m: turn -39, high 20, mist .35. Before, the mist of the pond (.85) lasted until 403 m, and the exit lay in the shade.
 - The wheel of the pasture (`village`, 530 m) is drawn from 400 m on, before from 151. It stands 23 degrees to the right on the map, where the rock opens behind the arch. The trail bends towards it.
+
+## 15 to 20, in short
+
+The long version with pictures is in the vault, `Workshop journal 2`, entries 5 to 12.
+
+- 15 The first pass of three personas. 16 A number for emptiness. 17 From the beginning once more: biotopes along the whole walk. 18 The Dark. 19 The pasture gets a crest. 20 The second pass, and one file for each chapter.
+- **Suspected to be slow, for later:** growing the squares takes most of the time of a picture (`weld()` a quarter of it, `toWay()` a tenth). Clouds ask for one more `fbm` for each lit dot. The mist asks for up to eight ponds for each dot. Loading time for visitors was never measured.
