@@ -113,6 +113,14 @@ A brief fits on one page. Its order is always the same, and all of ours lie in [
 - **Order the points by weight.** They work from top to bottom, and the last ones may not get done.
 - **Show what you want, and not only what you fear.** The only picture in our brief for the mist showed how the one before had failed. Three of its six points were limits: the mirror stays clear, one still sees half of what is behind it, no edge. Two programmers kept all of these limits, and nobody would call their pictures mist. (Before that, this book said that a sentence about a failure is worth three about success. We do not believe this any more.)
 
+**If you do not know what you want, do not draw it. Ask for three different answers.** For the Long White, we only knew that its emptiness should look like a decision. So the [brief](briefs/white.md) asked for three ideas, "each so different from the others that one could tell them apart as small as a stamp", each built roughly in one round. Then the artist decides, and builds one of them.
+
+![Three ideas, and what became of them](pictures/playbook/three-ideas.jpg)
+
+*Top: the three ideas of one photographer. Bottom: the chapter as it is now. The beginning of the second idea and the plain of the third one.*
+
+Two photographers got this brief. Both had the idea of a narrow white gorge, and both dropped it, because as a whole chapter it was wrong. Only when all the ideas lie next to each other, one sees that the beginning of one and the rest of another belong together. That is the work of the director, and nobody else can do it.
+
 ## 6. The starting point
 
 - **One file for one artist.** Before, a chapter was spread over four files. Now everything stands in `luma/places/<chapter>.js`, without imports, as plain data. Two artists never write into the same file, and taking over their work means copying it.
@@ -169,7 +177,11 @@ Then turn around in it (`around.mjs`), and walk through it. A place that only wo
 
 So they cannot replace the first look of the director, because they do not know what we want. The Dark came last with all three of them, and there it belongs, since nobody should *like* to be there. But they see what one no longer sees after a week.
 
-**Look out for your own questions.** We asked "what disturbs you?", and got something disturbing in nearly every picture. And "where would you like to stay?" measures comfort and not quality.
+**When a visitor describes something that cannot be there, first look whether it is there.** A botanist wrote about our snow: "the way the tracks simply stop in the water". We took it for a remark about the colors. It was a river, made by a wrong sign in the engine, and it had been there for four days. Then four of five visitors asked what floats above the pasture. We wanted to move it to the side. It did not belong there at all, and in its real place there was nobody. Both times we had first looked for a matter of taste.
+
+**Look out for your own questions.** At first we asked "what disturbs you?", and got something disturbing in nearly every picture. And "where would you like to stay?" measures comfort and not quality. Now we ask "if you could change one thing in this picture, what would it be?", and "which picture would you hang on your wall?" With these, we get wishes instead of complaints, and four of five put the same picture first.
+
+**A picture has no before.** We had bet that at least half of the visitors would take the misty pond for a morning. One of five did. Whoever walks there comes out of the night, and then it is a morning. So show them the place that comes before as well.
 
 ## 9. Notes
 
@@ -190,6 +202,10 @@ Our notes have five parts. These are the ones for the mist ([the whole text](bri
 ![What is there, and what we want](pictures/playbook/paint-over-mist.jpg)
 
 *On the left are their pictures. On the right we have painted mist on them.*
+
+**Say it while they are still at work.** Look at their pictures after the first three rounds. If you see something then, do not wait for the report: `studio/crew.sh tell <name> "…" picture.jpg` shows them your message with their next round, and `studio/crew.sh mend <name> worlds/lib/stage.js` gives them a file that you have repaired in the meantime. The photographer of the Long White got one message in the middle of the work: the river is repaired, the strings throw shadows, and what if one came through a short piece of your second idea first? Two rounds later the chapter was finished. As notes after the report, this would have been a second session.
+
+But only interrupt somebody for something that they cannot see themselves, and say it once.
 
 **Give notes to the same artist.** They know their own code and what they have tried. `crew.sh notes` lets the same one go on, with all that they remember. A folder with the name of the notes comes along, with your drawings in it.
 
@@ -235,11 +251,14 @@ studio/crew.sh take evening                                 # their changes come
 | 3c | Two programmers get the same notes about mist. One of them also gets code. | About fifteen minutes each. Equally good, and both too careful |
 | 4 | The one without code gets notes with a drawing | Now it is mist. Fourteen minutes, and as small as a stamp it looks like the drawing. |
 | 5 | A lighting artist gets a picture of what somebody else has made there before, and the solution of its most difficult part | The best work so far. 26 minutes, twelve rounds. The evening comes slowly now, which was the main fault of the one before. |
-| 6 | A landscape gardener gets our own draft, a drawing, and a list of its faults | The land behind the crest is wonderful. On the crest, a model with the wrong name turned short turf into cabbage. The second round is running, with a drawing. |
+| 6 | A landscape gardener gets our own draft, a drawing, and a list of its faults | The land behind the crest is wonderful. On the crest, a model with the wrong name turned short turf into cabbage. With notes and a drawing, turf, flowers and the one on the crest became right in seven rounds. The animals did not, because we had drawn one and named another. |
 | 7 | A programmer who builds light for the stage gets the drawing of the clearing, and the name of a similar function | Right at the first try, in 16 minutes. Two faults that no picture shows: the word began with a jump, and nothing in the clearing threw a shadow. |
 | 8 | Three visitors look at twelve pictures without any explanation | They found all that we had found, and three things that we had missed. |
-| 9 | The same brief for deepseek-4.1-flash with little and with much thinking | running |
+| 9 | The same brief for deepseek-4.1-flash with little and with much thinking | running. The one with little thinking is done after 28 minutes, and it is good. |
 | 10 | The same brief for a programmer on deepseek-4.1-flash and on glm-5.3-flash | running |
+| 11 | Two photographers, deepseek-4.1-flash and glm-5.3-flash, both with much thinking, show three ideas first | The ideas of glm were farther apart, and one of them is the boldest of all six. The finished work of deepseek is much stronger: it threw nearly everything away, and found the cup of tea. deepseek also found a fault of the engine by reading it. 33 and 40 minutes. |
+| 12 | A message in the middle of the work | It was read, understood and used within two rounds. It has replaced a second session. |
+| 13 | Five visitors with better questions, one of them on glm-5.3-flash | Four of five agree on the best picture. Two remarks about odd things led to two old faults of the engine. |
 
 ## 13. What we do not know
 

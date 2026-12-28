@@ -819,7 +819,7 @@ The book has twelve that you can begin with: `forest`, `gorge`, `meadow`, `shore
 
 `kit.pagoda` is a model of the library. `node studio/catalogue.mjs --names fern` lists all that have "fern" in their name, with their options.
 
-[The page with all words](../worlds/luma/places/README.md#plants) says what a layer can have, and what a rule can ask. The most important ones are `apart`, `size`, `patches` and `share`, and `dense`, which may be a rule. Many models are much wider than they are high. A mushroom with a height of .45 has a cap of two metres. And names can mislead: `kit.grass` has leaves as broad as cabbage. So look at a new one with `catalogue.mjs` before you use it.
+[The page with all words](../worlds/luma/places/README.md#plants) says what a layer can have, and what a rule can ask. The most important ones are `apart`, `size`, `patches` and `share`, and `dense`, which may be a rule. Many models are much wider than they are high. A mushroom with a height of .45 has a cap of two metres. And names can mislead: `kit.grass` has leaves as broad as cabbage, and `kit.print` is the footprint of a giant, with water in it. So look at a new one with `catalogue.mjs` before you use it.
 
 ![What grows between 810 and 880 metres](pictures/guidebook/plants-map.jpg)
 
