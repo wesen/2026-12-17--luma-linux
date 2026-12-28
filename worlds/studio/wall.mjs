@@ -1,15 +1,16 @@
 // The wall of the studio: shows the pictures of all artists and of the art director in the browser, as soon as they are there. It only listens on this computer. From worlds/:
 //   node studio/wall.mjs [port]          then open http://localhost:8299
-// Artists: the sheet of each round, or its single pictures if there is no sheet (../.studio/crew/<name>/persona/pictures). Art director: ../.studio/pictures/show-*.jpg, with a line of text in show-*.txt, and the pictures of the briefs.
+// Artists: the sheet of each round, or its single pictures if there is no sheet (../.studio/crew/<name>/persona/pictures, folders included). Art director: ../.studio/pictures/show-*.jpg, with a line of text in show-*.txt, and the pictures of the briefs.
 import {createServer} from 'node:http'
 import {open, readFile, readdir, stat} from 'node:fs/promises'
 import {join, resolve} from 'node:path'
 const port = +(process.argv[2] ?? 8299), root = resolve('..'), crew = join(root, '.studio/crew'), own = join(root, '.studio/pictures'), briefs = join(root, 'docs/briefs')
 const list = d => readdir(d).catch(() => []), text = f => readFile(f, 'utf8').catch(() => ''), files = new Map(), sizes = new Map(), said = new Map()
-/** How large a JPEG is. It stands in its first lines. */
+/** How large a JPEG or a PNG is. It stands in its first lines. */
 async function sizeOf(file, at) {
   const key = file + at; if (sizes.has(key)) return sizes.get(key)
   const f = await open(file), b = Buffer.alloc(65536); await f.read(b, 0, b.length, 0); await f.close(); let i = 2, size = [16, 10]
+  if (b.readUInt32BE(0) === 0x89504e47) { size = [b.readUInt32BE(16), b.readUInt32BE(20)]; i = b.length }
   while (i < b.length - 9) { if (b[i] !== 0xff) { i++; continue } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) { size = [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; break } i += 2 + b.readUInt16BE(i + 2) }
   sizes.set(key, size); return size
 }
@@ -29,9 +30,14 @@ async function wall() {
     const c = join(crew, id), task = await text(join(c, 'tmp/task.md')); if (!task) continue
     const times = (await text(join(c, 'tmp/times'))).split(/\s+/).filter(Boolean).map(Number), works = times.length % 2 === 1; let spent = 0; for (let i = 0; i < times.length; i += 2) spent += (times[i + 1] ?? Date.now() / 1000) - times[i]
     const title = task.match(/^# (.+)$/m)?.[1] ?? id, twin = people.find(p => p.title === title), rounds = new Map(), dir = join(c, 'persona/pictures')
-    for (const f of await list(dir)) { const m = f.match(/^(sheet-)?r(\d+)(?:-(.+))?\.jpg$/); if (!m) continue; const r = rounds.get(+m[2]) ?? {sheet: null, single: []}; if (m[1]) r.sheet = f; else r.single.push(f); rounds.set(+m[2], r) }
-    for (const [round, {sheet, single}] of rounds) { const images = await pictures((sheet ? [sheet] : single.sort().slice(0, 9)).map(f => join(dir, f))); if (images.length) items.push({id: `${id}/${round}`, who: id, round, at: Math.max(...images.map(p => p.at)), images}) }
-    people.push({id, title: twin ? `${title} (${id})` : title, works, minutes: Math.round(spent / 60), round: Math.max(0, ...rounds.keys()), words: await lastWords(join(c, 'sessions')), notes: (await list(join(c, 'persona'))).filter(f => f.startsWith('notes')).length})
+    // Everybody sorts their pictures in their own way: r3-190.jpg and sheet-r3.jpg, or round3/190.jpg and round3/sheet.png. What has no number belongs together if it was made at the same time.
+    const all = (await Promise.all((await readdir(dir, {recursive: true}).catch(() => [])).filter(f => /\.(jpe?g|png)$/i.test(f)).map(async f => ({f, at: (await stat(join(dir, f))).mtimeMs})))).sort((a, b) => a.at - b.at); let loose = null
+    for (const {f, at} of all) {
+      const n = f.match(/(?:^|\/|-)r(?:ound)?-?(\d+)(?=[-_.\/])/i)?.[1]; if (!n && (!loose || at - loose.last > 90000)) loose = {key: `at ${Math.round(at)}`, last: at}; if (!n) loose.last = at
+      const key = n ? +n : loose.key, r = rounds.get(key) ?? {sheet: null, single: []}; if (/(^|\/)sheet/i.test(f)) r.sheet = f; else r.single.push(f); rounds.set(key, r)
+    }
+    for (const [key, {sheet, single}] of rounds) { const images = await pictures((sheet ? [sheet] : single.sort().slice(0, 9)).map(f => join(dir, f))); if (images.length) items.push({id: `${id}/${key}`, who: id, round: typeof key === 'number' ? key : 0, at: Math.max(...images.map(p => p.at)), images}) }
+    people.push({id, title: twin ? `${title} (${id})` : title, works, minutes: Math.round(spent / 60), round: Math.max(0, ...[...rounds.keys()].filter(k => typeof k === 'number')), words: await lastWords(join(c, 'sessions')), notes: (await list(join(c, 'persona'))).filter(f => f.startsWith('notes')).length})
   }
   for (const f of (await list(own)).filter(f => /^show-.*\.jpg$/.test(f))) { const [p] = await pictures([join(own, f)]); if (p) items.push({id: f, who: '', name: (await text(join(own, f.replace('.jpg', '.txt')))).trim() || f.slice(5, -4).replaceAll('-', ' '), at: p.at, images: [p]}) }
   for (const d of await list(briefs)) for (const f of (await list(join(briefs, d))).filter(f => f === 'paint-over.jpg')) { const [p] = await pictures([join(briefs, d, f)]); if (p) items.push({id: d + f, who: '', name: `Paint-over: ${d.replaceAll('-', ' ')}`, at: p.at, images: [p]}) }
@@ -80,9 +86,9 @@ const el=(tag,how={},...kids)=>{const e=Object.assign(document.createElement(tag
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 function figure(item,first){
   const p=data.people.find(p=>p.id===item.who),n=item.images.length,cols=n===1?1:n<5?2:3,r=item.images[0].w/item.images[0].h*cols/Math.ceil(n/cols),f=el('figure',{className:first?'first':''});f.style.setProperty('--ratio',r.toFixed(3))
-  const set=el('div',{className:'set'});set.style.setProperty('--n',cols);for(const i of item.images){const k=row.push(i)-1;set.append(el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:i.url,width:i.w,height:i.h,alt:(p?p.title+', round '+item.round:item.name),loading:first?'eager':'lazy'})))}
+  const set=el('div',{className:'set'});set.style.setProperty('--n',cols);for(const i of item.images){const k=row.push(i)-1;set.append(el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:i.url,width:i.w,height:i.h,alt:(p?p.title+(item.round?', round '+item.round:''):item.name),loading:first?'eager':'lazy'})))}
   const tape=el('span',{className:'tape',textContent:p?p.title:'Art director'});tape.style.setProperty('--tape',tapeOf(item.who))
-  f.append(set,el('figcaption',{},tape,el('p',{textContent:p?'Round '+item.round+', '+ago(item.at)+(first&&p.works&&p.words?'. '+p.words:''):item.name+', '+ago(item.at)})));return f
+  f.append(set,el('figcaption',{},tape,el('p',{textContent:p?(item.round?'Round '+item.round+', ':'Pictures without a round, ')+ago(item.at)+(first&&p.works&&p.words?'. '+p.words:''):item.name+', '+ago(item.at)})));return f
 }
 function render(){
   const items=data.items.filter(i=>only===null||i.who===only),fresh=items[0]&&newest&&items[0].id!==newest;row=[]
@@ -110,6 +116,6 @@ createServer(async (q, r) => {
     if (url.pathname === '/') { r.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); return r.end(page) }
     if (url.pathname === '/wall') { r.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}); return r.end(JSON.stringify(await wall())) }
     const file = files.get(decodeURIComponent(url.pathname.replace('/picture/', ''))); if (!file) { r.writeHead(404); return r.end() }          // only what hangs on the wall
-    r.writeHead(200, {'content-type': 'image/jpeg', 'cache-control': 'max-age=86400'}); r.end(await readFile(file))
+    r.writeHead(200, {'content-type': /\.png$/i.test(file) ? 'image/png' : 'image/jpeg', 'cache-control': 'max-age=86400'}); r.end(await readFile(file))
   } catch (e) { r.writeHead(500); r.end(String(e.message)) }
 }).listen(port, '127.0.0.1', () => console.log(`The wall hangs at http://localhost:${port}`))

@@ -54,6 +54,12 @@ We changed several things at once between the two passes, so we do not know whic
 
 **Draw what you want to see.** This takes five minutes, and it tests the brief before an artist does. While we painted the light for the clearing, we noticed that the engine cannot do it. Without the drawing, somebody would have lost an hour.
 
+![The clearing, as we want it](pictures/playbook/paint-over-clearing.jpg)
+
+*Our drawing of the clearing: dark at the sides, and one thing in the light. When we had painted it, we knew that a programmer has to go first.*
+
+**Then look at your own drawing.** Our first drawing of the mist floated more than a meter above the pond, because we had calculated with the wrong size of the picture. An artist would have built exactly that.
+
 **Ask of each task:**
 - Is it one place, with one thing to remember? About a hundred meters of the way is right.
 - Can it be done in one file?
@@ -86,7 +92,7 @@ A brief fits on one page. Its order is always the same, and all of ours lie in [
 | **Its sentence** | one sentence that says what a visitor should feel. It decides everything that the brief forgot. |
 | **Where we are** | what exists, what is right about it, and what has to stay |
 | **What I want** | five to eight points, the most important one first |
-| **What I do not want** | with a picture, if somebody has made it before |
+| **What I do not want** | in one sentence. If you show a picture of it, show one of what you *want* as well. |
 | **The pictures** | the same five to seven in every round. They are how you will judge it. |
 | **What you decide yourself** | without this, they ask nobody and do nothing |
 
@@ -97,7 +103,7 @@ A brief fits on one page. Its order is always the same, and all of ours lie in [
 - **Say what it should look like, and not which number to change.** "It lies in long, thin bands with gaps" and not "set the noise to .3".
 - **Give the reason.** "The tufts hide the lower half of the picture." Then they also find the tufts that you have not mentioned.
 - **Order the points by weight.** They work from top to bottom, and the last ones may not get done.
-- **A sentence about a failure is worth three about success.** "The mist of the second one was like spilled milk."
+- **Show what you want, and not only what you fear.** The only picture in our brief for the mist showed how the one before had failed. Three of its six points were limits: the mirror stays clear, one still sees half of what is behind it, no edge. Two programmers kept all of these limits, and nobody would call their pictures mist. (Before that, this book said that a sentence about a failure is worth three about success. We do not believe this any more.)
 
 ## 6. The starting point
 
@@ -105,6 +111,11 @@ A brief fits on one page. Its order is always the same, and all of ours lie in [
 - **A page with all words** lies next to it (`luma/places/README.md`). It is shorter than the guidebook, and it begins with a whole example.
 - **A draft is allowed to be ugly, but its idea has to be right.** Say which part of it has to stay.
 - **Pictures come first** in the list of what to read.
+- **Describe the difficulty, and leave the solution to them.** One of two programmers got a piece of code from us as a beginning, the other one only the words. Both needed about fifteen minutes, and their pictures are equally good. Both found out why our idea was difficult, and each solved it in their own way. This was one pair and one task, so it proves little.
+
+![Today, words only, words and code](pictures/playbook/mist-words-and-code.jpg)
+
+*The pond from three places. Top: before. Middle: the brief with words only. Bottom: the same brief with code.*
 
 ## 7. The tools
 
@@ -112,14 +123,17 @@ An agent sees the world only through its tools. What a tool does not say, does n
 
 - **Say it in words.** `check.mjs` reads the file and answers in sentences: "'ship' stands at [874, -21] and needs 12.9 meters around it, but the ground there differs by 5.7 meters. Let the floor reach at least 34 meters to the left there." An error message is the cheapest teacher that we have.
 - **Measure what they cannot see.** `look.mjs` counts bare ground, near and far, and the colors of a picture. For single things there is `--find`.
+- **Order a tool by its commands.** One brief said only which commands we were going to run, and what they should answer. After nine minutes there were three tools, and all of them were right at the first try.
 - **One command for one round.** Each step between "I have changed something" and "I see it" costs rounds.
 - **Pictures are rare.** Our provider allows 16 in one session. So they look at sheets with several pictures, and the most important sheet is this round next to the one before.
 
 ## 8. Looking at the work
 
-**Look before you read.** Open the sheet, and write down what you see. Then read what they say about it. The other way round, you see what they believe.
+**Look before you read.** Open the sheet, and write down what you see. Then read what they say about it. The other way round, you see what they believe. We have broken this rule already. We read about "strong clear reflection patches and visible blue ribbons", and then we saw a pond that was slightly bluer than before.
 
 **Look at it in its full size before you say that something is not there.** We wrote that the hat was not in the picture, and we told it to others. It was there. We had looked at a sheet on which each picture was as large as a matchbox. A sheet is for comparing, and a single picture is for judging.
+
+**What moves needs more than two pictures.** We looked at the shade of clouds at two moments, saw nothing but shade, and changed numbers that were right. Both moments had caught a cloud. Eight pictures on one sheet showed it at once.
 
 Ask in this order, and stop at the first *no*:
 1. Do I feel the sentence of the place?
@@ -133,11 +147,25 @@ Then turn around in it (`around.mjs`), and walk through it. A place that only wo
 
 ## 9. Notes
 
-*This part is thin, because we have only begun to send notes. It will grow.*
+**Send notes if the idea is right and the picture is not.** If the idea is wrong, begin again with another brief. If you can repair it in five minutes yourself, do it: the shade of the clouds was well built, but it covered three fifths of the land. We changed three numbers, and that took four minutes.
 
-- Say first what is good and has to stay. Otherwise it gets lost while they repair the rest.
-- At most five notes for a round, the most important one first.
-- Each note says what you see, why it is wrong, and how you will know that it is right. It does not say how to do it.
+Our notes have five parts. These are the ones for the mist ([the whole text](briefs/mist-notes.md)):
+
+| Part | In our notes |
+| --- | --- |
+| **What is good and has to stay** | "The mirror is clear in the gaps. Nothing has an edge." Otherwise it gets lost while they repair the rest. |
+| **What I see** | "I see a slightly blue reflection. Nobody would say 'mist'." One sentence, and no reasons. |
+| **What I have done wrong** | "My rule that one always sees half of what is behind it was wrong for this place." If a limit of yours stands in the way, take it back, or they will keep it. |
+| **At most five notes,** the most important one first | "A bank of mist lies along the far shore. Mist shows itself by what it hides." Each note says what one should see, and why. It does not say how to do it. |
+| **How you will know that it is right** | "Make your picture and my painting as small as a stamp, and put them next to each other. In both, one sees at once that there is mist." |
+
+**And a drawing on their own picture.** It is the shortest way to say where, how much and how bright.
+
+![What is there, and what we want](pictures/playbook/paint-over-mist.jpg)
+
+*On the left are their pictures. On the right we have painted mist on them.*
+
+**Give notes to the same artist.** They know their own code and what they have tried. `crew.sh notes` lets the same one go on, with all that they remember. A folder with the name of the notes comes along, with your drawings in it.
 
 ## 10. Taking the work over
 
@@ -148,6 +176,8 @@ Then turn around in it (`around.mjs`), and walk through it. A place that only wo
 5. For programmers: `studio/same.sh` shows that all other places stay as they are.
 6. Commit it, and write into the commit who has made it.
 
+While somebody works, the project moves on. If you have moved a file in the meantime, their change does not fit any more, and you have to carry it over by hand. So do large changes of the project while nobody is at work.
+
 ## 11. Running them
 
 ```sh
@@ -157,6 +187,10 @@ studio/crew.sh sheet evening                                # the pictures of th
 studio/crew.sh notes evening notes.md                       # they go on with their own work
 studio/crew.sh take evening                                 # their changes come into this project. Nothing is committed
 ```
+
+**Hang their pictures on a wall.** `node studio/wall.mjs` shows everything that comes in on one page in the browser (`http://localhost:8299`), with the newest round on top. One sees early if somebody walks in the wrong direction.
+
+![The wall](pictures/playbook/wall.jpg)
 
 - **Commit first.** They get the last commit, and not what you are working on.
 - Everybody can write only into their own copy, and sees neither this project nor the others. For an honest experiment this is important. The copies of the second pass could still read the old reports. They did not do it. We looked at all of their steps to be sure.
@@ -170,7 +204,13 @@ studio/crew.sh take evening                                 # their changes come
 | --- | --- | --- |
 | 1 | Three personas with the first guidebook that was complete | Good ideas, shy and empty pictures, 33 stumbles |
 | 2 | The same three tasks. New: six pictures to aim for, numbers for fullness, plants that grow by themselves | Two of three much better. Two faults of the first pass went into their opposite. |
-| 3 | Four programmers, each with another kind of brief: one very short, one with notes in words, one with the same notes *and* a piece of code, one with commands that we will run | running |
+| 3a | A programmer gets a list of commands that we will run | Nine minutes, three tools, all right at the first try |
+| 3b | A programmer gets 200 words about the shade of clouds, and the name of a similar function | Eleven minutes. Clean code, but far too much shade. We changed three numbers. |
+| 3c | Two programmers get the same notes about mist. One of them also gets code. | About fifteen minutes each. Equally good, and both too careful |
+| 4 | The one without code gets notes with a drawing | running |
+| 5 | A lighting artist gets a picture of what somebody else has made there before, and the solution of its most difficult part | running |
+| 6 | A landscape gardener gets our own draft, a drawing, and a list of its faults | running |
+| 7 | A programmer who builds light for the stage gets the drawing of the clearing, and the name of a similar function | running |
 
 ## 13. What we do not know
 
