@@ -1,72 +1,87 @@
 // What grows where along the whole way. Every part of it has a biotope: a list of layers, from giants down to moss (../lib/biotope.js, chapter 9 of the book).
 // The large ones take their room first. The small ones seek them, or fill what is left: mushrooms at the foot of old trees, ferns on ledges, reeds with their feet in the water.
 // Three things are composed and do not follow from the biotope: how thick it is along the way (beat), what one can see from where (views), and the rooms of the landmarks, in which nothing grows.
-import { formsFor, matrixOf, rulesIn, squareOf, STEP, biotope } from '../lib/biotope.js'
+import { STEP, biotope, formsFor, matrixOf, rulesIn, squareOf } from '../lib/biotope.js'
 import { biotopes as book } from '../lib/biotopes.js'
 import { ease, field, noise, stateOf } from '../lib/core.js'
 import { kit, flora } from '../lib/reverie.js'
-import { CHAPTERS, Heights, composedAt, landsAt, toWay, wayAt } from './valley.js'
+import { CHAPTERS, Heights, composedAt, landsAt, paintAt, toWay, wayAt } from './valley.js'
+import { PLANTINGS } from './planting.js'
 
 const by = (far, reach) => ease(reach, 0, far)                // 1 right at it, and 0 so many meters away
+const elder = kit.elder({ height: 20, leaves: 5 }), giantLeaf = kit.broadleaf({ height: 1.35 }), cup = kit.cupflower({ height: .75 }), grass = kit.grass({ length: .62 })
+/** Small things that somebody finds beside the trail, one every thirty steps or so. Each part of the way has its own. */
+const finds = (...who) => [who, { apart: 30, dense: ({ way }) => way > 2.4 && way < 9 ? .95 : 0, size: [.9, 1.25], lean: .15, thick: 0, clear: .8, reach: 90, variants: who.length, triangles: 5000, name: 'find' }]
+// Leaves as large as somebody who walks by, right beside the trail. One looks past them, so what is behind them seems far away.
+const front = (more = {}) => [giantLeaf, { apart: 2.1, size: [.9, 1.8], patches: 9, share: .38, clear: .1, name: 'giant leaf', ...more }]
 
 // ---------------------------------------------------------------- the biotopes
 
-/** One for each part of the way, by its id. A part without one keeps the rows of cast.js or planting.js. */
+/**
+ * One for each part of the way, by its id. A part without one keeps the rows of cast.js or planting.js.
+ * Every part has a grass of its own that covers most of it. What one meets everywhere, nobody sees any more.
+ */
 export const BIOTOPES = {
   // One is small here. Leaves as large as roofs, curls higher than a head, and a few lights near the ground.
   hollow: book.night.without('spire', 'tubes')
     .trees(kit.parasol({ height: 3.6 }), { apart: 4.4, size: [.7, 1.5], dense: .8, clear: 1, name: 'parasol' })
     .trees(kit.fiddlehead({ height: 2.4 }), { apart: 2.6, size: [.6, 1.5], patches: 10, share: .42, name: 'curl' })
-    .bushes(kit.broadleaf({ height: 1.3 }), { apart: 2.1, size: [1, 1.9], patches: 9, share: .4, name: 'giant leaf' })
-    .herbs(kit.toadstool({ height: .5 }), { apart: 1.7, size: [.6, 1.7], patches: 8, share: .34, reach: 60, name: 'toadstool' })
-    .with(book.cliffs),
-  // High grass in waves, flowers in patches, and single trees that one can go to.
-  pasture: book.meadow
+    .bushes(...front()).herbs(kit.toadstool({ height: .5 }), { apart: 1.7, size: [.6, 1.7], patches: 8, share: .34, reach: 60, name: 'toadstool' })
+    .rocks(...finds(kit.nest(), kit.stump(), kit.napper({ size: .8 }), kit.shell({ size: .8 }))).with(book.cliffs),
+  // Low grass, and farther away high grass in waves. One should see everything at once here: flowers in patches, single trees, and whoever is already up.
+  pasture: book.meadow.without('oats', 'spire').change('umbrella', { apart: 8, patches: 42, share: .24 }).change('high tussock', { dense: .2 })
     .trees(flora.balloon, { apart: 15, size: [.8, 1.6], dense: .35, name: 'balloon' })
-    .herbs(kit.cupflower({ height: .8 }), { apart: 1, patches: 8, share: .22, name: 'cup' }),
-  // Old trees, as thick as houses.
-  cathedral: book.forest
-    .bushes(kit.fiddlehead({ height: 1.7 }), { apart: 2.2, size: [.6, 1.5], patches: 9, share: .3, name: 'curl' }),
+    .bushes(kit.feathergrass({ height: .95, stalks: 10 }), { apart: .95, size: [.7, 1.2], patches: 26, share: .4, dense: ({ way }) => ease(2.5, 8, way), thick: .2, name: 'waves' })
+    .herbs(grass, { apart: .8, patches: 6, share: .6, thick: 0, name: 'grass' }).herbs(cup, { apart: 1, patches: 8, share: .22, name: 'cup' })
+    .rocks(...finds(kit.stump(), kit.cart(), kit.jug(), kit.ringstone(), kit.nest())),
+  // Old trees, as thick as houses, and everything small at their feet.
+  cathedral: biotope('Cathedral').giants(elder, { apart: 15.5, size: [.85, 1.35], dense: .85, clear: 1.6, triangles: 20000, name: 'elder' })
+    .with(book.forest.without('oldest tree').change('greattree', { apart: 17, dense: .7 }))
+    .bushes(kit.fiddlehead({ height: 1.7 }), { apart: 2.2, size: [.6, 1.5], patches: 9, share: .3, name: 'curl' }).bushes(...front({ dense: ({ shade }) => .3 + .7 * shade }))
+    .herbs(kit.toadstool({ height: .5 }), { around: 'elder', within: 3.4, apart: 1.5, size: [.6, 1.7], dense: .7, reach: 60, name: 'toadstool' })
+    .rocks(...finds(kit.nurselog({ length: 5 }), kit.stump({ high: 1.4, wide: 1.3 }), kit.offering(), kit.oldbell({ size: .9 }), kit.shell())),
   // Somebody has planted this, in beds, and then let go.
-  gardens: book.meadow.without('spire', 'high tussock').change('greattree', { dense: .4 })
+  gardens: book.meadow.without('oats', 'spire', 'high tussock').change('greattree', { dense: .4 })
     .trees(flora.balloon, { apart: 9, size: [.8, 1.5], dense: .5, name: 'balloon' })
     .trees(kit.pagoda({ height: 4 }), { apart: 5, size: [.7, 1.4], patches: 17, share: .3, name: 'pagoda' })
-    .bushes(flora.candles, { apart: 2.2, patches: 11, share: .28, name: 'candles' })
-    .bushes(flora.chimes, { apart: 2.1, patches: 12, share: .27, name: 'chimes' })
-    .bushes(flora.jugs, { apart: 2.2, patches: 13, share: .25, name: 'jugs' })
-    .bushes(flora.umbel, { apart: 2, patches: 12, share: .27, name: 'umbel' })
-    .bushes(flora.posy, { apart: 1.9, patches: 10, share: .26, name: 'posy' })
-    .bushes(flora.rosette, { apart: 1.8, patches: 9, share: .26, name: 'rosette' }),
-  // Half of it is water. What grows, grows at the shore.
-  shallows: book.shore
-    .trees(kit.fan(), { apart: 5, size: [.8, 1.4], patches: 14, share: .3, name: 'fan' })
-    .bushes(flora.chimes, { apart: 2.6, patches: 12, share: .22, name: 'chimes' }),
-  // Nearly nothing, on purpose.
+    .bushes(...front()).bushes(flora.candles, { apart: 1.8, patches: 11, share: .3, name: 'candles' }).bushes(flora.chimes, { apart: 1.8, patches: 12, share: .29, name: 'chimes' })
+    .bushes(flora.jugs, { apart: 1.8, patches: 13, share: .27, name: 'jugs' }).bushes(flora.umbel, { apart: 1.7, patches: 12, share: .29, name: 'umbel' })
+    .bushes(flora.posy, { apart: 1.6, patches: 10, share: .28, name: 'posy' }).bushes(flora.rosette, { apart: 1.6, patches: 9, share: .28, name: 'rosette' })
+    .rocks(...finds(kit.jug(), kit.jar({ height: 2 }), kit.cart(), kit.oldlamp(), kit.dripper())),
+  // Half of it is water. What grows, grows at the shore or lies on the water.
+  shallows: book.shore.without('oats').change('reedbed', { patches: 12, share: .62 })
+    .trees(kit.fan(), { apart: 5, size: [.8, 1.4], patches: 14, share: .3, name: 'fan' }).bushes(flora.chimes, { apart: 2.6, patches: 12, share: .24, name: 'chimes' })
+    .cover(kit.lily(), { on: 'water', apart: 1.7, size: [.7, 1.5], patches: 11, share: .42, reach: 60, name: 'lily pad' })
+    .herbs(grass, { apart: .85, patches: 7, share: .5, dense: ({ water }) => ease(1, 3, water), name: 'grass' })
+    .rocks(...finds(kit.shell({ size: 1.2 }), kit.jar({ height: 1.8 }), kit.boat())),
+  // Nearly nothing, on purpose. One line, one thing.
   white: biotope('The Long White')
     .giants(kit.elder({ height: 13, leaves: 0 }), { apart: 46, dense: .5, clear: 14, name: 'bare tree' })
-    .rocks(kit.mossrock(), { apart: 15, size: [.8, 1.8], dense: .3, name: 'mossrock' })
-    .cover(kit.tussock({ tint: 'straw' }), { apart: .9, patches: 9, share: .16, name: 'tussock' }),
+    .rocks(kit.mossrock(), { apart: 17, size: [.8, 1.8], dense: .25, name: 'mossrock' }).rocks(kit.monolith({ height: 2.6 }), { apart: 60, dense: ({ way }) => way < 26 ? .8 : 0, clear: 5, reach: 190, name: 'monolith' }),
   // Dry land. Thorns keep everybody away, and rocks stand about like furniture.
-  basin: book.steppe
-    .trees(kit.trumpet({ height: 3.2 }), { apart: 5, size: [.7, 1.4], patches: 16, share: .32, name: 'trumpet' })
-    .bushes(flora.rosette, { apart: 3, patches: 12, share: .22, name: 'rosette' }),
-  // The gorge once more, without a sun. Only what needs no light.
+  basin: book.steppe.without('oats').change('bramble', { patches: 13, share: .4 }).change('bottletree', { apart: 11 })
+    .trees(kit.trumpet({ height: 3.2 }), { apart: 5, size: [.7, 1.4], patches: 16, share: .32, name: 'trumpet' }).bushes(flora.rosette, { apart: 2.6, patches: 12, share: .26, name: 'rosette' })
+    .rocks(...finds(kit.skull({ size: 1.2 }), kit.jug(), kit.monolith({ height: 1.8 }), kit.shell())),
+  // The gorge once more, without a sun. Only what needs no light, and nothing that shines.
   dark: biotope('The Dark')
     .rocks(kit.crag({ size: 3.6, layers: 6, lean: .1 }), { apart: 4.6, size: [.6, 1.4], dense: ({ foot }) => .75 * by(foot, 5), name: 'crag' })
     .rocks(kit.mossrock(), { apart: 2.6, size: [.7, 1.4], dense: ({ foot }) => .08 + .5 * by(foot, 4), name: 'mossrock' })
     .hanging(kit.hangroot({ long: 3 }), { apart: 2.4, on: 'rim', dense: .5, name: 'roots' })
     .bushes(kit.fernlet({ tint: 'slate' }), { apart: 1.4, dense: ({ foot }) => .5 * by(foot, 3), name: 'pale fern' })
     .bushes(kit.shelf({ size: .9 }), { apart: 1.3, on: 'wall', patches: 5, share: .22, lean: 0, clear: 0, size: [.4, 1.1], name: 'shelf', triangles: 260 }),
-  // A garden for the night.
-  bloom: book.night.with(book.marsh.without('lamp fungi', 'tussock', 'mosscushion', 'mossrock'))
-    .change('stilttree', { apart: 19, dense: .6 }),
-  // A long slope under the stars.
-  ladder: book.moor
-    .trees(kit.pagoda({ height: 4.4 }), { apart: 6, size: [.7, 1.4], patches: 18, share: .3, name: 'pagoda' })
-    .trees(kit.treefern(), { apart: 7, size: [.8, 1.2], patches: 20, share: .3, name: 'treefern' }),
-  shore: book.shore
-    .herbs(kit.cupflower({ height: .7 }), { apart: 1, patches: 8, share: .24, dense: ({ water }) => ease(4, 8, water), name: 'cup' }),
+  // A garden for the night. Its light comes from the ground.
+  bloom: book.night.with(book.marsh.without('lamp fungi', 'tussock', 'mosscushion', 'mossrock')).change('stilttree', { apart: 19, dense: .6 })
+    .bushes(...front()).rocks(...finds(kit.shell({ size: 1.2 }), kit.ringstone(), kit.jar({ height: 1.8 }))),
+  // Wet ground under a wide sky.
+  ladder: book.moor.change('reedbed', { dense: ({ water }) => .9 * by(water, 1.2) })
+    .trees(kit.pagoda({ height: 4.4 }), { apart: 6, size: [.7, 1.4], patches: 18, share: .3, name: 'pagoda' }).trees(kit.treefern(), { apart: 7, size: [.8, 1.2], patches: 20, share: .3, name: 'treefern' })
+    .rocks(...finds(kit.ringstone(), kit.waymark({ high: 3 }), kit.oldlamp(), kit.stump())),
+  // The only place besides First Light where oats grow. They hold the sand.
+  shore: book.shore.floor({ straw: ({ noise }) => .28 * ease(.4, .6, noise(8)), moss: 0 }).herbs(cup, { apart: 1, patches: 8, share: .24, dense: ({ water }) => ease(4, 8, water), name: 'cup' })
+    .rocks(...finds(kit.shell({ size: 1.3 }), kit.boat(), kit.bone({ thick: .09, end: .8 }))),
 }
+/** What some of them need in this walk: soft: many thin blades, whose ink fades from ten meters on. swap: other colors. floats: it only exists on water. */
+const DRESS = { oats: { soft: true, swap: { stain: 'wood', lawn: 'straw' } }, feathergrass: { soft: true }, reedbed: { soft: true }, grass: { soft: true }, lily: { floats: true } }
 
 // ---------------------------------------------------------------- how thick, and how open
 
@@ -89,17 +104,31 @@ const NAMED = new Map(), nameOf = (part, seed) => NAMED.get(part)?.get(seed)
 export function kinds() {
   const all = {}
   for (const l of RULES) for (const f of formsFor(l.who, l.variants)) {
-    if (nameOf(f.part, f.seed)) continue
+    const known = nameOf(f.part, f.seed); if (known) { if (!all[known].lands.includes(IDS[l.region])) all[known].lands.push(IDS[l.region]); continue }
     const s = stateOf(f.part), called = s.alias ?? s.name, name = `${called} ${Object.keys(all).length}`; if (!NAMED.has(f.part)) NAMED.set(f.part, new Map()); NAMED.get(f.part).set(f.seed, name)
-    all[name] = { called, layer: drawn(l.reach), variants: 1, seeds: [f.seed], most: l.triangles ? [l.triangles, l.triangles / 3, l.triangles / 9].map((n, i) => Math.round(Math.max(n, FORMS[l.size][i] * .6))) : FORMS[l.size], shadow: l.shadow ?? !['cover', 'herb'].includes(l.size), make: (i, d) => f.part.detail ? f.part.detail(d >= 1 ? 1 : d >= .3 ? .6 : .3) : f.part }
+    all[name] = { called, ...DRESS[called], lands: [IDS[l.region]], layer: drawn(l.reach), variants: 1, seeds: [f.seed], most: l.triangles ? [l.triangles, l.triangles / 3, l.triangles / 9].map((n, i) => Math.round(Math.max(n, FORMS[l.size][i] * .6))) : FORMS[l.size], shadow: l.shadow ?? !['cover', 'herb'].includes(l.size), make: (i, d) => f.part.detail ? f.part.detail(d >= 1 ? 1 : d >= .3 ? .6 : .3) : f.part }
   }
   return all
 }
 
-const SIDE = 64, MARGIN = 18, NONE = []
+/** At the border of two parts, both grow into each other in patches. */
+const patchy = (x, z, t) => t + .8 * (noise(x / 13 + 7, z / 13 - 4) - .5) > .5, landOf = (x, z, w) => { const { a, b, t } = landsAt(w.part); return (patchy(x, z, t) ? b : a).id }
+const paint = (x, z) => { const { a, b, t } = paintAt(toWay(x, z).part); return a === b || !patchy(x, z, t) ? a : b }
+
+const SIDE = 64, MARGIN = 18, NONE = [], FLOORS = Object.fromEntries(IDS.map(id => [id, BIOTOPES[id] ? Object.entries(stateOf(BIOTOPES[id]).floor) : []]))
 export class Growth {
   /** rooms: [x, z, radius] of everything that must stay free. marks: { meters, at: [x, z], radius } of everything that one should see from afar. */
   constructor({ heights, rooms = [], marks = [], seed = 5 }) { Object.assign(this, { heights, rooms, marks, seed, squares: new Map(), land: field(({ at: { x, z } }) => heights.at(x, z)) }) }
+  /**
+   * Patches of other colors on the ground: [[name of a color, share], …], as the biotope wants them (.floor() in ../lib/biotope.js), or null. The ground is laid before anything grows on it, so nobody knows yet where trees stand.
+   * Their shade is guessed, in patches of the same size.
+   */
+  floor = (x, z, y, w) => {
+    const rules = FLOORS[landOf(x, z, w)]; if (!rules.length || y < -.4) return null
+    const say = (size = 8, own = 0) => noise(x / size + own * 17.3 + 40, z / size + own * 9.1 + 40), facts = { at: { x, z }, noise: say, shade: ease(.3, .7, say(15, 5)), trunk: 14 * say(9, 6), foot: 99, rim: 99, wall: 99, water: 4 * Math.max(0, y), deep: -y, high: y, way: w.far, slope: 0, lee: 0, thick: 1 }, out = []; let sum = 0
+    for (const [name, rule] of rules) { const v = Math.min(1, Math.max(0, typeof rule === 'function' ? rule(facts) : rule)) || 0; if (v > .02) { out.push([name, v]); sum += v } }
+    if (sum > 1) for (const o of out) o[1] /= sum; return out.length ? out : null
+  }
   /** What stands in one square of the scenery: a function* with pauses, that returns [{ kind, palette, m, x, z, size, solid, reach }]. */
   *of(layer, i, j, side) {
     const per = SIDE / side, a = Math.floor(i / per), b = Math.floor(j / per), key = a + ',' + b; let s = this.squares.get(key); if (!s) this.squares.set(key, s = { a, b, run: this.square(a, b), cells: new Map(), to: -1 })
@@ -113,8 +142,7 @@ export class Growth {
     yield* squareOf(ALL, this.land, {
       box, margin: MARGIN, seed: this.seed, keep, windows, wide: 1,
       measure: (x, z) => { const w = toWay(x, z); return [w.far, 1.2, w.meters] },
-      // At the border of two parts, both grow into each other in patches.
-      where: s => { const { part, meters } = toWay(s.at.x, s.at.z), { a: p, b: q, t } = landsAt(part), id = (t + .8 * (noise(s.at.x / 13 + 7, s.at.z / 13 - 4) - .5) > .5 ? q : p).id; return BIOTOPES[id] && !(id === 'gorge' ? false : composedAt(meters)) ? IDS.indexOf(id) : -1 },
+      where: s => { const w = toWay(s.at.x, s.at.z), id = landOf(s.at.x, s.at.z, w); return BIOTOPES[id] && !(PLANTINGS[id] && composedAt(w.meters)) ? IDS.indexOf(id) : -1 },
       // Thick and open are felt near the way. Farther away than thirty meters, it is always thick.
       rhythm: s => { const v = Math.max(.15, .3 + .7 * beat(s.second)) * (1 - .8 * opening(s.second, marks)); return v + (1 - v) * ease(18, 32, s.way) * .85 },
     })
@@ -134,7 +162,7 @@ export class Growth {
     for (let i = 0; i < rows.length; i += STEP) {
       const x = rows[i], z = rows[i + 2]; if (x < x0 || z < z0 || x >= x0 + SIDE || z >= z0 + SIDE) continue
       const k = rows[i + 7], q = matrixOf(rows, i), key = layer + ',' + Math.floor(x / side) + ',' + Math.floor(z / side), list = s.cells.get(key) ?? []; if (!list.length) s.cells.set(key, list)
-      list.push({ kind: nameOf(forms[k], seeds[k]), palette: CHAPTERS[rows[i + 9]].palette, m: [q[0], q[4], q[8], q[12], q[1], q[5], q[9], q[13], q[2], q[6], q[10], q[14]], x, z, size: rows[i + 6], solid: ['giant', 'tree', 'rock'].includes(size) ? solids[k] * rows[i + 6] : 0, reach })
+      list.push({ kind: nameOf(forms[k], seeds[k]), palette: paint(x, z), m: [q[0], q[4], q[8], q[12], q[1], q[5], q[9], q[13], q[2], q[6], q[10], q[14]], x, z, size: rows[i + 6], solid: ['giant', 'tree', 'rock'].includes(size) ? solids[k] * rows[i + 6] : 0, reach })
     }
   }
   /** Forgets squares that are far away. What stands there is in the scenery, or grows again in the same way. */

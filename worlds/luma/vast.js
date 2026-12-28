@@ -11,7 +11,7 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, Heights, LENGTH, POOLS, climbAt, landsAt, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
+import { CHAPTERS, Heights, LENGTH, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
 import { Ridge } from './ridge.js'
 
 const mix = (a, b, t) => a + (b - a) * t
@@ -167,7 +167,7 @@ export class Scenery {
       }
       this.prepared.set(name, variants)
       // All its colors as well, so that nothing has to be prepared while somebody walks.
-      const lands = CHAPTERS.filter(c => (this.table[c.id] ?? []).some(([k]) => k === name)); for (const p of new Set([...lands.map(c => c.palette), ...this.fixed.filter(f => f.kind === name).map(f => f.palette), ...k.palettes ?? []])) for (const v of variants) { const look = this.lookOf(v, p); for (const f of look.forms) for (const { b } of f) inksOf(this.stage, b, p); yield name }
+      const lands = CHAPTERS.filter(c => k.lands ? k.lands.includes(c.id) : (this.table[c.id] ?? []).some(([k]) => k === name)); for (const p of new Set([...lands.flatMap(c => paintsIn(c.id)), ...this.fixed.filter(f => f.kind === name).map(f => f.palette), ...k.palettes ?? []])) for (const v of variants) { const look = this.lookOf(v, p); for (const f of look.forms) for (const { b } of f) inksOf(this.stage, b, p); yield name }
     }
     simple = new WeakMap(); areas = new WeakMap()             // the simpler pieces are part of the plants now
   }
@@ -223,7 +223,7 @@ export class Scenery {
         if (where) { const fits = where({ x, y, z, far: at.far, part: at.part, side: at.side }); if (!fits) continue; size_ = +fits }          // a number says how large it is at this place
         if (this.clear(x, z) < (kind.solid ?? .2) * wish + .4) continue
         const large = wish * size_, v = this.prepared.get(name)[which], s = Math.sin(turn) * large, co = Math.cos(turn) * large
-        this.put(cell, v, land.palette, [co, 0, s, x, 0, large, 0, (kind.floats ? Math.max(y, 0) : y) - sunk * large, -s, 0, co, z], v.radius * large, [x, z, far + 6, v.high * large + .3], (kind.solid ?? 0) * large)
+        this.put(cell, v, paintOf(at.part), [co, 0, s, x, 0, large, 0, (kind.floats ? Math.max(y, 0) : y) - sunk * large, -s, 0, co, z], v.radius * large, [x, z, far + 6, v.high * large + .3], (kind.solid ?? 0) * large)
       }
     }
     // What the biotopes of ecology.js have let grow here.
@@ -333,7 +333,8 @@ export class Hill {
 
 const RINGS = [{ side: 32, cell: 1, far: 62 }, { side: 128, cell: 4, far: 250 }]
 export class Ground {
-  constructor(stage, heights) { Object.assign(this, { stage, heights, tiles: new Map(), queue: [], work: null, group: stage.land }) }
+  /** floor(x, z, high, way): other colors of the ground at a place, [[name, share], …], or nothing. */
+  constructor(stage, heights, floor = null) { Object.assign(this, { stage, heights, floor, tiles: new Map(), queue: [], work: null, group: stage.land }) }
   look(x, z) {
     const wanted = new Set(); this.queue = []
     RINGS.forEach(({ side, far }, ring) => {
@@ -374,9 +375,11 @@ export class Ground {
         // The outermost rows hang down at the edge, so that no crack opens between a fine and a coarse square.
         const skirt = u === 0 || v === 0 || u === N - 1 || v === N - 1, U = Math.min(n, Math.max(0, u - 1)), V = Math.min(n, Math.max(0, v - 1)), x = i * side + U * cell, z = j * side + V * cell, k = v * N + u, m = (V + 1) * N + U + 1, y = H[m], e = cell, a = H[m + 1] - H[m - 1], b = H[m + N] - H[m - N], l = Math.hypot(a, 2 * e, b)
         pos.set([x, y - low - (skirt ? 1.6 * cell : 0), z], 3 * k); nor.set([-a / l, 2 * e / l, -b / l], 3 * k); most = Math.max(most, y); least = Math.min(least, y)
-        const w = toWay(x, z), { a: p, b: q, t } = landsAt(w.part), P = this.inks(p.palette), Q = this.inks(q.palette)
+        const w = toWay(x, z), { a: p, b: q, t } = paintAt(w.part), P = this.inks(p), Q = this.inks(q), patches = this.floor?.(x, z, y, w)
         { const ends = w.meters <= 0 || w.meters >= LENGTH; along[k] = 100 + w.side * w.far; across[k] = ends ? 9 : -trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); if (w.far > 3 && !ends) { const [composed, climb] = climbAt(x, z); pace[2 * k] = composed; pace[2 * k + 1] = 10 + climb } else { pace[2 * k] = w.meters; pace[2 * k + 1] = ends ? 0 : printsAt(w.part) } }
         for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) inks[c][3 * k + r] = 65535 * Math.min(1, mix(P[c][r], Q[c][r], t))
+        // Patches of moss, straw or leaves, as the biotope here wants them.
+        if (patches) for (const [name, share] of patches) { const A = this.ink(name, p), B = this.ink(name, q); for (let r = 0; r < 3; r++) inks[0][3 * k + r] = mix(inks[0][3 * k + r], 65535 * Math.min(1, mix(A[r], B[r], t)), share) }
       }
       yield
     }
@@ -387,6 +390,7 @@ export class Ground {
     const mid = [(i + .5) * side, (j + .5) * side]; g.boundingSphere = new T.Sphere(new T.Vector3(mid[0], (most + least) / 2, mid[1]), Math.hypot(side * .72, (most - least) / 2 + 2 * cell))
     const mesh = new T.Mesh(g, this.stage.surface); Object.assign(mesh, { ring, i, j, mid }); this.tiles.set(key, mesh); this.group.add(mesh)
   }
+  ink(color_, name) { this.dyes ??= new Map(); const key = color_ + name; let c = this.dyes.get(key); if (!c) this.dyes.set(key, c = color(color_, palettes[name])); return c }
   inks(name) { this.known ??= new Map(); let p = this.known.get(name); if (!p) this.known.set(name, p = ['lawn', 'under', 'stone'].map(n => color(n, palettes[name]))); return p }
 }
 
@@ -401,7 +405,7 @@ export class Vast extends TwoEyes {
     super(where); this.waterU.mirroring = { value: 0 }; this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
-    this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear, growth: growth?.(heights) }); this.soil = new Ground(this, heights); this.spot = [NaN, NaN]; this.lampsAt = 0
+    this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear, growth: growth?.(heights) }); this.soil = new Ground(this, heights, this.scenery.growth?.floor); this.spot = [NaN, NaN]; this.lampsAt = 0
   }
   // The water of the walk has one color and mirrors nothing, since a mirror means that everything is drawn twice. In a composed chapter it may do so, while still water is in view.
   tailor(text) {

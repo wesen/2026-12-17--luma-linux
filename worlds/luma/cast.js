@@ -1,7 +1,7 @@
 // Who lives where. The plants of every part of the way, its landmark, its animals, and what others have left behind.
 import { part, points, scatter, live, pair, kit, flora, wonders, blade, orb, turned, graze, stay, shy, sitOn, sail, afloat, seek, onLand, wander, match, away, roam, outOf } from '../lib/reverie.js'
 import { cablegate, cablelog } from '../lib/cablewood.js'
-import { CHAPTERS, LENGTH, MIDDLES, composedAt, planned, spotOf, toWay, wayAt } from './valley.js'
+import { CHAPTERS, LENGTH, MIDDLES, composedAt, paintOf, planned, spotOf, toWay, wayAt } from './valley.js'
 import { PLANTINGS } from './planting.js'
 import { BIOTOPES, Growth, kinds as growing } from './ecology.js'
 
@@ -173,7 +173,7 @@ export const FIXED = [
   ['offering', 2580, facing(2580, -3.2), { room: 1.5, seen: 90 }],
   ...Array.from({ length: 13 }, (_, k) => ['oldlamp', 3196 + 23 * k, facing(3196 + 23 * k, k % 2 ? -2.3 : 2.3), { seen: 150, room: .8 }]),
   ['pipes', 3486, beside(3486, -13, 95), { room: 7, seen: 150 }], ['offering', LENGTH - 40, [giant[0] + 15.5 * Math.sin(giant[2] * Math.PI / 180), giant[1] + 15.5 * Math.cos(giant[2] * Math.PI / 180), giant[2]], { room: 1.5 }],
-].map(([kind, meters, at, { size = 1, seen, room = 0, up, lean } = {}]) => ({ kind, meters, at, size, seen, room, up, lean, palette: chapterOf(meters).palette }))
+].map(([kind, meters, at, { size = 1, seen, room = 0, up, lean } = {}]) => ({ kind, meters, at, size, seen, room, up, lean, palette: paintOf(wayAt(meters).part) }))
 
 // ---------------------------------------------------------------- who lives there
 
@@ -189,7 +189,7 @@ const flock = ([x, z], high, radius, n) => part('darts place').emit(kit.dart({ s
  * walks: it goes along the way, from so many meters to so many.
  */
 export const PLACES = (() => {
-  const list = [], add = (name, meters, at, radius, build, more = {}) => list.push({ name, meters, at: [at[0], at[1]], radius, palette: chapterOf(meters).palette, build, room: [], seed: 1 + sum(name) % 97, see: Math.min(280, 70 + 9 * radius), ...more })
+  const list = [], add = (name, meters, at, radius, build, more = {}) => list.push({ name, meters, at: [at[0], at[1]], radius, palette: paintOf(wayAt(meters).part), build, room: [], seed: 1 + sum(name) % 97, see: Math.min(280, 70 + 9 * radius), ...more })
   const wonder = (name, meters, thing, at, more) => add(name, meters, at, thing.space.radius, () => part(name + ' place').emit(thing, points([at])).emit(WATCHER, points([[0, 0]])), { title: thing.title, room: [[at[0], at[1], thing.space.radius * .92]], ...more })
   const live_ = (name, meters, at, radius, thing, more) => add(name, meters, at, radius, () => thing().emit(WATCHER, points([[0, 0]])), more)
   // Falling water, from one place to another, both as [meters, to the right]. It begins on the ground, for example on a ledge, and ends on the ground or in a pool. The thing stands on the ground of the point 0, 0, so its heights are counted from there.

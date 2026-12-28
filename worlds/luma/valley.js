@@ -96,10 +96,21 @@ export function skyAt(part) {
   const sky = usualSky(part); sky.air = PLAIN
   for (const c of LIT) if (part > c.from && part < c.to) {
     const k = n => keyed(c.sky, part, n), i = Math.max(0, c.moods.findIndex(([p]) => p >= part) - 1), [from, a] = c.moods[i], [to, b] = c.moods[i + 1], t = smooth(from, to, part), A = AIRS[a] ?? PLAIN, B = AIRS[b] ?? PLAIN
-    sky.sun = [k(1), k(2), k(3)]; sky.mist = k(4); Object.assign(sky, { a, b, t, air: Object.fromEntries(Object.keys(PLAIN).map(n => [n, Array.isArray(A[n]) ? A[n].map((v, q) => mix(v, B[n][q], t)) : mix(A[n], B[n], t)])) }); sky.air.mirror = c.mirror ? keyed(c.mirror, part, 1) : 0
+    sky.sun = [k(1), k(2), k(3)]; sky.mist = k(4); Object.assign(sky, { a, b, t, air: Object.fromEntries(Object.keys(PLAIN).map(n => [n, Array.isArray(A[n]) ? A[n].map((v, q) => mix(v, B[n][q], t)) : mix(A[n], B[n], t)])) }); sky.air.mirror = c.mirror?.length ? keyed(c.mirror, part, 1) : 0
   }
   return sky
 }
+// A mood that only changes the sky, the haze and the sun leaves everything else in the colors of its palette. So it needs no colors of its own for plants and things.
+const AIRY = ['sky', 'haze', 'sun'], PAINT = Object.fromEntries(Object.entries(MOODS).map(([name, m]) => [name, Object.keys(m.colors ?? {}).every(c => AIRY.includes(c)) ? m.of : name]))
+/** In which colors the ground, the plants and the things are painted: a goes over into b by the share t. It follows the moods where somebody has composed the light, and elsewhere the palettes of the chapters. */
+export function paintAt(part) {
+  for (const c of LIT) if (part > c.from && part < c.to) { const i = Math.max(0, c.moods.findIndex(([p]) => p >= part) - 1), [from, a] = c.moods[i], [to, b] = c.moods[i + 1]; return { a: PAINT[a] ?? a, b: PAINT[b] ?? b, t: smooth(from, to, part) } }
+  const { a, b, t } = landsAt(part); return { a: a.palette, b: b.palette, t }
+}
+/** All palettes that one part of the way can be painted in. */
+export const paintsIn = id => { const c = COMPOSED[id], own = CHAPTERS.find(q => q.id === id).palette; return [...new Set([own, ...(c?.moods ?? []).map(([, n]) => PAINT[n] ?? n)])] }
+/** The same for a thing, which can only have one of both. */
+export const paintOf = part => { const { a, b, t } = paintAt(part); return t < .5 ? a : b }
 function usualSky(part) {
   const [i, t] = share(part), a = CHAPTERS[i], b = CHAPTERS[i + 1]
   return { part, a: a.palette, b: b.palette, t, sun: a.sun.map((v, k) => mix(v, b.sun[k], t)), mist: mix(a.mist, b.mist, t), hour: mix(a.hour, b.hour, t) % 24, loud: mix(a.loud, b.loud, t), hills: mix(a.horizon[0], b.horizon[0], t), growths: mix(a.horizon[1], b.horizon[1], t), prints: mix(a.prints, b.prints, t) }
