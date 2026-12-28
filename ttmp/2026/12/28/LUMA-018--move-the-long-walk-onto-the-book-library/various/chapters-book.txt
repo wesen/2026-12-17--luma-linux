@@ -1,0 +1,14 @@
+prepared in 11370 ms: 58 kinds, 1190k corners
+36 places in 2051 ms
+hollow    {"triangles":"61k","orders":37,"plants":5005,"grown":483,"tick":0.7,"draw":7.2}
+gorge     {"triangles":"108k","orders":31,"plants":4674,"grown":361,"tick":1.1,"draw":5.3}
+pasture   {"triangles":"74k","orders":42,"plants":3884,"grown":430,"tick":5.2,"draw":5.8}
+cathedral {"triangles":"386k","orders":71,"plants":3959,"grown":415,"tick":3.2,"draw":11.3}
+gardens   {"triangles":"98k","orders":49,"plants":4129,"grown":539,"tick":1.9,"draw":11.6}
+shallows  {"triangles":"68k","orders":23,"plants":1322,"grown":551,"tick":3.8,"draw":4.1}
+white     {"triangles":"41k","orders":27,"plants":224,"grown":550,"tick":0.4,"draw":2.7}
+basin     {"triangles":"5k","orders":11,"plants":1002,"grown":459,"tick":0.3,"draw":2.1}
+dark      {"triangles":"20k","orders":21,"plants":1482,"grown":406,"tick":0.3,"draw":2.9}
+bloom     {"triangles":"64k","orders":41,"plants":3772,"grown":400,"tick":0.2,"draw":4}
+ladder    {"triangles":"78k","orders":23,"plants":2786,"grown":443,"tick":0.4,"draw":6.8}
+shore     {"triangles":"34k","orders":26,"plants":1766,"grown":338,"tick":4.6,"draw":4.1}

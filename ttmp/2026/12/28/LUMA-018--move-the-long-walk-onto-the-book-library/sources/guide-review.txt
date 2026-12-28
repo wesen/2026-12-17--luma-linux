@@ -1,0 +1,125 @@
+I read this as a migration trial, not a finished change. The core problem is sound: the walk and the book load two copies of the same JavaScript library, and JavaScript gives each module copy its own private `Symbol` keys. Parts produced by one copy therefore look like unmarked objects to the other copy. Replacing the walk’s old `worlds/lib/` with the book’s library and reapplying the walk’s local changes removes that split. The proposal wisely limits the first proof to one book model in First Light, using the existing welded-kind pipeline, before moving the book visits or changing the walking machinery.
+
+### What actually runs, and what is only proposed
+
+At commit `b73603d`, the walk runs on the old library and its own plants. The proposed cable gate is not in the application. The merged library exists only in a throwaway copy made by the ticket scripts. “Measured” means measurements taken in that throwaway copy, not committed behaviour.
+
+What appears to have actually run:
+
+- A three-way merge produced a merged `lib/`, although the exact merge was performed by the ticket’s `01-merge.py`, not committed into the project.
+- Left-eye pictures from twelve chapters were compared with the old library: maximum channel difference 7/255 in saved JPEGs, with equal plant, triangle and draw-call counts.
+- `test/eyes.mjs` produced identical numbers for the older scenes.
+- The 43 unit tests passed in the merged copy.
+- The single-file page grew from 3.2 to 4.5 MB.
+- Alternating timing runs showed Night Bloom about 11% slower in the merged copy; Moss Cathedral was unresolved.
+- A right-eye experiment in two book scenes found 0.85% and 3.58% of pixels differing by more than 8/255 from a fully drawn right eye, after mapping the missing `gaps` pass to `eye`.
+- Reduced distant forms tore book-tree crowns, while full forms kept the crowns.
+- A shader-text check confirmed that some book shaders inherit `tailor` and that drifting petals and smoke do not.
+
+Still proposed:
+
+- The licensing decision about committing the 25 December library files.
+- The two-commit branch structure.
+- The `groupOf(pass)` hook in `Stage`.
+- The `whole` kind flag and `detail(kind, i, d)` helper.
+- Adding the cable gate to `KINDS` and `FIXED`.
+- Giving the gate collision or an obstacle.
+- Explaining the Night Bloom slowdown and testing whether the unused foliage branch is responsible.
+- Measuring the cost of whole distant forms.
+- The glasses trial and the later move of book visits onto the shared library.
+- `test:page` on the merged copy has not yet been reported as run.
+
+### Tracing a normal use after the proposal
+
+The intended normal path is:
+
+1. The walker approaches First Light. `Vast` fills nearby cells from the kinds in `cast.js`.
+2. A new `cablegate` kind asks the book’s kit for a gate part.
+3. `prepare` welds that part into near, far and distant forms. Because the kind is marked `whole`, the part is always generated at full detail; welding, rather than passing `d = 0.3` into the model builder, performs the simplification.
+4. `Vast` places one welded copy in the appropriate cell. When the cell leaves the neighbourhood, the plant is removed again.
+5. `binocular.hold` fixes the head position and moment.
+6. The left eye draws the full scene through shadows, depths, colours and the pen/paper steps.
+7. The right eye draws depths up to about 40 metres, borrows most colours from the left eye, and fills the missing regions. For a book plant group, `TwoEyes` asks for the `gaps` group; the proposed `groupOf` hook translates that to `eye` so the book renderer has a group to draw.
+8. `present` shows the completed pair.
+
+The gate is visual only in this trial. If the walker can walk through its posts, that is expected until the posts receive an obstacle.
+
+### Tracing a failure
+
+The direct failure described in section 3 is:
+
+1. A tree is built with the book’s copy of `core.js`.
+2. The walk’s `compile` looks under its own private `Symbol('state')` key.
+3. The tree has no value under that key.
+4. `grow` tries to read the part’s name from `undefined` and throws `Cannot read properties of undefined (reading 'name')`.
+
+Sharing the three private keys made the 31 requested models compatible, so the model data itself is not the problem. The failure is caused by loading two library copies. A single shared library removes the cause rather than patching the symptom.
+
+There are two further, newly exposed failures when book content runs through the merged library. First, the right eye’s `gaps` pass has no prepared group in the book renderer; the missing mapping leads to an error reading `children` or `add`. Second, an ordinary reduced kind asks the book tree builder for 30% detail, which removes most of the crown at a distance. Marking the kind `whole` fixes that, at an unmeasured triangle cost. Finally, any custom shader built from raw shader text without passing through `tailor` can produce a pattern fixed to the display, which violates the comfort requirement; such content should stay out of the walk until it passes the sliding test.
+
+### What I would try first
+
+I would first reproduce Step 0 in the throwaway directory, because it requires no commit and establishes whether the archive, Chrome environment, image comparison and test scripts are available. After that, I would try a very small local spike in the merged copy: add only `groupOf`, add a single `cablegate` kind marked `whole`, prepare it at the three detail levels, and check whether it appears intact and how many triangles it adds. That tests the central “one library plus one whole book kind” claim without touching obstacles, the glasses or the book visits.
+
+Before creating a branch, the licence question in Decision 2 must be settled. It is not a technical blocker to local experiments, but it is a blocker to the proposed first commit.
+
+### Where I had to guess or jump ahead
+
+My first genuine gap was in the conflict table in section 4:
+
+> “the book’s wider far strokes, then our cheaper form”
+
+I had to guess what “our cheaper form” is and where I could inspect it. The draft has not yet shown the walk’s local stroke-shader change. A link to the relevant old diff, or a sentence naming what was made cheaper and why, would have helped before the conflict-resolution table.
+
+The first substantial gap was in section 5:
+
+> “Before drawing, `sift` chooses what a camera can see and files the answer under a pass name. The book’s plant groups know `eye`, `mirror` and `sun`.”
+
+Here `sift`, “pass”, “plant groups” and the relationship between a pass and a prepared group all arrive without definition. I inferred that `sift` is the book renderer’s visibility-filing step and that a prepared group is a collection of geometry drawn under a named pass. I needed this earlier, near the introduction of `Stage` and `TwoEyes`: a short explanation that drawing is divided into named passes or groups, that the book renderer prepares separate groups for different views, and that the right eye creates a `gaps` request the book renderer does not natively know.
+
+Another jump is the shader-creation description:
+
+> “The book’s plants and terrain start from the stage’s finished surface shader, so they inherit `tailor`. … Drifting petals (`adrift.js`) and smoke (`wisps.js`) build their own shaders from the raw text and do not inherit it.”
+
+I can follow the conclusion, but not the mechanism from the earlier material. The draft does not explain where the raw shader text is kept, when `tailor` is applied, or what a custom shader must do to share the same rewriting. An earlier sentence or small diagram showing “raw text → tailor → compiled shader” alongside the normal draw pipeline would make this concrete.
+
+The proposed kind code also contains an unresolved API question:
+
+> “The experiments obtained their models through `place.in(understorey).who` and `asset()`.”
+
+and later:
+
+> `make: () => understorey.cablegate()`
+
+I cannot tell whether `understorey` is a module namespace, a kit, or a role collection, nor why the measured route used `place.in(...).who` while the proposed route calls a direct method. The draft says to confirm the exact call against `kits.js`, which is honest, but this is still a place where a newcomer must jump ahead.
+
+Similarly, this proposed line needs more explanation:
+
+> `palettes: ['Opal Shallows']`
+
+I can guess that the string names a colour palette, but not where the name comes from, whether it must match a kit palette or a chapter palette, or whether one palette is a fallback or an obligation.
+
+Finally:
+
+> “That renderer expects one finished planting plan for the whole place, and a stage holds one plan at a time.”
+
+“Planting plan” has not been defined. I inferred that the book renderer wants all placement decisions for a region assembled together, which conflicts with the walk’s streamed cells. One earlier paragraph explaining the book’s renderer and its whole-place plan would make Decision 4 easier to evaluate.
+
+A minor deployment-related jump is:
+
+> “The single-file version grew from 3.2 to 4.5 MB.”
+
+I did not know until here that the walk is distributed or tested as a single-file page, or why that size matters. This does not block understanding the merge, but it should be stated earlier if page size is a real constraint.
+
+### Unseen figures and evidence
+
+The draft refers to `_assets/crowns.jpg`, including the claim that the upper pictures show reduced distant forms and the lower pictures show full ones, and mentions an unexplained stray number beside the lamp post. The supplied text contains the Markdown image reference, but not the image itself. I therefore cannot verify those visual claims or the stray number. The evidence files under `various/` — `pictures.txt`, `eyes-walk.txt`, `eyes-book.txt`, `unit.txt`, timing files, `grown.txt`, `ties.txt`, `shared-key.txt` and `bundle.txt` — are also not present in the supplied draft, so their detailed measurements are visible only through the summary tables.
+
+Overall, the proposal is understandable as a staged experiment and its “stop at the first failure” discipline is appropriate. Its weakest points for a newcomer are the undefined rendering vocabulary around `sift`, passes and groups, the shader-rewriting mechanism, and the proposed kind API’s relationship to the API actually used in the measurements.
+
+<summary>
+This turn: Reviewed the migration proposal as a new developer, tracing normal and failing paths and identifying actual results, proposed work, first guesses and unseen figures.
+Session so far: No repository changes made; analysis focused on the supplied draft.
+Issues: Undefined rendering terms around `sift`, passes and groups; shader-tailor flow unclear; kind API differs from measured API; `crowns.jpg` and evidence files unavailable for verification.
+Next steps: Reproduce Step 0 locally, then spike one `whole` cable-gate kind with `groupOf` in a throwaway merged copy; settle licensing before committing.
+</summary>

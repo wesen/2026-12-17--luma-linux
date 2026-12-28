@@ -1,0 +1,17 @@
+{
+ "surface": {
+  "noise by arithmetic": false,
+  "stroke width from view z": false,
+  "dots by gl_FragCoord": false
+ },
+ "planted.surface": {
+  "noise by arithmetic": false,
+  "stroke width from view z": false,
+  "dots by gl_FragCoord": false
+ },
+ "charted": {
+  "noise by arithmetic": false,
+  "stroke width from view z": false,
+  "dots by gl_FragCoord": false
+ }
+}
