@@ -17,3 +17,7 @@
 - One file for each chapter in `worlds/luma/places/`, a page with all words, and `studio/check.mjs` (1815f8f).
 - The director's side: `docs/art-director-playbook.md`, briefs in `docs/briefs/`, `studio/crew.sh` for artists in a sandbox, `studio/wall.mjs` for the pictures of all of them (5d91b35, 199ed80, 4cf3c0d, 7fa4c15, 8ab9b25).
 - New word `clouds`: patches of shade that drift over the land (2d262e6), built by a persona agent.
+- New words from persona agents: `canopy` (2164626), `lowmist` (5d39f50), and from the workshop `terraces` (74a3cdf), `trail: false`, long `mounds` (520f234).
+- In the world: the evening among the bones (953aaec), the Open Pasture (3d302de), the Long White (520f234), a camp with a hat and a cart (2facaaa).
+- The desk of the art director: pictures, verdicts, tasks, projects and personas in SQLite (d66d559, f9b3032).
+- Repaired: a river on the snow (6ea5092), and three places that were built at the spot of a fourth one (b3a170c, test in 503d082).

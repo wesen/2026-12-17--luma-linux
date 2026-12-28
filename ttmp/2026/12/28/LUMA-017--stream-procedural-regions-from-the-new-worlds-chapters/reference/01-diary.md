@@ -178,7 +178,7 @@ The chapter went from a green corridor to a gorge with a gate for the sun, a bas
 ### What I did
 - Moved everything that belongs to a chapter into one file, and proved with `.studio/samedata.mjs` and three pictures that nothing has changed.
 - Wrote `check.mjs`, `round.sh` and `crew.sh`, and briefs with paint-overs. Seven agents so far: tools, clouds, mist (two), evening, pasture, canopy.
-- `studio/wall.mjs` shows their pictures in the browser (`http://localhost:8299`).
+- `studio/wall.mjs` shows their pictures in the browser (`http://localhost:8299`). It is `studio/desk.mjs` since step 7.
 
 ### What didn't work
 - `crew.sh take` forgot new files. It uses `git add -AN` before the diff now.
@@ -194,3 +194,39 @@ The chapter went from a green corridor to a gorge with a gate for the sun, a bas
 
 ### Code review instructions
 - Start with `worlds/luma/places/README.md` and `places/gorge.js`, then `compose.js`. Check with `pnpm test`, `npx tsc --noEmit` and `node studio/check.mjs gorge`.
+
+## Step 7: A desk for the studio, five visitors, and two old faults
+
+### Prompt Context
+- "in the screenshot publishing app, always publish a screenshot with a little paragraph explaining what it shows / the context the image is taken and for what purpose, and who created it", then: consequences, persona and model, brief and directions, SQLite, tasks and projects, "add your verdict as well"
+- "ok start varying indeed, and start pulling in glm-5.3-flash as well"
+
+### What I did
+- The wall became a desk (`studio/desk.mjs`, d66d559, f9b3032): pictures with purpose, maker, verdict and consequence, tasks, projects and personas, in `.studio/studio.db`.
+- Took over the light in the forest (2164626), the evening (953aaec), the mist (5d39f50), the Open Pasture (3d302de) and the Long White (520f234). Drafted the terraces of the Hanging Gardens (74a3cdf).
+- `crew.sh tell` and `crew.sh mend`: say something to somebody who is at work, and give them a repaired file (4eaffb6).
+- Two visits: three people with twelve pictures, five people with ten pictures and better questions.
+
+### What worked
+- Three different ideas first, when I do not know what I want. Both photographers of the Long White came to a narrow white gorge by themselves, and its beginning is in the world now.
+- One message in the middle of the work has replaced a second session.
+
+### What didn't work
+- The Long White had a river in bands across the plain. A corner of the land carries wetness in other worlds, and here the width of the trail, turned around. "No trail" was written as -.6. Repaired in the shader (6ea5092), and `trail: false` is a word now.
+- Three places were built at the spot of a fourth one, because they read a variable that was used again (b3a170c). `test/valley.test.ts` checks now that everybody is where the plan says (503d082). I put the old mistake back in, and the test finds it.
+- I had drawn animals with long necks, and written the name of a turtle. The artist could only fail.
+- My first version of the check for places read the wrong list, and printed "Everybody is at home" for 40 empty places. Look at what a check has counted before you believe it.
+
+### What I learned
+- When a visitor describes something that cannot be there, first look whether it is there. "The tracks simply stop in the water" was an exact report of a fault.
+- A picture has no before. At the misty pond, one of five visitors said that it is morning.
+
+### What warrants a second pair of eyes
+- `wet=vAt.x>50.?0.:…` in `lib/stage.js` changes the ground beyond both ends of the walk as well. It looks better there, but the Shore had a wet look before that somebody may miss.
+
+### What should be done in the future
+- `test:page`, `test:eyes` and `test:collection` again, once the terraces and the clearing are in the world.
+- Compare drywall-deepseek with drywall-glm, and clearing-low with clearing-high.
+
+### Code review instructions
+- `git log 47cbd36..503d082`. Start with `luma/places/pasture.js` and `white.js`, then the two repairs above. `pnpm test` has 44 tests.
