@@ -7,7 +7,7 @@ const args = process.argv.slice(2), tries = []; for (let i; (i = args.indexOf('-
 const [out, ...places] = args, {open} = await import(resolve('test/browser.mjs')), b = await open({width: 400, height: 600}); await mkdir(out, {recursive: true})
 for (const file of new Set(tries.map(q => q[0]))) await b.page.route('**/' + file, async r => { let text = await readFile(file, 'utf8'); for (const [f, was, now] of tries) if (f === file) { if (text.split(was).length !== 2) throw new Error('not exactly once in ' + f + ': ' + was); text = text.replace(was, () => now) } await r.fulfill({contentType: 'text/javascript', body: text}) })
 try {
-  await b.page.evaluate(async stops => { window.S = await (await import('/test/spot.js')).spot('', stops) }, places.map(p => +p.split(':')[0]))
+  await b.page.evaluate(async stops => { window.S = await (await import('/test/spot.js')).spot('', stops, 'ink', { quick: true }) }, places.map(p => +p.split(':')[0]))
   for (const place of places) {
     const [m, aside = 0] = place.split(':').map(Number), strip = await b.page.evaluate(async ([m, aside]) => {
       const s = window.S, {stage, R} = s, W = 360, H = 540, view = {width: W, height: H, ipd: 0, x: 0, y: 0, diagonal: 2 * Math.atan(Math.tan(Math.PI / 8) * Math.hypot(1, H / W))}; stage.single = true; s.go(m, view, 1)

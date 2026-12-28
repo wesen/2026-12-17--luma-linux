@@ -31,7 +31,7 @@ test('the valley has walls, and the last part has the sea', () => {
 })
 test('light changes slowly', () => {
   let last = skyAt(0)
-  for (let m = 1; m <= LENGTH; m++) { const s = skyAt(wayAt(m).part); s.sun.forEach((v:number, k:number) => assert.ok(Math.abs(v - last.sun[k]) < 2.2, `the sun jumps at ${m} m`)); assert.ok(Math.abs(s.mist - last.mist) < .06); last = s }
+  for (let m = 1; m <= LENGTH; m++) { const s = skyAt(wayAt(m).part); s.sun.forEach((v:number, k:number) => assert.ok(Math.abs(v - last.sun[k]) < 2.2, `the sun jumps at ${m} m`)); assert.ok(Math.abs(s.mist - last.mist) < .06, `the mist jumps at ${m} m, from ${last.mist.toFixed(2)} to ${s.mist.toFixed(2)}`); last = s }
 })
 test('the grid of heights says the same as the plan at its corners', () => { const h = new Heights(); for (const [x, z] of [[3, 4], [-40, 12], [200, -431]]) assert.ok(Math.abs(h.at(x, z) - planned(x, z)) < 1e-4) })
 test('the short list of candidates always holds the nearest point', () => {

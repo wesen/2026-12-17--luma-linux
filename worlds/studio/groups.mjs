@@ -7,7 +7,7 @@ import {resolve} from 'node:path'
 const load = f => import(pathToFileURL(resolve(f))), V = await load('luma/valley.js'), {grove, limit} = await load('luma/planting.js'), {open} = await load('test/browser.mjs'), [out, from, to] = [process.argv[2], +process.argv[3], +process.argv[4]]
 const b = await open({width: 640, height: 400}), stops = []; for (let m = from; m <= to; m += 30) stops.push(m)
 const plants = await b.page.evaluate(async stops => {
-  const s = await (await import('/test/spot.js')).spot('', stops), all = new Map(), view = {width: 640, height: 400, ipd: .063, x: 0, y: 0}
+  const s = await (await import('/test/spot.js')).spot('', stops, 'ink', { quick: true }), all = new Map(), view = {width: 640, height: 400, ipd: .063, x: 0, y: 0}
   for (const m of stops) { s.go(m, view, 1); for (const [key, look] of s.stage.scenery.looks) for (const o of look.list) all.set(key + o.x.toFixed(2) + o.z.toFixed(2), [s.stage.scenery.kinds[look.v.name]?.called ?? look.v.name, o.x, o.z, o.radius]) }
   return [...all.values()]
 }, stops); await b.close()

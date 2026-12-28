@@ -154,9 +154,11 @@ export class Scenery {
     this.prepared = new Map(); this.cost = { corners: 0, triangles: 0 }
   }
   /** Prepares every kind. A step at a time, so that something can be shown meanwhile. */
-  *prepare() {
-    for (const [name, k] of Object.entries(this.kinds)) {
-      const variants = []
+  *prepare() { for (const name of Object.keys(this.kinds)) yield* this.make(name); simple = new WeakMap(); areas = new WeakMap() }             // the simpler pieces are part of the plants now
+  /** The variants of a kind. Whoever has not called prepare() gets them made now. A visitor should not have to wait for that, but a single picture is ready much sooner, since only what grows there is made. */
+  formsOf(name) { if (!this.prepared.has(name)) for (const _ of this.make(name, false)); return this.prepared.get(name) }
+  *make(name, colors = true) {
+      if (this.prepared.has(name)) return; const k = this.kinds[name], variants = []
       for (let i = 0; i < (k.variants ?? 2); i++) {
         const seed = k.seeds?.[i] ?? (k.seed ?? 11) + 7 * i, { swap, soft, most } = k, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, swap, soft, most: most?.[0] ?? (big ? 34000 : 45000), cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
@@ -165,16 +167,14 @@ export class Scenery {
         variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
-      this.prepared.set(name, variants)
+      this.prepared.set(name, variants); if (!colors) return
       // All its colors as well, so that nothing has to be prepared while somebody walks.
       const lands = CHAPTERS.filter(c => k.lands ? k.lands.includes(c.id) : (this.table[c.id] ?? []).some(([k]) => k === name)); for (const p of new Set([...lands.flatMap(c => paintsIn(c.id)), ...this.fixed.filter(f => f.kind === name).map(f => f.palette), ...k.palettes ?? []])) for (const v of variants) { const look = this.lookOf(v, p); for (const f of look.forms) for (const { b } of f) inksOf(this.stage, b, p); yield name }
-    }
-    simple = new WeakMap(); areas = new WeakMap()             // the simpler pieces are part of the plants now
   }
   /** Puts the single things in their places. After prepare(). */
   settle() {
     this.walls = new Set(); this.single = this.fixed.map(f => {
-      const { kind, at: [x, z, turn = 0], size, palette, seen, up = 0, lean = 0 } = f, v = this.prepared.get(kind)[0], a = turn * Math.PI / 180, s = Math.sin(a) * size, c = Math.cos(a) * size, k = Math.sin(lean * Math.PI / 180), q = Math.cos(lean * Math.PI / 180), y = this.heights.at(x, z) + up, m = [c * q, -c * k, s, x, k * size, q * size, 0, y, -s * q, s * k, c, z]
+      const { kind, at: [x, z, turn = 0], size, palette, seen, up = 0, lean = 0 } = f, v = this.formsOf(kind)[0], a = turn * Math.PI / 180, s = Math.sin(a) * size, c = Math.cos(a) * size, k = Math.sin(lean * Math.PI / 180), q = Math.cos(lean * Math.PI / 180), y = this.heights.at(x, z) + up, m = [c * q, -c * k, s, x, k * size, q * size, 0, y, -s * q, s * k, c, z]
       const one = this.put(null, v, palette, m, v.radius * size, [0, 0, 0, 0], 0); one.seen = seen ?? Math.min(200, 50 + 12 * v.radius * size); one.fixed = f
       // Where it has a corner between the knee and the head, nobody can walk.
       if (this.kinds[kind].walls) for (const { kind: matter, g } of v.near.bodies) if (matter === 'surface') { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const X = m[0] * p[i] + m[2] * p[i + 2] + x, Z = m[8] * p[i] + m[10] * p[i + 2] + z, up = y + size * p[i + 1] - this.heights.at(X, Z); if (up > .45 && up < 1.8) this.walls.add(Math.floor(X / WALL) * 65536 + Math.floor(Z / WALL)) } }
@@ -222,12 +222,12 @@ export class Scenery {
         const y = this.heights.at(x, z); if (wet === null ? y < .12 : y < wet[0] || y > wet[1]) continue
         if (where) { const fits = where({ x, y, z, far: at.far, part: at.part, side: at.side }); if (!fits) continue; size_ = +fits }          // a number says how large it is at this place
         if (this.clear(x, z) < (kind.solid ?? .2) * wish + .4) continue
-        const large = wish * size_, v = this.prepared.get(name)[which], s = Math.sin(turn) * large, co = Math.cos(turn) * large
+        const large = wish * size_, v = this.formsOf(name)[which], s = Math.sin(turn) * large, co = Math.cos(turn) * large
         this.put(cell, v, paintOf(at.part), [co, 0, s, x, 0, large, 0, (kind.floats ? Math.max(y, 0) : y) - sunk * large, -s, 0, co, z], v.radius * large, [x, z, far + 6, v.high * large + .3], (kind.solid ?? 0) * large)
       }
     }
     // What the biotopes of ecology.js have let grow here.
-    if (this.growth) for (const { kind, palette, m, x, z, size, solid, reach } of yield* this.growth.of(c.layer, c.i, c.j, side)) { if ((++n & 31) === 0) yield; const v = this.prepared.get(kind)[0]; this.put(cell, v, palette, m, v.radius * size, [x, z, Math.min(far, reach) + 6, v.high * size + .3], solid) }
+    if (this.growth) for (const { kind, palette, m, x, z, size, solid, reach } of yield* this.growth.of(c.layer, c.i, c.j, side)) { if ((++n & 31) === 0) yield; const v = this.formsOf(kind)[0]; this.put(cell, v, palette, m, v.radius * size, [x, z, Math.min(far, reach) + 6, v.high * size + .3], solid) }
     this.cells.set(c.key, cell); this.news++
   }
   put(cell, v, palette, m, radius, rise, solid) {
@@ -242,7 +242,7 @@ export class Scenery {
     // In the water everything is drawn at half the size, and the waves blur it. So small plants are left out there, and the others take a simpler form.
     const sun = name === 'sun', below = name === 'mirror', meshes = [], first = !(this.warmed ??= new Set()).has(name); let sent = 0, orders = 0; this.warmed.add(name)          // the first picture contains everything once, with the size 0. After that all of it is on the graphics chip
     for (const look of this.looks.values()) {
-      if (below && !first && this.kinds[look.v.name]?.layer === 'small' || sun && !first && this.kinds[look.v.name]?.shadow === false) continue
+      if (below && this.kinds[look.v.name]?.layer === 'small' || sun && this.kinds[look.v.name]?.shadow === false) continue          // also in the first picture, or the first map of shadows would hold the shade of every blade
       const lists = [[], [], []]
       for (const one of look.list) {
         const { x, z, radius: r } = one, y = one.y + r * .5, dx = x - spot.x, dz = z - spot.z, d = Math.sqrt(dx * dx + dz * dz); if (d > one.seen) continue

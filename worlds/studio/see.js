@@ -19,10 +19,10 @@ export function see(stage, pixels, w, h) {
     n[far > 900 ? 'sky' : Math.abs(who - LAND) < 1e-4 ? flat > .7 ? 'ground' : 'rock' : Math.abs(who - WATER) < 1e-4 ? 'water' : far < 4 ? 'near' : far < 16 ? 'middle' : 'far']++
   }
   const share = v => Math.round(100 * v / W / H), parts = Object.fromEntries(Object.entries(n).map(([k, v]) => [k, share(v)])), colors = Object.entries(hues).map(([k, v]) => [k, share(v)]).filter(([, v]) => v > 1).sort((a, b) => b[1] - a[1]), told = []
-  // Measured at the full places of the walk: bare ground 17 to 28, near 10 to 16, middle 15 to 24, and no color above 65.
-  if (parts.ground > 32) told.push(`${parts.ground}% is bare ground. Full places have about 23.`); if (parts.rock > 46) told.push(`${parts.rock}% is bare rock.`)
-  if (parts.near < 5) told.push(`Hardly anything is closer than 4 meters (${parts.near}%). Full places have 10 to 16.`)
-  if (parts.middle < 9 && parts.water < 15) told.push(`Between 4 and 16 meters there is little (${parts.middle}%). Full places have 15 to 24.`)
+  // Measured at the six places that open the guidebook: bare ground 21 to 29, near 5 to 16, middle 12 to 22, and no color above 65.
+  if (parts.ground > 32) told.push(`${parts.ground}% is bare ground. Full places have 21 to 29.`); if (parts.rock > 46) told.push(`${parts.rock}% is bare rock.`)
+  if (parts.near < 5) told.push(`Hardly anything is closer than 4 meters (${parts.near}%). Full places have 5 to 16.`)
+  if (parts.middle < 9 && parts.water < 15) told.push(`Between 4 and 16 meters there is little (${parts.middle}%). Full places have 12 to 22.`)
   if (colors[0]?.[1] > 69) told.push(`Nearly all of it is ${colors[0][0]} (${colors[0][1]}%). A second color should answer it.`)
   return { parts, colors, told }
 }
