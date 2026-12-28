@@ -1,5 +1,6 @@
 // Who lives where. The plants of every part of the way, its landmark, its animals, and what others have left behind.
 import { part, points, scatter, live, pair, kit, flora, wonders, blade, orb, turned, graze, stay, shy, sitOn, sail, afloat, seek, onLand, wander, match, away, roam, outOf } from '../lib/reverie.js'
+import { cablegate } from '../lib/cablewood.js'
 import { CHAPTERS, LENGTH, MIDDLES, planned, wayAt } from './valley.js'
 
 const fine = (thing, d) => thing.detail ? thing.detail(d) : thing
@@ -52,6 +53,8 @@ export const KINDS = {
   }).map(([name, make]) => [name, { layer: 'fixed', variants: 1, walls: !['shaft', 'print'].includes(name), make: (i, d) => fine(make(), .55 * d) }])),
   // The giant, as it looks from very far away.
   hill: { layer: 'fixed', variants: 1, make: (i, d) => fine(kit.drowser({ trees: 5 }), .3 * d) },
+  // From the Understorey of the book. With less than half of its details its trees lose their crowns, so welding alone makes it simpler.
+  cablegate: { layer: 'fixed', variants: 1, walls: true, make: (i, d) => cablegate().detail(Math.max(.5, d)) },
   // One of the thousand: a flame, a small dark body, and two wings.
   spark: { layer: 'fixed', variants: 1, palettes: ['Night Bloom', 'Lantern Marsh', 'Coral Sky'], make: () => part('spark')
     .emit(part('flame').shape(turned([[.0, -.13], [.05, -.1], [.075, -.02], [.06, .05], [.02, .1], [0, .11]]).sides(9)).tint('light').fade('light').shade('sun').glow(1.3))
@@ -115,6 +118,7 @@ const giant = (() => { const w = wayAt(LENGTH - 52), s = Math.sin(w.turn), c = M
 export const FIXED = [
   ...NOTES.map(n => ['cairn', n.meters, n.at, { seen: 55, room: .8 }]),
   ['nest', 8, facing(8, 5.4), { room: 2.6 }], ['offering', 27, facing(27, -3.6), { room: 1.5 }],
+  ['cablegate', 164, beside(164, 0), { seen: 170, room: 9 }],
   ['rootspan', 208, beside(208, 0), { seen: 160 }],
   ['husk', 396, beside(396, -25, 40), { room: 6 }], ['dish', 616, beside(616, 25), { room: 6, seen: 170 }], ...[0, 1, 2, 3].map(k => ['print', 630 + 11 * k, beside(630 + 11 * k, k % 2 ? -8 : -13, 170), { room: 3 }]),
   ['offering', 770, facing(770, 5), { room: 1.5 }], ['nurselog', 796, beside(796, 9, 60), { room: 5 }], ...[[816, -4.5], [829, 6], [843, -7], [856, 3.4]].map(([m, off]) => ['shaft', m, beside(m, off), { size: 1 + .1 * (m % 3), seen: 110 }]),

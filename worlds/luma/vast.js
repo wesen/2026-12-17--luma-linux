@@ -10,7 +10,7 @@ import { MARKS } from '../lib/press.js'
 import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
-import { palettes, color, paletteBetween, NAMES } from '../lib/palettes.js'
+import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
 import { CHAPTERS, Heights, LENGTH, landsAt, printsAt, toWay, trailAt, smooth } from './valley.js'
 
 const mix = (a, b, t) => a + (b - a) * t
@@ -75,16 +75,21 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = 
         l = Math.sqrt(l) || 1; for (let q = 0; q < 3; q++) out.normal[o + q] /= l
         far = Math.max(far, out.position[o] ** 2 + out.position[o + 2] ** 2)
         out.along[v + i] = data.along[i]; out.across[v + i] = data.across[i]; out.pace[2 * (v + i)] = pace[2 * i] / scale; out.pace[2 * (v + i) + 1] = pace[2 * i + 1] / scale
-        out.iData.set([d.id, d.grain, asleep && d.glow > .05 ? -d.glow : d.glow, d.look], 4 * (v + i)); out.iSway.set(d.sway, 2 * (v + i))
+        const glow = glowAt(data.hue, i) ?? d.glow; out.iData.set([d.id, d.grain, asleep && glow > .05 ? -glow : glow, d.look], 4 * (v + i)); out.iSway.set(d.sway, 2 * (v + i))
       }
       for (let i = 0; i < data.index.length; i++) index[k++] = data.index[i] + v
       // Only what the colors depend on is kept. The piece itself would hold the whole plan of the plant in memory, and every cleanup would have to go through it.
-      const { tint, shade, fade } = node.paint, last = from.at(-1), same = last && last[0].paint.tint === tint && last[0].paint.shade === shade && last[0].paint.fade === fade
-      if (same) last[2] += n; else from.push([{ paint: { tint, shade, fade }, key: 0, bend: 0, paintSway: 0 }, v, n]); v += n
+      const { tint, shade, fade } = node.paint, last = from.at(-1), same = last && last[0].paint.tint === tint && last[0].paint.shade === shade && last[0].paint.fade === fade && !last[3] && !data.hue
+      if (same) last[2] += n; else from.push([{ paint: { tint, shade, fade }, key: 0, bend: 0, paintSway: 0 }, v, n, data.hue]); v += n
     }
     const g = new T.BufferGeometry(); for (const [n, s] of VERTEX) g.setAttribute(n, new T.BufferAttribute(out[n], s)); g.setIndex(new T.BufferAttribute(index, 1)); g.computeBoundingSphere()
     return { kind, g, from, corners, triangles: sides / 3, inks: new Map() }
   }) }
+}
+// A surface may have a color of its own at every corner, and such a color may glow (hue: { list, share }, chapter 12). It says so here, or nothing.
+function glowAt(hue, i) {
+  if (!hue) return; const { list, share } = hue, m = list.length; let best = -1, most = 0
+  for (let j = 0; j < m; j++) if (share[i * m + j] > most) { most = share[i * m + j]; best = j } return best < 0 ? undefined : glowOf(list[best])
 }
 let areas = new WeakMap()
 function areaOf(data) {
@@ -112,13 +117,20 @@ function clustered(data, e) {
   }
   const out = [], seen = new Set(); for (let i = 0; i < index.length; i += 3) { const a = to[index[i]], b = to[index[i + 1]], c = to[index[i + 2]]; if (a === b || b === c || a === c) continue; const l = Math.min(a, b, c), h = Math.max(a, b, c), id = (l * 2097152 + (a + b + c - l - h)) * 4096 + h % 4096; if (seen.has(id)) continue; seen.add(id); out.push(a, b, c) }
   const pick = (from, s) => { const all = new Float32Array(take.length * s); take.forEach((i, k) => { for (let c = 0; c < s; c++) all[s * k + c] = from[s * i + c] }); return all }
-  return { position: pick(p, 3), normal: pick(n, 3), along: pick(along, 1), across: pick(across, 1), pace_: pick(pace, 2), index: out }
+  return { position: pick(p, 3), normal: pick(n, 3), along: pick(along, 1), across: pick(across, 1), pace_: pick(pace, 2), index: out, ...data.hue && { hue: { list: data.hue.list, share: pick(data.hue.share, data.hue.list.length) } } }
 }
 /** The colors of a welded body in one of the palettes. */
 function inksOf(stage, body, name) {
   let inks = body.inks.get(name); if (inks) return inks
   const kept = stage.palette; stage.palette = palettes[name]; inks = Object.fromEntries(COLORS.map(([n]) => [n, new Uint16Array(body.corners * 3)]))
-  for (const [node, v, n] of body.from) { const d = stage.dress(node), three = [d.tint, d.shade, d.tip]; COLORS.forEach(([name], c) => { const [r, g, b] = three[c].map(q => Math.round(Math.min(1, Math.max(0, q)) * 65535)), a = inks[name]; for (let i = v; i < v + n; i++) { a[3 * i] = r; a[3 * i + 1] = g; a[3 * i + 2] = b } }) }
+  for (const [node, v, n, hue] of body.from) { const d = stage.dress(node), three = [d.tint, d.shade, d.tip]; COLORS.forEach(([name], c) => { const [r, g, b] = three[c].map(q => Math.round(Math.min(1, Math.max(0, q)) * 65535)), a = inks[name]; for (let i = v; i < v + n; i++) { a[3 * i] = r; a[3 * i + 1] = g; a[3 * i + 2] = b } })
+    if (!hue) continue
+    const { list, share } = hue, m = list.length, C = list.map(c => color(c, stage.palette)), D = list.map(c => shadowOf(c, stage.palette))
+    for (let i = 0; i < n; i++) {
+      let sum = 0; for (let j = 0; j < m; j++) sum += share[i * m + j]; if (!(sum > 0)) continue
+      const k = Math.min(1, sum); COLORS.forEach(([name], c) => { const from = c === 1 ? D : C, a = inks[name]; for (let q = 0; q < 3; q++) { let s = 0; for (let j = 0; j < m; j++) s += share[i * m + j] * from[j][q]; const at = 3 * (v + i) + q; a[at] = Math.round(mix(a[at], Math.min(1, Math.max(0, s / sum)) * 65535, k)) } })
+    }
+  }
   stage.palette = kept; inks = Object.fromEntries(COLORS.map(([n, s]) => [n, new T.BufferAttribute(inks[n], s, true)])); body.inks.set(name, inks); return inks
 }
 
