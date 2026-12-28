@@ -822,7 +822,7 @@ If there is no such thing yet, add a model for it. One line is enough:
 models: { oldbell: ({ kit }) => kit.oldbell({ size: .9 }) },
 ```
 
-**Then ask whether one sees it.** `node studio/look.mjs /tmp/a --find oldbell 500 512` answers for each picture: "1.4% of the picture, 38% from the left", or "one does not see it from here". Somebody was sure that a hat could be seen at the edge of the trail. It could not.
+**Then ask whether one sees it.** `node studio/look.mjs /tmp/a --find oldbell 500 512` answers for each picture: "1.4% of the picture, 38% from the left", or "one does not see it from here". Somebody had laid a hat beside the trail, as the heart of a clearing. From the place where the clearing opens, it was a disc of 50 points in the color of the grass. If you know where it is, you see it. Nobody else does.
 
 ### Recipe 9. A thing made of several models
 

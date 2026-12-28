@@ -44,8 +44,8 @@ What we learn from it:
 
 - **They are good at craft and at following a rule.** Everything that we could say as a rule with a number, they did.
 - **They need something to aim for.** In the first pass they had rules only, and they stopped as soon as nothing was wrong. In the second pass they had six pictures of full places, and they went on.
-- **They do not see small things, and they believe that they do.** One wrote that a hat was "visible small at the trail's left edge". It was not in the picture. Never take a sentence about a picture for the picture.
-- **They are honest about weaknesses when we ask for them.** "The lit back wall takes a big share of the frame, so the eye goes to stone, not bones." This was exactly right. But they handed it in all the same.
+- **They find what they have put there, and forget that nobody else will.** One wrote that a hat was "visible small at the trail's left edge". That was true. It was a flat disc in the color of the grass, 50 points wide, and whoever does not know about it walks past. They noted this weakness themselves, and handed it in all the same.
+- **They are honest about weaknesses when we ask for them.** "The lit back wall takes a big share of the frame, so the eye goes to stone, not bones." This was exactly right. So their report is a good list for the next round. It is no reason for them to begin one.
 - **They cannot invent what the engine lacks.** The clearing stayed bright because there was no word for the shade below crowns. No brief could have changed that.
 
 We changed several things at once between the two passes, so we do not know which of them helped most. That is why we now change one thing at a time ([part 12](#12-the-experiments)).
@@ -118,6 +118,8 @@ An agent sees the world only through its tools. What a tool does not say, does n
 ## 8. Looking at the work
 
 **Look before you read.** Open the sheet, and write down what you see. Then read what they say about it. The other way round, you see what they believe.
+
+**Look at it in its full size before you say that something is not there.** We wrote that the hat was not in the picture, and we told it to others. It was there. We had looked at a sheet on which each picture was as large as a matchbox. A sheet is for comparing, and a single picture is for judging.
 
 Ask in this order, and stop at the first *no*:
 1. Do I feel the sentence of the place?

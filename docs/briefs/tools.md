@@ -7,7 +7,7 @@
 
 **1. The plan hides what stands there.** `studio/plan.mjs` draws the land, the way, and the single things of `FIXED` as red squares. It does not draw the landmarks and animals of `PLACES` in `luma/cast.js`. One artist built a wall right through a ship of 21 metres, because it was not on the plan. Draw them as thin circles with their radius and their name. Also draw what an artist has composed in this stretch: `groves` and `open` as circles, `mounds` as circles with their height, and `views` as lines. Everything has to stay readable, so choose few, quiet colours and add a small legend.
 
-**2. Nobody knows whether one sees a thing.** An artist wrote: "The hat is visible at the left edge of the trail." It was not visible at all. So `studio/look.mjs` gets an option: `--find <name>`. For each pose it says how well one sees this thing. `<name>` is a kind of `FIXED` or a name of `PLACES`. Take the picture a second time without it, and compare the two. Print one line in plain words, such as:
+**2. Nobody knows whether one sees a thing.** An artist wrote: "The hat is visible small at the trail's left edge." It was so small, and so much of the color of the grass, that nobody else would find it. So `studio/look.mjs` gets an option: `--find <name>`. For each pose it says how well one sees this thing. `<name>` is a kind of `FIXED` or a name of `PLACES`. Take the picture a second time without it, and compare the two. Print one line in plain words, such as:
 
 ```text
 hat: 1.4% of the picture, 38% from the left and 70% from the top. A little brighter than what is around it, and of nearly the same color.
