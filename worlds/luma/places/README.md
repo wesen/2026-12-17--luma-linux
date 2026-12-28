@@ -59,7 +59,7 @@ export default {
 | … `wall` | How high the side goes. If it is less than half of `rise`, the side is a hill, and grass grows on it. | 13 to 25 | Nothing of the sky is left |
 | … `low` | How high the floor lies above the water, which is at 0 everywhere | .6 to 1.5, on a crest 5 to 14 | Pools become deep holes |
 | … `rough` | How high its bumps are | .3 to .8 | The horizon jumps while one walks |
-| `ledges` | Steps in the rock | 1 to 3 | It looks like stairs |
+| `ledges` | Steps in the rock. 3 if you do not say anything | 1 to 3 | It looks like stairs |
 | `terraces` | The steps of `ledges` look as if somebody had dug them: this share of each step is flat, and the edges run straight | .5 to .7, with `ledges` 3 or 4 and a `wall` of 3 to 4 meters for each step | The walls between them get too steep for plants |
 | `thick` | How thick plants stand *between* the groups. In a grove it is always 1. | .3 if you do not say it. A meadow has 1. | There are no gaps |
 | `rooms` | Room beside the way: `at`, `r`. With `turn` and `long`, a side gorge that leads in one direction. | `r` 6 to 23 | The walls no longer hold the place |
