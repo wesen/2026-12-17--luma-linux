@@ -10,7 +10,9 @@ const defaults=[
   ...['book','understorey','ninety-nine'].map(id=>'ready/'+id+'/index.html'),
   'ready/walk/visit.html?mouse=1', 'index.html',
   ...Object.keys(chapters).map(id=>'visit.html?scene='+id),
-  'visit.html?product=understorey','visit.html?product=ninety-nine'
+  'visit.html?product=understorey','visit.html?product=ninety-nine',
+  'ready/walk/visit.html?mouse=1&tune=fast', 'visit.html?scene=game28-1&tune=fast',
+  'visit.html?product=understorey&tune=fast', 'visit.html?product=ninety-nine&tune=fast'
 ]
 const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.woff2':'font/woff2','.json':'application/json','.webp':'image/webp'}
 try {
@@ -46,13 +48,29 @@ try {
             return data
           }
           const left=pixels(l),mono=location.search.includes('mouse')
+          const borrowed=!!land.stage.pairs[0].borrowed
+          if(borrowed){
+            // The right texture is stale in this mode. Inspect the displayed halves instead.
+            const gl=land.stage.constructor.card.getContext(), v=worlds.view()
+            const head={position:l.eye.position.clone(),quaternion:l.eye.quaternion}
+            land.stage.present(head,v,true)
+            const half=i=>{
+              const data=new Uint8Array(v.width*v.height*4)
+              gl.readPixels(i*v.width,0,v.width,v.height,gl.RGBA,gl.UNSIGNED_BYTE,data)
+              return data
+            }
+            const a=half(0),b=half(1)
+            return {borrowed,pos:pilot.head().position,varied:a.some((x,i)=>i%4!==3&&x!==a[i%4]),
+              different:a.some((x,i)=>i%4!==3&&x!==b[i])}
+          }
           const right=mono?null:pixels(r)
-          return {name:land.name,pos:pilot.head().position,separation:mono?null:l.eye.position.distanceTo(r.eye.position),
+          return {borrowed,name:land.name,pos:pilot.head().position,separation:mono?null:l.eye.position.distanceTo(r.eye.position),
             varied:left.some((x,i)=>i%4!==3&&x!==left[i%4]),
             different:right&&left.some((x,i)=>i%4!==3&&x!==right[i])}
         })
         console.log(result)
-        assert.ok(result.pos.every(Number.isFinite)&&result.varied&&(result.separation===null||result.separation>0&&result.different))
+        assert.equal(result.borrowed,path.includes('tune=fast')&&!path.includes('mouse'))
+        assert.ok(result.pos.every(Number.isFinite)&&result.varied&&(result.separation===null||(result.borrowed||result.separation>0)&&result.different))
         if (!path.includes('mouse') && /product=(understorey|ninety-nine)/.test(path)) {
           await page.keyboard.press('g')
           await page.waitForFunction(()=>worlds.mode==='map'&&worlds.album.mesh.visible)

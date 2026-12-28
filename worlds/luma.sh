@@ -6,9 +6,10 @@
 set -eu
 cd "$(dirname "$0")"
 here=$PWD
-sim= page=long.html
+sim= tune= page=long.html
 for word in "$@"; do
     case $word in
+        --tune=base|--tune=noise|--tune=motion|--tune=post|--tune=reuse|--tune=fast) tune=${word#*=} ;;
         --sim) sim=yes ;;
         --six) page=index.html ;;
         --book) page=visit.html ;;
@@ -28,6 +29,13 @@ done
 case "$page" in
     visit*) test -s web/build/visits/book/chapters.json || { echo "Run pnpm collection first."; exit 1; } ;;
 esac
+if test -n "$tune"; then
+    case "$page" in
+        visit.html) page="$page?tune=$tune" ;;
+        visit.html\?*) page="$page&tune=$tune" ;;
+        *) echo 'Choose a book or game visit with --tune.' >&2; exit 2 ;;
+    esac
+fi
 luma=$(cd ../viture-web3d && pwd)
 test -d node_modules || pnpm install --frozen-lockfile
 if ! test -s web/build/world.js || test -n "$(find luma lib vendor build.mjs ../reverie/luma/pilot.ts ../reverie/luma/schedule.ts ../reverie/luma/stopwatch.ts "$luma/web/xr.js" "$luma/web/optics.css" -type f -newer web/build/world.js -print | head -1)"; then

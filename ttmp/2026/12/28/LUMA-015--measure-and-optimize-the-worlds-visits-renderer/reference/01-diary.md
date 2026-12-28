@@ -163,3 +163,40 @@ Guide and baseline commit ca4307a precedes this change. The shared helpers first
 
 ### Technical details
 - The table has 65,536 half-floats. The retained glow pass runs horizontally then vertically at the native outer radius.
+
+## Step 4: Give the right display its own projection of the left source
+
+Commit 6cb9d40 provided the three visual switches. This step changes how many scene draws a visit submits. I left the local landscape's existing intermediate texture path intact.
+
+### Prompt Context
+- See Step 1. The requested right-eye reuse is approximate because the products expose final colour and a depth grid.
+
+### What I did
+- Changed binocular.world and present. Added --tune to the launcher. Started the matrix in luma-matrix and queued luma-checks to keep the GPU trials separate.
+
+### Why
+- The existing warp already handles a change of camera. Pair-local ownership keeps the display from using an obsolete right target.
+
+### What worked
+- sh -n luma.sh passed. Both book arrivals completed the two orders, with 24 draws for reuse compared with 48 for base. The control medians in garden-3 differed by 16.6 ms.
+
+### What didn't work
+- The ordinary collection check reads right target pixels. That assumption fails for a reused pair, so the new branch reads the displayed halves. Its full regression run is pending.
+
+### What I learned
+- The step can remain expensive. In garden-3 the step alone took 9.4 and 12.5 ms at the control medians for this measure.
+
+### What was tricky to build
+- An option for suppressing translation would wipe out eye spacing. I retained -view.ipd for the borrowed right when moves is false.
+
+### What warrants a second pair of eyes
+- Compare the presented halves with an independently drawn reference and with a flat duplicate. Check a zero baseline and the front camera.
+
+### What should be done in the future
+- Finish the game trials and verify the queued checks before interpreting the results.
+
+### Code review instructions
+- Inspect git diff for binocular.js, luma.sh, test/visit-cost.mjs, collection.mjs and visit-journal.mjs. Read the separate publication and display branches in that order.
+
+### Technical details
+- The timing process loaded its JavaScript before I added the post-trial quality check. The queued run invokes that check separately with reuse. Its timings stay out of the matrix.

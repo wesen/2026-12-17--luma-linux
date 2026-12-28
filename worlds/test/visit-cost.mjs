@@ -33,6 +33,9 @@ try {
           const angle=pilot.body.turn
           // One complete cycle of the product's periodic sun update before collecting samples.
           for(let i=0;i<4;i++) render(head(angle))
+          let draws=0, deferred=0
+          const draw=s.draw
+          s.draw=function(...args){ draws++; return draw.apply(this,args) }
           const times=[],tick=[],dt=1/20
           const pointer={at:{x:99,y:0,z:99},on:false}
           // Two cycles of the local 1/2/4/6 animation cadence.
@@ -46,14 +49,28 @@ try {
             render(h)
             times.push(performance.now()-start)
             tick.push(scene-start)
+            for(const node of s.moving) if(node.top_?.asked_===s.steps && node.top_.rests_) deferred++
           }
           const median=a=>[...a].sort((a,b)=>a-b)[a.length>>1]
           const ext=gl.getExtension('WEBGL_debug_renderer_info')
-          return {renderer:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),size:[gl.drawingBufferWidth,gl.drawingBufferHeight],ipd:v.ipd,
+          return {position:position.toArray(),renderer:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),size:[gl.drawingBufferWidth,gl.drawingBufferHeight],ipd:v.ipd,
             moving:s.moving.length,acting:s.acting.length,median:median(times),tick:median(tick),times,
-            tuning:s.tuning,glError:gl.getError()}
+            draws,deferred,table:!!s.U.numbers,tuning:s.tuning,glError:gl.getError()}
         })
+        for(const key of ['noise','motion','post','reuse']) assert.equal(result.tuning[key], tune==='fast'||tune===key)
+        assert.equal(result.table,result.tuning.noise)
+        assert.equal(result.draws,result.times.length*(result.tuning.reuse?1:2))
         assert.equal(result.glError,0)
+        if(result.tuning.reuse) {
+          const q=result.quality=await page.evaluate(compareEyes)
+          assert.ok(q.pending && q.published && q.shift>0,JSON.stringify(q))
+          assert.equal(q.unchanged,0)
+          assert.equal(q.zero,0)
+          assert.equal(q.glError,0)
+          assert.equal(q.baseline,-result.ipd)
+          // Roundoff when adding the small eye offset to a world-space camera and undoing the rotation.
+          assert.ok(Math.abs(q.foreground-result.ipd/2) < Number.EPSILON*32*Math.max(1,...result.position.map(Math.abs)))
+        }
         assert.deepEqual(errors,[])
         console.log(JSON.stringify({id,tune,boot,...result}))
       } catch(e){console.error(id,tune,errors.slice(0,3),String(e).slice(0,500));process.exitCode=1}
@@ -61,3 +78,57 @@ try {
     }
   }
 } finally {await browser.close()}
+
+// Use the same held pair twice, changing only which source the display samples.
+// Executed in the page after timing so the readbacks cannot enter a sample.
+function compareEyes() {
+  const {T,view,pilot,land}=worlds, s=land.stage, gl=s.constructor.card.getContext()
+  const v={...view(),x:0,y:0}, {width:w,height:h}=v
+  const head={position:new T.Vector3(...pilot.head().position),
+    quaternion:new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),pilot.body.turn)}
+  function read(i) {
+    const pixels=new Uint8Array(w*h*4)
+    gl.readPixels(w*i,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+    return pixels
+  }
+  function error(a,b) {
+    let sum=0
+    for(let i=0;i<a.length;i++) if(i%4!==3) sum+=Math.abs(a[i]-b[i])
+    return sum/(3*w*h)
+  }
+  const original=s.tuning
+  s.tuning={...original,reuse:false}
+  s.moves=true
+  s.hold(head,v,.6)
+  s.world(0)
+  s.world(1)
+  s.present(head,v,true)
+  const left=read(0), right=read(1)
+  s.pairs[0].borrowed=true
+  s.present(head,v,true)
+  const projected=read(1), unchanged=error(read(0),left)
+  s.moves=false
+  s.present(head,v,true)
+  const baseline=s.warp.uniforms.move.value.x
+
+  // Exercise publication with the real switch, including a setting change mid-pair.
+  const previous=s.pairs[0]
+  const mono={...v,ipd:0}
+  s.tuning=original
+  s.hold(head,mono,.6)
+  s.world(0)
+  const pending=s.pairs[0]===previous
+  s.tuning={...original,reuse:false}
+  s.world(1)
+  const published=s.pairs[0]!==previous && s.pairs[0].borrowed
+  s.present(head,mono,true)
+  const zero=error(read(0),read(1))
+
+  s.front.visible=true
+  const board=new T.Object3D()
+  s.front.add(board)
+  s.present(head,v,true)
+  const foreground=s.frontCamera.position.clone().sub(head.position).applyQuaternion(head.quaternion.clone().invert())
+  return {flat:error(right,left),projected:error(right,projected),shift:error(left,projected),
+    unchanged,baseline,pending,published,zero,foreground:foreground.x,glError:gl.getError()}
+}

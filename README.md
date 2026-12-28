@@ -30,6 +30,8 @@ For glasses, run one of the following from `worlds/` after building the collecti
 ./luma.sh --ninety-nine=night-2
 ```
 
+The default visits draw independent eyes. Try the [tuned mouse visit](http://127.0.0.1:8080/walk/visit.html?scene=valley28-4&mouse=1&tune=fast) or run `./luma.sh --understorey --tune=fast --sim`. The `fast` preset uses a repeating noise texture, less frequent distant animation and a shorter glow filter. In stereo it also projects the left picture into the right eye. This can stretch edges and miss details behind nearby objects. Return to `base` for full quality. Use `noise`, `motion`, `post` or `reuse` to isolate one change. These options apply to walks in the viewer. Rebuild with `pnpm collection` after updating.
+
 Use **WASD** to walk. In **M**, choose **Next visit** or change **Visit** with the arrows and confirm with **E**. **P** opens the camera, **N** writes a note, and **J** opens the journal. The two chapter 28 collecting examples pick up objects as you approach. On floors and nights use **L** for the lamp, **Space** to jump and **G** for the map.
 
 The glasses visits support exploration and the Luma journal. Use the full browser games for their complete story, progression and game-specific tools. The walks use adaptive resolution and head reprojection. They draw both eyes independently to preserve the new materials. The existing local landscapes keep their right-eye reuse option. See [source and build notes](worlds/SOURCE.md) for provenance and tests.

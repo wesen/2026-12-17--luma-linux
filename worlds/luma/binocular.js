@@ -118,10 +118,14 @@ void main(){
   /** Draws and prints one eye. Eye 0 comes first. With `single`, for a window, there is no other one. */
   world(i) {
     const next = this.pairs[1], side = next.sides[i], { w, h, quaternion } = this.held_
-    this.eye = i; this.metered = i === 1; side.page.setSize(w, h); this.paper = side.page
-    this.draw(null, w, h); if (!i && this.left) this.left.print = this.drawn.B.print.texture
-    this.nearest.uniforms.size.value.set(w, h); this.ask(this.nearest, side.near, this.half.texture)
-    side.lens.copy(this.camera.projectionMatrix); side.eye.position.copy(this.camera.position); side.eye.quaternion.copy(quaternion)
+    // Freeze source ownership with the pending pair, including across refreshes.
+    if (!i) next.borrowed = !!this.tuning?.reuse && !this.single
+    if (!i || !next.borrowed) {
+      this.eye = i; this.metered = i === 1; side.page.setSize(w, h); this.paper = side.page
+      this.draw(null, w, h); if (!i && this.left) this.left.print = this.drawn.B.print.texture
+      this.nearest.uniforms.size.value.set(w, h); this.ask(this.nearest, side.near, this.half.texture)
+      side.lens.copy(this.camera.projectionMatrix); side.eye.position.copy(this.camera.position); side.eye.quaternion.copy(quaternion)
+    }
     if (i || this.single) { next.ready = true; next.turn = this.held_.turn; this.pairs.reverse() }
   }
   ask(material, target, shapes = this.drawn.B.main.texture[1]) { const gl = Stage.card; this.nearest.uniforms.shapes.value = shapes; this.asker.material = material; gl.setRenderTarget(target); gl.render(this.asking, this.flat) }
@@ -148,10 +152,12 @@ void main(){
     gl.clear(true, true, false); u.dim.value = dim
     gl.setScissorTest(true)
     for (let i = 0; i < n; i++) {
-      const { page, near, lens: { elements: o }, eye } = shown.sides[i], c = this.frontCamera, { elements: p } = m2
+      const { page, near, lens: { elements: o }, eye } = shown.sides[shown.borrowed ? 0 : i], c = this.frontCamera, { elements: p } = m2
       lens(m2, i, view); gl.setScissor(i * w, 0, w, h); gl.setViewport(i * w, 0, w, h)
       if (shown.ready) {
-        carry(u.turn.value, u.move.value, eye, eyeOf(this.now, head, i, view.ipd)); if (!this.moves) u.move.value.set(0, 0, 0)
+        carry(u.turn.value, u.move.value, eye, eyeOf(this.now, head, i, view.ipd))
+        // Disabling head translation must preserve the left-to-right baseline.
+        if (!this.moves) u.move.value.set(shown.borrowed && i ? -view.ipd : 0, 0, 0)
         u.drawn.value.set(o[0], o[5], o[8], o[9]); u.lens.value.set(p[0], p[5], p[8], p[9]); u.page.value = page.texture; u.near.value = near.texture; u.rim.value.set(.5 / page.width, .5 / page.height); gl.render(this.sheets, this.flat)
       }
       if (!this.front.children.some(o => o.visible)) continue
