@@ -150,7 +150,7 @@ uniform vec3 ${NAMES.map(n => 'c_' + n).join(',')};
 uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
 // The hue of a low sun. All of these are 0 by default, and then nothing changes. sunHue and shadeHue: how much redder, greener and bluer than white the sunlight and the shade are.
 // leafy: how much of the sun behind a crown shines through its leaves. dusk: the color of the horizon on the side away from the sun, and how much of it there is. halo: how much more light there is around the sun, far from it and close to it.
-uniform vec3 sunHue,shadeHue;uniform vec4 dusk;uniform vec2 halo;uniform float leafy;
+uniform vec3 sunHue,shadeHue;uniform vec4 dusk;uniform vec2 halo;uniform float leafy,clouds;
 ${NOISE}
 vec3 skyColor(vec3 d){
   float up=clamp(d.y,0.,1.);
@@ -211,6 +211,13 @@ in vec3 vP,vN,vTint,vShade,vTip,vLocal;in vec2 vRaw,vPace;vec2 vAt;flat in vec4 
 uniform highp sampler2D shadowMap;uniform mat4 sunView,viewMatrix;uniform float mirror,perPixel,order,usual[16],widen;uniform vec3 shadowing;
 // Hills that are farther away than the map of shadows reaches. ridge holds for each cell from which height on the sun is seen, and how soft that edge is. ridgeAt: where it begins (x, z), its size, and how much it counts, or 0 (../luma/ridge.js).
 uniform highp sampler2D ridge;uniform vec4 ridgeAt;
+// Cloud shade. Large soft patches drift slowly over the land and shade everything that the sun lights: ground, plants, animals and things.
+// clouds: from 0 (no shade) to 1 (deep patches). p is the point in the world, so both eyes read the same patch.
+float cloudShade(vec3 p){
+  if(clouds<=0.)return 1.;
+  vec2 q=p.xz*.014+vec2(time*.045+2.85,time*.02+.3);               // patches of about seventy meters, which move by 3.5 meters in a second. Somewhat more than a quarter of the land lies in the shade
+  return 1.-clouds*smoothstep(.55,.64,fbm(q));
+}
 float overHills(vec3 p){
   if(ridgeAt.w<=0.)return 1.;
   vec2 u=(p.xz-ridgeAt.xy)/ridgeAt.z,e=min(u,1.-u);float inside=smoothstep(0.,.04,min(e.x,e.y));if(inside<=0.)return 1.;
@@ -225,14 +232,14 @@ float sunlit(vec3 p,vec3 n){
   // measured, 3.7 in all. When the sun stands only 15 degrees high, its light goes 3.7 meters to the side for every meter that it falls: 3.7 * 3.7 = 14.
   // 3 of the 14 are a step away from the surface.
   vec4 h=sunView*vec4(p+n*.03*shadowing.x,1.);vec3 q=h.xyz*.5+.5;
-  float hills=overHills(p)*sunPower;if(max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>.999)return hills;      // outside of the map, only hills throw shadows, if somebody has measured them
+  float hills=overHills(p)*sunPower;if(max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>.999)return hills*cloudShade(p);      // outside of the map, only hills throw shadows, if somebody has measured them
   float sum=0.,a=hash(gl_FragCoord.xy)*6.283;
   for(int i=0;i<8;i++){                                     // eight questions around the place, for a soft edge
     float r=.0011*shadowing.y*sqrt((float(i)+.5)/8.),b=a+float(i)*2.4;vec2 u=q.xy+r*vec2(cos(b),sin(b));
     if(shadowing.z>0.)u=(floor(u*shadowing.z)+.5)/shadowing.z;
     sum+=step(q.z-.0012*shadowing.x,texture(shadowMap,u).r);      // 1 if the point is not farther away than the map says. The other 11 centimeters are taken off here
   }
-  return sum/8.*hills;
+  return sum/8.*hills*cloudShade(p);
 }
 // #endregion
 // #region tone
@@ -743,7 +750,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wider: uni(1), wind: uni(1), windTurn: uni(new T.Vector2(1, 0)), windLean: uni(new T.Vector2()), unlined: uni(0), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), widen: uni(0), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }

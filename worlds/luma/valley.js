@@ -10,8 +10,8 @@ import { places } from './places/index.js'
 
 // The palettes of the composed chapters, and their moods.
 Object.assign(palettes, COLORS)
-const PLAIN = { sunHue: [0, 0, 0], shadeHue: [0, 0, 0], dusk: [0, 0, 0, 0], halo: [0, 0], leafy: 0, mirror: 0, hills: 0 }, AIRS = { }
-for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[m.of], ...m.colors }; AIRS[name] = { sunHue: m.sunlight.map(v => v - 1), shadeHue: m.shade.map(v => v - 1), dusk: [...color('#' + m.dusk[0], {}), m.dusk[1]], halo: m.halo, leafy: m.leafy ?? 0, mirror: 0, hills: m.hills } }
+const PLAIN = { sunHue: [0, 0, 0], shadeHue: [0, 0, 0], dusk: [0, 0, 0, 0], halo: [0, 0], leafy: 0, mirror: 0, hills: 0, clouds: 0 }, AIRS = { }
+for (const [name, m] of Object.entries(MOODS)) { palettes[name] = { ...palettes[m.of], ...m.colors }; AIRS[name] = { sunHue: m.sunlight.map(v => v - 1), shadeHue: m.shade.map(v => v - 1), dusk: [...color('#' + m.dusk[0], {}), m.dusk[1]], halo: m.halo, leafy: m.leafy ?? 0, mirror: 0, hills: m.hills, clouds: m.clouds ?? 0 } }
 
 /**
  * The twelve parts of the way. at: the middle, in meters. wide: how far the open land reaches to each side, before the walls of the valley rise. wall: their height.

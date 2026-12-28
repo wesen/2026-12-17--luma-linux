@@ -96,6 +96,7 @@ A mood paints everything that stands where it holds, and it colors the light. A 
 | `halo` | More or less light around the sun: `[far from it, close to it]` | -.2 to 0 |
 | `leafy` | How much sun shines through crowns | 0 or 1 |
 | `hills` | 1 if rock and hills far away throw shade. For a low sun you always want this. | 0 or 1 |
+| `clouds` | How dark the shade of passing clouds is. It drifts over the land in large patches and gives depth to a wide view. | 0, or .5 to .8 |
 
 A mood cannot make shade where there is none. First the sun has to stand low, or something has to stand in its way.
 

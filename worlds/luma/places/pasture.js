@@ -33,7 +33,7 @@ export default {
   },
   moods: {
     // A morning that has been up for a while: the sun is still warm, and the shade is still blue.
-    awake: { of: 'Spore Reach', colors: { sky: '78bfda', haze: 'ffe8bd', sun: 'fff3cc' }, sunlight: [1.07, .99, .84], shade: [.76, .87, 1.05], dusk: ['9fc3d6', .55], halo: [0, 0], leafy: 1, hills: 1 },
+    awake: { of: 'Spore Reach', colors: { sky: '78bfda', haze: 'ffe8bd', sun: 'fff3cc' }, sunlight: [1.07, .99, .84], shade: [.76, .87, 1.05], dusk: ['9fc3d6', .55], halo: [0, 0], leafy: 1, hills: 1, clouds: .75 },
   },
   // Low grass, and farther away high grass in waves. One should see everything at once here: flowers in patches, single trees, and whoever is already up.
   plants: ({ book, kit, flora, ease, front, finds, cup, grass }) => {
