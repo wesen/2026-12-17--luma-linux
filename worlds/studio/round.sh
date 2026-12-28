@@ -1,13 +1,20 @@
 #!/bin/bash
 # Takes the pictures of one round, prints what look.mjs says of each, and puts this round and the one before on one sheet, with the same poses above each other and a label below each picture. From worlds/:
-#   studio/round.sh <number> [--find <name>] [--try <file> <old text> <new text>] ... pose ...
-# Pictures go to ../persona/pictures/r<number>-<pose>.jpg. The sheet goes to ../persona/pictures/sheet-r<number>.jpg, and its path is the last line.
+#   studio/round.sh <number> --note "what I have changed, and what I want to see now" [--find <name>] [--try <file> <old text> <new text>] ... pose ...
+#   studio/round.sh <number> --next "what I see in the pictures of this round, and what I will do because of it"          after you have looked. Without it, the next round does not begin
+# Pictures go to ../persona/pictures/r<number>-<pose>.jpg. The sheet goes to ../persona/pictures/sheet-r<number>.jpg, and its path is the last line. The note goes to ../persona/pictures/r<number>.txt. It stands below the sheet on the wall of the studio (studio/desk.mjs), so write it for somebody who does not know your work.
 set -e
 cd "$(cd "$(dirname "$0")/.." && pwd)"
 n=$1; shift
-opts=(); poses=()
+if [ "$1" = --next ]; then
+  [ "$(wc -w <<< "$2")" -ge 8 ] || { echo "Say in one or two whole sentences what you see, and what you will do because of it."; exit 1; }
+  echo "$2" > "../persona/pictures/r$n.next.txt"; echo "written down for round $n"; exit 0
+fi
+if [ -f "../persona/pictures/r$((n - 1)).txt" ] && [ ! -f "../persona/pictures/r$((n - 1)).next.txt" ]; then echo "First look at the sheet of round $((n - 1)), and say what follows from it: studio/round.sh $((n - 1)) --next \"The light falls on the wall behind the ribs, and my eye goes there first. So I will lower the wall.\""; exit 1; fi
+opts=(); poses=(); note=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --note) note=$2; shift 2;;
     --find) opts+=("$1" "$2"); shift 2;;
     --try) opts+=("$1" "$2" "$3" "$4"); shift 4;;
     --time) opts+=("$1" "$2"); shift 2;;
@@ -15,11 +22,12 @@ while [ $# -gt 0 ]; do
     *) poses+=("$1"); shift;;
   esac
 done
-[ ${#poses[@]} -gt 0 ] || { echo "usage: studio/round.sh <number> [--find name] [--try file old new] pose ..."; exit 1; }
+[ ${#poses[@]} -gt 0 ] || { echo "usage: studio/round.sh <number> --note "one or two sentences" [--find name] [--try file old new] pose ..."; exit 1; }
+[ "$(wc -w <<< "$note")" -ge 8 ] || { echo "Say in one or two whole sentences what you have changed since the last round, and what you want to see now: studio/round.sh $n --note \"I have moved the rock behind the ribs farther away, because it was as bright as they are. Now only the bones should be in the light.\" pose ..."; exit 1; }
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 node studio/look.mjs "$t" "${opts[@]}" "${poses[@]}"
-mkdir -p ../persona/pictures
+mkdir -p ../persona/pictures; echo "$note" > "../persona/pictures/r$n.txt"
 for pose in "${poses[@]}"; do
   key=${pose//:/_}
   cp "$t/$key.jpg" "../persona/pictures/r$n-$key.jpg"

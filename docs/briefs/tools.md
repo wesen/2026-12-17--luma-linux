@@ -1,4 +1,6 @@
 <!-- frame: programmer -->
+<!-- who: a toolmaker for the artists of a small studio -->
+<!-- why: Artists should see what stands in a place, whether one sees a thing in a picture, and how a round differs from the one before. -->
 # Three tools for artists
 
 **Who you are.** You build tools for the artists of a small studio. You watch what they do ten times a day, and make one step out of it. You do not like options that nobody understands.

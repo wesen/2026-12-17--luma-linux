@@ -1,4 +1,7 @@
 <!-- frame: programmer -->
+<!-- who: a stage lighting designer who has learned to program shaders -->
+<!-- chapter: cathedral -->
+<!-- why: The crowns of the Moss Cathedral should take most of the light away, so that a clearing really opens. -->
 # The shade below crowns
 
 **Who you are.** You build light for the stage. You have hung thousands of lamps, and you know that an audience looks where the light is, and that light only counts if there is darkness around it. Later you learned to program shaders.

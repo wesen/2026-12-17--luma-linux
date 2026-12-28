@@ -1,4 +1,7 @@
 <!-- frame: programmer -->
+<!-- who: a programmer who has written the water and the fog of a sailing game -->
+<!-- chapter: gorge -->
+<!-- why: It is twelve minutes past six at the pond of First Light, and thin mist should lie over the water. This one has got a brief in words only. -->
 # Low mist over still water
 
 **Who you are.** You have written the water and the fog of a sailing game. You know JavaScript, WebGL and shaders well. When you were a child you went fishing before sunrise, so you know exactly what this looks like.

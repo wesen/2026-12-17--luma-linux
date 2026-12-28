@@ -1,0 +1,148 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The studio</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%236a6a6a'/><rect x='3' y='3' width='10' height='7' fill='%23f7f4ec'/><rect x='5' y='11' width='6' height='2' fill='%23e8b93a'/></svg>">
+<style>
+/* A neutral gray wall, as in rooms where films are graded: only there do colors look the way they are. The tapes are the only color, and each belongs to one person. Papers are white and hang on the same wall. */
+:root{--wall:#6a6a6a;--band:#585858;--ink:#161616;--text:#fff;--paper:#f8f7f3;--rule:#8a8a8a}
+*{box-sizing:border-box}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--wall);color:var(--text);font:17px/1.45 Cabin,"Noto Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+header{position:sticky;top:0;z-index:2;display:flex;gap:6px 30px;align-items:baseline;flex-wrap:wrap;padding:13px 28px;background:var(--band)}
+header .name{font-size:23px;font-weight:700;text-decoration:none}
+header nav{display:flex;gap:24px}
+header nav a{text-decoration:none;padding-bottom:3px}
+header nav a[aria-current]{border-bottom:3px solid #fff}
+header .count{margin-left:auto}
+main{padding:26px 28px 90px}
+h1,h2,h3{line-height:1.2;margin:0}
+.tape{display:inline-block;padding:4px 15px 5px;background:var(--tape,var(--paper));color:var(--ink);font-weight:600;text-decoration:none;clip-path:polygon(0 0,4px 14%,1px 30%,5px 47%,1px 66%,4px 84%,0 100%,100% 100%,calc(100% - 4px) 82%,calc(100% - 1px) 64%,calc(100% - 5px) 49%,calc(100% - 1px) 31%,calc(100% - 4px) 15%,100% 0)}
+img{display:block;width:100%;height:auto;background:var(--band)}
+/* who does what */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 34px;margin-bottom:44px}
+.board h2{font-size:19px;margin-bottom:14px}
+.card{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 14px;margin-bottom:18px}
+.card .thumb{grid-row:1/9;display:block;height:70px;overflow:hidden}
+.card .thumb img{height:100%;object-fit:cover;object-position:0 0}
+.card>*{grid-column:2;justify-self:start}.card .thumb{grid-column:1;justify-self:stretch}
+.card small{font-size:15px;margin-top:3px}
+/* a picture and its words */
+figure{margin:0}
+.set{display:grid;gap:6px;grid-template-columns:repeat(var(--n,1),minmax(0,1fr))}
+.set button{display:block;border:0;padding:0;background:none;cursor:zoom-in;min-width:0}
+figcaption{display:flex;flex-wrap:wrap;gap:5px 14px;align-items:baseline;margin-top:11px}
+figcaption p{margin:3px 0 0;max-width:72ch;flex-basis:100%}
+figcaption .by,figcaption time,figcaption .links{font-size:15px}
+.links{display:flex;flex-wrap:wrap;gap:4px 16px;flex-basis:100%;margin-top:3px}
+.first{display:grid;grid-template-columns:minmax(0,2.35fr) minmax(300px,1fr);gap:28px;align-items:start}
+.first .set{width:min(100%,calc(80vh * var(--ratio)))}
+.first figcaption{margin-top:0;flex-direction:column;align-items:flex-start;flex-wrap:nowrap}
+.first figcaption p{font-size:18px;flex-basis:auto}.first .tape{font-size:21px}.first .links{flex-basis:auto}
+.older{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:44px 28px;margin-top:56px;align-items:start}
+.older .set{max-height:none}
+.older figcaption{font-size:16px}
+/* one person */
+.head{max-width:86ch;margin-bottom:30px}
+.head .tape{font-size:27px;padding:6px 22px 8px}
+.head p{margin:10px 0 0}
+.two{display:grid;grid-template-columns:minmax(340px,50ch) minmax(0,1fr);gap:34px;align-items:start}
+.left{position:sticky;top:78px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:12px}
+.tabs a{text-decoration:none;padding-bottom:2px}.tabs a[aria-current]{border-bottom:3px solid #fff}
+.sheet{background:var(--paper);color:var(--ink);padding:26px 30px 34px;overflow-wrap:break-word}
+.left .sheet{max-height:calc(100vh - 150px);overflow:auto;font-size:16px}
+.sheet h1{font-size:1.65em;margin-bottom:.6em}.sheet h2{font-size:1.3em;margin:1.6em 0 .5em}.sheet h3{font-size:1.1em;margin:1.4em 0 .4em}.sheet h4{margin:1.2em 0 .3em}
+.sheet p,.sheet ul,.sheet ol{margin:0 0 .8em}.sheet ul,.sheet ol{padding-left:1.4em}.sheet li{margin-bottom:.35em}
+.sheet code,.sheet pre{font:.86em/1.5 ui-monospace,"DejaVu Sans Mono",monospace;background:#e9e7e0}.sheet code{padding:1px 4px}.sheet pre{padding:12px 14px;overflow:auto;margin:0 0 1em}
+.sheet blockquote{margin:0 0 1em;padding-left:1em;border-left:4px solid #b9b6ac}.sheet blockquote>:last-child{margin-bottom:0}
+.sheet table{border-collapse:collapse;font-size:.94em;margin-bottom:1em}.sheet td,.sheet th{text-align:left;vertical-align:top;padding:6px 12px 6px 0;border-bottom:1px solid #cfccc3}.wide{overflow-x:auto}
+.sheet img{margin:.6em 0 .3em}.sheet hr{border:0;border-top:1px solid #cfccc3;margin:2em 0}
+.sheet figure{margin:1.4em 0 0}.sheet figure figcaption{display:block;font-size:.92em}
+.rounds{display:grid;gap:52px}
+.add{color:#0b6a2b}.gone{color:#a3261b}
+/* the world */
+.world{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:40px 28px;margin-top:26px;align-items:start}
+.world h2{font-size:21px;margin-top:12px}
+.world p{margin:5px 0 0;max-width:60ch}.world .says{font-size:19px}
+.people{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.people .tape{font-size:15px}
+.lead{max-width:68ch;font-size:19px;margin:0}
+.papers{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:22px;max-width:76ch}
+.papers a{font-size:21px;font-weight:600}.papers p{margin:2px 0 0}
+.book{max-width:84ch;margin:0 auto;font-size:18px}.book.sheet{padding:44px 52px 60px}
+.news{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3;border:0;padding:10px 22px;font-weight:600;background:var(--paper);color:var(--ink);cursor:pointer}
+.empty{max-width:52ch;font-size:19px}
+dialog{border:0;padding:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;background:var(--wall);color:var(--text);overflow:auto}
+dialog[open]{display:flex;flex-direction:column}
+dialog img{width:100vw;flex:1 1 0;min-height:0;object-fit:contain;background:none;cursor:zoom-in}
+dialog div{flex:none;padding:12px 28px 16px;background:var(--band);display:flex;gap:6px 40px;flex-wrap:wrap}
+dialog p{margin:0;flex:1 1 44ch}
+dialog.whole{display:block}dialog.whole img{width:auto;height:auto;max-width:none;object-fit:none;cursor:zoom-out}dialog.whole div{display:none}
+@media (prefers-reduced-motion:no-preference){.fresh .tape{animation:stick .38s cubic-bezier(.2,.8,.3,1) both;transform-origin:left}@keyframes stick{from{transform:scaleX(0)}to{transform:none}}}
+@media (max-width:1080px){.first,.two{grid-template-columns:minmax(0,1fr)}.left{position:static}.left .sheet{max-height:none}.board{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){header,main{padding-left:14px;padding-right:14px}.book.sheet,.sheet{padding:22px 18px}}
+</style>
+<header><a class="name" href="#/">The studio</a><nav aria-label="Pages"><a href="#/">Pictures</a><a href="#/world">World</a><a href="#/papers">Papers</a></nav><span class="count"></span></header>
+<main></main><dialog aria-label="One picture, large"><img alt=""><div></div></dialog>
+<script>
+const TAPES=['#e8b93a','#5fa3d9','#e58aa6','#7fbf7b','#f0894d','#a99be0','#58bdb3','#d6d25a','#e0a184','#9fc3e8'],main=document.querySelector('main'),box=document.querySelector('dialog'),big=box.querySelector('img')
+let data=null,sum='',newest=null,waiting=null,row=[],at=0
+const el=(tag,how={},...kids)=>{const e=Object.assign(document.createElement(tag),how);e.append(...kids.filter(k=>k!==null&&k!==undefined&&k!==false));return e},cap=s=>s?s[0].toUpperCase()+s.slice(1):'',person=id=>data.people.find(p=>p.id===id)
+const others=()=>data.people.filter(p=>p.id!=='director').sort((a,b)=>(a.started||0)-(b.started||0)),tapeOf=id=>id==='director'?'#f8f7f3':TAPES[others().findIndex(p=>p.id===id)%TAPES.length]
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})},minutes=p=>Math.max(1,Math.round(p.seconds/60)),by=p=>cap(p.who)+(p.model?', '+p.model:'')
+const tape=p=>{const a=el('a',{className:'tape',href:'#/who/'+p.id,textContent:p.title});a.style.setProperty('--tape',tapeOf(p.id));return a}
+const labelled=(label,text,cls='')=>el('p',{className:cls},el('b',{textContent:label+': '}),text)
+const status=p=>p.state==='works'?`At work for ${minutes(p)} min${p.round?', round '+p.round:''}`:p.state==='waits'?`Handed in ${ago(p.ended)}, after ${minutes(p)} min${p.steps?' and '+p.steps+' steps':''}`:p.state==='taken'?'In the world':p.state==='aside'?'Set aside':''
+function links(p){return el('span',{className:'links'},...p.papers.filter(x=>x.kind!=='rules').map(x=>el('a',{href:`#/who/${p.id}/${x.kind}-${x.n}`,textContent:x.title})))}
+/** One picture or one set, with everything that has to be said about it. */
+function figure(i,how){
+  const p=person(i.who),n=i.images.length,cols=n===1?1:n<5?2:3,ratio=i.images[0].w/i.images[0].h*cols/Math.ceil(n/cols),f=el('figure',{className:how||''}),set=el('div',{className:'set'}),about=i.about&&person(i.about);f.style.setProperty('--ratio',ratio.toFixed(3));set.style.setProperty('--n',cols)
+  for(const m of i.images){const k=row.push({...m,i})-1;set.append(el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:m.url,width:m.w,height:m.h,alt:i.what,loading:how==='first'?'eager':'lazy'})))}
+  f.append(set,el('figcaption',{},how==='mine'?null:tape(p),how==='mine'?null:el('span',{className:'by',textContent:by(p)}),el('time',{textContent:cap((i.round?'round '+i.round+', ':'')+ago(i.at))}),el('p',{textContent:i.what}),how!=='mine'&&p.id!=='director'&&p.why?labelled('What it is for',p.why):null,labelled('Verdict of the art director',i.verdict||'Not judged yet.'),labelled('What follows',i.follows||(p.state==='works'?'The artist has not said it yet.':'The art director has not decided it yet.')),how==='mine'?null:p.id==='director'?(about?el('span',{className:'links'},'About: ',tape(about)):null):links(p)));return f
+}
+function card(p){
+  const last=data.items.find(i=>i.who===p.id),d=p.decision
+  return el('div',{className:'card'},last?el('a',{className:'thumb',href:'#/who/'+p.id,tabIndex:-1},el('img',{src:last.images[0].url,alt:'',loading:'lazy'})):null,tape(p),el('small',{textContent:by(p)}),el('small',{textContent:status(p)}),d&&(p.state===d.what)?el('small',{textContent:d.text}):null)
+}
+function board(){
+  const of=(...s)=>others().filter(p=>s.includes(p.state)),group=(title,list,none)=>el('section',{},el('h2',{textContent:title}),...(list.length?list.map(card):[el('p',{textContent:none})]))
+  return el('div',{className:'board'},group('At work',of('works'),'Nobody at the moment.'),group('Waiting for the art director',of('waits').reverse(),'Nothing. Everything has been looked at.'),group('Decided',of('taken','aside').sort((a,b)=>b.decision.at-a.decision.at),'Nothing yet.'))
+}
+const VIEWS={
+  ''(){const [first,...rest]=data.items,fresh=first&&newest&&first.id!==newest;if(!first)return[board(),el('p',{className:'empty',textContent:'There is no picture yet. An artist usually shows the first round after five to ten minutes. Leave this page open, and it appears here.'})];newest=first.id;const f=figure(first,'first');if(fresh)f.classList.add('fresh');return[board(),f,el('div',{className:'older'},...rest.slice(0,90).map(i=>figure(i)))]},
+  who(id,which){
+    const p=person(id);if(!p)return[el('p',{className:'empty',textContent:'There is nobody of this name in the studio.'})]
+    const mine=data.items.filter(i=>i.who===id),papers=p.papers,now=which||(papers[0]?papers[0].kind+'-'+papers[0].n:''),head=el('div',{className:'head'},tape(p),el('p',{textContent:by(p)+'. '+status(p)+(p.state==='director'?'':'.')}),p.persona?el('p',{textContent:p.persona}):null,p.why?labelled('What it is for',p.why):null,p.decision?labelled('The art director has decided',p.decision.text):null)
+    const rounds=el('div',{className:'rounds'},...(mine.length?mine.map(i=>figure(i,'mine')):[el('p',{className:'empty',textContent:'No picture yet.'})]));if(!papers.length)return[head,rounds]
+    const sheet=el('div',{className:'sheet'},'…'),tabs=el('nav',{className:'tabs'},...papers.map(x=>{const a=el('a',{href:`#/who/${id}/${x.kind}-${x.n}`,textContent:x.title});if(now===x.kind+'-'+x.n)a.setAttribute('aria-current','page');return a}),id==='director'||!papers.some(x=>x.kind==='brief')?null:(()=>{const a=el('a',{href:`#/who/${id}/changes`,textContent:'Changes'});if(now==='changes')a.setAttribute('aria-current','page');return a})())
+    if(now==='changes')fetch('/changes?who='+encodeURIComponent(id)).then(r=>r.json()).then(({text})=>{const pre=el('pre');for(const l of (text||'Nothing has been changed yet.').split('\n'))pre.append(el('span',{className:/^\+(?!\+\+)/.test(l)?'add':/^-(?!--)/.test(l)?'gone':'',textContent:l+'\n'}));sheet.replaceChildren(pre)})
+    else{const [kind,n]=now.split('-');fill(sheet,`/paper?who=${encodeURIComponent(id)}&kind=${kind}&n=${n}`)}
+    return[head,el('div',{className:'two'},el('div',{className:'left'},tabs,sheet),rounds)]
+  },
+  world(){return[el('p',{className:'lead',textContent:'One day and one walk of 3.7 kilometres, from the last hour of a night to the next sunrise. These are its twelve chapters, in the order in which one comes through them.'}),el('div',{className:'world'},...data.chapters.map(c=>{const here=others().filter(p=>p.chapter===c.id),k=row.push({url:'/file?p='+encodeURIComponent(c.picture),i:{what:`${c.name}, ${c.meters} meters, ${c.hour}. ${c.sentence}`,follows:c.land,who:'director'}})-1;return el('section',{},el('div',{className:'set'},el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:row[k].url,alt:c.name,loading:'lazy'}))),el('h2',{textContent:`${c.n}. ${c.name}`}),el('p',{textContent:`${c.meters} meters, ${c.hour}. ${data.composed.includes(c.id)?'Composed':'Only plants so far'}: ${c.state}.`}),el('p',{className:'says',textContent:c.sentence}),labelled('What stays with you',c.stays),labelled('What follows',c.land),here.length?el('div',{className:'people'},...here.map(tape)):null)}))]},
+  papers(){return[el('p',{className:'lead',textContent:'Everything that is written down in this studio. The briefs and my directions stand with the people who have got them.'}),el('ul',{className:'papers'},...data.papers.map(p=>el('li',{},el('a',{href:'#/paper/'+encodeURIComponent(p.file),textContent:p.title}),el('p',{textContent:p.about}))))]},
+  paper(file,part){const sheet=el('article',{className:'book sheet'},'…');fill(sheet,'/paper?file='+encodeURIComponent(file)).then(()=>part&&document.getElementById(part)?.scrollIntoView());return[sheet]},
+}
+async function fill(sheet,url){const p=await(await fetch(url)).json();if(!p.html){sheet.textContent='This paper is not here.';return}const was=sheet.scrollTop;sheet.innerHTML=p.html;for(const d of p.pictures||[]){const k=row.push({...d,i:{what:d.text||'A picture that belongs to this paper.',follows:'',who:'director'}})-1;sheet.append(el('figure',{},el('div',{className:'set'},el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:d.url,width:d.w,height:d.h,alt:d.text||''}))),el('figcaption',{textContent:d.text||''})))}sheet.scrollTop=was}
+const route=()=>location.hash.replace(/^#\/?/,'').split('/').map(decodeURIComponent)
+function render(){
+  if(!data)return;row=[];const [view,...rest]=route(),y=scrollY,inner=document.querySelector('.left .sheet')?.scrollTop;main.replaceChildren(...(VIEWS[view]||VIEWS[''])(...rest))
+  for(const a of document.querySelectorAll('header nav a')){const mine=a.getAttribute('href').slice(2);mine===(view==='who'?'':view==='paper'?'papers':view)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
+  const works=others().filter(p=>p.state==='works').length,waits=others().filter(p=>p.state==='waits').length;document.querySelector('.count').textContent=`${works} at work, ${waits} waiting for a decision`;scrollTo(0,y);if(inner)requestAnimationFrame(()=>{const s=document.querySelector('.left .sheet');if(s)s.scrollTop=inner})
+}
+function show(k){const {i,url}=row[k];at=k;big.src=url;big.alt=i.what;const p=person(i.who);box.querySelector('div').replaceChildren(el('p',{},el('b',{textContent:i.id?`${p.title}. `:''}),(i.id?by(p)+'. ':'')+i.what),i.verdict?labelled('Verdict of the art director',i.verdict):'',i.follows?labelled('What follows',i.follows):'');box.classList.remove('whole');if(!box.open)box.showModal()}
+big.onclick=()=>box.classList.toggle('whole');addEventListener('keydown',e=>{if(!box.open)return;if(e.key==='ArrowRight'&&at<row.length-1)show(at+1);if(e.key==='ArrowLeft'&&at>0)show(at-1)})
+function news(n){document.querySelector('.news')?.remove();document.title=n?`(${n}) The studio`:'The studio';if(n)document.body.append(el('button',{className:'news',textContent:n===1?'Show the new picture':`Show ${n} new pictures`,onclick(){data=waiting??data;waiting=null;news(0);render();scrollTo({top:0})}}))}
+async function look(){
+  try{
+    const t=await(await fetch('/state')).text();if(t!==sum){
+      const next=JSON.parse(t),busy=box.open||scrollY>300,old=new Set((data?.items??[]).map(i=>i.id+i.at)),n=data?next.items.filter(i=>!old.has(i.id+i.at)).length:0;sum=t
+      if(!data||!busy){data=next;waiting=null;const v=route()[0];if(v!=='paper'||!main.firstChild)render();if(n&&document.hidden)document.title=`(${n}) The studio`}else{waiting=next;if(n)news(n)}
+    }
+  }catch{document.title='The studio (not running)';document.querySelector('.count').textContent='The desk is not running. Start it with: node studio/desk.mjs serve'}
+  setTimeout(look,3000)
+}
+addEventListener('hashchange',()=>{if(waiting){data=waiting;waiting=null;news(0)}render();const [v,,which]=route();if(!(v==='who'&&which))scrollTo(0,0)})
+document.addEventListener('click',e=>{const a=e.target.closest?.('.sheet a[href^="#"]');if(a&&!a.getAttribute('href').startsWith('#/')){e.preventDefault();document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))?.scrollIntoView()}})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!waiting)document.title='The studio'});look()
+</script></html>

@@ -188,7 +188,7 @@ studio/crew.sh notes evening notes.md                       # they go on with th
 studio/crew.sh take evening                                 # their changes come into this project. Nothing is committed
 ```
 
-**Hang their pictures on a wall.** `node studio/wall.mjs` shows everything that comes in on one page in the browser (`http://localhost:8299`), with the newest round on top. One sees early if somebody walks in the wrong direction.
+**Hang their pictures on a wall.** `node studio/desk.mjs serve` shows everything that comes in on one page in the browser (`http://localhost:8299`), with the newest round on top. One sees early if somebody walks in the wrong direction.
 
 ![The wall](pictures/playbook/wall.jpg)
 

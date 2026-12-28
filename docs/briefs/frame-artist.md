@@ -12,9 +12,9 @@ Your current folder is your own copy of the project. You may change everything i
 **One round,** always in this order:
 1. Change one thing.
 2. `node studio/check.mjs <chapter>`. It finds mistakes before you take a picture.
-3. `studio/round.sh <round> <pose> <pose> …` with the pictures that the brief names, always the same ones. It takes them, prints what is in them, and makes ONE sheet: the round before above, and this round below. `--find <name>` also tells how well one sees a thing.
+3. `studio/round.sh <round> --note "what you have changed, and what you want to see now" <pose> <pose> …` with the pictures that the brief names, always the same ones. The note hangs below your pictures on the wall of the studio, where other people read it. It takes them, prints what is in them, and makes ONE sheet: the round before above, and this round below. `--find <name>` also tells how well one sees a thing.
 4. LOOK at the sheet by reading `../persona/pictures/sheet-r<round>.jpg`. In one session you can look at no more than 16 pictures, so look at sheets, and at single pictures only at the end. `node studio/plan.mjs /tmp/plan.png <from> <to>` draws everything on a map.
-5. Say in one sentence what is the *worst* thing in it. That is your next round.
+5. `studio/round.sh <round> --next "what I see, and what I will do because of it"`. Say what is the *worst* thing in the picture. That is your next round. Without this line it does not begin.
 
 Do at least eight rounds. In round 2, go too far on purpose: twice as much light, color or plants as seems right. From there you go back.
 

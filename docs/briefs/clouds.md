@@ -1,4 +1,7 @@
 <!-- frame: programmer -->
+<!-- who: a programmer who has made graphics for small outdoor games -->
+<!-- chapter: pasture -->
+<!-- why: Large patches of shade should drift over the open land, so that a wide view gets depth. -->
 # The shade of clouds
 
 **Who you are.** You program graphics for small games that take place outdoors. You like things that are simple, and that one feels before one notices them.

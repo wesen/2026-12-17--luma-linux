@@ -139,7 +139,7 @@ Everything after the metres can be left out.
 | Command | What it gives you |
 | --- | --- |
 | `node studio/check.mjs <chapter>` | What stands in the chapter already, and what cannot be right: a landmark on a slope, light that jumps, a word that nobody reads. **Run it before every picture.** |
-| `studio/round.sh <round> <pose> …` | One round: the pictures, what is in them, and ONE sheet with the round before above and this one below. |
+| `studio/round.sh <round> --note "…" <pose> …` | One round: the pictures, what is in them, and ONE sheet with the round before above and this one below. The note says what you have changed and what you want to see now. |
 | `node studio/look.mjs <folder> <pose> …` | Pictures at eye height, and below each of them a line that says what is in it. `--find hat` tells how well one sees a thing. `--glasses` takes them through the small window of the glasses. `--time 20` shows what moves, twenty seconds later. |
 | `node studio/around.mjs <folder> <metres>[:<aside>] …` | A strip of *everything* around a place. Its middle is straight ahead, both ends are behind you. |
 | `node studio/plan.mjs plan.png <from> <to>` | The plan from above, with all landmarks, animals and things, and with your groups, clearings, hills and lines of sight. With `@190` at the end, it shows what lies in the sun for somebody who stands at 190 metres. With `11@164`, it draws a line in the direction 11 through the place at 164 metres. |

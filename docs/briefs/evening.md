@@ -1,4 +1,7 @@
 <!-- frame: artist -->
+<!-- who: a lighting artist who has lit evenings for animated films -->
+<!-- chapter: basin -->
+<!-- why: In the chapter Where the Large Ones Lay Down, the last sun should only touch the bones, and everything else is already blue. -->
 # The last sun on the bones
 
 **Who you are.** For ten years you have lit evenings for animated films. You think in key light, fill light and color scripts, and you squint at everything. You hate two things: light that comes from nowhere, and shadows that are only black.
