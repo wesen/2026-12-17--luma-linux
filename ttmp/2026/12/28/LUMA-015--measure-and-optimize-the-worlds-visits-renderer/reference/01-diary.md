@@ -126,3 +126,40 @@ See Step 1. The goal here is to make the change order and the experiment reprodu
 - Phase is allocated once per owner, while the modulus changes with the interval. Product uniforms are copied into derived materials during construction.
 
 Guide delivery verified with remarquee cloud ls at /ai/2026/12/28/LUMA-015 as LUMA-015 Optimizing Worlds Visits after revising the draft. The upload output was truncated, so I used the independent directory listing.
+
+## Step 3: Introduce independent switches for three kinds of work
+
+Guide and baseline commit ca4307a precedes this change. The shared helpers first served the local TwoEyes class. Pulling them into detail.js keeps the numerical choices identical in the new visit modules.
+
+### Prompt Context
+- See Step 1. Implement the requested work in reviewable increments after guide delivery.
+
+### What I did
+- Moved table lookup and branch scheduling into detail.js. Added a separate esbuild entry. Patched all three pinned stages during collection and carried tune through the viewer URL.
+
+### Why
+- A sampler must exist before U is copied to waterU. Replacing noise after material construction would miss compiled variants.
+
+### What worked
+- Node v24.18 loaded options and returned all four flags for fast. pnpm collection regenerated three stages. Chrome ran the three individual switches on valley28-4. See various/probe15.txt.
+
+### What didn't work
+- Node reported ERR_MODULE_NOT_FOUND for package 'three' in the new test. I switched to the bundled vendor import used in detail.js. All five test files then passed. The known duplicate ease warning remains.
+
+### What I learned
+- The first noise trial took 30.9 ms. Shader compilation and warm state vary between reloads.
+
+### What was tricky to build
+- The moving and acting loops must both honor a single decision. Increment the step once before building the moved set. Keep the full fresh tick.
+
+### What warrants a second pair of eyes
+- The shared phase cache assumes stable graph ownership. Visual sampling may lag an actor.
+
+### What should be done in the future
+- Run the ordered matrix with true independent right draws as control.
+
+### Code review instructions
+- Read collection/import.py stage(), then luma/detail.js and test/detail.test.ts. Run pnpm collection and pnpm test from worlds.
+
+### Technical details
+- The table has 65,536 half-floats. The retained glow pass runs horizontally then vertically at the native outer radius.

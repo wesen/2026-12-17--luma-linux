@@ -8,7 +8,7 @@ import {build} from 'esbuild'
 process.chdir(import.meta.dirname)
 const PAGE = process.argv[2] === '--page', OUT = process.argv[PAGE ? 3 : 2] ?? (PAGE ? 'dist/the-long-waking.html' : 'web/build')                    // another folder keeps the page that somebody is using as it is
 const {outputFiles} = await build({
-  entryPoints: {world: 'luma/world.ts', ...(!PAGE && {visits:'luma/visits.js'})}, bundle: true, minify: false, keepNames: false, format: 'esm', target: 'chrome120', outdir: PAGE ? 'dist' : OUT, write: !PAGE, logLevel: 'warning',
+  entryPoints: {world: 'luma/world.ts', ...(!PAGE && {visits:'luma/visits.js', options:'luma/visit-options.js'})}, bundle: true, minify: false, keepNames: false, format: 'esm', target: 'chrome120', outdir: PAGE ? 'dist' : OUT, write: !PAGE, logLevel: 'warning',
   plugins: PAGE ? [] : [{name:'shared-three',setup(b) {
     b.onResolve({filter:/^(three|.*\/three\.module\.min\.js)$/}, () => ({path:'./visits/vendor/three.module.min.js',external:true}))
   }}],

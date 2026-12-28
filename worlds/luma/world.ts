@@ -86,7 +86,7 @@ let coming:{name:string, to:{door:number} | Spot} | null = null, loaded = 0
 // Keep a simulator's port and the selected eye spacing when changing documents.
 function address(query:string, goal?:Goal) {
   const q = new URLSearchParams(query)
-  for (const key of ['ws','ipd']) if (params.has(key)) q.set(key, params.get(key)!)
+  for (const key of ['ws','ipd','tune']) if (params.has(key)) q.set(key, params.get(key)!)
   return toward(q.toString(), goal)
 }
 

@@ -1,3 +1,4 @@
+import { numbers, tableNoise, rests } from './detail.js'
 import * as T from '../vendor/three.module.min.js'
 import { Stage, hidden, torn } from '../lib/stage.js'
 import { binocular } from './binocular.js'
@@ -6,12 +7,6 @@ export { lens, carry } from './binocular.js'
 const uni = value => ({ value }), v1 = new T.Vector3(), c1 = new T.Color(), GRAY = new T.Color(.5, .5, .5)
 // ---------------------------------------------------------------- other programs than for a book
 
-// Smooth random numbers. The library works out four of them and blends them, for each question. Here they come out of a table that holds the same numbers for the
-// places 0 to 255, and the part of the chip that reads pictures blends them. After 256 places they come again.
-const TABLE = 256, NOISE = /float noise\(vec2 p\)\{[^}]*\}/
-let table
-const fract = v => v - Math.floor(v), hash = (x, y) => { let a = fract(x * .1031), b = fract(y * .1031), c = fract(x * .1031); const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fract((a + b) * c) }
-const numbers = () => table ??= Object.assign(new T.DataTexture(Uint16Array.from({ length: TABLE * TABLE }, (_, i) => T.DataUtils.toHalfFloat(hash(i % TABLE, Math.floor(i / TABLE)))), TABLE, TABLE, T.RedFormat, T.HalfFloatType, undefined, T.RepeatWrapping, T.RepeatWrapping, T.LinearFilter, T.LinearFilter), { needsUpdate: true })
 // What follows the display and not the world: outlines that tremble, strokes that sway, and dots in the shade of the ground. Such marks would slide over everything
 // when the head moves, and each eye would see them somewhere else.
 const TIES = [
@@ -75,7 +70,7 @@ export class TwoEyes extends binocular(Stage) {
       uniforms: { depths: uni(this.touched.depthTexture), touched: uni(this.touched.texture), before: uni(this.before.texture), inked: uni(null), after: uni(null), shapes: uni(null), hints: uni(null), across: uni(0), reach: uni(0), lens: uni(new T.Vector2()) } })
   }
   tailor(text) {
-    if (NOISE.test(text)) text = text.replace(NOISE, `uniform sampler2D numbers;float noise(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(numbers,(i+f+.5)/${TABLE}.,0.).r;}`)
+    text = tableNoise(text)
     for (const [was, now] of TIES) text = text.replace(was, now)
     if (/uniform highp sampler2D colors,shapes,hints,bloom,shafts;/.test(text)) { if (!TAKEN[0].test(text)) throw new Error('the program of the pen has changed'); text = text.replace(...TAKEN) }
     if (CORNERS[0].test(text)) text = text.replace(...CORNERS).replace('uniform vec2 size,', 'uniform highp sampler2D small;uniform vec2 size,')
@@ -137,14 +132,6 @@ export class TwoEyes extends binocular(Stage) {
    * every step, one that is far away in every second to fourth, and one behind the wearer in every sixth. They take turns, so that no step is much longer than the others.
    */
   tick(t, dt, pointer) { this.steps = (this.steps ?? 0) + 1; super.tick(t, dt, pointer) }
-  rests(node) {
-    if (!this.held_) return false
-    let top = node.top_
-    if (!top) { top = node; while (top.up?.up) top = top.up; node.top_ = top; top.lot_ ??= this.lots = (this.lots ?? 0) + 1 }
-    if (top.asked_ === this.steps) return top.rests_
-    const { position: p, quaternion } = this.held_, m = top.matrix, at = top.self?.at, x = (at?.x ?? m[12]) - p.x, z = (at?.z ?? m[14]) - p.z, far = Math.hypot(x, z), ahead = v1.set(0, 0, -1).applyQuaternion(quaternion)
-    const seen = far < 9 || (x * ahead.x + z * ahead.z) > .5 * far * Math.hypot(ahead.x, ahead.z), every = !seen ? 6 : far < 14 ? 1 : far < 26 ? 2 : 4
-    top.asked_ = this.steps; return top.rests_ = (this.steps + top.lot_) % every !== 0
-  }
+  rests(node) { return rests(this, node) }
 
 }

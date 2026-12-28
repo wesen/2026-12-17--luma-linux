@@ -39,7 +39,22 @@ def stage(data):
     data = b'const TURNED = new T.Matrix4().makeScale(1, -1, 1)\n'+data
     if b'this.castLamp()' in data:
         data = change(data, "if (this.dark) { lap('sun'); this.castLamp()", "if (this.dark && !this.metered) { lap('sun'); this.castLamp()")
+    data = b"import { tuning, numbers, tableNoise, rests } from '../../../options.js'\n" + data
     for before, after in [
+        ('const NOISE = `', 'const proceduralNoise = `'),
+        ('const SHARED = `', '''const NOISE = tuning.noise ? tableNoise(proceduralNoise) : proceduralNoise
+const SHARED = `'''),
+        ('const U = this.U = {', '''this.tuning = tuning
+    const U = this.U = {
+      ...(tuning.noise && { numbers: uni(numbers()) }),'''),
+        ('const moved = new Set(this.fresh ? this.acting : this.acting.filter(n => !n.still))',
+         '''this.steps = (this.steps ?? 0) + 1
+    const throttle = tuning.motion && !this.fresh
+    const moved = new Set(this.fresh ? this.acting : this.acting.filter(n => !n.still && !(throttle && rests(this, n))))'''),
+        ('for (const node of this.moving) {', '''for (const node of this.moving) {
+      if (throttle && rests(this, node)) continue'''),
+        ('[1, 2.2].map(k => k * Math.max(1, spread))',
+         '(tuning.post ? [2.2] : [1, 2.2]).map(k => k * Math.max(1, spread))'),
         ('''m.copy(c); m.position.y = 2 * y - c.position.y
       m.up.set(0, 1, 0); const look = this.seen?.look ?? this.settings.look; m.lookAt(look[0], 2 * y - look[1], look[2]); m.updateMatrixWorld()''', 'this.mirrored(c, m, y)'),
         ("(this.frame = (this.frame ?? 0) + 1) % 4 === 0) { lap('sun')", "(!this.metered && (this.frame = (this.frame ?? 0) + 1) % 4 === 0)) { lap('sun')"),
