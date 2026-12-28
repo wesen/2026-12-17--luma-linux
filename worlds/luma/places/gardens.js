@@ -4,7 +4,7 @@
 // Everything that an artist says about this chapter stands here. README.md explains the words. Places are [meters along the way, meters to the right of it], so the left side is below 0.
 export default {
   land: {
-    from: 1050, to: 1318, fade: 25, ledges: 4, terraces: .64, thick: .9,
+    from: 1050, to: 1318, fade: 25, ledges: 4, terraces: .64, walls: true, thick: .9,
     //        m    left right rise wall  low  rough
     floor: [[ 1050, 40, 40,  24,   8,  1.6, .8],
             [ 1082,  7, 27,  24,  13,  2,   .3],        // the first terrace, with the granary

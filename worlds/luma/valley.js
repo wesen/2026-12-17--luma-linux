@@ -178,6 +178,15 @@ export function groundAt(x, z) {
   const dx = planned(x + .7, z) - planned(x - .7, z), dz = planned(x, z + .7) - planned(x, z - .7)
   return { meters: w.meters, off: -w.side * w.far, beyond: beyondFloor(s, x, z, w), shore: s.pools.reduce((d, p) => Math.min(d, toLine(x, z, p.on) - p.r), 1e9), steep: 1 - 1 / Math.hypot(1, dx / 1.4, dz / 1.4) }
 }
+/**
+ * For the dry stone walls of a composed land that says `walls` (places/): how far up the side a point lies in ledges, from 0 at the floor edge to ledges at the top,
+ * and how much of that land holds here. Null where no wall is asked for. It uses the same numbers as shaped().
+ */
+export function wallField(x, z) {
+  const w = toWay(x, z), s = shapeAt(w.meters); if (!s?.walls) return null
+  const d = beyondFloor(s, x, z, w), dug = s.terraces ?? 0, rise = keyed(s.floor, w.meters, 3), n = s.ledges
+  return { s, w, k: share_(s, w.meters), u: clamp((d + (dug ? .3 : .8) * hum(x, z, 5, 73)) / rise) * n, n, rise, dug, wall: keyed(s.floor, w.meters, 4) }
+}
 /** Does somebody compose the land here (places/), or does it follow from the numbers of its chapter? */
 export const composedAt = meters => !!shapeAt(meters)
 /** How thick plants stand between the groups here, from 0 to 1. In the groups it is always 1. */

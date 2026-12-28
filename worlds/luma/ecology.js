@@ -20,7 +20,9 @@ const front = (more = {}) => [giantLeaf, { apart: 2.1, size: [.9, 1.8], patches:
 /** Everything that the file of a part may ask for in `plants`. book: the biotopes of the book. by(far, reach): 1 right at something, and 0 so many meters away. ease(a, b, x): from 0 at a to 1 at b. elder, giantLeaf, cup and grass are models that several parts share. */
 const WORDS = { book, biotope, kit, flora, by, ease, front, finds, elder, giantLeaf, cup, grass }
 /** What grows in each part of the way, by its id. It stands in places/. A part without plants keeps the rows of cast.js. */
-export const BIOTOPES = Object.fromEntries(Object.entries(places).filter(([, p]) => p.plants).map(([id, p]) => [id, p.plants(WORDS)]))
+// A land with walls has no rock faces for plants: what grows on a wall or hangs over its rim would stand out of the dry stone. The steps keep everything else.
+const noWall = b => { const gone = stateOf(b).layers.filter(l => l.on === 'wall' || l.on === 'rim').map(l => l.name); return gone.length ? b.without(...gone) : b }
+export const BIOTOPES = Object.fromEntries(Object.entries(places).filter(([, p]) => p.plants).map(([id, p]) => { const b = p.plants(WORDS); return [id, COMPOSED[id]?.walls ? noWall(b) : b] }))
 /** What some models need in this walk, by the name of the model. A part can add to it (`dress`). soft: many thin blades, whose ink fades from ten meters on. swap: other colors. floats: it only exists on water. */
 const DRESS = { oats: { soft: true, swap: { stain: 'wood', lawn: 'straw' } }, feathergrass: { soft: true }, reedbed: { soft: true }, grass: { soft: true }, lily: { floats: true }, ...Object.assign({}, ...Object.values(places).map(p => p.dress ?? {})) }
 

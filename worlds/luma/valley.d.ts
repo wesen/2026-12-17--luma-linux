@@ -15,6 +15,7 @@ export declare function planned(x:number, z:number):number
 export declare function landsAt(part:number):{a:Chapter, b:Chapter, t:number}
 export declare class Heights { static SIDE:number; at(x:number, z:number):number }
 export declare function composedAt(meters:number):boolean
+export declare function wallField(x:number, z:number):{s:object, w:{meters:number, part:number, side:number, far:number}, k:number, u:number, n:number, rise:number, dug:number, wall:number}|null
 /** How many meters beyond the place where one can still walk this is. Below 0 everything is fine. */
 export declare function beyond(x:number, z:number, sides:number):number
 export declare function spotOf(meters:number, off?:number):[number, number]

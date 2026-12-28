@@ -13,6 +13,8 @@ import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
 import { CHAPTERS, CLEARINGS, Heights, LENGTH, PONDS, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
 import { Ridge } from './ridge.js'
+import { DryWalls } from './drywall.js'
+import { COMPOSED } from './compose.js'
 
 const mix = (a, b, t) => a + (b - a) * t
 /** Numbers by chance, but always the same ones for the same place. */
@@ -400,6 +402,7 @@ export class Ground {
 const SKIES = [23, 41, 7]                                     // the shape of the horizon. It changes in the forest and in the dark, where nobody sees it
 const HAZE = .42                                              // one sees farther here than in a scene of the library, or the walls of the valley would be paler than the horizon behind them
 const NEAR = 90, SEE = 270                                    // a place wakes up at this distance from its edge, and is drawn from that one, in meters
+const HAS_WALLS = Object.values(COMPOSED).some(c => c.walls)          // walls of dry stone (drywall.js)
 const MIRRORS = new Set(['mirror']), PLAIN = new Set(), m4 = new T.Matrix4(), seen = new T.Frustum(), ball = new T.Sphere()
 export class Vast extends TwoEyes {
   constructor(where, { kinds, table, fixed, clear, growth, heights = new Heights() }) {
@@ -407,7 +410,7 @@ export class Vast extends TwoEyes {
     PONDS.forEach(([ax, az, bx, bz, r], i) => { this.U.pond.value[2 * i].set(ax, az, bx, bz); this.U.pond.value[2 * i + 1].x = r })
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
-    this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear, growth: growth?.(heights) }); this.soil = new Ground(this, heights, this.scenery.growth?.floor); this.spot = [NaN, NaN]; this.lampsAt = 0
+    this.scenery = new Scenery(this, { kinds, table, fixed, heights, clear, growth: growth?.(heights) }); this.soil = new Ground(this, heights, this.scenery.growth?.floor); this.dry = HAS_WALLS ? new DryWalls(this, heights) : null; this.spot = [NaN, NaN]; this.lampsAt = 0
   }
   // The water of the walk has one color and mirrors nothing, since a mirror means that everything is drawn twice. In a composed chapter it may do so, while still water is in view.
   tailor(text) {
@@ -490,8 +493,10 @@ export class Vast extends TwoEyes {
   }
   /** Ground and plants around the wearer, for at most so many milliseconds. true: all is there. */
   grow(ms, x, z) {
-    if (!(Math.hypot(x - this.spot[0], z - this.spot[1]) < 4)) { this.spot = [x, z]; this.soil.look(x, z); this.scenery.look(x, z) }
-    const start = performance.now(), done = this.soil.grow(ms); return this.scenery.grow(Math.max(.2, ms - (performance.now() - start))) && done
+    if (!(Math.hypot(x - this.spot[0], z - this.spot[1]) < 4)) { this.spot = [x, z]; this.soil.look(x, z); this.scenery.look(x, z); this.dry?.look(x, z) }
+    const start = performance.now(); if (!this.dry?.built) { const done = this.soil.grow(ms); return this.scenery.grow(Math.max(.2, ms - (performance.now() - start))) && done }
+    const done = this.soil.grow(Math.max(.2, ms * .45)), plants = this.scenery.grow(Math.max(.2, ms * .35 - (performance.now() - start))), walls = this.dry.grow(Math.max(.2, ms - (performance.now() - start)))
+    return done && plants && walls
   }
   sift(camera, name) {
     [camera, name] = this.closer(camera, name); super.sift(camera, name)
