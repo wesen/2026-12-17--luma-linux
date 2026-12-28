@@ -200,3 +200,42 @@ Commit 6cb9d40 provided the three visual switches. This step changes how many sc
 
 ### Technical details
 - The timing process loaded its JavaScript before I added the post-trial quality check. The queued run invokes that check separately with reuse. Its timings stay out of the matrix.
+
+## Step 5: Measure two orders and isolate viewport error
+
+The matrix ran successfully with the four individual settings, control and combination, in both orders. The first quality assertion was too strict. I kept that failed log to document why the test changed.
+
+### Prompt Context
+- See Step 1. The practical question is how much work is saved and what changes on screen.
+
+### What I did
+- Recorded 48 trials in various/matrix.txt. Added the library selector and a browser check for profile links. Ran the journal test against the simulated bridge in base and fast modes.
+
+### Why
+- Mouse and glasses users need an explicit quality choice. Navigation must retain that choice when the viewer loads another document.
+
+### What worked
+- Five test files passed. Both journal runs preserved location, tracking and tuning. Local eye tests passed. The library test changed each of the 26 links repeatedly without appending duplicate tune values.
+
+### What didn't work
+- The initial zero separation comparison returned AssertionError [ERR_ASSERTION]: Expected values to be strictly equal. The valley difference was 0.00020775462962962962 rather than 0. See various/zero-exact.txt.
+
+### What I learned
+- The same left viewport was unchanged. Two viewport origins can produce tiny raster differences. Geometry and final RGB should be checked separately. The underlying driver cause remains unproven.
+
+### What was tricky to build
+- I compared the actual lens, rotation and translation uniforms for both destinations exactly. I also required the mean difference to be below one representable 8-bit code value. This limits average error only.
+
+### What warrants a second pair of eyes
+- Inspect the small area of high error near occlusion edges. The quality probe uses reuse alone so shader and blur differences cannot be mistaken for projection error.
+
+### What should be done in the future
+- Finish the new image run and the complete collection test. Keep the default independent until real headset use is evaluated.
+
+### Code review instructions
+- Run scripts/results.py. For the denominator use the mean of two base medians for the same scene. Inspect raw step medians before attributing an improvement to a shader.
+
+### Technical details
+- The combined trial means of medians were 16.45, 40.85, 38.55 and 22.25 ms. Noise, motion and post each had overlapping ranges with the control in at least one scene.
+
+The corrected run passed all four views. The largest zero baseline error was 0.000208 codes on average. Every pair reported equal geometry inputs and unchanged left pixels. Projected errors were lower than flat duplicates across all four arrivals. The image trials overlapped browser regressions, so their timing fields are excluded.

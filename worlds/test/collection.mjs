@@ -7,6 +7,7 @@ const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true,args:
 const urls=process.argv.slice(2)
 const chapters=JSON.parse(await readFile('web/build/visits/book/chapters.json','utf8'))
 const defaults=[
+  'ready/index.html',
   ...['book','understorey','ninety-nine'].map(id=>'ready/'+id+'/index.html'),
   'ready/walk/visit.html?mouse=1', 'index.html',
   ...Object.keys(chapters).map(id=>'visit.html?scene='+id),
@@ -33,7 +34,15 @@ try {
     })
     try{
       await page.goto('http://localhost/'+path)
-      if(path.startsWith('ready/')&&!path.startsWith('ready/walk/')) {
+      if(path==='ready/index.html'){
+        for(const profile of ['base','reuse','fast','base']){
+          await page.selectOption('#tune',profile)
+          const links=await page.locator('#visits a').evaluateAll(nodes=>nodes.map(a=>a.href))
+          assert.equal(links.length,2*(Object.keys(chapters).length+2))
+          for(const href of links) assert.deepEqual(new URL(href).searchParams.getAll('tune'),[profile])
+        }
+        console.log('rendering selection applies to both links for each visit')
+      } else if(path.startsWith('ready/')&&!path.startsWith('ready/walk/')) {
         console.log(await page.title())
         if(path.includes('book/'))assert.equal(await page.locator('article.chapter a[href^="../walk/"]').count(),Object.keys(chapters).length)
         await page.waitForSelector('button',{state:'attached'})
@@ -47,30 +56,33 @@ try {
             land.stage.constructor.card.readRenderTargetPixels(page,0,0,page.width,page.height,data)
             return data
           }
-          const left=pixels(l),mono=location.search.includes('mouse')
+          const mono=location.search.includes('mouse')
+          let left,right
           const borrowed=!!land.stage.pairs[0].borrowed
           if(borrowed){
             // The right texture is stale in this mode. Inspect the displayed halves instead.
             const gl=land.stage.constructor.card.getContext(), v=worlds.view()
-            const head={position:l.eye.position.clone(),quaternion:l.eye.quaternion}
+            const head=land.stage.held_
             land.stage.present(head,v,true)
             const half=i=>{
               const data=new Uint8Array(v.width*v.height*4)
               gl.readPixels(i*v.width,0,v.width,v.height,gl.RGBA,gl.UNSIGNED_BYTE,data)
               return data
             }
-            const a=half(0),b=half(1)
-            return {borrowed,pos:pilot.head().position,varied:a.some((x,i)=>i%4!==3&&x!==a[i%4]),
-              different:a.some((x,i)=>i%4!==3&&x!==b[i])}
+            left=half(0)
+            right=half(1)
+          } else {
+            left=pixels(l)
+            right=mono?null:pixels(r)
           }
-          const right=mono?null:pixels(r)
-          return {borrowed,name:land.name,pos:pilot.head().position,separation:mono?null:l.eye.position.distanceTo(r.eye.position),
+          return {borrowed,name:land.name,pos:pilot.head().position,separation:mono||borrowed?null:l.eye.position.distanceTo(r.eye.position),
             varied:left.some((x,i)=>i%4!==3&&x!==left[i%4]),
             different:right&&left.some((x,i)=>i%4!==3&&x!==right[i])}
         })
         console.log(result)
         assert.equal(result.borrowed,path.includes('tune=fast')&&!path.includes('mouse'))
-        assert.ok(result.pos.every(Number.isFinite)&&result.varied&&(result.separation===null||(result.borrowed||result.separation>0)&&result.different))
+        assert.ok(result.pos.every(Number.isFinite)&&result.varied)
+        if(!path.includes('mouse')) assert.ok(result.different && (result.borrowed || result.separation>0))
         if (!path.includes('mouse') && /product=(understorey|ninety-nine)/.test(path)) {
           await page.keyboard.press('g')
           await page.waitForFunction(()=>worlds.mode==='map'&&worlds.album.mesh.visible)

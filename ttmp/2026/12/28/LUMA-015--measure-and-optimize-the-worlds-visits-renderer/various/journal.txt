@@ -1,0 +1,42 @@
+book/valley28-4 {
+  fps: 0,
+  worlds: 0,
+  scale: 0.6,
+  cost: { step: 0, eye: 461.182863, right: 8.627395, show: 9.408279 },
+  busy: { front: [ 0.2, 0.2 ] },
+  tracking: 'steady',
+  chip: 461.2,
+  quick: 0
+}
+book/game28-1 {
+  fps: 1,
+  worlds: 0,
+  scale: 0.6,
+  cost: {
+    step: 0,
+    eye: 218.016404,
+    right: 12.628385,
+    show: 0.7000000029802322
+  },
+  busy: { front: [ 0.1, 0.1 ] },
+  tracking: 'steady',
+  chip: 218,
+  quick: 0
+}
+book/valley28-4 {
+  fps: 0,
+  worlds: 0,
+  scale: 0.6,
+  cost: {
+    step: 0,
+    eye: 489.763853,
+    right: 6.00177,
+    show: 0.6000000014901161
+  },
+  busy: { front: [ 0.1, 0.1 ] },
+  tracking: 'steady',
+  chip: 489.8,
+  quick: 0
+}
+Next visit and journal return preserved the pose connection and restored the note location.
+exit=0

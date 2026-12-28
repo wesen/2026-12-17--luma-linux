@@ -21,6 +21,16 @@ strong{color:#93422b}details{padding:1em 0}summary{cursor:pointer}
 <section><div><h2>Ninety-Nine</h2>The last train into a village of discarded things.</div><nav><a href="ninety-nine/">Stay a night</a></nav></section>
 <details open><summary>Experimental visits</summary>
 <p>Mouse visits work here. For glasses, start the Luma bridge and use the wide display. Use M to visit the next scene, floor or night.</p>
+<label>Rendering
+<select id="tune">
+  <option value="base">Original</option>
+  <option value="fast">All four changes</option>
+  <option value="noise">Noise texture</option>
+  <option value="motion">Less distant animation</option>
+  <option value="post">Simpler glow</option>
+  <option value="reuse">Reproject the right eye</option>
+</select></label>
+<p>Right-eye projection applies only in stereo. It can stretch edges and miss details behind nearby objects. Choose Original for two independent views.</p>
 <div id="visits"></div></details>
 <script>
 for (const [label,q] of [['Understorey','product=understorey'],['Ninety-Nine','product=ninety-nine'],...SCENES.map(id=>[id,'scene='+id])]) {
@@ -34,5 +44,15 @@ for (const [label,q] of [['Understorey','product=understorey'],['Ninety-Nine','p
   }
   document.querySelector('#visits').append(row)
 }
+const tuning=document.querySelector('#tune')
+function selectRendering(){
+  for(const link of document.querySelectorAll('#visits a')){
+    const url=new URL(link.href)
+    url.searchParams.set('tune',tuning.value)
+    link.href=url.href
+  }
+}
+tuning.addEventListener('change',selectRendering)
+selectRendering()
 </script>
 </html>

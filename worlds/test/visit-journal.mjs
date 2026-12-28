@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {chromium} from 'playwright-core'
 
+const profile = process.argv[2] ?? 'base'
 const root = new URL('..', import.meta.url).pathname
 const port = 8900 + process.pid % 300 * 2
 const kept = await mkdtemp(join(tmpdir(), 'visit-journal-'))
@@ -19,13 +20,13 @@ try {
   page.on('pageerror', e => errors.push(e.message))
   const ready = async name => {
     await page.waitForFunction(id => window.worlds?.land.name === id && worlds.land.stage.pairReady && worlds.status.tracking === 'steady',name,{timeout:60000})
-    assert.equal(new URL(page.url()).searchParams.get('tune'),'fast')
-    assert.ok(await page.evaluate(()=>worlds.land.stage.pairs[0].borrowed))
+    assert.equal(new URL(page.url()).searchParams.get('tune'),profile)
+    assert.equal(await page.evaluate(()=>worlds.land.stage.pairs[0].borrowed),['reuse','fast'].includes(profile))
     console.log(name, await page.evaluate(()=>worlds.status))
   }
   const press = key => page.keyboard.press(key)
   for (let i=0; ; i++) {
-    try { await page.goto('http://127.0.0.1:'+port+'/visit.html?tune=fast&ws='+(port+1)); break }
+    try { await page.goto('http://127.0.0.1:'+port+'/visit.html?tune='+encodeURIComponent(profile)+'&ws='+(port+1)); break }
     catch (error) { if (i > 40 || bridge.exitCode !== null) throw error; await page.waitForTimeout(100) }
   }
   await ready('book/valley28-4')

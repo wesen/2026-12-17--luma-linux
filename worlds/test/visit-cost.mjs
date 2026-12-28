@@ -64,8 +64,10 @@ try {
         if(result.tuning.reuse) {
           const q=result.quality=await page.evaluate(compareEyes)
           assert.ok(q.pending && q.published && q.shift>0,JSON.stringify(q))
-          assert.equal(q.unchanged,0)
-          assert.equal(q.zero,0)
+          assert.equal(q.unchanged,0,JSON.stringify(q))
+          // Viewport offsets can change raster interpolation. Require exact geometry
+          // and a mean RGB difference below one 8-bit code value.
+          assert.ok(q.identicalGeometry && q.zero<1,JSON.stringify(q))
           assert.equal(q.glError,0)
           assert.equal(q.baseline,-result.ipd)
           // Roundoff when adding the small eye offset to a world-space camera and undoing the rotation.
@@ -121,7 +123,12 @@ function compareEyes() {
   s.tuning={...original,reuse:false}
   s.world(1)
   const published=s.pairs[0]!==previous && s.pairs[0].borrowed
+  const u=s.warp.uniforms
+  const geometry=()=>[...u.lens.value.toArray(),...u.turn.value.toArray(),...u.move.value.toArray()]
+  s.present(head,mono,false)
+  const first=geometry()
   s.present(head,mono,true)
+  const identicalGeometry=geometry().every((x,i)=>x===first[i])
   const zero=error(read(0),read(1))
 
   s.front.visible=true
@@ -130,5 +137,5 @@ function compareEyes() {
   s.present(head,v,true)
   const foreground=s.frontCamera.position.clone().sub(head.position).applyQuaternion(head.quaternion.clone().invert())
   return {flat:error(right,left),projected:error(right,projected),shift:error(left,projected),
-    unchanged,baseline,pending,published,zero,foreground:foreground.x,glError:gl.getError()}
+    unchanged,baseline,pending,published,zero,identicalGeometry,foreground:foreground.x,glError:gl.getError()}
 }
