@@ -155,12 +155,19 @@ export function corridorOn(stage, world, { at: [X, Z], y: Y, turn }) {
     const mine = staysOf(world).yard ?? (world.now.stayed ? { high: EYES } : null); S.mine = mine; if (S.all === null || world.now.stayed) S.all = !!mine
     // Outside everything begins anew, like the rounds. Whoever has stayed once is there from the first time on.
     if (!hall || w > 1 || w < ROOMS - .4) { Object.assign(S, { hook: 0, since: 0, own: null, all: !!mine }); S.there.clear(); return } if (!night) { S.since = 0; return }
+    if (inside) follows(now, u + EVERY * R, w); else Object.assign(P, { at: null, far: 0 })
     // His shoulder: a quarter of a meter below his eyes. The hook stays as high as it was when it could be seen for the first time.
     if (inside) { S.high = S.hook || S.since ? S.high : S.measured ? S.high + (hold(y, .9, 2.2) - S.high) * (1 - Math.exp(-dt / 1.5)) : hold(y, .9, 2.2); S.measured = true; if (!S.hook && [-2, -1, 0, 1, 2].some(k => time(home + k) >= 6)) S.hook = S.high - .25 }
     // Does he stand before the free hook?
     const o = Math.round((u - FREE) / EVERY), before = inside && !mine && S.hook && time(o) >= 6 && Math.abs(u - EVERY * o - FREE) < .75 && g.still > .5; S.since = before ? S.since + dt : 0; if (S.since > WAIT) { S.own = o - 1 + R; stays(world, 'yard', S.mine = { high: +hold(y, .9, 2.2).toFixed(2) }) }
     // From then on he stands there in every piece, as soon as nobody sees that place, or if it is so far away that nobody could tell. Where he has stood himself, he only stands when he has gone away.
-    const first = now.fresh || S.all && !S.there.size; if (S.mine) for (let k = -PEOPLE; k <= PEOPLE; k++) { const m = home + k - 1 + R, d = Math.abs(EVERY * (home + k) + FREE - u); if (S.there.has(m) || !S.all && timeOf(m) < 6) continue; const [x, z] = from(EVERY * (home + k) + FREE, ROOMS + .3); if (first || d > 95 || d > (S.own === m ? 7 : 2) && seenAt(x, Y + 1, z, 1) < .02) S.there.add(m) }
+    // In the moment in which somebody is put back nobody knows yet what he sees, so nothing happens in it.
+    const first = now.fresh || S.all && !S.there.size, same = S.was === R; S.was = R; if (S.mine && (first || same)) for (let k = -PEOPLE; k <= PEOPLE; k++) { const m = home + k - 1 + R, d = Math.abs(EVERY * (home + k) + FREE - u); if (S.there.has(m) || !S.all && timeOf(m) < 6) continue; const [x, z] = from(EVERY * (home + k) + FREE, ROOMS + .3); if (d > 95 || d > (first || S.own !== m ? 2 : 7) && (first || seenAt(x, Y + 1, z, 1) < .02)) S.there.add(m) }
+  }
+  // Whoever walks in here and stops hears one more step, a moment later. It comes from where he has come from, and if he looks there, there is nothing. He is measured in the unrolled corridor, so nobody hears anything when he is put back.
+  const P = { at: null, pace: 0, far: 0, due: 0, way: 1, rng: random('one more step') }, follows = ({ dt, guest: g, dark, says }, ...at) => {
+    const [d, e] = P.at ? at.map((v, k) => v - P.at[k]) : [0, 0], l = Math.hypot(d, e); P.at = at; if (!dt || l > 3) return; P.pace += (l / dt - P.pace) * (1 - Math.exp(-8 * dt)); if (P.pace > .5) { P.far += l; P.due = P.rng(.3, .5); if (Math.abs(d) > .5 * l) P.way = Math.sign(d); return }
+    if (P.far < 2.5 || (P.due -= dt) > 0) return; P.far = 0; const [x, z] = from(S.u - 2.3 * P.way, S.w); if (!dark?.followed && g.ahead(x, g.y, z) < .3) says?.push(['sole', x, Y + .05, z])
   }
   const A = new Float32Array(4), B = new Float32Array(4 * (2 * SIDES + 1)), bare = new Throng(stage, { name: 'corridor', bodies: [bodies.hall], many: 1, motion: text + HOUSE + HALLS, rows: 1, casts: false, body: false }), wall = new Throng(stage, { name: 'hooks', bodies: bodies.hung, many: 2 * SIDES + 1, motion: text + HOUSE + HUNG, rows: 1, casts: false, body: false })
   return [
@@ -170,7 +177,7 @@ export function corridorOn(stage, world, { at: [X, Z], y: Y, turn }) {
       wall.put([B], i => { const x = B[4 * i] - 7, d = Math.abs(x - S.u); return !on && (x < -END || x > END) ? -1 : d < 9 ? 0 : d < 27 ? 1 : 2 }); return { near: false }
     } },
     standingOn(stage, Array.from({ length: 2 * PEOPLE + 1 }, () => [X, Y, Z, 0, 0]), { person: oneself, name: 'stays yard', through: text, near: 9, middle: 24, does(q, now) {
-      think(now); const o = S.home + q.i - PEOPLE; q.size = 0; if (!S.night || !S.inside || !S.mine || !S.there.has(o - 1 + S.R)) return; const [x, z] = from(EVERY * o + FREE, ROOMS + STANDS); Object.assign(q, { x, y: Y, z, turn: turn + Math.PI, size: S.mine.high / EYES })
+      think(now); const o = S.home + q.i - PEOPLE; q.size = 0; if (!S.night || !S.inside || !S.mine || !S.there.has(o - 1 + S.R)) return; const [x, z] = from(EVERY * o + FREE, ROOMS + STANDS); Object.assign(q, { x, y: Y, z, turn: turn + Math.PI, size: S.mine.high / EYES, far: Math.hypot(x - now.eye[0], z - now.eye[2]) })
     } }),
   ]
 }

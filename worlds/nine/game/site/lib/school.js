@@ -50,17 +50,15 @@ const porch = h => {
 
 // #region school
 const outside = () => made('schoolhouse', () => { const h = new Draft('schoolhouse'); front(h); roof(h); tower(h); porch(h); return part('schoolhouse').shape(cast(h.made('schoolhouse', LOOKS), { triangles: 24000, near: 1 })) })
-export const school = () => made('school', () => part('school').emit(outside(), once).state({}).act(({ self, world }) => {
-  standsAt(self.node.matrix); const g = world?.guest?.at; if (!g) return; const [x, y, z] = point(place.back, [g.x, g.y, g.z])
-  // Whoever has gone out begins anew. He has to be some steps away from the door for that, because from the threshold one still sees the first hooks.
-  if (z > 1 || z < HALL[1] - .4 || Math.abs(x) > HALF || y < -1 || y > 3) place.rounds = 0
-}))
+export const school = () => made('school', () => part('school').emit(outside(), once).state({}).act(({ self, world }) => { standsAt(self.node.matrix); const g = world?.guest?.at; if (g) leaves(g.x, g.y, g.z) }))
 // #endregion
 
 // #region again
 // Where the School stands, and how often he has come back to its door.
 const place = { at: null, back: null, rounds: 0 }
 export const where = () => place, rounds = () => place.rounds, standsAt = m => { if (place.at !== m) Object.assign(place, { at: m, back: invert(m) }) }
+// Whoever has gone out begins anew. He has to be some steps away from the door for that, because from the threshold one still sees the first hooks.
+export function leaves(x, y, z) { const [u, h, w] = point(place.back, [x, y, z]); if (w > 1 || w < HALL[1] - .4 || Math.abs(u) > HALF || h < -1 || h > 3) place.rounds = 0 }
 export function again(x, z, y = 0) {
   if (!place.back || !endless()) return null; const [u, , w] = point(place.back, [x, y, z]); if (w > -.3 || w < HALL[1] - .1 || Math.abs(u) < EVERY / 2 + .6 || Math.abs(u) > EVERY) return null
   const k = u > 0 ? -EVERY : EVERY, m = place.at; place.rounds += u > 0 ? 1 : -1; return [k * m[0], k * m[2]]
