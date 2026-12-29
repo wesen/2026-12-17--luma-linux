@@ -11,7 +11,7 @@ import { headed } from './slide.js'
 import { personOf, standingOn, turned } from './standing.js'
 import { stays, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
-import { seenAt } from './wake.js'
+import { unseen } from './wake.js'
 
 const hold = (v, a, b) => Math.min(b, Math.max(a, v)), DEG = 180 / Math.PI, EYES = 1.6
 // #region people
@@ -31,7 +31,7 @@ const meIn = world => staysOf(world).hollow ?? (world.now.stayed ? { high: EYES,
 // WAIT: so many seconds one has to stand in the free place. LOWEST: the number of the last gate under which somebody who is not from here can stand.
 const WAIT = 3, LOWEST = 3
 export function lineOn(stage, world, lay) {
-  const S = lineIn(world), n = LINE.n, middle = lay.at(8), at = p => lay.at(p), unseen = p0 => [p0, p0 + 1, p0 + 3, 9, 15, 25].every(p => { const q = at(Math.min(25, p)); return seenAt(q.x, q.y + .8 * q.size, q.z, .8 * q.size + .1) < .02 }); let last = null
+  const S = lineIn(world), n = LINE.n, middle = lay.at(8), at = p => lay.at(p), nobodyLooks = p0 => [p0, p0 + 1, p0 + 3, 9, 15, 25].every(p => { const q = at(Math.min(25, p)); return unseen(q.x, q.y + .8 * q.size, q.z, .8 * q.size + .1) }); let last = null
   // Once in every picture, before anybody is placed.
   const think = now => {
     if (last === now.t) return; last = now.t; lineIn(world); const { guest: g, dt } = now, free = S.moved - 1, a = at(0), far = Math.hypot(g.x - middle.x, g.z - middle.z), first = at(S.moved); S.since += dt
@@ -41,9 +41,9 @@ export function lineOn(stage, world, lay) {
     const f = free >= 0 && free <= LOWEST ? at(free) : null, stands = f && Math.hypot(g.x - f.x, g.z - f.z) < .62 && Math.abs(g.y - f.y) < 2.4; S.there = stands ? S.there + dt : 0; if (stands && S.there > WAIT && !staysOf(world).hollow) S.stood = { place: free, moved: S.moved, high: hold(g.y - f.y, .9, 2.2) }
     // They only move when nobody sees it.
     const wants = S.moved === 0 ? S.looked > 1.2 : stands ? S.there > 2 && S.moved <= LOWEST : S.away > 15 && far < 45 && S.moved < 12
-    if (wants && S.since > 3 && unseen(S.moved)) { S.moved++; S.since = S.there = S.away = 0; for (let k = 0; k < 9; k++) { const q = at(S.moved + [0, 1, 2, 3, 5, 7, 10, 14, 19][k]); S.steps.push([now.t + .06 + .075 * k + .03 * (k % 3), 'sole', q.x, q.y + .05, q.z]) } S.steps.sort((p, q) => p[0] - q[0]) }
+    if (wants && S.since > 3 && nobodyLooks(S.moved)) { S.moved++; S.since = S.there = S.away = 0; for (let k = 0; k < 9; k++) { const q = at(S.moved + [0, 1, 2, 3, 5, 7, 10, 14, 19][k]); S.steps.push([now.t + .06 + .075 * k + .03 * (k % 3), 'sole', q.x, q.y + .05, q.z]) } S.steps.sort((p, q) => p[0] - q[0]) }
     // Whoever has stood there and is gone stays.
-    if (S.stood && !staysOf(world).hollow) { const q = at(S.stood.place + S.moved - S.stood.moved); if (Math.hypot(g.x - q.x, g.z - q.z) > 8 && seenAt(q.x, q.y + 1, q.z, 1) < .02) { stays(world, 'hollow', { high: +S.stood.high.toFixed(2), place: S.stood.place }); S.from = S.stood.moved } }
+    if (S.stood && !staysOf(world).hollow) { const q = at(S.stood.place + S.moved - S.stood.moved); if (Math.hypot(g.x - q.x, g.z - q.z) > 8 && unseen(q.x, q.y + 1, q.z, 1)) { stays(world, 'hollow', { high: +S.stood.high.toFixed(2), place: S.stood.place }); S.from = S.stood.moved } }
   }
   // Where somebody looks: straight on, at whoever comes toward him, and once over his shoulder at whoever joins the line behind him.
   const looks = (q, now, size) => {

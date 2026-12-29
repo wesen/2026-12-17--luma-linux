@@ -7,7 +7,7 @@
 import { FREE, LAID, TOP } from './smallones.js'
 import { gazeFrom, turned } from './standing.js'
 import { stays, staysOf } from './stays.js'
-import { seenAt } from './wake.js'
+import { unseen } from './wake.js'
 
 // WIDE: so near one has to stand, and WAIT: for so long. AWAY: so far one has to go before somebody is there. LATE: so much later it looks where one looks. REST: so long nobody may have seen it before it turns.
 const WIDE = 1.3, WAIT = 3, AWAY = 6.5, LATE = 1.1, REST = .4, hold = (v, a, b) => Math.min(b, Math.max(a, v))
@@ -19,7 +19,7 @@ export function freeStone(world, { at: [x, z], turn, key = 'moor' }) {
   const spots = [{ x, y, z, turn, own: { ...STILL, form: LAID, thick: .17 } }, { x, y: y + TOP, z, turn, own: { ...STILL, red: true, size: 0, nod: .05 } }, ...BESIDE.map(([s, b]) => { const p = x - s * up[1] + b * up[0], q = z + s * up[0] + b * up[1]; return { x: p, y: H.at(p, q), z: q, turn: Math.atan2(-p, -q), own: {} } })]
   let stone = null, me = null
   return { at: [x, z], y, spots, bare: [[x, z, 2]], think(now, who) {
-    stone ??= who.find(q => q.home === spots[0]); me ??= who.find(q => q.home === spots[1]); const list = staysOf(world), g = now.guest, d = Math.hypot(g.x - x, g.z - z), yaw = look(now, LATE), hidden = seenAt(x, y + TOP + .25, z, .4) < .02
+    stone ??= who.find(q => q.home === spots[0]); me ??= who.find(q => q.home === spots[1]); const list = staysOf(world), g = now.guest, d = Math.hypot(g.x - x, g.z - z), yaw = look(now, LATE), hidden = unseen(x, y + TOP + .25, z, .4)
     if (!list[key] && !world.now.stayed) {
       if (d < WIDE && g.still > .5) { S.since += now.dt; if (S.since > WAIT) Object.assign(S, { done: true, high: hold(g.y - H.at(g.x, g.z), .9, 2.2) }) }
       if (S.done && d > AWAY && hidden) stays(world, key, { high: +S.high.toFixed(2), yaw: +turned(yaw ?? turn).toFixed(2) }); else { stone.form = LAID; me.size = 0; return }

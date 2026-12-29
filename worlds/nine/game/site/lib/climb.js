@@ -14,7 +14,7 @@ import { gazeFrom, turned } from './standing.js'
 import { stays, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 import { Throng } from './throng.js'
-import { seenAt, stands } from './wake.js'
+import { stands, unseen } from './wake.js'
 
 const RAD = Math.PI / 180, KEY = 'terraces', EYES = 1.6, here = aloft([[0, 0, 0]]), hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, soft = (a, b, v) => { const t = hold((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 export const standOf = (q, place, water) => { const [x, z] = place.place(q.u, q.v); return { at: [x, q.y - water, z], turn: Math.atan2(...place.out) + q.turn * RAD } }
@@ -103,7 +103,7 @@ export function livingOn(stage, world, stand, steps) {
     }
     if (S.play) playing(now, x, z, out)
     // He has stayed as soon as he is away, and cannot see how he appears there.
-    if (S.done && !staysOf(world)[KEY] && !up && S.away > 9 && (S.away > 48 || seenAt(lx, ly + 1.4, lz, 1) < .02)) stays(world, KEY, { high: +S.high.toFixed(2), yaw: 0 })
+    if (S.done && !staysOf(world)[KEY] && !up && S.away > 9 && unseen(lx, ly + 1.4, lz, 1)) stays(world, KEY, { high: +S.high.toFixed(2), yaw: 0 })
   }
   const playing = (now, x, z, out) => {
     const P = S.play, { guest: g, dt } = now, was = P.last, q0 = into(...was), house = q0[2] < D + .15; if (house && !out && !world.now.climbs) return          // nobody takes a step while he looks into the room
@@ -116,7 +116,7 @@ export function livingOn(stage, world, stand, steps) {
   return [
     { t: watcher.t, who: [face], tend(_, now) {
       step(now); const { dt, guest: g, eye } = now, far = Math.hypot(eye[0] - lx, eye[2] - lz), stayed = !!staysOf(world)[KEY] || !!world.now.stayed; if (stayed || far > 300 || S.mode === 'gone' && (S.rest += dt) < 25) return { on: false }
-      if (S.mode === 'gone') { if (S.away < 58 || seenAt(lx, ly + 1, lz, 1) > .02) return { on: false }; Object.assign(S, { mode: 'watch', out: 1, low: 0, v: 0, rest: 0 }) }
+      if (S.mode === 'gone') { if (S.away < 58 || !unseen(lx, ly + 1, lz, 1)) return { on: false }; Object.assign(S, { mode: 'watch', out: 1, low: 0, v: 0, rest: 0 }) }
       if (world.now.bold) S.out = +world.now.bold; else if (S.mode === 'watch' && (S.away < SHY || S.y - S.high > F - 1 && S.away < 30)) S.mode = 'in'
       // Slowly at first. It never hurries, and it never takes its eyes off him.
       if (S.mode === 'in') { S.v += ((S.out > .02 ? 1.25 : 0) - S.v) * (1 - Math.exp(-1.6 * dt)); S.out = Math.max(0, S.out - S.v * dt * hold(.25 + 2.4 * S.out) / watcher.reach(false)); if (S.out < .015) S.low += (.25 + S.low) * 1.5 * dt; if (S.low > 1.5) { Object.assign(S, { mode: 'gone', rest: 0 }); return { on: false } } }

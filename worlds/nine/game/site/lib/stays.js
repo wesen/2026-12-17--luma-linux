@@ -4,7 +4,7 @@
 // It is remembered: whoever comes back to this night finds himself there. No word is said about it, and nothing counts it.
 import { keeper } from './tenants.js'
 import { gazeFrom, personOf, standingOn, turned } from './standing.js'
-import { seenAt } from './wake.js'
+import { unseen } from './wake.js'
 
 const KEY = 'ninety-nine-stays', hold = (v, a, b) => Math.min(b, Math.max(a, v)), read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
 // #region kept
@@ -27,7 +27,7 @@ export function staysAt(world, { key, at: [x, z], y, facing = 0, measure = {}, p
     return [standingOn(stage, [[x, y, z, facing * 180 / Math.PI, 0]], { person: made(key, { wear: 'coat', seed: 5, ...measure }, pose), name: `stays ${key}`, does(q, now) {
       const list = staysOf(world), g = now.guest, d = Math.hypot(g.x - x, g.z - z), yaw = look(now, late); if (!list[key] && !world.now.stayed) {
         q.size = 0; if (d < wide && g.still > .5) { S.since += now.dt; if (S.since > wait) { S.done = true; S.high = hold(g.y - y, .9, 2.2); S.yaw = turned(Math.atan2(g.look[0], g.look[2]) - facing) } }
-        if (S.done && d > away && (d > 45 || seenAt(x, y + 1, z, 1) < .02)) stays(world, key, { high: +S.high.toFixed(2), yaw: +S.yaw.toFixed(2) }); else return
+        if (S.done && d > away && unseen(x, y + 1, z, 1)) stays(world, key, { high: +S.high.toFixed(2), yaw: +S.yaw.toFixed(2) }); else return
       }
       const mine = list[key] ?? { high: EYES, yaw: 0 }; if (!q.size) q.yaw = mine.yaw ?? 0; q.size = size(mine.high); q.thin = thin
       const off = turned(turned((yaw ?? 0) + wrong - facing) - q.yaw); q.yaw = turned(q.yaw + hold(4 * off, -2.2, 2.2) * now.dt); q.nod += hold((look.state.down - q.nod) * 4, -1.1, 1.1) * now.dt
