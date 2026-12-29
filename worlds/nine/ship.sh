@@ -41,5 +41,6 @@ fs.cpSync('site/vendor', `${to}/vendor`, { recursive: true }); fs.cpSync('site/p
 for (const [, f] of page.matchAll(/(fonts\/[\w-]+\.woff2)/g)) put(f, fs.readFileSync(`site/${f}`)); for (const f of ['NotoSerif', 'Literata', 'Roboto', 'JetBrainsMono', 'three']) put(`licenses/${f}.txt`, fs.readFileSync(`licenses/${f}.txt`))
 for (const [, f] of page.matchAll(/(?:src|href)="(?!data:)([^"]+)"/g)) if (!fs.existsSync(`${to}/${f}`)) throw new Error(`missing: ${f}`)
 const all = fs.readdirSync(to, { recursive: true }).filter(f => fs.statSync(`${to}/${f}`).isFile()), sum = g => (all.reduce((s, f) => s + g(fs.readFileSync(`${to}/${f}`)), 0) / 1e6).toFixed(1)
-console.log(`${all.length} files, ${sum(b => b.length)} MB, ${sum(b => gzipSync(b).length)} MB on their way through the net, in ${to}`); const kept = files.filter(f => texts.get(f) === read(f) && /^[ \t]*\/\//m.test(texts.get(f))); if (kept.length) console.log(`with their comments: ${kept.join(' ')}`)
+const kept = files.filter(f => texts.get(f) === read(f) && /^[ \t]*\/\//m.test(texts.get(f)))
+console.log(`${all.length} files, ${sum(b => b.length)} MB, ${sum(b => gzipSync(b).length)} MB on their way through the net, in ${to}${kept.length ? `\nwith their comments: ${kept.join(' ')}` : ''}`)
 JS

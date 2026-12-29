@@ -58,13 +58,15 @@ float height_(ivec2 c,ivec2 from,int step_){
   if(odd.x+odd.y==2){float e=high_(p+ivec2(d.x,-d.y)),f=high_(p+ivec2(-d.x,d.y));if(abs(e-f)<abs(a-b)){a=e;b=f;}}
   return mix(y,.5*(a+b),tile.w);
 }
+// A large piece at the rim is wider than what is left of the land. Its corners stop where the land ends. Otherwise the height of the rim would go on outside, as a flat hill that is not there.
+vec2 spot_(ivec2 p){return sheet.xy+min(vec2(p),sheet.w-1.)*sheet.z;}
 float cutting=0.;
 vec3 landed(){
   ivec2 q=ivec2(corner.xy),from=ivec2(tile.xy);int step_=int(tile.z),k=int(corner.z);
-  if(corner.w>.5){float y=height_(q,from,step_);return vec3(sheet.xy+vec2(from+q*step_)*sheet.z,y-(corner.w>1.5?skirt:0.)).xzy;}          // the skirt
+  if(corner.w>.5){float y=height_(q,from,step_);return vec3(spot_(from+q*step_),y-(corner.w>1.5?skirt:0.)).xzy;}          // the skirt
   float a=height_(q,from,step_),b=height_(q+ivec2(1,0),from,step_),c=height_(q+ivec2(0,1),from,step_),d=height_(q+ivec2(1),from,step_);
   cutting=abs(b-c)<abs(a-d)?1.:0.;int at=cutting>.5?int[6](0,2,1,1,2,3)[k]:int[6](0,2,3,0,3,1)[k];
-  return vec3(sheet.xy+vec2(from+(q+ivec2(at&1,at>>1))*step_)*sheet.z,at==0?a:at==1?b:at==2?c:d).xzy;
+  return vec3(spot_(from+(q+ivec2(at&1,at>>1))*step_),at==0?a:at==1?b:at==2?c:d).xzy;
 }`
 const LANDED = `${CORNERS}
 out vec3 vP;flat out float size_,cut_;
