@@ -28,6 +28,16 @@ export const hat = asks('kit.hat', { size: 1, ribbon: null }, ({ size, ribbon })
     .emit(tied(part('ribbon').shape(band(.205, .022))).lift(.115))
     .emit(tied(end).follow(({ i }) => [.03 - .06 * i, .11, -.2]).tilt(212), times(2))
 })
+// A blanket that somebody has folded three times, so that something can stand on it. high is where its top lies.
+export const folded = asks('kit.folded', { wide: .62, deep: .5, layers: 3, tint: '#c8412c', shade: '#6e2038', fade: '#f0a04c' }, ({ wide, deep, layers, tint, shade, fade }) => {
+  const thick = .038, lay = i => part('fold' + i).marks('agate').grain(.35).tint(tint).shade(shade).fade(fade)
+    .shape(sheet((v, w) => {          // one fold: it goes over the top, around the front edge, and back below
+      const u = w * 2 - 1, over = u < 0 ? 1 : 0, along = Math.abs(u), z = deep * (.5 - along) + .02 * Math.sin(3 * i + 5 * v), soft = .010 * noise(6 * v + 4 * i, 5 * along + i), edge = Math.min(1, 9 * along)
+      return [wide * (v - .5) * (1 - .03 * i) + .012 * Math.sin(7 * along + 2 * i), thick * (i + .5) + (over ? 1 : -1) * .5 * thick * Math.sqrt(1 - (1 - edge) ** 2) + soft, z + (1 - edge) * .012]
+    }, { rows: 14, columns: 22 }))
+  let all = lay(0); for (let i = 1; i < layers; i++) all = all.emit(lay(i).turn(2.5 * (i % 2 ? 1 : -1)))
+  return part('folded').emit(all)
+})
 // A straw hat with a round crown and a wide brim that has been in the rain. Everybody knows it at first sight, also from the side, and also when nobody is below it. Its colors are its own.
 export const sunhat = asks('kit.sunhat', { size: 1, ribbon: '#d8432f', straw: '#f3dca4', dark: '#a8793f' }, ({ size, ribbon, straw, dark }) => {
   const turn = 2 * Math.PI, wave = a => .022 * Math.sin(2 * a + .7) + .012 * Math.sin(3 * a + 2)          // the brim is not flat any more

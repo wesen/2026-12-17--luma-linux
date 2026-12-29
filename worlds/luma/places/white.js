@@ -80,7 +80,8 @@ export default {
   },
   models: {
     darkrock: { make: ({ kit }) => kit.mossrock({ size: 1 }), swap: { stone: 'ink' } },
-    cupwarm: ({ kit }) => kit.warmcup({ size: 1.9 }),          // it stands again at the camp under the ribs, on the bench of Thirty Doors, and beside the fourth blanket
+    // It stands again at the camp under the ribs, on the bench of Thirty Doors, and beside the fourth blanket, and it has the same size everywhere. Here it was half as large again, and strangers saw a bucket.
+    cupwarm: ({ kit, part, points }) => part('served').emit(kit.folded({ wide: .8, deep: .62 }), points([[0, 0, 74]])).emit(kit.warmcup({ size: 1.25 }).lift(.118), points([[.02, 0]])),
   },
   // One sees the harp from the way in, tiny, in the gap at the end of the fold.
   landmarks: { note: { see: 260 } },
