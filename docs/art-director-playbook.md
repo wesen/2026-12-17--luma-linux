@@ -238,6 +238,36 @@ So they cannot replace the first look of the director, because they do not know 
 
 **When a visitor describes something that cannot be there, first look whether it is there.** A botanist wrote about our snow: "the way the tracks simply stop in the water". We took it for a remark about the colors. It was a river, made by a wrong sign in the engine, and it had been there for four days. Then four of five visitors asked what floats above the pasture. We wanted to move it to the side. It did not belong there at all, and in its real place there was nobody. Both times we had first looked for a matter of taste.
 
+**If a thing carries the story, ask what it is.** In the snow of the Long White stands a cup of tea that somebody has left for you, and the whole story hangs on it. Of our first five visitors, nobody recognised it. We had never noticed, because we knew what it was. Since then there is `studio/ask.sh`: strangers look at one picture and answer one question.
+
+```sh
+studio/ask.sh picture.jpg "What is the small object that stands in the snow, left of the middle? At most five words." 5
+```
+
+| | What strangers said |
+| --- | --- |
+| A bowl with stripes, without a handle | spinning top (3), pot (3), bowl (3) |
+| The cup of the second potter, in the snow and on a bench at night | "a steaming striped mug", and all thirteen who answered said something like it |
+| A pointed hat, flat on the grass | hat (3), hut (2), a pile of stones |
+| The same hat, leaning against a stone. *That was my idea, and I liked it.* | snail shell (5), mushroom (5) |
+| A straw hat with a round crown and a red ribbon | straw hat, all eight |
+
+Three rules for the question:
+
+- **Ask what it is, and not whether they see it.** Whoever is asked for a cup will find one.
+- **Ask before you change anything.** Then you know whether you have made it better. My second hat was worse than the first one, and without asking I would have kept it.
+- **Take two different models.** They make different mistakes.
+
+**Let the artist ask, and not only yourself.** We wrote the question into the brief, and with it the sentence "You do not ask me, and you do not ask yourself. You ask strangers." The first potter made fifteen cups in thirty minutes, and each of them answers what the strangers had said about the one before.
+
+![Fifteen cups by the same potter](pictures/playbook/fifteen-cups.jpg)
+
+*What the potter wrote between them: "four of five strangers called round 1 a striped pot: it was too round and too striped". Later: "the red loop of the ear is the lifebuoy". And then: "The honey-dark glaze made it worse: tin can, metal mug, bucket on a sled." From round 12 on, it stands on our blanket.*
+
+**And then say when it is enough.** Look at the last cup. In the snow, four of five spoke of a mug at last, but on the bench only two did. So the potter gave it a second ear, so that one sees an ear from every side. It worked, and it was a pot. A test like this is a floor. Whoever goes on to please the last stranger as well makes the thing uglier with every round. When the word comes, stop asking, and look again with your own eyes.
+
+**If all of them make the same mistake, look at what is around the thing.** Stranger after stranger said "bucket" and "barrel", and the potter changed the cup again and again. But I had made it half as large again in the snow, so that one finds it: 57 centimetres wide, beside footprints. That *was* a bucket. We made it smaller, turned its handle towards the trail, and put it on a folded blanket. "A cup of tea on a blanket", said the next one. None of that stood in the file that the potter was allowed to change.
+
 **Look out for your own questions.** At first we asked "what disturbs you?", and got something disturbing in nearly every picture. And "where would you like to stay?" measures comfort and not quality. Now we ask "if you could change one thing in this picture, what would it be?", and "which picture would you hang on your wall?" With these, we get wishes instead of complaints, and four of five put the same picture first.
 
 **A picture has no before.** We had bet that at least half of the visitors would take the misty pond for a morning. One of five did. Whoever walks there comes out of the night, and then it is a morning. So show them the place that comes before as well.
