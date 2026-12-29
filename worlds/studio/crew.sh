@@ -4,6 +4,7 @@
 #                                              '<!-- frame: artist -->' in a brief adds ../docs/briefs/frame-artist.md. Pictures of the brief lie in a folder with its name, and arrive as tmp/brief/
 #                                              '<!-- task: 12 -->' and '<!-- persona: lighting-artist -->' link the work to a task and a persona on the desk (desk.mjs)
 #   studio/crew.sh notes <name> <notes.md>     the same one goes on with their own work, with notes of the art director. Pictures lie in a folder with the name of the notes
+#   studio/crew.sh resume <name>               somebody was interrupted before their report, for example because the computer was switched off. They go on in a new session. Give the same MODEL as before
 #   studio/crew.sh tell <name> "..." [picture]  says something to somebody who is at work. They read it with their next round
 #   studio/crew.sh mend <name> [file ...]      gives somebody who is at work the newest version of all files that they have not changed, or only of these, and tries out their camera
 #   studio/crew.sh state                       who has done how much, and what it has cost
@@ -28,7 +29,9 @@ for f in sorted(glob.glob(sys.argv[1]+'/sessions/**/*.jsonl',recursive=True)):
     print('\n## A session\n')
     last=''
     for l in open(f):
-        r=json.loads(l); m=r.get('message',{}); c=m.get('content')
+        try: r=json.loads(l)
+        except ValueError: continue          # the computer was switched off while this line was written
+        m=r.get('message',{}); c=m.get('content')
         if m.get('role')!='assistant' or not isinstance(c,list): continue
         last=''.join(x.get('thinking','') for x in c if x.get('type')=='thinking') if m.get('stopReason')=='error' else ''
         for x in c:
@@ -38,13 +41,15 @@ for f in sorted(glob.glob(sys.argv[1]+'/sessions/**/*.jsonl',recursive=True)):
     if last: print('\n### Here the connection broke, in the middle of a thought. This is how it ended:\n\n'+last[-7000:]+'\n')
 PY
 }
+# onwards <name of the report> <why>: what somebody is told who goes on in a new session
+onwards() { echo "You are continuing a task, because $2. Read tmp/task.md$([ -f "$C/tmp/notes.md" ] && echo ' and tmp/notes.md, the notes of the art director'). Everything that you have built is still there: see 'git diff HEAD -- worlds'. What you have said and done so far is in tmp/so-far.md. Put several pictures on one sheet before you look at them. Go on where you stopped, and write persona/$1 at the end."; }
 # work <name of the report>: sessions, until the report is there
 work() {
   local report=$C/persona/$1 ask=$2
   [ $(($(cat "$C/tmp/times" 2>/dev/null | wc -l) % 2)) = 1 ] && date +%s -r "$(ls -t "$C"/sessions/*.jsonl "$C"/sessions/*/*.jsonl 2>/dev/null | head -1)" >> "$C/tmp/times"      # somebody has stopped them before, so nobody has written down the end
   for k in 1 2 3 4 5; do
     [ "$(cat "$report" 2>/dev/null | wc -w)" -gt 120 ] && break
-    [ $k = 1 ] || { memory; ask="You are continuing a task, because one session can hold only 16 pictures and the last one was full. Read tmp/task.md$([ -f "$C/tmp/notes.md" ] && echo ' and tmp/notes.md, the notes of the art director'). Everything that you have built is still there: see 'git diff HEAD -- worlds'. What you have said and done so far is in tmp/so-far.md. Put several pictures on one sheet before you look at them. Go on where you stopped, and write persona/$1 at the end."; }
+    [ $k = 1 ] || { memory; ask=$(onwards "$1" "one session can hold only 16 pictures and the last one was full"); }
     date +%s >> "$C/tmp/times"; timeout 2400 "$0" inside "$n" pi -p --model "$MODEL" ${THINKING:+--thinking "$THINKING"} --no-context-files --no-skills --no-mcp --session-dir "$C/sessions" --name "$n" "$ask" < /dev/null > "$C/tmp/answer.txt" 2> "$C/tmp/errors.txt"; date +%s >> "$C/tmp/times"
     echo "$n, session $k: exit $?, $(ls "$C/persona/pictures" | wc -l) pictures. $(tail -c 160 "$C/tmp/errors.txt" | tr '\n' ' ')"
   done
@@ -59,6 +64,10 @@ case $act in
   notes)
     [ -f "$3" ] || { echo "there are no notes '$3'"; exit 1; }; k=2; while [ -e "$C/persona/report-$k.md" ]; do k=$((k + 1)); done; cp "$3" "$C/tmp/notes.md"; cp "$3" "$C/persona/notes-$k.md"; [ -d "${3%.md}" ] && mkdir -p "$C/tmp/brief" && cp -r "${3%.md}/." "$C/tmp/brief/"; memory
     work "report-$k.md" "You go on with your own work. The art director has looked at your pictures and has written notes. First read tmp/notes.md (the notes), then tmp/task.md (your brief, which still holds) and tmp/so-far.md (what you have said and done). Your changes are still there: see 'git diff HEAD -- worlds'. Work through the notes from top to bottom, in rounds, with pictures. Put several pictures on one sheet before you look at them, since a session can hold only 16. At the end write persona/report-$k.md: for each note what you did, and what is still weak. At most 400 words.";;
+  resume)
+    [ -d "$C/persona" ] || { echo "there is nobody with the name '$n'"; exit 1; }; pgrep -f "crew.sh inside $n " > /dev/null && { echo "$n is at work"; exit 1; }
+    r=report.md; for f in $(ls "$C/persona" | grep -E '^notes-[0-9]+\.md$' | sort -V); do r=report-${f#notes-}; done; [ "$(cat "$C/persona/$r" 2>/dev/null | wc -w)" -gt 120 ] && { echo "$n has handed in $r already"; exit 0; }
+    memory; work "$r" "$(onwards "$r" "the computer was switched off in the middle of the last session. Nothing is wrong with your work, but look at your last change once, because it may be half done")";;
   tell)
     [ -d "$C/persona" ] && [ -n "$3" ] || { echo "usage: studio/crew.sh tell <name> \"...\" [picture]"; exit 1; }; [ -z "$4" ] || [ -f "$4" ] || { echo "there is no picture '$4'"; exit 1; }
     at=$(date +%H%M%S); mkdir -p "$C/persona/messages"; { echo "$3"; [ -n "$4" ] && echo && echo "See tmp/brief/$(basename "$4")."; } > "$C/tmp/message"; [ -n "$4" ] && mkdir -p "$C/tmp/brief" && cp "$4" "$C/tmp/brief/"
@@ -78,7 +87,9 @@ import glob,json,os,sys,subprocess
 c,n=sys.argv[1:]; calls=pics=0; money=0.; tokens=0
 for f in glob.glob(c+'sessions/**/*.jsonl',recursive=True):
     for l in open(f):
-        m=json.loads(l).get('message',{}); u=m.get('usage') or {}; tokens+=u.get('totalTokens',0) or 0; money+=((u.get('cost') or {}).get('total') or 0)
+        try: m=json.loads(l).get('message',{})
+        except ValueError: continue          # the computer was switched off while this line was written
+        u=m.get('usage') or {}; tokens+=u.get('totalTokens',0) or 0; money+=((u.get('cost') or {}).get('total') or 0)
         if m.get('role')=='assistant' and isinstance(m.get('content'),list): calls+=sum(x.get('type') in('toolCall','tool_use') for x in m['content'])
 t=[int(x) for x in open(c+'tmp/times').read().split()] if os.path.exists(c+'tmp/times') else []; busy=not subprocess.run(['pgrep','-f',f'crew.sh inside {n} '],capture_output=True).returncode; import time
 if len(t)%2 and not busy: t.append(int(max([os.path.getmtime(f) for f in glob.glob(c+'sessions/**/*.jsonl',recursive=True)] or [t[-1]])))      # somebody has stopped it, so nobody has written down the end
@@ -91,5 +102,5 @@ PY
     r=${3:-$(ls "$C/persona/pictures" | grep -o '^r[0-9]*' | tr -d r | sort -n | tail -1)}; montage "$C"/persona/pictures/r"$r"-*.jpg -tile 3x -geometry 640x400+4+4 -background '#222' "$C/sheet.jpg" && echo "$C/sheet.jpg: round $r, from left to right: $(cd "$C/persona/pictures" && ls r"$r"-*.jpg | tr '\n' ' ')";;
   diff) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD -- worlds docs;;          # new files count as well
   take) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD --binary -- worlds docs > "$C/tmp/work.patch" && git -C "$ROOT" apply --3way "$C/tmp/work.patch" && git -C "$ROOT" diff --stat HEAD | tail -8;;
-  *) sed -n 2,13p "$0";;
+  *) sed -n 2,14p "$0";;
 esac
