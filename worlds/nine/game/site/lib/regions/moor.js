@@ -7,7 +7,7 @@ import { around, heightAt, polar, SLOPE, thousand } from '../thousand.js'
 
 // On night 1 u is south and v is west, both from [-155, 0]. The rows are arcs around the Heap (thousand.js, SLOPE). GAP: so many degrees to the side of the middle the way goes up through all of them, in one straight line.
 export const GAP = 0
-const up = r => around(r, GAP)
+const up = r => around(r, GAP), BEFORE = [[-56, -22], [-44, -31], [-30, -42], [-14, -47], [-4, -46.5]], AFTER = [[14, 29], [29, 23], [40, 11], [46, -4], [51, -20], [52, -40]]
 export const moor = {
   key: 'moor', title: called('moor', 'districts').name, radius: 62, slot: 'west',
   says: called('moor', 'districts').told,
@@ -23,15 +23,15 @@ export const moor = {
     { key: 'watched', title: 'What they look at', from: up(SLOPE.top + 2.5), look: { world: [0, 40, 0] }, lens: 40, one: { wonder: 'whorl', y: 42, r: 42, says: 'the Heap, and it looks back' }, shape: 'the same', frame: 'all their backs, small, far below', calm: [2, -10] },
   ],
   // Along the foot of the slope, up through all rows, and down again beside the last of them.
-  route: [[-56, -22], [-44, -31], [-30, -42], [-14, -47], [-4, -46.5], ...Array.from({ length: 24 }, (_, i) => up(115 + 3.1 * i)), [14, 29], [29, 23], [40, 11], [46, -4], [51, -20], [52, -40]],
-  // No small place stands on the slope. And nobody has built a stair here: one goes up over the bare ground.
+  route: [...BEFORE, ...Array.from({ length: 24 }, (_, i) => up(115 + 3.1 * i)), ...AFTER],
+  // No small place stands on the slope. And nobody has built a stair in the gap: one goes up over the bare ground. Beside the slope it is the same, unless the land of a night is so steep there that one needs a stair.
   keeps: [[0, -34, 34], [0, 8, 47]],
-  bare: [[0, -6, 60], [50, -12, 36]],
+  bare: [...[123, 132, 141, 150, 159, 168, 177, 184].map(r => [...up(r), 6.5]), ...[...BEFORE, up(113), ...AFTER].map((p, i) => [...p, 9, i + 1])],
   rhythm: [.4],
   // Nothing grows here: the ground is bare, and what stands on it stands alone.
   grow: () => biotope('Thousand'),
   stands: [],
   // The figures themselves (thousand.js). They are one host for the whole slope, so they stand in one place of the list and are seen from everywhere. world.kind says how near one is to them.
-  moves: (place, world) => { const all = world.waiting ??= thousand(place, world); world.kind = all.kind; return all.spots.length ? [{ key: 'waiting', at: place.place(0, 0), y: world.options.water, turn: 0, part: all.part }, ...all.others] : [] },
+  moves: (place, world) => { const all = world.waiting ??= thousand(place, world); world.kind = all.kind; return all.spots.length ? all.moves : [] },
   land: () => heightAt,
 }

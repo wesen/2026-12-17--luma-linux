@@ -32,8 +32,9 @@ const unlooped = (line, only = null) => { const out = [...line], far = (a, b) =>
 // #region graded
 // What height does the way get? It follows the land, smoothed over some meters, and never becomes steeper than a stair. Where the land lies under water, there are boards.
 // Every point gets a word that says how one goes there: path, stair or boards. land.bare(x, z): here nobody has built anything, and one simply walks up, however steep it is.
-// A region may write a part behind such a circle: [u, v, r, part]. Such a part stays bare only as a whole. On a night on which the land is so steep there that a way has to be built, it is built.
-const bareOn = (line, y, raw, land) => { const of = line.map(([x, z]) => land.bare?.(x, z) || 0); for (const part of new Set(of)) if (part > 1 && of.some((q, i) => q === part && Math.abs(y[i] - raw[i]) > .45)) of.forEach((q, i) => { if (q === part) of[i] = 0 }); return of.map(q => q > 0) }
+// A region may write a part behind such a circle: [u, v, r, part]. Such a part stays bare only as a whole. On a night on which the land is so steep there that a way has to be built, it is built, also where it falls away beside the way (sheer).
+const sheer = (line, i, land) => { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = 1.2 * (b[1] - a[1]) / l, v = 1.2 * (a[0] - b[0]) / l, [x, z] = line[i]; return Math.abs(land(x + u, z + v) - land(x - u, z - v)) > 1.4 }
+const bareOn = (line, y, raw, land) => { const of = line.map(([x, z]) => land.bare?.(x, z) || 0); for (const part of new Set(of)) if (part > 1 && of.some((q, i) => q === part && (Math.abs(y[i] - raw[i]) > .45 || sheer(line, i, land)))) of.forEach((q, i) => { if (q === part) of[i] = 0 }); return of.map(q => q > 0) }
 export function graded(line, land, sea = 0, soft = false) {
   const n = line.length, raw = line.map(([x, z]) => land(x, z)), wet = raw.map(y => y < sea + .22), run = 3
   const mean = (list, r) => list.map((_, i) => { let s = 0, w = 0; for (let k = -r; k <= r; k++) { const q = list[hold(i + k, 0, n - 1)], g = r + 1 - Math.abs(k); s += g * q; w += g } return s / w })
