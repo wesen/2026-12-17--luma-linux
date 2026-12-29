@@ -8,11 +8,13 @@
 import { CAR, FREE, windowAt } from './carriage.js'
 import { everybody, stays, staysOf } from './stays.js'
 
-// WAITS: so long the doors stay open. PULLS: how it starts, in meters per second, every second. MOUTH: where the mountain begins in the first night, from the platform. DARK: so long the tunnel is, in seconds.
+// WAITS: so long the doors stay open. PULLS: how it starts, in meters per second, every second. MOUTH: where the mountain begins in the first night, from the platform. 
+// JOINT: how long one rail is. Wherever one ends, one hears both axles go over it, first one and then the other (AXLES: so many meters later). COMES: at so many joints in the tunnel somebody comes (pane.js), and after the last one it goes on for so many meters.
 // PLAIN: how high above the valley the white plain lies, so that nobody finds it. SLOW: how fast the train is there. EXIT: where the tunnel ends, from the middle of the car. FIRST and EVERY: where the first one stands, and how far it is from one to the next.
 // STOOD: so long everything stands still. NEXT: from one window to the next. LAST: so long the last light burns. NIGHT: so long it is dark.
-const WAITS = 6.5, PULLS = .4, MOST = 11, MOUTH = 136, DARK = 5.6, STOOD = 4.5, NEXT = .9, LAST = 3, NIGHT = 3
-export const PLAIN = 600, SLOW = 2.2, EXIT = 10, FIRST = 24, EVERY = 9.5, TUNNEL = 84
+const WAITS = 6.5, PULLS = .4, MOST = 11, MOUTH = 136, STOOD = 4.5, NEXT = .9, LAST = 3, NIGHT = 3
+export const PLAIN = 600, SLOW = 2.2, EXIT = 10, FIRST = 24, EVERY = 9.5, TUNNEL = 84, JOINT = 9.24, AXLES = .6
+const COMES = 5, AFTER = 9.6
 
 // #region mouth
 // Where does the mountain begin? In every other night that is where the ground rises over the rails, and goes on rising until it is higher than the opening. Closer than the front of the car it cannot be. Where there is none, it is as far away as in the first night.
@@ -41,8 +43,8 @@ export function boards(world, now) {
 function go(R, dt) {
   R.t += dt; R.since += dt; const to = phase => { R.phase = phase; R.since = 0 }, runs = v => { R.v = v; R.far += v * dt }
   if (R.phase === 'waits') { if (R.since > WAITS) to('leaves') }
-  else if (R.phase === 'leaves') { runs(Math.min(MOST, R.v + PULLS * dt)); R.x += R.v * dt; if (R.x > R.mouth + CAR.long + .6) to('tunnel') }
-  else if (R.phase === 'tunnel') { runs(R.v + (SLOW * 1.4 - R.v) * (1 - Math.exp(-.55 * dt))); R.x += R.v * dt; if (R.since > DARK) { to('plain'); Object.assign(R, { x: 0, y: PLAIN, cut: true }) } }
+  else if (R.phase === 'leaves') { runs(Math.min(MOST, R.v + PULLS * dt)); R.x += R.v * dt; if (R.x > R.mouth + CAR.long + .6) { to('tunnel'); R.dark = R.far } }
+  else if (R.phase === 'tunnel') { runs(R.v + (SLOW * 1.4 - R.v) * (1 - Math.exp(-.25 * dt))); R.x += R.v * dt; if (R.far > (Math.ceil(R.dark / JOINT) + COMES - 1) * JOINT + AFTER) { to('plain'); Object.assign(R, { x: 0, y: PLAIN, cut: true }) } }
   else if (R.phase === 'plain') { const left = R.end - R.glide; runs(Math.max(.03, Math.min(R.v + (SLOW - R.v) * (1 - Math.exp(-.8 * dt)), Math.sqrt(.5 * Math.max(0, left))))); R.glide += R.v * dt; if (left < .03) { R.v = 0; to('stands') } }
   else if (R.phase === 'stands') { if (R.since > STOOD) to('out') }
   else { R.out = R.since > 3 * NEXT + LAST ? 5 : Math.min(4, 1 + Math.floor(R.since / NEXT)); if (R.since > 3 * NEXT + LAST + NIGHT) R.over = true }

@@ -95,7 +95,7 @@ export const thingsOf = shows => part('what belongs to them').emit(part('all her
 const sits = (more = {}) => ({ hips: [0, CAR.seat + .13, -.13], feet: [[.09, 0, .28, 6], [-.09, 0, .26, -6]], hands: [[.14, .67, .19], [-.14, .67, .19]], ...more }), face = (how = {}) => ({ ...FACE, ...how })
 const SLICES = [0, .03, -.04, .05, -.05, .06, -.05, .07, -.075, .085, -.07, .09, -.055], sliced = WARPS.sliced(.084, i => { const k = Math.min(i, SLICES.length - 1); return [SLICES[k], .8 * SLICES[(k + 5) % SLICES.length]] }), collar = 1.092
 const FOLDED = { knees: 3, elbows: 1, bends: { leg: zigzag, arm: zigzag }, shoes: 'sock' }
-const WHO = [
+export const WHO = [
   // It holds on to a ring three windows farther. The others have got used to it.
   { i: 0, m: { wear: 'coat', high: 1.72, arm: ({ side, usual }) => side > 0 ? 3.80 : usual, seed: 3, face: face({ seed: 11 }) }, pose: sits({ hands: [{ at: [HAND.x, HAND.y, HAND.z], points: [.35, .75, .1], back: [.2, .2, -1], curl: .82, elbow: [0, .1, -1] }, [-.14, .67, .19]] }) },
   { i: 1, leans: -.30, m: { wear: 'coat', trunk: .28, neck: .53, seed: 8, face: face({ hair: 'knot', nose: .7, old: .04, smile: .1, seed: 8 }) }, pose: sits(), most: 1.4 },
@@ -106,7 +106,7 @@ const WHO = [
   { i: 6, leans: .05, most: 1.5, m: { wear: 'coat', seed: 9, warp: p => p[1] < collar ? sliced(p) : p, face: face({ old: .12, seed: 25 }) }, pose: sits() },
   { i: 7, leans: .26, y: CAR.seat + CASE.high, z: CAR.sits - .06, m: { ...FOLDED, wear: 'coat', seed: 8, face: face({ hair: 'knot', nose: .7, old: .30, open: .85, seed: 34 }) }, pose: { hips: [0, .10, -.09], chest: [0, .46, -.05], crown: [0, .84, 0], belly: [0, 0, 1], feet: [[.27, .58, .06, 0, -80], [-.27, .58, .06, 0, -80]], knees: [[1, .1, .5], [-1, .1, .5]], hands: [1, -1].map(q => ({ at: [q * .10, .16, .20], points: [-q * .8, -.1, .5], back: [0, 1, .5], curl: .3 })) } },
 ]
-const known = new Map(), personFor = (i, m, pose) => { if (!known.has(i)) known.set(i, personOf({ ...m, plain: false }, { pose, more: headed(m.face) })); return known.get(i) }
+const known = new Map(); export const personOfRider = (i, m, pose) => { if (!known.has(i)) known.set(i, personOf({ ...m, plain: false }, { pose, more: headed(m.face) })); return known.get(i) }
 // The two who sit beside the free window look at whoever stands before it. The others do it only in the tunnel, and then all of them: they bend forward, because they cannot see past each other. leans: how far.
 function looks(world, car, { i, most = 1.25, leans = 0 }) {
   let yaw = 0, nod = 0, lean = 0; return (q, now) => {
@@ -119,7 +119,7 @@ function looks(world, car, { i, most = 1.25, leans = 0 }) {
 // The seven who need no room bend forward like a hand of cards that somebody opens.
 const FAN = k => .05 + .155 * (3 - k)
 export const ridersIn = (stage, world, car) => WHO.map(({ i, m, pose, many = 1, thin = 0, size = 1, y = 0, z = CAR.sits, most, leans }) => {
-  const each = Array.from({ length: many }, (_, k) => looks(world, car, { i, most, leans: many > 1 ? FAN(k - (many - 1) / 2) * .62 : leans })), all = standingOn(stage, Array.from({ length: many }, () => [0, 0, 0, 0, 0]), { person: personFor(i, m, pose), name: `rides ${i + 1}`, near: 8, middle: 26, far: 200, solid: false, does(q, now) {
+  const each = Array.from({ length: many }, (_, k) => looks(world, car, { i, most, leans: many > 1 ? FAN(k - (many - 1) / 2) * .62 : leans })), all = standingOn(stage, Array.from({ length: many }, () => [0, 0, 0, 0, 0]), { person: personOfRider(i, m, pose), name: `rides ${i + 1}`, near: 8, middle: 26, far: 200, solid: false, does(q, now) {
     if (!car.shows(i)) { q.size = 0; return } const k = many > 1 ? q.i - (many - 1) / 2 : 0; [q.x, q.y, q.z] = car.at(windowAt(i) + .122 * k, CAR.floor + y, z + .012 * k * (many > 1)); q.turn = car.turn; q.size = size; q.thin = thin; each[q.i](q, now)
   } }); return all
 })

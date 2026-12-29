@@ -10,7 +10,8 @@ import { here } from './heap.js'
 import { cast } from './cast.js'
 import { Joinery, hold, soft } from './joinery.js'
 import { letter } from './lettering.js'
-import { boards, carOf } from './ride.js'
+import { inThePane } from './pane.js'
+import { boards, carOf, JOINT } from './ride.js'
 import { keeper } from './tenants.js'
 import { stands } from './wake.js'
 import { FIELD, field, SPAN, span } from './footways.js'
@@ -81,7 +82,7 @@ export function lasttrain(world) {
     const t = clockOf(session, own), dt = S.last === null ? 0 : hold(t - S.last, 0, .2); if (t === S.last) return; S.last = t; const dark = world.now?.dark, at = world.now?.at; if (!dark || !at || !world.now.met) return; S.at = turned(train, S.x, 0); const far = Math.hypot(at[0] - train.at[0], at[1] - train.at[1]), says = (word, x = 0) => { const [a, b] = turned(train, S.x + x, 0); session.ear?.(self.node, word, { x: a, y: base + S.y + .6, z: b }) }
     if (world.now.last && !S.back) Object.assign(S, { here: true, back: true, x: 0, v: 0 })
     // Somebody has got on. Now ride.js says how far it is, and here is only what one hears of it.
-    const R = world.now.ride; if (R) { if (R.phase !== S.phase) { if (R.phase === 'leaves') says('brake', -5); if (R.phase === 'stands') says('brake', 5); S.phase = R.phase } if (R.t > WAITS_ && !S.closed) { S.closed = true; says('door', -6.4); says('door', 6.4) } const n = Math.floor((R.far ?? 0) / 9.24); if (n !== S.joints) { S.joints = n; says('joint', 5); setTimeout(() => says('joint', 3.3), 150 / Math.max(1, S.v / 4)) } if (R.out !== S.out) { if (R.out) says('door', 1.2 * (5 - R.out)); S.out = R.out } }
+    const R = world.now.ride; if (R) { if (R.phase !== S.phase) { if (R.phase === 'leaves') says('brake', -5); if (R.phase === 'stands') says('brake', 5); S.phase = R.phase } if (R.t > WAITS_ && !S.closed) { S.closed = true; says('door', -6.4); says('door', 6.4) } const n = Math.floor((R.far ?? 0) / JOINT); if (n !== S.joints) { S.joints = n; says('joint', 5); setTimeout(() => says('joint', 3.3), 150 / Math.max(1, S.v / 4)) } if (R.out !== S.out) { if (R.out) says('door', 1.2 * (5 - R.out)); S.out = R.out } }
     else if (S.here && !S.back) {
       S.since += dt; if (S.since > STAYS - 2.2 && !S.shut) { S.shut = true; says('door', -6.4); says('door', 6.4) } if (S.since > STAYS) { if (!S.v) says('brake', -5); S.v = Math.min(13, S.v + .5 * dt); S.x += S.v * dt; const n = Math.floor(S.x / 9.24); if (n !== S.joints) { S.joints = n; says('joint', 5); setTimeout(() => says('joint', 3.3), 150 / Math.max(1, S.v / 4)) } }
       if (S.x > valley.mouth + 15) { S.here = false; S.away = 0 }
@@ -96,7 +97,7 @@ export function lasttrain(world) {
   const dry = { at: [0, 0], turn: valley.turn, half: [LONG, WIDE], y: [0, 0] }, gate = { t: { tend() {} }, who: [], tend(_, now) {
     if (boards(world, now)) return {}; const R = world.now.ride, dark = world.now.dark; if (!R || !dark) return {}; dark.gilded = 1; if (S.y || R.phase === 'tunnel') { dark.clear = 1; dark.dry = null; return {} } const [a, b, c] = valley.at(0, 0, 0); dry.at = [a, c]; dry.y = [b, b + 4]; dark.dry = dry; return {}
   } }
-  const people = keeper('last ride', stage => [gate, ...ridersIn(stage, world, valley), ...himself(world, valley, rise)(stage), ...whoStayed(world, valley, rise)(stage)], world)
+  const people = keeper('last ride', stage => [gate, ...ridersIn(stage, world, valley), ...inThePane(world, valley)(stage), ...himself(world, valley, rise)(stage), ...whoStayed(world, valley, rise)(stage)], world)
   S.put = [train.at[0], base, train.at[1], train.turn ?? 0]; let all = part('halt').state({}); for (const [word, make] of Object.entries(VOICES)) all = all.voice(word, make()); const [x, z] = train.at, put = aloft([[x, base, z, train.turn ?? 0]]); all = part('halt and train').emit(all.act(act), here).emit(roars, here).emit(edge(rise), put).emit(people, here)
   if (world.chart) { const { rails, piers } = lineTo(world, valley), stand = list => aloft(list.map(u => { const [a, b] = turned(train, u, 0); return [a, base, b, train.turn ?? 0] })); all = all.emit(field(), stand(rails)); if (piers.length) all = all.emit(span({ deep: 8 }), stand(piers)) }          // on the first night the railway is there already (footways.js)
   return all.emit(part('on rails').emit(car.follow(glides), here), put)
