@@ -4,6 +4,7 @@
 //   --tell <expression>                                               says a value next to each picture, as in night.mjs. It knows now and world
 //   --keys <word>:<seconds>                                           holds a key down after the arrival, such as KeyW:4, and says how far one has come
 //   --now <name>=<value>[;<name>=<value>]                              as in night.mjs. last=1: the last train has come back
+//   --size <0, 1 or 2>                                                as fine as in the settings of the page: 0 small and quick, 1 usual, 2 sharp
 //   --film <pictures>:<seconds>                                       stays at each place and goes on taking pictures, so many seconds apart: whoever stands at 4,167.7:180 with last=1 gets on, and one sees the whole ride
 // It says every mistake that the page reports, and how long everything took. night.mjs photographs the same valley as it is in the glasses, and that is another page.
 import './help.mjs'
@@ -11,13 +12,14 @@ import {chromium} from 'playwright-core'
 import {mkdirSync} from 'node:fs'
 import {readFile} from 'node:fs/promises'
 import {extname, resolve} from 'node:path'
-const args = process.argv.slice(2), option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }, hour = option('--hour'), keys = option('--keys')?.split(':'), tell = option('--tell'), film = option('--film')?.split(':').map(Number), state = option('--now')?.split(';').map(s => s.split('=')) ?? [], [folder, night, ...wanted] = args; if (!night) { console.log('usage: node studio/play.mjs <folder> <night> [x,z:turn ...]'); process.exit(1) }
+const args = process.argv.slice(2), option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }, hour = option('--hour'), keys = option('--keys')?.split(':'), tell = option('--tell'), film = option('--film')?.split(':').map(Number), size = option('--size'), state = option('--now')?.split(';').map(s => s.split('=')) ?? [], [folder, night, ...wanted] = args; if (!night) { console.log('usage: node studio/play.mjs <folder> <night> [x,z:turn ...]'); process.exit(1) }
 const root = resolve('nine/game/site'), types = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg'}, began = Date.now(), says = (...a) => console.log(((Date.now() - began) / 1000).toFixed(1).padStart(5), 's ', ...a); let wrong = 0
 const browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist']}); mkdirSync(folder, {recursive: true})
 try {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}}), shot = name => page.screenshot({path: `${folder}/${name}.jpg`, quality: 91}).then(() => says(`${name}.jpg`)), bad = (what, text) => { wrong++; says(`${what}: ${String(text).slice(0, 500)}`) }
   page.on('pageerror', e => bad('MISTAKE', e.stack ?? e)); page.on('console', m => { if (m.type() === 'error') bad('the page says', m.text()) })
   await page.route('**/*', async r => { const u = new URL(r.request().url()), f = resolve(root, u.pathname.slice(1)); if (u.origin !== 'http://localhost' || !f.startsWith(root + '/')) { bad('it asks for something from outside', u.href); return r.abort() } try { await r.fulfill({body: await readFile(f), contentType: types[extname(f)]}) } catch { bad('missing', u.pathname); await r.fulfill({status: 404, body: ''}) } })
+  if (size !== null) await page.addInitScript(n => localStorage.setItem('ninety-nine-settings', JSON.stringify({size: n})), +size)
   await page.goto(`http://localhost/nine.html#night-${night}`); await page.waitForSelector('.n-go'); await page.waitForTimeout(2500); await shot('1-title')
   await page.click('.n-go'); says('the button is pressed'); await page.waitForTimeout(3500); await shot('2-train')
   await page.waitForFunction(() => { const v = window.ninetynine?.view; return v?.walk && !v.making && !v.lift }, null, {timeout: 100000, polling: 200}); says('one has arrived'); await page.waitForTimeout(2500); await shot('3-arrival')

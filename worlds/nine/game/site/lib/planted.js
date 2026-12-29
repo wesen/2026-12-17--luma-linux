@@ -74,7 +74,7 @@ void main(){
   ivec2 at=ivec2(3*int(region+.5),int(look_+.5));vec4 a=texelFetch(looks,at,0),b=texelFetch(looks,at+ivec2(1,0),0),c=texelFetch(looks,at+ivec2(2,0),0);
   vTint=mix(a.rgb,tone>0.?c.rgb:b.rgb,abs(tone)*.22);vShade=b.rgb;vTip=mix(c.rgb,b.rgb,max(-tone,0.)*.18);          // no two plants of a kind are quite the same
   vLocal=cP.xyz*size;vRaw=cA.xy;vPace=cA.zw/size;
-  vWho=vec4(${copied ? `block>.5?float(((uint(-iData.x-1.+cK.y+.5)*32u+31u)*${MIX}u)&8388607u)/8388608.:iData.x+.0003*mod(cK.y,97.)` : `float(((uint(who)*32u+1u+uint(mod(cK.y,30.)))*${MIX}u)&8388607u)/8388608.`},region,${copied ? 'iA.w,iC.w' : 'gP.x,gP.z'});vData=vec4(.05+.9*fract(who*.6180340+cK.y*.3271),b.a,a.a>=1.?lively(a.a,${copied ? 'mix(vec3(iA.w,iB.w,iC.w),p,block)' : 'gP.xyz'},p,cA.x,fract(who*.6180340),stand):a.a,c.a);
+  vWho=vec4(${copied ? `block>.5?.05+.9*float(((uint(-iData.x-1.+cK.y+.5)*32u+31u)*${MIX}u)&8388607u)/8388608.:iData.x+.0003*mod(cK.y,97.)` : `.05+.9*float(((uint(who)*32u+1u+uint(mod(cK.y,30.)))*${MIX}u)&8388607u)/8388608.`},region,${copied ? 'iA.w,iC.w' : 'gP.x,gP.z'});vData=vec4(.05+.9*fract(who*.6180340+cK.y*.3271),b.a,a.a>=1.?lively(a.a,${copied ? 'mix(vec3(iA.w,iB.w,iC.w),p,block)' : 'gP.xyz'},p,cA.x,fract(who*.6180340),stand):a.a,c.a);
 ${copied ? '' : `  if(unlined>0.){float wide_=gP.w/max(1e-6,fine*distance(stand,gP.xyz));if(wide_<unlined*(.55+.9*fract(who*.7548777)))vWho.x=.021;}          // too small for a line of its own: it takes the number of the land
 `}  vP=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`

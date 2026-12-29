@@ -123,7 +123,7 @@ export function piecesFrom(surfaces, mild = false) {
   // Some plants bring simpler surfaces of themselves along (undergrowth.js), and the crown of a tree gets some here. They take turns: one goes when its small leaves, or its bodies, are too small in the picture, and the next one comes. fine: how large these are in each of them, in meters.
   const taking = (own, s, fine, far, foot, clumps) => {
     const turns = { fine, foot, clumps }; for (const p of own) Object.assign(p, { turns, turn: 0 })
-    far.forEach((mesh, k) => all.push(...measured({ ...s, mesh }, mild).map(p => Object.assign(p, { turns, turn: k + 1, out: 1, ...clumps && { within: fine.at(-1) } }))))          // no cloud leaves alone: all of them together are the crown
+    far.forEach((mesh, k) => { const list = measured({ ...s, mesh }, mild).map(p => Object.assign(p, { turns, turn: k + 1, out: 1, ...clumps && { within: fine.at(-1) } })); if (!clumps) together(list); all.push(...list) })          // no cloud leaves alone: all of them together are the crown
   }
   for (const s of surfaces) {
     const clumps = !s.mesh.far && s.dyed.marks === 'crown' ? clumpsOf(s.mesh) : null, list = clumps ?? (s.mesh.far ? [s.mesh, ...s.mesh.far] : null); if (!list) continue
@@ -135,8 +135,15 @@ export function piecesFrom(surfaces, mild = false) {
   }
   return all
 }
+// No color of a plant goes before the others. A petal is much smaller than its stem, so it would be gone long before it, and from far away a red flower would be a black stroke.
+function together(list) {
+  const colors = new Map(); for (const p of list) { const c = colorOf(p); if (!colors.has(c)) colors.set(c, []); colors.get(c).push(p) }
+  if (colors.size < 2) return; const long = Math.max(...[...colors.values()].map(middle)); for (const own of colors.values()) if (middle(own) < .5 * long) for (const p of own) p.within = long
+}
+// Whoever grows in the place of others has to have their color. Petals and stems are one surface, and still they are two crowds: otherwise a black stem would grow when a red petal leaves.
+const colorOf = p => p.hue ? p.hue[p.part.corners[0]] : -1
 function crowded(all) {
-  const crowds = new Map(); for (const p of all) { if (p.carries) continue; if (!crowds.has(p.crowd)) crowds.set(p.crowd, []); crowds.get(p.crowd).push(p) }
+  const crowds = new Map(); for (const p of all) { if (p.carries) continue; const key = p.hue ? `${p.crowd} ${colorOf(p)}` : p.crowd; if (!crowds.has(key)) crowds.set(key, []); crowds.get(key).push(p) }
   const low = [Infinity, Infinity, Infinity]; let size = 1e-6; for (const p of all) { if (p.x < low[0]) low[0] = p.x; if (p.y < low[1]) low[1] = p.y; if (p.z < low[2]) low[2] = p.z } for (const p of all) size = Math.max(size, p.x - low[0], p.y - low[1], p.z - low[2])
   const longest = all.reduce((l, p) => Math.max(l, p.long), 1e-9)
   for (let list of crowds.values()) {

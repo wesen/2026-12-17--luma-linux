@@ -17,7 +17,7 @@ import { hillface } from './hillface.js'
 import { landlord } from './landlord.js'
 import { openedFor } from './farewell.js'
 import { behindTheMountain, lasttrain } from './lasttrain.js'
-import { stonesteps, gatesOver, ropebridge, trestle, plankway, railway } from './footways.js'
+import { stonesteps, gatesOver, stepsOf, ropebridge, trestle, plankway, railway } from './footways.js'
 import { stepstones, cave, hollowlog, leaningtrunk, ropeway } from './wayside.js'
 import { boards, rootway, pipeline, covered, chamber, stairway } from './spans.js'
 import { planks, FIELD } from './planks.js'
@@ -47,6 +47,8 @@ const around = list => { const [x, , z] = list[list.length >> 1]; return { put: 
 
 // #region built
 // What the ways of the world stand on, where there is no land.
+// Would a post at x, z stand in the way of somebody who comes from the side, at the nearer end of this bridge?
+const inTheWay = (world, run, x, z) => { const [p, q] = [run[0], run.at(-1)], far = p => Math.hypot(p[0] - x, p[2] - z), y = far(p) < far(q) ? p[1] : q[1]; return stepsOf(world)(x, z).some(s => s.d < .62 && Math.abs(s.y - y) < 2.4) }
 const LONG = 26          // so many meters of boards are one piece
 function spansOf(world) {
   const down = world.options.water, bare = (x, z) => Math.max(world.sketch.base(x, z).y - down, 0), floor = reader(world.land), leaves = (w, run) => { const [mx, mz] = middle(run); return gapsIn(world, w, run).map(([x, y, z, r]) => [x - mx, y, z - mz, r]) }; let all = part('spans'), n = 0
@@ -58,9 +60,9 @@ function spansOf(world) {
       let j = i; while (j < P.length && words[j] === words[i]) j++
       const run = P.slice(i, Math.min(P.length, j + 1)), word = words[i], hangs = word === 'hung'; n++
       if (run.length > 2 || run.length > 1 && word === 'stones') {
-        const { near, put, ask } = around(run)
+        const { near, put, ask, x, z } = around(run)
         // A bridge of ropes over what is very deep, and one on legs over everything else.
-        if (word === 'bridge') { const below = ask(floor), deep = Math.max(...near.map(([x, y, z]) => y - below(x, z))); if (deep > 16) all = all.emit(ropebridge(near, { seed: n, wide: Math.min(1.8, own[i].wide) }), put); else for (let a = 0; a < run.length - 1; a += 20) { const some = run.slice(a, a + 21), { near, put, ask } = around(some); if (near.length > 1) all = all.emit(trestle(near, ask(floor), { seed: 10 * n + a, wide: Math.min(1.8, own[i].wide) }), put) } }
+        if (word === 'bridge') { const below = ask(floor), deep = Math.max(...near.map(([x, y, z]) => y - below(x, z))); if (deep > 16) all = all.emit(ropebridge(near, { seed: n, wide: Math.min(1.8, own[i].wide), blocks: (a, b) => inTheWay(world, run, a + x, b + z) }), put); else for (let a = 0; a < run.length - 1; a += 20) { const some = run.slice(a, a + 21), { near, put, ask } = around(some); if (near.length > 1) all = all.emit(trestle(near, ask(floor), { seed: 10 * n + a, wide: Math.min(1.8, own[i].wide) }), put) } }
         else if (word === 'pipe') all = all.emit(pipeline(near, ask(floor), { open: leaves(w, run) }), put)
         else if (word === 'tunnel') all = all.emit(covered(near.slice(0, -1), ask(bare), { land: coat(world, run[2]), gaps: leaves(w, run) }), put)
         else if (word === 'boards' || hangs) for (let a = 0; a < run.length - 1; a += 20) { const some = run.slice(a, a + 21), { near, put, ask } = around(some); if (near.length > 1) all = all.emit((hangs ? trestle : plankway)(near, ask(floor), { seed: 10 * n + a, wide: hangs ? Math.min(1.8, own[i].wide) : Math.min(1.3, own[i].wide) }), put) }

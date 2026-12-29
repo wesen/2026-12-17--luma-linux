@@ -39,7 +39,7 @@ export const redgate = ({ seed = 1, black = false } = {}) => part('redgate').sha
 }, [B, D, G, W, 'red'], [[.3, 34]])).marks('plain').tint(black ? 'ink' : 'red').shade(black ? 'ink' : 'red')
 // Where does a gate stand? In the middle of the way that leads through it, wherever that runs in this night, and it looks along it. The plan of the district only knows how the way was meant to be, and in other nights another hill lies there: then the gates sank into the stair up to their beams.
 // Other ways cross the row of the gates. There a few of them are missing, and one can go in from the side. Otherwise their posts would be a fence, and in every second night somebody who follows a way would stand before it.
-const around = new WeakMap(), stepsOf = world => {
+const around = new WeakMap(); export const stepsOf = world => {
   if (around.has(world)) return around.get(world); const cells = new Map(), key = (x, z) => Math.floor(x / 2) * 4096 + Math.floor(z / 2)
   for (const { points } of world.trails.all) for (let i = 1; i < points.length; i++) { const k = key(points[i].x, points[i].z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([points[i - 1], points[i]]) }
   // All steps of all ways near a place: how far away, how high, the nearest point, and in which direction one goes there.
@@ -76,14 +76,15 @@ function braid(k, at, long, thick, near) {
   if (!near) { const n = Math.max(2, Math.round(long / 2.4)); for (let i = 0; i < n; i++) k.in(D).beam(at(i / n * long), at((i + 1) / n * long), thick * 1.7, thick * 1.7); return }
   const step = .17, n = Math.round(long / step); for (let s = 0; s < 3; s++) for (let i = 0; i < n; i++) { const q = (i + s / 3 * 6) / 6 * TAU, r = (i + 1 + s / 3 * 6) / 6 * TAU, on = (d, a) => { const p = at(d), g = at(d + .05), v = flat(g.map((c, j) => c - p[j])); return [p[0] - v[2] * thick * .8 * Math.cos(a), p[1] + thick * .5 * Math.sin(2 * a), p[2] + v[0] * thick * .8 * Math.cos(a)] }; k.in(i % 3 ? B : D).beam(on(i * step, q), on((i + 1) * step, r), thick, thick * .8) }
 }
-export const ropebridge = (list, { wide = 1.5, seed = 1 } = {}) => cast('ropebridge', (k, share) => {
-  const line = lineOf(list), L = line.long, near = share > .5, rng = random('ropebridge' + seed), w = wide / 2, n = Math.round(L / (near ? .36 : 1.1)); let gone = 0
+// blocks(x, z): would a post stand in somebody's way there? Then it is missing, and so is the end of its rope.
+export const ropebridge = (list, { wide = 1.5, seed = 1, blocks = () => false } = {}) => cast('ropebridge', (k, share) => {
+  const line = lineOf(list), L = line.long, near = share > .5, rng = random('ropebridge' + seed), w = wide / 2, n = Math.round(L / (near ? .36 : 1.1)); let gone = 0; const post = (d, s) => { const [x, , z] = P(line.frame(d), s * (w + .22)); return !blocks(x, z) }, SHORT = 1.3
   // The boards. Some are missing, and one has slipped to the side.
   for (let i = 0; i < n; i++) { const f = line.frame((i + .5) / n * L), l = [rng(), rng(), rng(), rng()], a = flat(f.ahead); if (near && gone < i - 5 && l[0] < .09 && i > 3 && i < n - 4) { gone = i; continue } const out = l[1] > .95 ? .24 : (l[1] - .5) * .08, half = w * (.9 + .14 * l[2]); k.in(l[3] < .7 ? W : l[3] < .9 ? G : D).box(P(f, out, -.03), add(times(f.right, half), UP, (l[0] - .5) * .05), [0, .025, 0], times(a, -L / n / 2 * (near ? .80 : .92))) }
   // Two ropes below them, two for the hands, and thin ones between, tied a little differently each time.
-  for (const s of [-1, 1]) { const low = d => P(line.frame(Math.min(L, Math.max(0, d))), s * w * .8, -.1), top = d => { const f = line.frame(Math.min(L, Math.max(0, d))); return P(f, s * (w + .16), 1.0 + .12 * Math.cos(d / L * TAU)) }; braid(k, low, L, .05, false); braid(k, top, L, .065, near); if (share > .2) for (let d = .5, i = 0; d < L; d += near ? .92 : 1.84, i++) k.in(D).beam(low(d), top(d + .12 * (rng() - .5)), .02, .02) }
+  for (const s of [-1, 1]) { const low = d => P(line.frame(Math.min(L, Math.max(0, d))), s * w * .8, -.1), top = d => { const f = line.frame(Math.min(L, Math.max(0, d))); return P(f, s * (w + .16), 1.0 + .12 * Math.cos(d / L * TAU)) }; const a = post(0, s) ? 0 : SHORT, b = post(L, s) ? L : L - SHORT; braid(k, low, L, .05, false); braid(k, d => top(a + d), b - a, .065, near); if (share > .2) for (let d = .5, i = 0; d < L; d += near ? .92 : 1.84, i++) if (d > a && d < b) k.in(D).beam(low(d), top(d + .12 * (rng() - .5)), .02, .02) }
   // At both ends two posts, and rope around them. They lean outwards.
-  for (const [d, o] of [[0, -1], [L, 1]]) for (const s of [-1, 1]) { const f = line.frame(d), foot = P(f, s * (w + .2), -1.2, o * .1), head = P(f, s * (w + .24), 1.75, o * .34); k.in(B).beam(foot, head, .26, .26); if (near) for (let i = 0; i < 5; i++) { const t = .60 + .055 * i, p = foot.map((v, q) => lerp(v, head[q], t)); k.in(i % 2 ? G : D).box(p, times(f.right, .165), [0, .035, 0], times(flat(f.ahead), -.165)) } }
+  for (const [d, o] of [[0, -1], [L, 1]]) for (const s of [-1, 1]) { if (!post(d, s)) continue; const f = line.frame(d), foot = P(f, s * (w + .2), -1.2, o * .1), head = P(f, s * (w + .24), 1.75, o * .34); k.in(B).beam(foot, head, .26, .26); if (near) for (let i = 0; i < 5; i++) { const t = .60 + .055 * i, p = foot.map((v, q) => lerp(v, head[q], t)); k.in(i % 2 ? G : D).box(p, times(f.right, .165), [0, .035, 0], times(flat(f.ahead), -.165)) } }
 }, [[.4, 34], [.12, 90]], { keep: true })
 // #endregion
 
