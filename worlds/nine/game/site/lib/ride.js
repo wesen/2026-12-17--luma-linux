@@ -35,7 +35,7 @@ export function carOf(world) {
 // #endregion
 
 // #region ride
-const begin = (world, how = {}) => world.now.ride = { t: 0, since: 0, phase: 'waits', x: 0, v: 0, y: 0, glide: 0, out: 0, far: 0, end: FIRST + EVERY * everybody(world).length, mouth: carOf(world).mouth, turned: false, cut: true, over: false, ...how }
+const begin = (world, how = {}) => world.now.ride = { t: 0, since: 0, phase: 'waits', x: 0, v: 0, y: 0, glide: 0, out: 0, stood: 0, far: 0, end: FIRST + EVERY * everybody(world).length, mouth: carOf(world).mouth, turned: false, cut: true, over: false, ...how }
 export function boards(world, now) {
   const T = world.now.train, { guest: g } = now; if (world.now.ride || !T?.here || !T.back || T.x) return false; const car = carOf(world), [x, z] = car.off(g.x, g.z), eye = car.at(windowAt(FREE), CAR.floor + CAR.eyes, CAR.inner)
   if (Math.abs(x - windowAt(FREE)) > .52 || z < CAR.wide + .3 || z > CAR.wide + 3.5 || g.still < 2.6 || g.ahead(...eye) < .5) return false
@@ -47,8 +47,8 @@ function go(R, dt) {
   else if (R.phase === 'leaves') { runs(Math.min(MOST, R.v + PULLS * dt)); R.x += R.v * dt; if (R.x > R.mouth + CAR.long + .6) to('tunnel') }
   else if (R.phase === 'tunnel') { runs(R.v + (SLOW * 1.4 - R.v) * (1 - Math.exp(-.25 * dt))); R.x += R.v * dt; if (R.since > ALONE) R.first ??= Math.ceil(R.far / JOINT); if (R.far > (R.first + COMES - 1) * JOINT + AFTER) { to('plain'); Object.assign(R, { x: 0, y: PLAIN, cut: true }) } }
   else if (R.phase === 'plain') { const left = R.end - R.glide; runs(Math.max(.03, Math.min(R.v + (SLOW - R.v) * (1 - Math.exp(-.8 * dt)), Math.sqrt(.5 * Math.max(0, left))))); R.glide += R.v * dt; if (left < .03) { R.v = 0; to('stands') } }
-  else if (R.phase === 'stands') { if (R.since > STOOD) to('out') }
-  else { R.out = R.since > 3 * NEXT + LAST ? 5 : Math.min(4, 1 + Math.floor(R.since / NEXT)); if (R.since > 3 * NEXT + LAST + NIGHT) R.over = true }
+  else if (R.phase === 'stands') { R.stood += dt; if (R.since > STOOD) to('out') }
+  else { R.stood += dt; R.out = R.since > 3 * NEXT + LAST ? 5 : Math.min(4, 1 + Math.floor(R.since / NEXT)); if (R.since > 3 * NEXT + LAST + NIGHT) R.over = true }
   // inside: it is dark outside. nth: so many joints have gone by since one is not alone any more. blink: the light is out.
   R.inside = R.phase === 'tunnel' || R.phase === 'plain' && R.glide < EXIT; R.nth = R.first ? Math.max(0, Math.floor((R.far - AXLES) / JOINT) - R.first + 1) : 0; R.blink = R.phase === 'tunnel' && R.far >= R.first * JOINT && R.far % JOINT < AXLES
 }

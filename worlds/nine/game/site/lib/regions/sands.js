@@ -7,7 +7,7 @@ import { aloft, live, part } from '../core.js'
 import { pinwheel, rowsFrom, TALL, taken } from '../laidout.js'
 import { soft, wavy } from '../earth.js'
 import { fishers } from '../longones.js'
-import { knows, stays, staysOf } from '../stays.js'
+import { knows, looksLike, stays, staysOf } from '../stays.js'
 
 const once = aloft([[0, 0, 0]])
 
@@ -18,9 +18,10 @@ export const FIELD = { box: [-20, -34, 17, 14], y: .7 }, END = 14.6, EMPTY = [EN
 // On the plain behind the mountain (farewell.js) nothing is wrong about whoever has stayed here. But he is the only one there who has a shadow, and it lies on the paper as it lies here: in five slices, only with more AIR between them. It lies obliquely behind him, so its head comes first.
 export const SPOTS = [[3, 26], [-9, 34], [5, 42], [-20, 27], [-16, 43], [-29, 38], [-31, 20]], BY = [[19.4, 19], [19, -11], [16.2, -17.8]]
 const AIR = .17, FAR = (TALL + 4 * AIR) / 2 + .04, OFF = 50, laidDown = () => part('his shadow').emit(taken({ air: AIR, coat: true }), aloft([[-FAR * Math.sin(OFF / 57.29578), .035, -FAR * Math.cos(OFF / 57.29578), OFF]]))
+const LOOKS = looksLike('sands', () => ({ thing: laidDown }))
 const fishersIn = (place, world) => {
   const H = world.tables.height, at = ([u, v]) => place.place(u, v), y = world.options.water, [a, b] = [at(EMPTY), at([EMPTY[0], EMPTY[1] + 1])], turn = Math.atan2(b[0] - a[0], b[1] - a[1])
-  knows(world, 'sands', { thing: laidDown, at: a, facing: turn }); if (staysOf(world).sands) world.now.taken = true
+  knows(world, 'sands', { ...LOOKS(), at: a, facing: turn }); if (staysOf(world).sands) world.now.taken = true
   return [{ key: 'fishers', at: at(SPOTS[0]), y, turn: 0, part: fishers(SPOTS.map(at), { world, dry: true, floor: (x, z) => H.at(x, z), toward: at([END, -4]), seat: { at: a, by: BY.map(at), turn, get full() { return !!world.now.taken || !!world.now.stayed }, takes: high => { world.now.taken = true; stays(world, 'sands', { high: +Math.min(2.2, Math.max(.9, high)).toFixed(2) }) } } }) },          // no still: they stand there for whoever is far away as well
     { key: 'taken', at: a, y: H.at(...a) + y, turn: turn * 57.29578, part: part('free place').emit(part('shadow').size(live(() => world.now.taken || world.now.stayed ? 1 : .0002)).emit(taken(), once), once), still: false }]
 }

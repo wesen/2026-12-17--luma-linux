@@ -5,7 +5,7 @@
 //   --lamp                                                            with the lantern in the hand. Without it, it is dark, and they are awake
 //   --hour <n>                                                        17 is the night, 4 the red hour, and 12 the white morning
 //   --film <pictures>:<seconds>[:<later>]                             stays at each place and takes so many pictures, so many seconds apart, and the first one so many seconds later. The time of the night runs about five times as fast
-//   --now <name>=<value>[;<name>=<value>]                              a state of this night that one would have to wait for, such as taken=1 (world.now). last=1: the train has come back, ride=40: one has sat in it for forty seconds, stayed=1: in every free place there is somebody
+//   --now <name>=<value>[;<name>=<value>]                              a state of this night that one would have to wait for, such as taken=1 (world.now). last=1: the train has come back, ride=40: one has sat in it for forty seconds, stayed=1: in every free place there is somebody, earlier=40: forty other nights are full of people (seat.mjs looks at them)
 //   --wide <points>                                                   how wide the picture is, usually 1100. For faces take 2200: that is about as sharp as the glasses are
 //   --eyes <meters>                                                    how high the eyes are: .4 is somebody who kneels, 1.2 a child. Usually 1.6
 //   --follow <who>[:<meters up>]                                      the head turns to somebody who lives here (world.now.who, tenants.js), such as fishers:4, or to a point, such as -88,110:1

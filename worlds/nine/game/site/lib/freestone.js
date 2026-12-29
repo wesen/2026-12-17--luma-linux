@@ -6,7 +6,7 @@
 // For photographs: world.now.stayed = 1 shows it with somebody on it.
 import { crowdOf, formAt, FREE, LAID, TOP } from './smallones.js'
 import { gazeFrom, turned } from './standing.js'
-import { knows, stays, staysOf } from './stays.js'
+import { knows, lookOf, looksLike, stays, staysOf } from './stays.js'
 import { unseen } from './wake.js'
 
 // WIDE: so near one has to stand, and WAIT: for so long. AWAY: so far one has to go before somebody is there. LATE: so much later it looks where one looks. REST: so long nobody may have seen it before it turns.
@@ -22,8 +22,9 @@ const onItsStone = stage => {
     const far = Math.hypot(eye[0] - x, eye[2] - z); two.t.put(two.rows, i => i ? formAt(far) : FREE); return { near: far < 16 }
   } }
 }
+looksLike('moor', () => ({ own: onItsStone, size: high => hold(high / 1.6, .78, 1.12) }))
 export function freeStone(world, { at: [x, z], turn, key = 'moor' }) {
-  knows(world, key, { own: onItsStone, at: [x, z], facing: turn + Math.PI })
+  knows(world, key, { ...lookOf('moor'), at: [x, z], facing: turn + Math.PI })
   const H = world.tables.height, y = H.at(x, z), up = [-Math.sin(turn), -Math.cos(turn)], look = gazeFrom({ at: [x, z], wide: 1e6 }, 0), S = { since: 0, high: 1.6, done: false, hid: 9 }
   const spots = [{ x, y, z, turn, own: { ...STILL, form: LAID, thick: .17 } }, { x, y: y + TOP, z, turn, own: { ...STILL, red: true, size: 0, nod: .05 } }, ...BESIDE.map(([s, b]) => { const p = x - s * up[1] + b * up[0], q = z + s * up[0] + b * up[1]; return { x: p, y: H.at(p, q), z: q, turn: Math.atan2(-p, -q), own: {} } })]
   let stone = null, me = null
