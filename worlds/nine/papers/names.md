@@ -38,7 +38,6 @@ Made from `site/lib/register.js` and `site/lib/nights.js` (branch `n-a`): please
 | `ringing` | **The Telephone** | The wire ends in the grass. |  |
 | `bigfield` | **The Big Field** | After dark people took the lower path. |  |
 | `train` | **The Last Train** | One car. Nobody got on. |  |
-| `warden` | **The Warden** | The only one who looks at you. | 地蔵 jizo |
 | `hairfall` | **The Waterfall** | From far away it is water. |  |
 
 ## The nine operations

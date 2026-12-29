@@ -71,7 +71,7 @@ function spansOf(world) {
         else if (word === 'trunk') all = all.emit(leaningtrunk(evenly(near, 1.4), { seed: n }), put)
         else if (word === 'log') all = all.emit(hollowlog({ long: lengthOf(run) + 1.6, seed: n }).tilt(-Math.atan2(run.at(-1)[1] - run[0][1], lengthOf(run)) * 360 / TAU), lying(run))
         else if (word === 'cave' && (run.length > 6 || i > 0 && j < P.length)) { const { shade, tint } = caveOf(world, run[run.length >> 1]), mouth = ([x, y, z]) => floor(x, z) < y + 4; all = all.emit(cave(near.map(([x, y, z], k) => { const p = own[Math.min(i + k, own.length - 1)], q = p.round ? p : own[i]; return { x, y, z, round: q.round ?? 1.3, high: Math.min(q.high ?? 3, 6) } }), { seed: n, tint, shade, land: ask(floor), open: [i > 0 || mouth(run[0]), j < P.length || mouth(run.at(-1))] }), put) }
-        else if (word === 'stair') for (let a = 0; a < run.length - 1; a += 14) { const some = run.slice(a, a + 15), { near, put } = around(some); if (near.length > 1) all = all.emit(stonesteps(near, { seed: 10 * n + a, wide: Math.min(2.3, (own[i].wide ?? 2.4) * .92) }), put) }
+        else if (word === 'stair') { const fine = homeOf(world, ...middle(run)).steps === 'fine'; for (let a = 0; a < run.length - 1; a += 14) { const some = run.slice(a, a + 15), { near, put } = around(some); if (near.length > 1) all = all.emit(stonesteps(near, { seed: 10 * n + a, wide: Math.min(2.3, (own[i].wide ?? 2.4) * .92), fine }), put) } }
       }
       i = j
     }

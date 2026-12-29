@@ -78,6 +78,8 @@ export const stroke = () => list(11.5, (out, R, n) => { const rng = random('stro
 export const comb = () => list(2.9, (out, R, n) => { const rng = random('comb'), teeth = noise(rng, R), low = noise(rng, R); for (let i = 0; i < n; i++) { const u = i / n, t = i / R, w = soft(0, .12, u) * soft(1, .72, u), k = Math.abs(wave(34 * t * (1 + .4 * u))) ** 3; out[i] = w * (k * teeth(1300 + 700 * u, 5200) + .25 * low(200, 700)) } }).far(38).vary(.12)
 // One of the Thousand clears his throat.
 export const cough = () => list(.75, (out, R, n) => { const rng = random('cough'), a = noise(rng, R); let p = 0; for (let i = 0; i < n; i++) { const t = i / R, w = Math.exp(-(((t - .10) / .045) ** 2)) + .7 * Math.exp(-(((t - .43) / .06) ** 2)); p += (104 - 20 * t) / R; out[i] = w * (.5 * Math.abs(wave(p)) ** 3 * (.6 + .4 * rng(-1, 1)) + .9 * a(320, 1700)) } }).far(34).vary(.16)
+// They gather. Small stones are put down on the ground, one after the other and with care, and nobody has heard a step before.
+export const stones = () => list(1.05, (out, R) => { const rng = random('stones'); for (const [at, g] of [[0, .8], [.19, .5], [.31, .75], [.58, .45], [.66, .3]]) { hit(out, R, at, rng(560, 880), .7 * g, { tones: CLAY, lasts: .020, rng }); hit(out, R, at + .004, rng(140, 205), .6 * g, { lasts: .034 }) } }).far(26).vary(.2)
 // Somebody tells somebody else something, close to the ear. One hears that it is words, and not which.
 export const whisper = () => list(2.4, (out, R, n) => { const rng = random('whisper'), high = noise(rng, R), low = noise(rng, R), S = []; for (let t = .06; t < 2.15;) { const long = rng(.07, .19); S.push([t + long / 2, long * .42, rng(.35, 1), rng(1500, 3400), rng() < .3]); t += long + (rng() < .18 ? rng(.16, .30) : rng(.01, .05)) } for (let i = 0; i < n; i++) { const t = i / R; let y = 0; for (const [at, w, g, f, sharp] of S) { const e = Math.abs(t - at) / w; if (e < 2.4) y += g * Math.exp(-e * e) * (sharp ? 1.1 * high(3800, 7600) : high(f, f + 1500) + .5 * low(500, 1100)) } out[i] = y } }).far(20).vary(.14)
 export const windbell = () => list(3.2, (out, R) => { hit(out, R, 0, 2630, .5, { tones: [[1, 1, 1], [1.006, .7, .97], [2.71, .45, .4], [5.0, .2, .2]], lasts: .75 }); hit(out, R, .31, 2630, .28, { tones: [[1, 1, 1], [1.006, .7, .97], [2.71, .4, .4]], lasts: .6 }) }, 1).far(34).vary(.02)
@@ -102,7 +104,7 @@ export const plop = () => source('drops', { many: 9, small: 3, large: 7, rise: .
 
 // #region events
 // says.push([word, x, y, z]) in a keeper, or says(word) in a brain (somebody.js).
-const WORDS = { slide, clapper, hinge, push, open: opens, opens, clap, flap, hop, fall, pull, snap, patter, clatter, drum, dive, scales, stroke, comb, cough, whisper, windbell, pinwheel, settle, key, sole, plop, leaves: leaves_, arrives, counts, ...THINGS }
+const WORDS = { slide, clapper, hinge, push, open: opens, opens, clap, flap, hop, fall, pull, snap, patter, clatter, drum, dive, scales, stroke, comb, cough, whisper, stones, windbell, pinwheel, settle, key, sole, plop, leaves: leaves_, arrives, counts, ...THINGS }
 // What can be heard in a district, how often, and how far away: [word, [seconds from, to], [meters from, to], how high]. At any moment there is only one of them, and then a pause.
 const HERE = {
   fen: [['plop', [9, 28], [5, 14], 0]], forest: [['pull', [50, 120], [10, 22], 7]], terraces: [['windbell', [24, 70], [7, 18], 2.4], ['hinge', [60, 140], [10, 26], 1]],

@@ -9,7 +9,6 @@ import { SAYS } from '../landmarks.js'
 import { shoots } from '../oddgreen.js'
 import { crossed } from '../oddlife.js'
 import { ground, living, furnish } from './built.js'
-import { waiter } from '../thousand.js'
 import { hold, lerp, soft, wavy } from '../earth.js'
 
 // #region places

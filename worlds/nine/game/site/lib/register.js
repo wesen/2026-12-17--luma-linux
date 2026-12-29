@@ -40,7 +40,6 @@ ferry       | The Ferry           |             | A boat on stones. The rope is 
 ringing     | The Telephone       |             | The wire ends in the grass.
 bigfield    | The Big Field       |             | After dark people took the lower path.
 train       | The Last Train      |             | One car. Nobody got on.
-warden      | The Warden          | 地蔵 jizo   | The only one who looks at you.
 hairfall    | The Waterfall       |             | From far away it is water.
 `)
 // #endregion
