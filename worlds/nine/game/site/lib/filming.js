@@ -1,0 +1,2 @@
+// A page that has helpers does not make films itself (on). Then a film is empty at first. Its bodies have a list, late: whoever wears them writes down there what he wants to do when they have come (Throng). at: the place they are asked for, or null for one that is everywhere, and eye: where the visitor stands. Whoever is nearest is made first.
+export const filming = { on: false, at: null, eye: [0, 0], late: new Set(), left(r = Infinity) { let n = 0; for (const far of this.late) if (far() <= r) n++; return n } }

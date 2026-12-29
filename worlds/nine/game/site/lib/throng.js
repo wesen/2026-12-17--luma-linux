@@ -2,35 +2,16 @@
 // so they cost the processor nothing. They are drawn with the same ink, the same light and the same colors as everything else (stage.js), and they throw shadows.
 // A throng has a body, made of a few shapes, and a motion, a piece of program for the card. Where somebody is follows from the time alone, so two visitors see the same, and nobody has to remember anything.
 import * as T from '../vendor/three.module.min.js'
-import { compose, fail, kindOf } from './core.js'
-import { paces, Stage } from './stage.js'
+import { fail } from './core.js'
+import { filming } from './filming.js'
+import { Stage } from './stage.js'
 import { NUMBERED, THRONGS } from './planted.js'
 import { color, shadowOf } from './palettes.js'
 import { MARKS, onlyMarks, pruned, toneOf, FIGURE } from './press.js'
 
 const uni = value => ({ value })
 
-// ---------------------------------------------------------------- a body
-
-// #region bodyOf
-// One body out of pieces: [{ shape, at, turn, tilt, roll, size, tint, shade, fade, marks, tone, grain, glow, lit, limb, hip, dye }]. limb: a number for whatever moves by itself, such as a leg or a wing, 0 for the rest, and hip: the point where it turns. glow: a number, or [always, times what the motion says], and lit: whoever glows takes the color of light. dye: the number of the paint it wears, if it is not its own.
-// Pieces with the same paint share it. own: the paints as a list, if somebody wants to count them himself. The answer has one row for every corner, and the paints.
-export function bodyOf(pieces, own = null) {
-  const P = [], N = [], raw = [], pace = [], limb = [], dye = [], index = [], paints = [], known = new Map(), paintOf = ({ tint = 'stone', shade, fade, marks = 'plain', tone, grain = 1, glow = 0, lit = false }) => { const paint = { tint, shade, fade, marks, tone, grain, glow, lit }, key = JSON.stringify(paint); if (own || !known.has(key)) known.set(key, paints.push(paint) - 1); return known.get(key) }
-  own?.forEach(paintOf); const worn = pieces.map((p, k) => p.dye ?? (own ? k : paintOf(p))); if (paints.length > 8) fail('E611', `this body has ${paints.length} paints, and there is room for 8`, 'Let some of its pieces wear the same.')
-  pieces.forEach(({ shape, at = [0, 0, 0], turn = 0, tilt = 0, roll = 0, size = 1, limb: moves = 0, hip = [0, 0, 0] }, k) => {
-    const m = compose([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...at, 1], turn, tilt, roll, 0, 0, size), mesh = kindOf(shape) === 'shape' ? shape.mesh() : shape.position ? shape : Array.isArray(shape) ? flat(shape) : flat(shape.triangles, shape.along), { position: p, normal: n, along, across, index: I } = mesh, first = P.length / 3, fast = paces(mesh), sq = [0, 1, 2].map(c => m[4 * c] ** 2 + m[4 * c + 1] ** 2 + m[4 * c + 2] ** 2)
-    for (let i = 0; i < along.length; i++) {
-      const [x, y, z] = [p[3 * i], p[3 * i + 1], p[3 * i + 2]], u = [n[3 * i] / sq[0], n[3 * i + 1] / sq[1], n[3 * i + 2] / sq[2]], w = [0, 1, 2].map(r => m[r] * u[0] + m[4 + r] * u[1] + m[8 + r] * u[2]), l = Math.hypot(...w) || 1, scale = Math.sqrt((sq[0] + sq[1] + sq[2]) / 3)
-      for (let r = 0; r < 3; r++) { P.push(m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]); N.push(w[r] / l) } raw.push(along[i], across[i]); pace.push(fast[2 * i] / scale, fast[2 * i + 1] / scale); limb.push(...hip, typeof moves === 'function' ? moves(x, y, z, i) : moves); dye.push(worn[k])
-    }
-    for (const i of I) index.push(first + i)
-  })
-  return { position: Float32Array.from(P), normal: Float32Array.from(N), raw: Float32Array.from(raw), pace: Float32Array.from(pace), limb: Float32Array.from(limb), dye: Float32Array.from(dye), index, paints, triangles: index.length / 3 }
-}
-// A shape may also be a list of triangles that somebody has written down, [[a, b, c], …], each corner a point, or { triangles, along }: along(corner) says how far along the piece it lies, from 0 to 1.
-const flat = (list, far = p => Math.min(1, Math.abs(p[0]) * 1.6)) => { const position = [], normal = [], along = [], across = [], index = []; for (const [a, b, c] of list) { const u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; for (const p of [a, b, c]) { index.push(position.length / 3); position.push(...p); normal.push(...n.map(v => v / l)); along.push(far(p)); across.push(.5) } } return { position: Float32Array.from(position), normal: Float32Array.from(normal), along: Float32Array.from(along), across: Float32Array.from(across), index: Uint32Array.from(index) } }
-// #endregion
+export { bodyOf } from './body.js'          // one body out of pieces
 
 // ---------------------------------------------------------------- the program
 
@@ -115,6 +96,8 @@ const measured = ({ position: P }) => { let low = Infinity, high = -Infinity, wi
 //   ways     rows of points [x, y, z, w] that the motion may read with way(k, u)
 //   lane     true: their numbers go along a way, and tend() is told { first, count }, those who are near, and skip: from far away only every third one is drawn, and larger
 //   body     false: this one is no figure (in the dark look, whoever is one becomes a filled shape from some meters on)
+//   place    where it has been asked for, or null for one that is everywhere (filming.js)
+//   late     the bodies are still being made by helpers (films.js). Until they are there, nobody of this crowd is seen
 //   rows     for whoever is moved by the processor: how many lists of four numbers each there are for everybody (rowA, rowB, rowC, rowD). put(lists, form) hands them over for every picture
 // The card knows only one list of paints for all the forms of a body. A simpler form often needs fewer of them, and then it has counted them in another way: without this, a man in a coat had white hair and no eyes for whoever stood farther away than seven meters.
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -123,9 +106,10 @@ export function agreed(bodies) {
   const paints = [...bodies[0].paints], out = bodies.map(b => { const to = b.paints.map((p, k) => { if (same(p, paints[k])) return k; const i = paints.findIndex(q => same(p, q)); return i < 0 ? paints.push(p) - 1 : i }); return { ...b, paints, dye: b.dye.map(d => to[d] ?? d) } })
   if (paints.length > 8) fail('E612', `the forms of this body have ${paints.length} paints together, and there is room for 8`, 'Let the simple form wear the same as the fine one.'); return out
 }
+const worn = (g, b) => { for (const [n, w] of [['position', 3], ['normal', 3], ['raw', 2], ['pace', 2], ['limb', 4], ['dye', 1]]) g.setAttribute(n + '_', new T.BufferAttribute(b[n], w)); g.setIndex(ArrayBuffer.isView(b.index) ? new T.BufferAttribute(b.index, 1) : b.index); return g }
 export class Throng {
   constructor(stage, { name, bodies: forms, many, motion, region = 0, uniforms = {}, ways = null, luck = null, casts = true, rows = false, lane = false, body = true }) {
-    const bodies = agreed(forms)
+    const bodies = forms.late ? [...forms] : agreed(forms); this.late = !!forms.late; forms.late?.push(() => this.comes(forms)); this.place = filming.at
     Object.assign(this, { stage, name, bodies, many, motion, region, casts, lane, body, form: 0, on: true, amount: 1 }); this.graph = stage.graph
     const others = stage.others ??= new Set(); this.number = 0; while ([...others].some(o => o.number === this.number)) this.number++; others.add(this); this.who = bodies.map(() => uni(0)); this.told = bodies.map((_, k) => uni(new T.Vector3(bodies.length > 1 ? 5 * k / (bodies.length - 1) : 0, 0, 0))); this.slots = bodies.map(() => []); this.known = new Map()
     this.map = ways && new T.DataTexture(Float32Array.from(ways.flat(2)), ways[0].length, ways.length, T.RGBAFormat, T.FloatType); if (this.map) { this.map.minFilter = this.map.magFilter = T.NearestFilter; this.map.needsUpdate = true }
@@ -134,13 +118,15 @@ export class Throng {
     // Each body has lists of its own, so that whoever is near can wear the fine one while the others wear a simple one.
     this.lists = rows ? bodies.map(() => ['rowA', 'rowB', 'rowC', 'rowD'].slice(0, +rows).concat(luck ? 'luck' : []).map(n => [n, new T.InstancedBufferAttribute(new Float32Array(4 * many), 4).setUsage(T.DynamicDrawUsage)])) : null
     this.meshes = bodies.map((b, k) => {
-      const g = new T.InstancedBufferGeometry(); for (const [n, w] of [['position', 3], ['normal', 3], ['raw', 2], ['pace', 2], ['limb', 4], ['dye', 1]]) g.setAttribute(n + '_', new T.BufferAttribute(b[n], w)); g.setIndex(b.index); if (own) g.setAttribute('luck', own); for (const [n, a] of this.lists?.[k] ?? []) g.setAttribute(n, a); g.instanceCount = many
+      const g = worn(new T.InstancedBufferGeometry(), b); if (own) g.setAttribute('luck', own); for (const [n, a] of this.lists?.[k] ?? []) g.setAttribute(n, a); g.instanceCount = many
       const m = new T.Mesh(g, null); Object.assign(m, { frustumCulled: false, name: `${name} ${k}`, visible: false }); m.matrixAutoUpdate = false; return m
     })
     this.group = new T.Group(); this.group.name = 'throng ' + name; this.group.add(...this.meshes); stage.scene.add(this.group); this.shade = null
     // Whoever is gone from the picture leaves with the scene. The stage hides everything for a moment while it draws the shadows.
     let shown = true; this.ready = true; Object.defineProperty(this.group, 'visible', { get: () => shown && this.on && this.ready && stage.graph === this.graph, set: v => { shown = v } })
   }
+  // The bodies have come.
+  comes(forms) { if (this.gone) return; this.late = false; this.bodies = agreed(forms); this.meshes.forEach((m, k) => worn(m.geometry, this.bodies[k])); this.pal = this.tall = undefined }
   // What the processor has worked out: the lists, and form(i): which body does number i wear in this picture? 0 is the finest, and -1 means that nobody can see it.
   put(rows, form = () => 0) {
     const from = [...rows, this.luck].filter(Boolean); this.sizes = this.bodies.map(() => 0)
@@ -151,7 +137,7 @@ export class Throng {
   each(row) { if (this.on && this.lists && !this.lane) this.lists.forEach((l, k) => { const { array: a } = l[0][1]; for (let i = 0; i < this.sizes[k]; i++) row(a[4 * i], a[4 * i + 1], a[4 * i + 2], a[4 * i + 3]) }) }
   // For every picture. t: seconds since the breath began (gone), the hour, and where the visitor stands.
   tend({ gone = 1e6, hour = 12, guest = null, form = 0, on = true, amount = 1, near = false, first = 0, count = 0, skip = 1 }) {
-    const { stage, U } = this; this.on = on && amount > 0; if (!this.on) { for (const m of this.casters ?? []) m.visible = false; return } this.materials(); const land = stage.charted?.U; if (land) { U.heights.value = land.heights.value; U.sheet.value.copy(land.sheet.value) }
+    const { stage, U } = this; this.on = on && amount > 0 && !this.late; if (!this.on) { for (const m of this.casters ?? []) m.visible = false; return } this.materials(); const land = stage.charted?.U; if (land) { U.heights.value = land.heights.value; U.sheet.value.copy(land.sheet.value) }
     U.gone_.value = gone; U.hour_.value = hour; if (guest) U.guest_.value.set(...guest); const n = Math.max(1, Math.round(this.many * Math.min(1, amount))); this.form = Math.min(form, this.meshes.length - 1); if (this.lane) this.sizes = [Math.min(count, n), Math.floor((n - Math.min(count, n)) / skip)]; else if (!this.lists) this.sizes = this.meshes.map((_, k) => k === this.form ? n : 0); if (this.lane) { this.first[0].value = first; this.first[1].value = (first + this.sizes[0]) % this.many; this.skip[1].value = skip } let before = THRONGS + 8192 * this.number; this.meshes.forEach((m, k) => { m.visible = this.sizes[k] > 0; m.geometry.instanceCount = this.sizes[k]; this.who[k].value = before; before += this.sizes[k] })
     // The colors of its region, at this hour.
     const pal = stage.palettes?.[Math.min(this.region, stage.palettes.length - 1)] ?? stage.palette; if (pal !== this.pal) { this.pal = pal; U.lit_.value.set(...color('light', pal)); this.bodies[0].paints.forEach((p, k) => { [color(p.tint, pal), p.shade !== undefined ? color(p.shade, pal) : shadowOf(p.tint, pal), color(p.fade ?? p.tint, pal)].forEach((c, i) => U.dyes.value[3 * k + i].set(...c)); U.hows.value[k].set(p.grain, typeof p.glow === 'number' ? p.glow : p.glow[0], typeof p.glow === 'number' ? 0 : p.glow[1] * (p.lit ? -1 : 1), MARKS[p.marks] + 32 * (stage.dark && this.body && !(typeof p.glow === 'number' ? p.glow : p.glow[0]) && !['white', 'bare'].includes(p.tone) ? FIGURE : toneOf(p.tone)) + .25) }) }
@@ -163,8 +149,9 @@ export class Throng {
     const { stage } = this; if (this.from === stage.surface) return; this.from = stage.surface; for (const m of [...this.surfaces ?? [], this.shade]) m?.dispose(); const common = k => ({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { ...this.U, first_: this.first[k], skip_: this.skip[k], who_: this.who[k], told_: this.told[k] } }), marks = [...new Set(this.bodies.flatMap(b => b.paints.map(p => MARKS[p.marks] ?? 0)))], seen = pruned(onlyMarks(stage.seenAs?.(LOOKS[stage.lens]) ?? stage.surface.fragmentShader, marks)).replace('flat in vec4 vData;', 'flat in vec4 vData;flat in float vWho_;in float vFine_;').replace('outShape=vec4(pack(normalize((viewMatrix*vec4(n,0.)).xyz))', () => `outShape=vec4(pack(normalize(${BLANK}))`).replace('order>0.?order:vData.x', 'order>0.?order:vWho_')
     this.surfaces = this.meshes.map((m, k) => m.material = new T.ShaderMaterial({ ...common(k), vertexShader: DRAWN(this.motion, this.lane), fragmentShader: seen })); this.shade = new T.ShaderMaterial({ ...common(0), vertexShader: DEEP(this.motion, this.lane), fragmentShader: 'precision highp float;out vec4 o;void main(){o=vec4(1.);}', colorWrite: false })
   }
-  // The program of a crowd is long, and a card needs a moment for it. A page that is patient (stage.patient) lets it be made in the background, and until it is there nobody of this crowd is seen. So no picture has to wait when somebody appears for the first time. true: this one has just been asked for.
-  asks(card, camera, scene) { this.materials(); if (this.wanted === this.from) return false; const want = this.wanted = this.from, done = () => { if (this.from === want) this.ready = true }; this.ready = false; card.compileAsync(this.group, camera, scene).then(done, done); return true }
+  // The program of a crowd is long, and a card needs a moment for it. A page that is patient (stage.patient) lets it be made in the background, and until it is there nobody of this crowd is seen. So no picture has to wait when somebody appears for the first time. bare: it has not been asked for yet.
+  get bare() { if (this.late) return false; this.materials(); if (this.wanted === this.from) return false; this.ready = false; return true }
+  asks(card, camera, scene) { const want = this.wanted = this.from, stand = new T.Group(), done = () => { this.asking = false; if (this.from === want) this.ready = true }; this.asking = true; this.ready = false; for (const m of [...this.surfaces, this.shade]) stand.add(new T.Mesh(this.meshes[0].geometry, m)); card.compileAsync(stand, camera, scene).then(done, done) }
   // #region ask
   // Let the card write down what it draws with body number k. The answer has four numbers for every corner of everybody, or, if one point each is enough, for everybody. Nobody should ask for this in every picture, because the page waits for the card.
   written(k, what) {
@@ -208,6 +195,6 @@ export class Throng {
   }
   // #endregion
   get cost() { return this.on && this.group.visible ? { triangles: this.bodies.reduce((q, b, k) => q + b.triangles * this.sizes[k], 0), orders: this.sizes.filter(n => n).length } : { triangles: 0, orders: 0 } }
-  dispose() { this.stage.others?.delete(this); this.writer?.dispose(); for (const g of this.written_?.values() ?? []) g.dispose(); for (const m of this.casters ?? []) m.removeFromParent(); this.group.removeFromParent(); for (const m of this.meshes) m.geometry.dispose(); for (const m of [...this.surfaces ?? [], this.shade, this.map]) m?.dispose() }
+  dispose() { this.gone = true; this.stage.others?.delete(this); this.writer?.dispose(); for (const g of this.written_?.values() ?? []) g.dispose(); for (const m of this.casters ?? []) m.removeFromParent(); this.group.removeFromParent(); for (const m of this.meshes) m.geometry.dispose(); for (const m of [...this.surfaces ?? [], this.shade, this.map]) m?.dispose() }
 }
 // #endregion

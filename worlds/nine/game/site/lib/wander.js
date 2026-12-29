@@ -31,6 +31,8 @@ import { Cues } from './cues.js'
 import { shelf } from './shelf.js'
 import { Parting } from './parting.js'
 import { carried } from './ride.js'
+import { filming } from './filming.js'
+import { helpers } from './helpers.js'
 import { LABELS } from './underwords.js'
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
@@ -38,29 +40,36 @@ const share = (rate, dt) => 1 - Math.exp(-rate * dt), DEGREE = Math.PI / 180
 
 // ---------------------------------------------------------------- a world that is not part of a page
 
+// NEAR: whoever is not farther away from the place of arrival than so many meters is there when one arrives.
+const NEAR = 110, turns = new MessageChannel(), waits = [], soon = () => new Promise(done => { waits.push(done); turns.port2.postMessage(0) }); turns.port1.onmessage = () => waits.shift()()          // a short turn for the page, without waiting for the next picture
 // What the large view wants to know about a scene: a canvas in a view, a stage, a graph and a session, and how to make the next picture.
 export class Host {
   constructor() {
     this.id = 'world'; this.canvas = el('canvas', { role: 'img', 'aria-label': 'What you see while you walk' }); this.view = el('div', { class: 'view drawn' }, this.canvas)
     this.pointer = { at: { x: 999, y: 0, z: 999 }, on: false }; this.clock = 3; this.ear = new Listening(this)
   }
-  // Make a world that has been prepared (world.prepare), step by step. tell hears what is ready: 'plants' and 'animals'. In between, the page draws what it has been told.
-  async make(world, tell = () => {}) {
-    const rest = () => new Promise(done => { let once = () => { once = () => {}; done() }; requestAnimationFrame(() => setTimeout(() => once())); setTimeout(() => once(), 120) }), t0 = performance.now(), built = {}; let since = t0; const lap = name => { built[name] = performance.now() - since; since = performance.now(); performance.mark?.(`nine ${name}`) }          // the marks are for whoever measures (test/)
+  // Make a world that has been prepared (world.prepare), step by step. tell hears what is ready: 'plants' and 'animals'. hurry(): does somebody wait for it? As long as he still looks at the title, the page gets a longer turn in between. gone(): nobody wants it any more.
+  // Three do it side by side: the page puts the scene together, helpers make the bodies of the people (films.js), and the card makes its programs.
+  async make(world, tell = () => {}, { hurry = () => true, gone = () => false } = {}) {
+    const t0 = performance.now(), built = {}, wanted = () => { if (gone()) throw Object.assign(new Error('nobody waits for it any more'), { quiet: true }) }; let since = t0; const lap = name => { built[name] = performance.now() - since; since = performance.now(); performance.mark?.(`nine ${name}`) }          // the marks are for whoever measures (test/)
+    const rest = () => new Promise(done => { let once = () => { once = () => {}; done() }; requestAnimationFrame(() => setTimeout(() => once())); setTimeout(() => once(), 120) }), turn = async () => { await (hurry() ? soon() : rest()); wanted() }
     // The scene is put together in steps, and after 25 milliseconds of them the page gets a turn.
-    const slowly = async work => { for (let from = performance.now();;) { const step = work.next(); if (step.done) return step.value; if (performance.now() - from > 25) { await new Promise(done => setTimeout(done)); from = performance.now() } } }
-    await rest(); const [part, where_] = furnished(world, await slowly(world.sceneSlowly())), where = darkened(world, where_), shown = this.shown = partAndPlace(part, where), s = where.state, w = shown.where.state; lap('program')
-    const graph = compile(shown.part, { seed: w.seed, ground: w.ground ?? w.base, habitat: w.habitat, first: w.budget ? 120 : Infinity }); lap('copies'); tell('plants'); await rest()
-    this.stage?.dispose(); this.stage = new Stage(shown.where); this.stage.patient = true; this.graph = graph; this.world = world; this.clock = world.clock ?? 3; lap('ground'); this.stage.show(graph); lap('surfaces'); await rest()
-    const programs = this.stage.compiled(); await this.begin(rest); lap('steps'); await programs; await this.stage.compiled(); lap('programs')          // the card makes its programs while the animals get their bodies. Then the crowds are there, and it makes theirs. The door opens when both are done
-    const [w_, h_] = pixels({ width: innerWidth, height: innerHeight }, tempo.quality); try { this.stage.tick(this.clock, 0, this.pointer); built.missing = await this.stage.ready(this.canvas, w_, h_, rest) } catch (e) { console.warn('programs:', e.message) } lap('first'); tell('animals'); this.built = { ...built, all: performance.now() - t0 }; await rest()
+    const slowly = async work => { for (let from = performance.now();;) { const step = work.next(); if (step.done) return step.value; if (performance.now() - from > 25) { await turn(); from = performance.now() } } }
+    // Whoever is near the place where one arrives, and can be seen, has to be there from the start. All others come while one walks.
+    const first = world.vistas?.find(v => v.key === 'arrival')?.from ?? [world.start.at[0], 1.6, world.start.at[1]]; Object.assign(filming, { on: helpers.many > 0 && !helpers.broken, eye: [first[0], first[2]] })
+    await turn(); const [part, where_] = furnished(world, await slowly(world.sceneSlowly())), where = darkened(world, where_), shown = this.shown = partAndPlace(part, where), s = where.state, w = shown.where.state; lap('program'); await turn()
+    const graph = compile(shown.part, { seed: w.seed, ground: w.ground ?? w.base, habitat: w.habitat, first: w.budget ? 120 : Infinity }); lap('copies'); tell('plants'); await turn()
+    this.stage?.dispose(); this.stage = new Stage(shown.where); this.stage.patient = true; this.graph = graph; this.world = world; this.clock = world.clock ?? 3; lap('ground'); await turn(); this.stage.show(graph); lap('surfaces'); await turn()
+    const seen = o => o.on && (!o.place || Math.hypot(o.place.x - first[0], o.place.z - first[2]) < NEAR), programs = this.stage.compiled(); await this.begin(slowly); lap('steps'); const more = this.stage.compiled(undefined, seen); this.stage.camera.position.set(...first); const sounds = this.ear.soon(); while (filming.left(NEAR)) { await rest(); wanted() } lap('people')
+    this.session?.warm(1 / 60); await turn(); await programs; await more; await this.stage.compiled(undefined, seen); wanted(); lap('programs')
+    void sounds; const [w_, h_] = pixels({ width: innerWidth, height: innerHeight }, tempo.quality); try { this.stage.tick(this.clock, 0, this.pointer); built.missing = await this.stage.ready(this.canvas, w_, h_, rest) } catch (e) { console.warn('programs:', e.message) } wanted(); lap('first'); tell('animals'); this.built = { ...built, all: performance.now() - t0 }
     return this
   }
-  // The first second of life goes by before anybody comes, in small steps with pauses. In these steps most of the animals get their bodies.
-  async begin(rest) {
+  // The first second of life goes by before anybody comes. In these steps most of those who live here get what they need.
+  async begin(slowly) {
     const s = this.stage.settings; this.session?.stop?.()
     this.session = this.stage.session = sessionFor(this.shown, this.graph, { height: reader(s.ground ?? s.base ?? 0), land: s.ground ?? s.base ?? 0, water: s.water ?? -Infinity, onChange: () => { this.stage.show(this.graph); this.stale = true } })
-    let since = performance.now(); for (let k = 0; k < 24 && this.session?.agents.length; k++) { this.session.warm(.05); if (performance.now() - since > 24) { await rest(); since = performance.now() } } this.ear.begin()
+    const { session } = this; await slowly((function* () { for (let k = 0; k < 24 && session.agents.length; k++) yield* session.warms(.05) })()); this.ear.begin()
   }
   heard(on) { this.onHeard?.(on) }
   restart() {}
@@ -69,9 +78,9 @@ export class Host {
     if (!this.stage || !this.graph) return false
     const box = this.view.getBoundingClientRect(); if (!box.width) return false
     const [w, h] = pixels(box, tempo.quality); Stage.fine = .3 + .7 * tempo.quality; dt = Math.min(dt, .05);          // a slow computer draws fewer pixels, fewer triangles, and leaves out what costs most (gloom.js, tell)
-    this.clock += dt; this.world.clock = this.clock; this.stage.tick(this.clock, dt, this.pointer); this.between?.(dt); const drawn = this.stage.draw(this.canvas, w, h) !== false; if (drawn) this.stale = false; this.ear.step(dt); return drawn
+    this.clock += dt; this.world.clock = this.clock; this.stage.tick(this.clock, dt, this.pointer); this.between?.(dt); const drawn = this.stage.draw(this.canvas, w, h) !== false; if (drawn) this.stale = false; const { x, z } = this.stage.camera.position; filming.eye = [x, z]; this.ear.step(dt); return drawn
   }
-  dispose() { this.ear.stop(); this.session?.stop?.(); this.stage?.dispose(); this.stage = this.graph = this.session = null; this.canvas.width = this.canvas.height = 1 }
+  dispose() { this.ear.stop(); this.session?.stop?.(); this.stage?.dispose(); this.stage = this.graph = this.session = null; this.canvas.width = this.canvas.height = 1; this.view.remove() }
 }
 
 // ---------------------------------------------------------------- the map as a sheet of paper

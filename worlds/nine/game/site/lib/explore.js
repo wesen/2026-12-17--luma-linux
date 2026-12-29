@@ -259,10 +259,20 @@ class Explore {
   }
   // From the title page: straight down to a floor, or to its plan. Whoever comes back to the same floor goes on where he was.
   begin(given) { if (JSON.stringify(given) !== JSON.stringify(this.given)) { this.given = given; this.stale = true; this.spot = null } if (!this.on) { this.on = true; this.el.classList.remove('at-desk'); document.body.append(this.el); document.documentElement.classList.add('in-explore'); this.workers(true) } }
-  // While somebody still looks at the title, his floor is begun already, in small steps, and mostly by the helpers. Whoever turns the number begins another one a moment later.
+  // The night that is being made. Whoever puts another one in its place lets this one go, and what has been built of it, unless somebody has gone in already (taken).
+  get ready() { return this.ready_ ?? null }
+  set ready(token) { const old = this.ready_; this.ready_ = token; if (old && old !== token && !old.taken) { old.dead = true; if (old.host?.built) old.host.dispose() } }
+  // While somebody still looks at the title, his night is made already, in small steps, and mostly by the helpers: the valley first, and then everybody who lives in it. If he looks long enough, it is there when he gets on the train.
   soon(given, ms = 400) {
     clearTimeout(this.idle); if (this.on || this.making) return; awake('island'); if (JSON.stringify(given) !== JSON.stringify(this.given)) { this.given = given; this.stale = true; this.spot = null; this.ready = null }
-    this.idle = setTimeout(() => { if (!this.on && !this.making && !this.walk) try { this.prepare() } catch (e) { console.warn(e.message) } }, ms)
+    this.idle = setTimeout(() => { if (!this.on && !this.making && !this.walk) try { this.builds(this.prepare()).catch(() => {}) } catch (e) { console.warn(e.message) } }, ms)
+  }
+  // As soon as the valley is prepared, it is put together (Host.make in wander.js). What goes wrong here is said by whoever goes in.
+  builds(token) {
+    return token.built ??= (async () => {
+      await Promise.race([token.done, token.gone]); if (token.dead) throw Object.assign(new Error('nobody waits for it any more'), { quiet: true }); const host = token.host = new Host(); this.shelf.append(host.view)
+      try { return await host.make(token.world, n => { token.told.push(n); token.tell?.(n) }, { hurry: () => token.hurry, gone: () => token.dead }) } catch (e) { host.dispose(); throw e }
+    })()
   }
   // Whoever asks for another floor while the lift is still going down gets it afterwards.
   async enter(given) { if (this.making) { this.next = given; this.lift?.yields?.('back'); return } this.next = null; this.begin(given); return this.goIn() }
@@ -303,9 +313,9 @@ class Explore {
     // Whoever comes from the title or from the map takes the last train. It stands over everything until the night is there.
     const lift = this.lift = new (this.stays ? Day : Train)(this.el, this.given.seed ?? USUAL.seed, { dark: this.dark }), tell = name => lift.tell(name); this.at = 'walk'; this.el.classList.remove('at-desk'); this.el.classList.add('at-walk')
     let host = null; const key = JSON.stringify(this.given); try {
-      host = new Host(); const { world, done, gone } = this.prepare(tell); this.made = key; this.shelf.append(host.view); await Promise.race([done, gone]); await host.make(world, tell); this.ready = null; const mark = n => performance.mark?.(`ride ${n}`); mark('made')
+      const token = this.prepare(tell), { world } = token; this.made = key; host = await Promise.race([this.builds(token), token.gone]); token.taken = true; this.ready = null; const mark = n => performance.mark?.(`ride ${n}`); mark('made')
       if (!this.on) { lift.leave(); host.dispose(); return } const walk = this.walk = new Wander(host, this); if (at && world.region(at.x, at.z)) { Object.assign(walk.at, { x: at.x, z: at.z, turn: at.turn, y: walk.floor(at.x, at.z, at.y - walk.wish.high) + walk.wish.high }); if (at.given === this.made) world.now.hour = at.hour } else if (this.given.hour === undefined) world.now.hour = SHIFT.from; this.stale = false; if (this.stays && !this.dark && world.now.train) Object.assign(world.now.train, { here: false, away: 0 }); if (this.el.classList.contains('x-first')) this.el.classList.remove('x-first')
-      mark('walker'); walk.first.then(() => mark('first picture')); await this.comes(Promise.race([walk.first.then(() => walk.settled()), walk.trouble])); mark('settled'); const { ear } = walk.actor.who, hears = () => { if (!ear.on && !this.hushed) try { ear.start() } catch (e) { console.warn(e.message) } }; if (!this.hushed) await ear.soon(); mark('sounds'); lift.opened = hears; lift.face = walk.canvas; await lift.arrive(); mark('arrived'); hears(); walk.hold(); walk.welcome(); this.workers(false); walk.trouble.catch(() => { if (this.walk === walk && this.on && this.at === 'walk') walk.leave(TROUBLE.breaks) })
+      mark('walker'); walk.first.then(() => mark('first picture')); await this.comes(Promise.race([walk.first.then(() => walk.settled()), walk.trouble])); mark('settled'); const { ear } = walk.actor.who, hears = () => { if (!ear.on && !this.hushed) try { ear.start() } catch (e) { console.warn(e.message) } }; const sounds = this.hushed ? null : ear.soon(); sounds?.then(() => mark('sounds')); lift.opened = hears; lift.face = walk.canvas; await lift.arrive(); await sounds; mark('arrived'); hears(); walk.hold(); walk.welcome(); this.workers(false); walk.trouble.catch(() => { if (this.walk === walk && this.on && this.at === 'walk') walk.leave(TROUBLE.breaks) })
     } catch (e) {
       // The train stops where there is no station, says so, and waits for what one wants to do. Whoever has changed something at the map gets back to it.
       if (!e.quiet) console.error(e); try { host?.dispose() } catch {} if (this.walk) this.release(); this.ready = null; this.broken = key; const none = /webgl|context/i.test(e.message); if (!e.quiet && this.on) to = await lift.stuck(none ? TROUBLE.webgl : this.stays ? TROUBLE.stays : TROUBLE.stops, [...none ? [] : [[TROUBLE.next, 'next']], [mapped ? TROUBLE.desk : TROUBLE.home, 'back']])

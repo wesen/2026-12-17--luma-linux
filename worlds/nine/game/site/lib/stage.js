@@ -1414,7 +1414,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       this.water.visible = true; if (floats) this.floating.mesh.visible = true; if (winks) this.wisping.light.visible = true; this.motes.visible = this.settings.motes > 0; u.mirror.value = 0; u.eye.value.copy(eye); this.upsideDown(false)
       this.shownIn = B.mirror; this.waterU.reflection.value = B.mirror.texture; this.waterU.mirrorView.value.multiplyMatrices(m.projectionMatrix, m.matrixWorldInverse)
     }
-    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); if (this.patient) { let few = 2; for (const o of this.others ?? []) if (few && o.asks(gl, this.camera, this.scene)) few-- } this.deepened(this.camera, () => gl.render(this.scene, this.camera)); this.whole()
+    lap('scene'); this.number(Stage.peek === 'orders'); this.sift(this.held ?? this.other() ?? this.camera, 'eye'); this.told = { sent: Math.round(this.sent), orders: this.orders }; gl.setRenderTarget(B.main); gl.clear(true, true, false); if (this.patient) this.asks(); this.deepened(this.camera, () => gl.render(this.scene, this.camera)); this.whole()
 
     const [colors, shapes, hints] = B.main.texture, q = [1 / B.a.width, 1 / B.a.height], [spread, beams] = this.settings.without.includes('shine') ? [0, 0] : this.dark ? [Math.max(1, this.settings.shine[0]), this.settings.shine[1]] : this.settings.shine          // in the dark every light has a halo
     lap('glow'); const glows = !Stage.skip.has('glow') && !this.dark?.flat; if (!glows && !this.dark?.flat) for (const b of [B.a, B.shafts]) { gl.setRenderTarget(b); gl.clear(true, false, false) }
@@ -1451,10 +1451,12 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   async warm(canvas, rest, asked) {
     const { render } = gl, card = gl.getContext(), W = 64, H = 40, own = m => gl.properties.get(m).currentProgram, done = new Set(), rounds = [null]
     for (const [o, m] of asked) if (own(m) && !done.has(own(m))) { rounds.push(o); for (const [a, n] of asked) if (a === o) done.add(own(n)) }
-    for (const only of rounds) {
-      gl.render = (scene, camera) => { if (scene !== this.scene) return render.call(gl, scene, camera); const hid = []; scene.traverse(o => { if (o !== only && o.material) { hid.push([o, o.layers.mask]); o.layers.mask = 0 } }); const cut = only?.frustumCulled; if (only) only.frustumCulled = false; try { render.call(gl, scene, camera) } finally { for (const [o, mask] of hid) o.layers.mask = mask; if (only) only.frustumCulled = cut } }
+    // A quick card gets twice as many of them in every round, and a slow one gets one after the other.
+    for (let i = 0, many = 1; i < rounds.length;) {
+      const some = rounds.slice(i, i + many), since = performance.now(); i += many
+      gl.render = (scene, camera) => { if (scene !== this.scene) return render.call(gl, scene, camera); const hid = []; scene.traverse(o => { if (!some.includes(o) && o.material) { hid.push([o, o.layers.mask]); o.layers.mask = 0 } }); const cut = some.map(o => o?.frustumCulled); for (const o of some) if (o) o.frustumCulled = false; try { render.call(gl, scene, camera) } finally { for (const [o, mask] of hid) o.layers.mask = mask; some.forEach((o, k) => { if (o) o.frustumCulled = cut[k] }) } }
       try { this.hand = () => {}; this.dirtyShadow = true; this.lampAt = null; this.draw(canvas, W, H) } finally { gl.render = render; delete this.hand; this.stale = this.dirtyShadow = true; this.lampAt = null; if (this.sight) this.sight.then = null }
-      const sign = card.fenceSync(card.SYNC_GPU_COMMANDS_COMPLETE, 0); card.flush(); for (let k = 0; k < 400; k++) { await rest(); if (card.clientWaitSync(sign, 0, 0) !== card.TIMEOUT_EXPIRED) break } card.deleteSync(sign)
+      const sign = card.fenceSync(card.SYNC_GPU_COMMANDS_COMPLETE, 0); card.flush(); for (let k = 0; k < 400; k++) { await rest(); if (card.clientWaitSync(sign, 0, 0) !== card.TIMEOUT_EXPIRED) break } card.deleteSync(sign); many = performance.now() - since < 80 ? 2 * many : 1
     }
     Stage.forget(W, H)
   }
@@ -1608,12 +1610,16 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   // While nobody sees this stage, the graphics card does not have to hold its meshes. They are sent there again with the next picture.
   rest() { this.planted?.rest(); this.charted?.rest(); this.scene.traverse(m => m.geometry?.dispose()); for (const m of this.meshes.values()) { for (const k in m.sets) m.sets[k].g.dispose(); m.sets = {} } }
   // #region compiled
+  // Crowds whose programs are not there yet get them in the background, never more than two at once, and first those whom one would see now.
+  asks() { let open = 0; const bare = []; for (const o of this.others ?? []) if (o.asking) open++; else if (o.bare) bare.push(o); for (const o of bare.sort((a, b) => b.on - a.on).slice(0, Math.max(0, 2 - open))) o.asks(gl, this.camera, this.scene) }
   // Asks the card for all programs that the next picture needs, at once, so that it can work on several of them while the page goes on. Whoever simply draws waits for one after the other, and the page stands still. Resolves when the programs are there, or after `most` milliseconds.
-  compiled(most = 30000) {
+  // who(crowd): does it have to be there? All others get theirs later (asks), if this browser can do that without standing still.
+  compiled(most = 30000, who = () => true) {
+    const all_ = !this.patient || !gl.extensions.has('KHR_parallel_shader_compile')
     const { planted: A, charted: C, others = [] } = this; C?.dress(this.settings.regions, this.palettes, this.shown, this.settings.soils); this.floating?.materials(); this.wisping?.materials(); A?.materials(); this.poured?.materials()
-    for (const o of others) { o.materials(); o.wanted = o.from }          // the crowds, too
+    const crowds = [...others].filter(o => !o.late && (all_ || who(o))); for (const o of crowds) { o.materials(); o.wanted = o.from }          // the crowds, too, if their bodies are there
     const all = new Set([A?.surface, A?.glassy, A?.shade, this.poured?.surface, this.poured?.shade, C?.surface, C?.mirrored, C?.shade, C?.shadeOfLamp, this.depth, this.penOf(this.sheet), this.paperOf(engrave(this.sheet)), this.passes.bright, this.passes.blur, this.dark && this.seer.look])
-    this.scene.traverse(m => { if (m !== this.heaven || m.visible) for (const q of [m.material].flat()) all.add(q) }); for (const o of others) all.add(o.shade); for (const none of [undefined, null, false]) all.delete(none)
+    const left = new Set([...others].filter(o => !crowds.includes(o)).map(o => o.group)); this.scene.traverse(m => { if (!left.has(m.parent) && (m !== this.heaven || m.visible)) for (const q of [m.material].flat()) all.add(q) }); for (const o of crowds) all.add(o.shade); for (const none of [undefined, null, false]) all.delete(none)
     return programsFor([...all], this.camera, this.scene, most)
   }
   // Programs that somebody will need later: pairs of texts for corners and faces (foresee.js). Their materials belong to this stage. When it ends they hang in the wardrobe, and the next stage finds their programs ready.

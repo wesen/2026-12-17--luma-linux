@@ -31,6 +31,7 @@ export const TURN = told(({ self, dt }) => {
 // #endregion
 
 // #region session
+const NOBODY = { at: { x: 99, y: 0, z: 99 }, on: false }          // the pointer, while nobody is there
 export class Session {
   // diary: what has changed since the start, by address. budget: milliseconds for new tiles in each step.
   constructor(graph, { height = () => 0, water = -Infinity, onChange = () => {}, onSlip = null, diary = new Map(), budget = 4 } = {}) {
@@ -91,9 +92,11 @@ export class Session {
     return dt
   }
   end() { if (this.tiler) { lap('tiles'); this.tiler.step(this.budget) } }
-  everybody(dt, pointer) {
+  everybody(dt, pointer) { for (const _ of this.oneByOne(dt, pointer)) void _ }
+  *oneByOne(dt, pointer) {
     let who = null
     for (const node of [...this.agents]) {
+      yield node
       const { self } = node, c = node.context, guest = this.guest?.node === node ? this.guest : null          // the visitor of the large view goes in the place of this copy, and nobody sees it (theater.js)
       if (guest?.at) { const { x, y, z } = self.at, v = self.velocity; Object.assign(self.at, guest.at); if (dt > 0) Object.assign(v, { x: (self.at.x - x) / dt, y: (self.at.y - y) / dt, z: (self.at.z - z) / dt }); self.heading = guest.heading; self.goal = null; node.still = false; node.placed = null; node.from = frame([self.at.x, self.at.y - 900, self.at.z]); continue }
       if (watch.clock && node.name !== who) lap('step ' + (who = node.name))
@@ -125,7 +128,9 @@ export class Session {
   }
 
   // Let some time pass before anyone looks, so that a world does not start frozen.
-  warm(seconds) { for (let t = 0; t < seconds; t += 1 / 30) this.tick(1 / 30, { at: { x: 99, y: 0, z: 99 }, on: false }); return this }
+  warm(seconds) { for (let t = 0; t < seconds; t += 1 / 30) this.tick(1 / 30, NOBODY); return this }
+  // The same in small steps, for a page that has to go on in between: whoever lives for the first time makes all that he needs, and that takes a while.
+  *warms(seconds) { if (this.tick !== Session.prototype.tick) { this.warm(seconds); return } for (let t = 0; t < seconds; t += 1 / 30) { const dt = this.begin(1 / 30); yield* this.oneByOne(dt, NOBODY); this.end(); yield } }
 
   // How the others see somebody: as it is at this moment. tables.js has a session in which they see it as it was when the step began.
   shown(node) { return node.self }

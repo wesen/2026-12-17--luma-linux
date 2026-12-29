@@ -1,5 +1,5 @@
 // What stands between a sound and an ear, and what sends it back. The rays are those of the true light (trace.js), only what they carry is another thing.
-import { lists, first } from './trace.js'
+import { lists, first, inBoxes } from './trace.js'
 import { random } from './core.js'
 import { MARKS } from './press.js'
 export const AIR = 343
@@ -8,13 +8,20 @@ const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], size = a => Mat
 // How much of a sound comes back from a surface, first of its deep and then of its high tones. The marks decide it, as they decide what a surface is made of.
 const NAMES = Object.keys(MARKS), HARD = [.96, .92], BACK = { stone: HARD, agate: HARD, opal: HARD, iron: HARD, metal: HARD, glass: HARD, pane: HARD, plain: [.9, .8], land: [.75, .45], bark: [.88, .7], mossy: [.6, .22], leaf: [.6, .3], crown: [.55, .25], cap: [.75, .4], skin: [.7, .4] }
 
+// #region largest
+// Everything that is large and stands still, as [shape, copy], and the shape is a plain one. The largest come first, and when there are enough triangles, the others are left out. Nobody shall wait for the walls.
+function largest(graph, least = .8) {
+  const found = [], seen = new Set(), out = []; let many = 0; graph.each(n => { if (!n.shape || n.self || n.live?.length || ['film', 'veil', 'beam'].includes(n.paint.marks)) return; const m = n.matrix, r = reachOf(n.shape.mesh()) * Math.hypot(m[4], m[5], m[6]); if (r >= least) found.push([r, n]) }); found.sort((a, b) => b[0] - a[0])
+  for (const [, n] of found.slice(0, 2500)) { const shape = plainly(n.shape); if (!seen.has(shape)) { if (many > 5e4) continue; seen.add(shape); many += shape.mesh().index.length / 3 } out.push([shape, n]) } return out
+}
+// #endregion
 // #region walls
 // Only what is large and stands still counts. A wave of 340 hertz is a meter long, and it takes no notice of a leaf.
 export class Walls {
-  constructor(graph, settings, { least = .8 } = {}) {
-    // The largest come first, and when there are enough triangles, the others are left out. Nobody shall wait for the walls.
-    const found = [], seen = new Set(); let many = 0; graph.each(n => { if (!n.shape || n.self || n.live?.length || ['film', 'veil', 'beam'].includes(n.paint.marks)) return; const m = n.matrix, r = reachOf(n.shape.mesh()) * Math.hypot(m[4], m[5], m[6]); if (r >= least) found.push([r, n]) }); found.sort((a, b) => b[0] - a[0])
-    const large = { each: f => { for (const [, n] of found.slice(0, 2500)) { const shape = plainly(n.shape); if (!seen.has(shape)) { if (many > 5e4) continue; seen.add(shape); many += shape.mesh().index.length / 3 } f(Object.create(n, { shape: { value: shape } })) } } }
+  // The same in small steps, for a page that has to go on in between: whatever takes long is worked out shape by shape, and after that the walls themselves are quick.
+  static *slowly(graph, settings) { for (const [shape] of largest(graph)) { inBoxes(shape.mesh()); yield } return new Walls(graph, settings) }
+  constructor(graph, settings) {
+    const all = largest(graph), large = { each: f => { for (const [shape, n] of all) f(shape === n.shape ? n : Object.create(n, { shape: { value: shape } })) } }
     this.water = settings.water ?? -Infinity; this.lists = lists(large, settings, { coarse: true }); this.marks = new Map(); const L = this.lists
     this.back = Array.from({ length: L.count.copies }, (_, k) => BACK[NAMES[L.copies[44 * k + 36] % 32 | 0]] ?? BACK.plain)
   }
