@@ -29,8 +29,8 @@ export default {
     groves: [{ at: [2814, -8], r: 6, deep: 1 }, { at: [2818, 9], r: 6, deep: 1 }, { at: [2830, -10], r: 7, deep: 1 }, { at: [2838, 8], r: 7, deep: 1 }],
   },
   light: {
-    sky:   [[2600, 10, 30, .05, 2.6], [2630, 10, 30, .16, 1.7], [2762, 12, 28, .16, 1.5], [2782, 14, 27, .26, .9], [2804, 15, 26, .36, .22], [2850, 16, 26, .4, .4], [2910, 16, 26, .4, .5]],      // clear air on the sill, so that one sees the great flower
-    moods: [[2600, 'The Dark'], [2622, 'gloom'], [2776, 'gloom'], [2804, 'Night Bloom'], [2910, 'Night Bloom']],
+    sky:   [[2560, 12, 29, .07, 2.45], [2600, 10, 30, .05, 2.6], [2630, 10, 30, .16, 1.7], [2762, 12, 28, .16, 1.5], [2782, 14, 27, .26, .9], [2804, 15, 26, .36, .22], [2850, 16, 26, .4, .4], [2910, 16, 26, .4, .5]],      // clear air on the sill, so that one sees the great flower
+    moods: [[2560, 'gloom'], [2776, 'gloom'], [2804, 'Night Bloom'], [2910, 'Night Bloom']],
   },
   moods: {
     // The last of the sky hangs in the mist. The haze is much lighter than anything that stands here, so whatever is near becomes an outline.

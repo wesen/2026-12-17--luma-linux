@@ -53,16 +53,19 @@ export default {
   light: {
     mirror: [[2262, 0], [2274, 1], [2308, 1], [2320, 0]],
     //        m    turn   high power mist
-    sky:   [[2160, 64.83, 10.17, .94, .67],
+    // It begins with the light of the snow and ends with the light of the Dark, so that the day never goes back.
+    sky:   [[2090, 61, 8.5, .98, .66],
+            [2160, 64.83, 9, .94, .67],
             [2255, -70,   6,     .95, .8],
             [2380, -70,   5.8,   .95, .85],
             [2420, -25,   5.5,   .62, 1.1],
             [2455, 22,    5.2,   .36, 1.4],
             [2470, 40,    6.5,   .18, 1.58],
-            [2480, 49.52, 15.18, .18, 1.19]],
-    moods: [[2160, 'usual'], [2170, 'warm'], [2205, 'warm'], [2230, 'violet'], [2260, 'violet'],
+            [2525, 24,    24,    .11, 2.1],
+            [2560, 12,    29,    .07, 2.45]],
+    moods: [[2090, 'white/line'], [2140, 'warm'], [2205, 'warm'], [2230, 'violet'], [2260, 'violet'],
             [2290, 'evening'], [2375, 'evening'], [2410, 'late'], [2440, 'late'],
-            [2470, 'nightfall'], [2480, 'nightfall']],
+            [2470, 'nightfall'], [2520, 'nightfall'], [2560, 'dark/gloom']],
   },
   moods: {
     warm: { of: 'Vermilion Basin', colors: {

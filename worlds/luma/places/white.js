@@ -47,8 +47,8 @@ export default {
             [1775, 56, 9,  1,   .68],
             [1954, 58, 8,  1,   .60],
             [2050, 60, 8.5, .98, .66],
-            [2128, 'usual']],
-    moods: [[1702, 'usual'], [1730, 'line'], [2090, 'line'], [2128, 'usual']],
+            [2090, 61, 8.5, .98, .66]],          // from here on the next chapter has the light (basin.js)
+    moods: [[1702, 'usual'], [1730, 'line'], [2090, 'line']],
   },
   moods: {
     line: {
