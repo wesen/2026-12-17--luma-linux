@@ -38,10 +38,28 @@ export default {
   // What the sea has brought: one thing from every place, backwards. First from the moor that one has just left, and last from the first minute.
   models: {
     foundlamp: ({ kit }) => kit.found(kit.oldlamp({ height: 1.1 }), { colors: ['#7fae5e', '#2f5a50', '#c98a3a'], turn: 180, wide: .4 }),          // Thirty Doors: it stood beside the path, and it is out
+    foundbloom: ({ kit }) => kit.found(kit.bulb({ glow: 1, ribs: 7 }).size(.42), { colors: ['#8ff5d2', '#ff9de0', '#2f6f86'], turn: 40, sunk: -.04, wide: .34 }),          // the Night Bloom: a bulb of the night, gone out by morning
+    foundpale: ({ kit }) => kit.found(kit.blossom({ petals: 7, rings: 2, open: 60, wide: .5, curl: .4 }).size(.32), { colors: ['#e9e0ee', '#b9a9c9', '#5c5796'], lies: 8, sunk: -.06, wide: .26, side: 1 }),          // the Dark: one of the few pale flowers, without a stem
+    foundskull: ({ kit }) => kit.found(kit.skull({ size: .11 }), { colors: ['#f3e0c2', '#c98f86', '#7c4767'], turn: 110, sunk: -.13, wide: .32 }),          // where the large ones lay down: a small one that lay down beside them
+    foundsnow: ({ kit }) => kit.found(kit.boulder({ size: .34 }), { colors: ['#eaf5fa', '#c6d8e6', '#96aec4'], turn: 200, sunk: -.06, wide: .34 }),          // the Long White: it has not melted
+    foundchime: ({ kit }) => kit.found(kit.tubes({ height: .36, count: 1, tint: 'petal' }), { colors: ['#f7d3c4', '#ffb8c9', '#5c5796'], turn: 70, sunk: -.05, wide: .24, side: -1 }),          // the Opal Shallows: one tube that sang in the water
+    foundjug: ({ kit }) => kit.found(kit.jug({ ribs: 6 }).size(.26), { colors: ['#ffd392', '#ff7c33', '#a2774b'], turn: 150, sunk: -.05, wide: .28 }),          // the Hanging Gardens: a small jug out of the beds
+    foundmoss: ({ kit }) => kit.found(kit.cushion({ size: .36, cups: 2 }), { colors: ['#9fc744', '#63a448', '#12473f'], turn: 20, sunk: -.02, wide: .34 }),          // the Moss Cathedral: a clump of the moss, with its cups
+    foundgourd: ({ kit }) => kit.found(kit.gourd({ size: .09 }), { colors: ['#ffe390', '#fa6046', '#997369'], turn: 250, sunk: -.03, wide: .24 }),          // the Open Pasture: one of the small houses of the village that turns
+    foundstone: ({ kit }) => kit.found(kit.boulder({ size: .28 }), { colors: ['#f0d8c0', '#c2a08e', '#91808a'], turn: 90, sunk: -.04, wide: .26, side: -1 }),          // First Light: a stone that the first sun had touched
     foundshell: ({ kit }) => kit.found(kit.shell({ size: .26, lit: 0 }), { lies: 24, sunk: .04, wide: .3, side: -1 }),          // the Hollow: it was as large as a house, because one was as small as a beetle
   },
   things: [
     ['foundlamp', [3599, -1.3, 50], { seen: 60 }],
+    ['foundbloom', [3604.4, 1.4, 30], { seen: 60, room: .5 }],
+    ['foundpale', [3609.8, -1.8, 60], { seen: 60, room: 1.1 }],
+    ['foundskull', [3615.2, 1.5, 20], { seen: 60, room: .6 }],
+    ['foundsnow', [3620.6, -1.4, 90], { seen: 60, room: .5 }],
+    ['foundchime', [3626.0, 1.6, 110], { seen: 60, room: .5 }],
+    ['foundjug', [3631.4, -1.5, 40], { seen: 60, room: .5 }],
+    ['foundmoss', [3636.8, 1.6, 200], { seen: 60, room: .5 }],
+    ['foundgourd', [3642.2, -1.3, 150], { seen: 60, room: .5 }],
+    ['foundstone', [3647.6, 1.4, 250], { seen: 60, room: .5 }],
     ['foundshell', [3653, 1.2, -30], { seen: 60 }],
   ],
   // The only place besides First Light where oats grow. They hold the sand.
@@ -51,10 +69,16 @@ export default {
     // The whole way it has looked back, as if somebody was missing. Nobody is missing any more. It looks at the sun, and it needs no lamp.
     { from: 3661, to: 3700, at: [3670, .85], looks: 'ahead', light: .1 },
   ],
-  plants: ({ book, kit, ease, finds, cup }) => book.shore.without('umbrella', 'bottletree', 'tubes', 'thicket', 'mossrock', 'stack tree', 'stack fern', 'reedbed', 'stack')
+  plants: ({ book, kit, ease, by, finds, cup }) => book.shore.without('umbrella', 'bottletree', 'tubes', 'thicket', 'mossrock', 'stack tree', 'stack fern', 'reedbed', 'stack')
     // Dune grass holds the dunes. On the beach there is less and less of it, and at the water there is none.
     .change('oats', { apart: .8, patches: 9, share: .75, dense: ({ meters, wall }) => meters < 3572 ? 1 : ease(3636, 3580, meters) * .5, clear: .1, reach: 110 })
     .change('tussock', { dense: ({ meters }) => meters < 3560 ? .5 : ease(3630, 3570, meters) * .35 })
-    .floor({ straw: ({ noise }) => .28 * ease(.4, .6, noise(8)), moss: 0 }).herbs(cup, { apart: 1, patches: 8, share: .24, dense: ({ water }) => ease(4, 8, water), name: 'cup' })
+    // The morning after high water: the sea has left a broken line of weed where it stood, and the sand below it is still wet.
+    .change('seaweed', { apart: .7, dense: ({ water, high, noise }) => Math.max(.8 * by(Math.abs(water - 2.4), .8), .75 * by(Math.abs(high - (1.05 + .08 * noise(13, 5))), .07) * ease(.35, .55, noise(6, 2)), .05 * ease(1, .3, high) * ease(.72, .8, noise(15, 8))) })
+    .change('shingle', { dense: ({ water, high, noise }) => Math.max(.8 * by(water, 2.6), .3 * by(Math.abs(high - 1.02), .1) * ease(.45, .62, noise(9, 6)), .04 * ease(1, .35, high) * ease(.74, .82, noise(15, 4))) })
+    .floor({ straw: ({ noise }) => .28 * ease(.4, .6, noise(8)), moss: 0,
+      stain: ({ high, noise }) => .7 * ease(1.12, .88, high) * (.65 + .35 * noise(12, 2)),        // the wet sand, from where the sea stood
+      slate: ({ high, noise }) => .38 * ease(.5, .02, high) * ease(.5, .62, noise(9, 3)) })       // where it is wettest
+    .herbs(cup, { apart: 1, patches: 8, share: .24, dense: ({ water }) => ease(4, 8, water), name: 'cup' })
     .rocks(...finds(kit.shell({ size: 1.3 }), kit.boat(), kit.bone({ thick: .09, end: .8 }))),
 }
