@@ -12,7 +12,7 @@ import { narrowIn, solidRock } from '../narrow.js'
 export const GORGE = { high: 31, half: [13, 7.4, 12], ribs: 4.6, deep: 1.7, bank: 1.4, steep: 3.7, long: 96 }
 const river = course(RIVER)
 // Half of the width at the bottom, so many meters after the waterfall.
-export const halfAt = gone => { const [a, b, c] = GORGE.half; return lerp(lerp(a, b, soft(12, 34, gone)), c, soft(74, 96, gone)) - GORGE.deep * Math.abs(Math.sin(Math.PI * gone / GORGE.ribs)) ** .7 + GORGE.deep / 2 }
+export const halfAt = gone => { const [a, b, c] = GORGE.half; return lerp(lerp(a, b, soft(12, 34, gone)), c, soft(74, 96, gone)) - GORGE.deep * Math.pow(Math.abs(Math.sin(Math.PI * gone / GORGE.ribs)), .7) + GORGE.deep / 2 }
 // On the western side somebody has cut back the rock a little, in two places. Flat faces of rock stand there, with cracks in them, and with a door (narrow.js).
 const back = gone => 1.75 * soft(62.4, 63.8, gone) * (1 - soft(71.6, 73.2, gone)) + 1.5 * soft(78, 79.6, gone) * (1 - soft(92.8, 94.4, gone))
 // A point in it: so many meters after the waterfall, and so many to the east of the middle. [x, z]

@@ -1,6 +1,7 @@
 // A worker: a second program that runs beside the page, on another core. It gets the text of a kernel and the number of a tile, and sends back triangles.
 // Or it gets the surfaces of a plant, and sends back a cast with all its forms (cast.js). Or the compiled rule of a page and some rows of its map, and sends back the numbers for them (melt.js).
 // Or it gets the name of a line of a page that both sides have, with what has been worked out already, and sends back what this line says (elsewhere.js). Or it gets the measures of people in all their poses, and sends back their bodies (filmwork.js).
+import './samemath.js'
 import { compiler, unpacked } from './kernel.js'
 import { pieceOf } from './piece.js'
 import { madeElsewhere, listsOf } from './cast.js'

@@ -38,7 +38,7 @@ page = swap(page, '</body>', `<script type="module">addEventListener('load', () 
 put('index.html', page)
 
 fs.cpSync('site/vendor', `${to}/vendor`, { recursive: true }); fs.cpSync('site/pictures', `${to}/pictures`, { recursive: true })
-for (const [, f] of page.matchAll(/(fonts\/[\w-]+\.woff2)/g)) put(f, fs.readFileSync(`site/${f}`)); for (const f of ['NotoSerif', 'Literata', 'Roboto', 'JetBrainsMono', 'three']) put(`licenses/${f}.txt`, fs.readFileSync(`licenses/${f}.txt`))
+for (const [, f] of page.matchAll(/(fonts\/[\w-]+\.woff2)/g)) put(f, fs.readFileSync(`site/${f}`)); for (const f of ['NotoSerif', 'Literata', 'Roboto', 'JetBrainsMono', 'three', 'fdlibm']) put(`licenses/${f}.txt`, fs.readFileSync(`licenses/${f}.txt`))
 for (const [, f] of page.matchAll(/(?:src|href)="(?!data:)([^"]+)"/g)) if (!fs.existsSync(`${to}/${f}`)) throw new Error(`missing: ${f}`)
 const all = fs.readdirSync(to, { recursive: true }).filter(f => fs.statSync(`${to}/${f}`).isFile()), sum = g => (all.reduce((s, f) => s + g(fs.readFileSync(`${to}/${f}`)), 0) / 1e6).toFixed(1)
 const kept = files.filter(f => texts.get(f) === read(f) && /^[ \t]*\/\//m.test(texts.get(f)))

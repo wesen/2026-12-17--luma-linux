@@ -1,11 +1,16 @@
 // Does every browser see the same valley? Plans the valleys of some nights and writes down short sums of what came out, stage by stage. From worlds/:
 //   node studio/alike.mjs <folder> [first night] [last night]                              in Node: <folder>/node-<first>.json
+//   node studio/alike.mjs <folder> [first] [last] shaken-<number>                          in Node, but the last digit of whatever sin, hypot, pow, a ** b and the others say is wrong by chance: <folder>/shaken-<number>-<first>.json.
+//                                                                                          Every browser has last digits of its own. A valley that stands this stands all of them. The number chooses the chance.
 //   studio/far.sh studio/alike.mjs ../tmp/<folder> [first] [last] chrome|firefox           in a browser: <folder>/chrome-<first>.json
 //   node studio/alike.mjs compare <file> <file>                                          which nights differ, and in which stage first
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs'
 import {readFile} from 'node:fs/promises'
 import {createServer} from 'node:http'
+import {createRequire, registerHooks} from 'node:module'
 import {extname, resolve} from 'node:path'
+import {spawn} from 'node:child_process'
+import {availableParallelism} from 'node:os'
 const [a, b, c, how = 'node'] = process.argv.slice(2)
 if (a === 'compare') {
   const [p, q] = [b, c].map(f => JSON.parse(readFileSync(f))), out = []; let same = 0
@@ -18,7 +23,21 @@ const sums = async (n, base) => {
   return {places: sum(w.places.map(p => [p.key.length, ...p.place(0, 0), ...p.place(10, 0)])), ring: sum(w.ways[0].points), wonders: sum(w.wonders.map(q => [...q.at, q.turn ?? 0])), ways: sum(w.ways.map(v => v.points)), height: sum(land), trails: sum(w.trails.all.map(t => t.points.map(p => [p.x, p.y, p.z])))}
 }
 setTimeout(() => { console.log('That took too long.'); process.exit(1) }, 540000).unref(); const from = +(b ?? 1), to = +(c ?? 99), file = `${a}/${how}-${from}.json`, all = {}; mkdirSync(a, {recursive: true})
-if (how === 'node') for (let n = from; n <= to; n++) all[n] = await sums(n, new URL('../nine/game/', import.meta.url).href)
+// Shaken: in half of all cases the number just above or just below the right one.
+function shake(seed) {
+  let h = seed * 2654435761 | 1; const F = new Float64Array(1), B = new BigInt64Array(F.buffer), near = v => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; if (!Number.isFinite(v) || v === 0 || h & 1 || Number.isInteger(v)) return v; F[0] = v; B[0] += h & 2 ? 1n : -1n; return F[0] }
+  for (const k of ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'exp', 'log', 'log2', 'log10', 'hypot', 'pow', 'tanh', 'cbrt']) { const f = Math[k]; Math[k] = (...v) => near(f(...v)) }
+  // a ** b as well, in every file of the game, but not squares: they are the same everywhere.
+  globalThis.shaken = (a, b) => b === 2 ? a * a : near(a ** b); const {transformSync} = createRequire(new URL('../nine/game/', import.meta.url))('esbuild')
+  registerHooks({load(url, about, next) { const made = next(url, about); if (!url.includes('/nine/game/site/lib/') || !String(made.source).includes('**')) return made; const {code} = transformSync(String(made.source), {supported: {'exponent-operator': false}}); return {...made, source: code.replace(/(__pow\d* = )Math\.pow/, '$1globalThis.shaken')} }})
+}
+if (how === 'node' || how.startsWith('shaken')) {
+  const many = to - from + 1, crew = Math.min(many, Math.ceil(availableParallelism() / 2))
+  if (many < 9 || process.env.ALONE) { if (how !== 'node') shake(+how.split('-')[1] || 1); for (let n = from; n <= to; n++) all[n] = await sums(n, new URL('../nine/game/', import.meta.url).href) }
+  else await Promise.all(Array.from({length: crew}, (_, k) => new Promise((done, no) => {
+    const x = from + Math.floor(many * k / crew), y = from + Math.floor(many * (k + 1) / crew) - 1; if (y < x) return done(); const p = spawn(process.execPath, ['--no-warnings', import.meta.filename, `${a}/part-${how}`, x, y, how], {stdio: ['ignore', 'ignore', 'inherit'], env: {...process.env, ALONE: '1'}}); p.on('exit', code => { if (code) return no(Error(`nights ${x} to ${y} failed`)); Object.assign(all, JSON.parse(readFileSync(`${a}/part-${how}/${how}-${x}.json`))); done() })
+  })))
+}
 else {
   await import('./help.mjs'); const {chromium, firefox} = await import('playwright-core'), root = resolve('nine/game'), types = {'.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json'}
   // The page itself loads the valley: in Firefox, what is loaded through the debugger never arrives. And there is only one page then, because Firefox stops working in all that nobody sees.

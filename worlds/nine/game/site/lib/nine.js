@@ -1,6 +1,7 @@
 // The page of Ninety-Nine. Its title stands there at once: some people wait for the last train, and one place is free. Everything else is loaded behind it, and one button leads to the train.
 //   #night-7       another night, with another valley
 //   #map           the desk, on which one can change the valley, and #storeroom the kit of all things. Both are for whoever builds here, and no button leads to them
+import './samemath.js'
 import { COVER, TROUBLE } from './underwords.js'
 import { LOOK, cut } from './ninelook.js'
 

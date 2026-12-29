@@ -120,7 +120,7 @@ export function curve(points) {
   return u => {
     const s = clamp(u) * last, i = Math.min(last - 1, Math.floor(s)), t = s - i
     const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(k => points[clamp(k, 0, last)])
-    return [0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3))
+    return [0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * Math.pow(t, 3)))
   }
 }
 // #endregion
@@ -181,10 +181,10 @@ export const tube = (points, radius = .2) => {
 // A shell keeps its shape while it grows: every full turn multiplies its size by the same factor.
 export const coil = asks('coil', { turns: 3.2, growth: 2.6, size: 1, open: .46, rise: 0 }, ({ turns, growth, size, open, rise }) => {
   const at = u => {                         // u runs from the center to the mouth
-    const a = (u - 1) * turns * TAU, r = size * growth ** (a / TAU)
+    const a = (u - 1) * turns * TAU, r = size * Math.pow(growth, a / TAU)
     return [r * Math.sin(a), r * Math.cos(a), rise * r]
   }
-  return tube(at, u => open * size * growth ** ((u - 1) * turns) * Math.min(1, u * 8 + .15)).steps(Math.round(turns * 54)).sides(20).hollow()
+  return tube(at, u => open * size * Math.pow(growth, (u - 1) * turns) * Math.min(1, u * 8 + .15)).steps(Math.round(turns * 54)).sides(20).hollow()
 })
 // #endregion
 
@@ -220,7 +220,7 @@ export const blade = asks('blade', { length: 1, width: .2, curl: .5, fold: .35, 
     const s = new Sheet(), rows = some(o.steps ?? 9, o, 2), cols = o.share < .12 ? 2 : o.share < .5 ? 3 : 5
     for (let j = 0; j <= rows; j++) {
       const u = j / rows, f = spine(u), out = cross(f.x, f.d)
-      const swell = u < belly ? Math.sin(u / belly * Math.PI / 2) : Math.cos((u - belly) / (1 - belly) * Math.PI / 2) ** .8
+      const swell = u < belly ? Math.sin(u / belly * Math.PI / 2) : Math.pow(Math.cos((u - belly) / (1 - belly) * Math.PI / 2), .8)
       const w = width / 2 * Math.max(.04, swell) * (teeth ? .8 + .35 * (1 - u * teeth % 1) : 1)
       for (let i = 0; i < cols; i++) {
         const v = i / (cols - 1) * 2 - 1, t = twist * u
@@ -262,7 +262,7 @@ export const stone = asks('stone', { width: 1, height: 1, depth: null, taper: 0,
   return shape('stone', o => {
     const s = new Sheet(), { v, f } = sphere(splits(o.steps ?? 4, o))
     for (const n of v) {
-      let r = (Math.abs(n[0]) ** block + Math.abs(n[1]) ** block + Math.abs(n[2]) ** block) ** (-1 / block)   // from a ball (2) to a box (high)
+      let r = Math.pow(Math.pow(Math.abs(n[0]), block) + Math.pow(Math.abs(n[1]), block) + Math.pow(Math.abs(n[2]), block), -1 / block)   // from a ball (2) to a box (high)
       for (const plane of planes) {                       // how far can we go before this plane stops us?
         const reach = plane.d / Math.max(1e-3, dot(n, plane.n))
         const h = clamp(.5 + .5 * (r - reach) / soft)

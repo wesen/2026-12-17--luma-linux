@@ -1,5 +1,6 @@
 // The steps by which the large island is made: where its regions lie, how high the land is, how a way finds its line, and what one can stand on. Nothing in here draws.
 // In which order they are done, and what has to be done again after a change, stands nowhere in this file. In island.js each of them is a line of a page, and a line says in its brackets what it has to know.
+import './samemath.js'
 import { fail, nearest } from './core.js'
 import { hold, lerp, soft, wavy, REACH, TAU, squared } from './earth.js'
 import { valleyOf, slopes, rimOf, damOf, RIM, OUT } from './valley.js'
