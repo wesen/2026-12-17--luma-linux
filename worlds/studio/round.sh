@@ -3,16 +3,22 @@
 #   studio/round.sh <number> --note "what I have changed, and what I want to see now" [--find <name>] [--try <file> <old text> <new text>] ... pose ...
 #                    without a pose: the walk of the brief (<!-- poses: ... -->). Then it says only what nobody can see, and no numbers
 #                    --ink <scenes.js> [name ...]: drawings of Ninety-Nine (studio/ink.mjs) instead of places on the walk. A brief with <!-- ink: nine/scenes/mine.js --> says it once for all rounds
+#   studio/round.sh --heard "what I make of it, and what I will do now"          when the art director has written to you. Until then, nothing else works
 #   studio/round.sh <number> --next "what I see in the pictures of this round, and what I will do because of it"          after you have looked. Without it, the next round does not begin
 # Pictures go to ../persona/pictures/r<number>-<pose>.jpg. The sheet goes to ../persona/pictures/sheet-r<number>.jpg, and its path is the last line. The note goes to ../persona/pictures/r<number>.txt. It stands below the sheet on the wall of the studio (studio/desk.mjs), so write it for somebody who does not know your work.
 set -e
 cd "$(cd "$(dirname "$0")/.." && pwd)"
-# What the art director says while you are at work (studio/crew.sh tell). It is shown once
-told() { local f; for f in ../persona/messages/*.txt; do [ -e "$f" ] || continue; echo; echo "=== The art director says to you, at $(date -r "$f" +%H:%M):"; cat "$f"; echo "=== Say in your next --note what you make of it."; echo; mkdir -p ../persona/messages/read; mv "$f" ../persona/messages/read/; done; }
+# What the art director says while you are at work (studio/crew.sh tell). Nothing goes on before you have answered. All of it stands in one line, and it is the last one: most people cut what this script prints with "| tail", and for weeks nobody noticed that the messages were cut away with it
+unread() { local f said=; for f in ../persona/messages/*.txt; do [ -e "$f" ] && said+=" At $(date -r "$f" +%H:%M): \"$(tr -s '\n' ' ' < "$f" | sed 's/ $//')\""; done; [ -n "$said" ] || return 0; echo "THE ART DIRECTOR HAS WRITTEN TO YOU, and this command was not carried out.$said -> First answer: studio/round.sh --heard \"what I make of it, and what I will do now\". Then go on."; exit 1; }
+if [ "$1" = --heard ]; then
+  [ "$(wc -w <<< "$2")" -ge 8 ] || { echo "Say in one or two whole sentences what you make of it, and what you will do now."; exit 1; }
+  mkdir -p ../persona/messages/read; for f in ../persona/messages/*.txt; do [ -e "$f" ] || continue; m=$(basename "$f" .txt); printf '\n\n**The answer, at %s:** %s\n' "$(date +%H:%M)" "$2" >> "../persona/message-$m.md"; mv "$f" ../persona/messages/read/; done; echo "The art director can read your answer. Go on."; exit 0
+fi
+unread
 n=$1; shift
 if [ "$1" = --next ]; then
   [ "$(wc -w <<< "$2")" -ge 8 ] || { echo "Say in one or two whole sentences what you see, and what you will do because of it."; exit 1; }
-  echo "$2" > "../persona/pictures/r$n.next.txt"; echo "written down for round $n"; told; exit 0
+  echo "$2" > "../persona/pictures/r$n.next.txt"; echo "written down for round $n"; exit 0
 fi
 if [ -f "../persona/pictures/r$((n - 1)).txt" ] && [ ! -f "../persona/pictures/r$((n - 1)).next.txt" ]; then echo "First look at the sheet of round $((n - 1)), and say what follows from it: studio/round.sh $((n - 1)) --next \"The light falls on the wall behind the ribs, and my eye goes there first. So I will lower the wall.\""; exit 1; fi
 ink=; [ -s ../tmp/ink ] && ink=$(cat ../tmp/ink)
@@ -64,5 +70,4 @@ for key in "${cols[@]}"; do
 done
 sheet="$pdir/sheet-r$n.jpg"
 montage "${files[@]}" -tile "$([ ${#cols[@]} -lt 4 ] && echo ${#cols[@]} || echo 4)x" -geometry +4+4 -background '#222' "$sheet"
-told
 echo "sheet: $sheet"
