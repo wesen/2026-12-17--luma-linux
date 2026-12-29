@@ -151,7 +151,7 @@ export async function visit(params, pilot) {
     })
   }
   const land = {
-    stage,name,title,ground,high,things,doors:[],clock:host.clock,region:()=>name,
+    stage,name,title,world,lamp,ground,high,things,doors:[],clock:host.clock,region:()=>name,
     saying:lamp?'L lamp   Space jump   G map   M menu':'M menu   P photo   N note',
     arrive:spot=>feet?.put(spot.x,spot.z,spot.floor??1e9),
     pin(notes) { this.things = [...things,...notes.map(n=>({...n,radius:.3}))] },

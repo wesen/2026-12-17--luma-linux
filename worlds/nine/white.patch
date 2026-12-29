@@ -1,0 +1,26 @@
+diff --git a/worlds/nine/game/site/lib/gloom.js b/worlds/nine/game/site/lib/gloom.js
+index 1c1dd19..2375d28 100644
+--- a/worlds/nine/game/site/lib/gloom.js
++++ b/worlds/nine/game/site/lib/gloom.js
+@@ -274,7 +274,7 @@ export const gloom = asks('gloom', { seed: 1, wide: 400, deep: 470, high: 340, d
+       this.gleam.tend(stage); u.prints.value.set(2 ** (.75 * (1 - light) - .07), 2 ** (lines - 1), color < 1 ? color : 1 + .5 * (color - 1), glow)
+       const { dark, was } = this, [, , power = 1] = settings.sun, { where, near = 0 } = settings.sun, eye = camera.position, dt = was === null ? 1e3 : Math.min(.25, Math.max(0, time - was)), go = (v, to, rate, t = dt) => v + (to - v) * (1 - Math.exp(-t * rate)); this.was = time; const wall = performance.now() / 1000, real = dt > 9 ? 1e3 : Math.min(3, wall - (this.wall ?? wall)); this.wall = wall          // on a slow computer the world runs slower than the clock on the wall. Eyes and lamps do not
+       u.hall.value.w = where ? near : power; if (where) { U.sunDir.value.set(where[0] - eye.x, where[1] - eye.y, where[2] - eye.z).normalize(); u.great.value.set(...where, power) } else { const { x, y, z } = U.sunDir.value, far = 319 / Math.max(.1, y); u.great.value.set(eye.x + x * far, 319, eye.z + z * far, power) }
+-      if (!dark) return; const { lamp } = dark, t = u.torch.value, h = u.hush.value; Object.assign(dark, { flare: power, near: power > 0 ? 1 : near }); const { x, y, z } = u.great.value; (dark.great ??= {}).at = [x, y, z]; u.stir.value.set(eye.x, eye.y, eye.z, dark.noise); u.rings.value.forEach((v, i) => { const r = dark.rings?.[i], age = r ? time - r.t : 9; if (r && age >= 0 && age < 6) v.set(r.x, r.z, age, r.strength); else v.set(0, 0, 0, 0) })
++      if (!dark) return; const { lamp } = dark, t = u.torch.value, h = u.hush.value; Object.assign(dark, { flare: where ? power : 0, near: where && power > 0 ? 1 : near }); const { x, y, z } = u.great.value; (dark.great ??= {}).at = [x, y, z]; u.stir.value.set(eye.x, eye.y, eye.z, dark.noise); u.rings.value.forEach((v, i) => { const r = dark.rings?.[i], age = r ? time - r.t : 9; if (r && age >= 0 && age < 6) v.set(r.x, r.z, age, r.strength); else v.set(0, 0, 0, 0) })
+       if (dark.leads) u.board.value.set(...dark.leads.board, 0)          // to which place the pulses run (alive.js)
+       const { red = 0 } = lamp, full = 1.45 * (1 - .7 * (lamp.dim ?? 0)) * (1 - .2 * red), goal = lamp.on ? full : 0, bright = lamp.power === undefined ? go(t.w, goal, goal > t.w ? 18 : 26, real) : full * lamp.power, long = Math.hypot(...lamp.to) || 1; t.set(...lamp.at, bright < .004 ? 0 : bright); u.torchDir.value.set(...lamp.to.map(v => v / long), lamp.cone ?? CONE); u.torchReach.value = lamp.reach ?? REACH
+       { const q = dark.tone, age = q ? time - q.t : 99, r = 20 * age; u.torchRed.value = red; u.struck.value.set(q?.at[0] ?? 0, q?.at[2] ?? 0, r, age >= 0 && r < 76 ? Math.min(1, 9 * age) * (1 - r / 76) ** .6 : 0) }          // a red light, and a tone that somebody has struck
+diff --git a/worlds/nine/game/site/lib/shift.js b/worlds/nine/game/site/lib/shift.js
+index 4e04fe0..203363f 100644
+--- a/worlds/nine/game/site/lib/shift.js
++++ b/worlds/nine/game/site/lib/shift.js
+@@ -40,7 +40,7 @@ const smallLight = world => { const w = world.wonders?.find(w => w.key === 'smal
+ // The look of a night: ink on paper, in a valley whose ridges belong to its number (ninetynine.js). What the visitor carries is a lantern of paper. It shines to all sides, but not far.
+ export function darkened(world, where) {
+   world.now.dark ??= darkness(); world.now.dark.leads ??= leadsOf(world); Object.assign(world.now.dark.lamp, { reach: 5, cone: -9 }); const g = ninetynine({ seed: world.seed ?? world.options?.seed ?? 1, dark: () => world.now.dark, ways: () => world.trails?.all ?? [], beacon: () => smallLight(world) })          // the look reads the state itself, once for every picture
+-  world.now.dark.print = PRINT; world.gloom = g; return where.gloom(g).day(() => world.now.hour, { sun: passing }).motes(0).quiet()          // quiet: a place has a little wind and small waves by itself, and this valley has neither
++  world.now.dark.print = PRINT; world.gloom = g; return where.gloom(g).day(() => world.now.hour, { sun: hour => { const [turn, high] = passing(hour); return [turn, high, 1] } }).motes(0).quiet()          // quiet: a place has a little wind and small waves by itself, and this valley has neither
+ }
+ // #endregion
+ 

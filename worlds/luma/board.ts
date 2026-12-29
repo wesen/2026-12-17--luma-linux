@@ -4,7 +4,9 @@ import {rotate, type Quat, type Vec} from '../../reverie/luma/pilot.ts'
 import {FINE, px} from './text.ts'
 export {lines, px} from './text.ts'
 
-export const INK = '#eaf3ff', QUIET = '#9db2cc', WARM = '#ffc56b', BACK = '#0b1626'
+// The signs of a world look like the world. Ninety-Nine is ink on paper: black letters on a white strip with straight corners, and nothing blue.
+const PRINTED = new URLSearchParams(globalThis.location?.search ?? '').get('product') === 'ninety-nine'
+export const [INK, QUIET, WARM, BACK, EDGE] = PRINTED ? ['#0b0a0a', '#555555', '#d8231a', '#ffffff', '#0b0a0a'] : ['#eaf3ff', '#9db2cc', '#ffc56b', '#0b1626', '#35527a']
 export const letters = (size:number, weight = 500) => `${weight} ${Math.round(size * FINE)}px "Noto Sans", system-ui, sans-serif`
 
 export class Board {
@@ -48,6 +50,6 @@ export class Board {
   }
 }
 export function panel(c:CanvasRenderingContext2D, x:number, y:number, w:number, h:number, fill:string, edge?:string) {
-  c.beginPath(); c.roundRect(px(x), px(y), px(w), px(h), px(.02)); c.fillStyle = fill; c.fill()
+  c.beginPath(); c.roundRect(px(x), px(y), px(w), px(h), PRINTED ? 0 : px(.02)); c.fillStyle = fill; c.fill()
   if (edge) { c.strokeStyle = edge; c.lineWidth = px(.003); c.stroke() }
 }

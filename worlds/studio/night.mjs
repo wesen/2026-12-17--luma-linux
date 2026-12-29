@@ -1,0 +1,35 @@
+// Walks through a night of Ninety-Nine in a real browser and photographs places in it, as one sees them with the glasses, but with one eye. Needs a graphics card, and 'pnpm collection' once. From worlds/:
+//   node studio/night.mjs <folder> <night> --names                    which places there are, and where they stand
+//   node studio/night.mjs <folder> <night> <name>[:meters[:turn]] ...    each place from so many meters away (6), from its open side. turn: walk around it, in degrees
+//   node studio/night.mjs <folder> <night> 12,-40:90 ...              any point of the valley: meters to the east, meters to the south, and where one looks (0 north, 90 west)
+//   --lamp                                                            with the lantern in the hand. Without it, it is dark, and they are awake
+//   --hour <n>                                                        17 is the night, 4 the red hour, and 12 the white morning
+// If you have changed nine/game, first run: python3 collection/import.py --nine
+import './help.mjs'
+import {chromium} from 'playwright-core'
+import {mkdirSync} from 'node:fs'
+import {readFile} from 'node:fs/promises'
+import {extname, resolve} from 'node:path'
+const args = process.argv.slice(2), flag = n => { const i = args.indexOf(n); return i >= 0 && !!args.splice(i, 1) }, option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }
+const hour = option('--hour'), lamp = flag('--lamp'), names = flag('--names'), [folder, night, ...wanted] = args; if (!night || !names && !wanted.length) { console.log('usage: node studio/night.mjs <folder> <night> <name> ...     --help says more'); process.exit(1) }
+const browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist']}), types = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp'}, began = Date.now()
+try {
+  const page = await browser.newPage({viewport: {width: 1100, height: 688}}); page.on('pageerror', e => console.log(e.stack?.slice(0, 600)))
+  await page.route('**/*', async r => { const u = new URL(r.request().url()), f = resolve('web', u.pathname.slice(1)); if (u.origin !== 'http://localhost' || !f.startsWith(resolve('web') + '/')) return r.abort(); if (u.pathname === '/kept/journal.json') return r.fulfill({json: {version: 1, entries: []}}); try { await r.fulfill({body: await readFile(f), contentType: types[extname(f)]}) } catch { await r.fulfill({status: 404}) } })
+  await page.goto(`http://localhost/visit.html?product=ninety-nine&code=night-${night}&mouse=1`)
+  await page.waitForFunction(() => window.worlds?.land.stage.pairReady && worlds.light.now > .1 || document.querySelector('#loading')?.textContent.includes('Error'), null, {timeout: 180000}); if (!await page.evaluate(() => !!window.worlds)) throw Error(await page.textContent('#loading'))
+  const places = await page.evaluate(() => worlds.land.things.map(t => ({key: t.page.id.split('/').at(-1), title: t.page.title, at: t.at.map(v => Math.round(10 * v) / 10), room: t.radius})))
+  if (names) { for (const p of places) console.log(`${p.key.padEnd(14)} ${String(p.at[0]).padStart(7)} ${String(p.at[2]).padStart(7)}   ${p.title}`); console.log(`${places.length} places, after ${Math.round((Date.now() - began) / 1000)} s`) }
+  await page.evaluate(() => document.querySelector('#gate button')?.click()); await page.addStyleTag({content: 'body > :not(canvas) { visibility: hidden !important } canvas { visibility: visible !important }'});
+  // No words in the picture, and the lantern as it was asked for. It is on when one arrives.
+  await page.evaluate(lamp => { const {land} = worlds; window.spots = [...land.things]; land.saying = ''; land.lamp.toggle(lamp) }, lamp); await page.waitForTimeout(4000)          // the greeting stays for six seconds
+  if (wanted.length) mkdirSync(folder, {recursive: true})
+  for (const w of wanted) {
+    const [name, a, b] = w.split(':'); let spot, file = w.replace(/[:,]/g, '_')
+    if (/^-?[\d.]+,-?[\d.]+$/.test(name)) { const [x, z] = name.split(',').map(Number); spot = {x, z, turn: +(a ?? 0) * Math.PI / 180} }
+    else { const p = places.find(p => p.key === name); if (!p) { console.log(`There is no '${name}' in this night. --names says which places there are.`); continue }
+      spot = await page.evaluate(([key, far, turn]) => { const t = window.spots.find(t => t.page.id.endsWith('/' + key)), f = [...worlds.land.world.finds ?? [], ...worlds.land.world.wonders ?? []].find(q => q.key === key), front = f?.front ? Math.atan2(f.front[0] - f.at[0], f.front[1] - f.at[1]) : 0, h = front + turn * Math.PI / 180; return {x: t.at[0] + far * Math.sin(h), z: t.at[2] + far * Math.cos(h), turn: h} }, [name, +(a ?? 6), +(b ?? 0)]) }
+    await page.evaluate(([s, hour]) => { worlds.enter(worlds.land.name, s); worlds.land.things = []; if (hour !== null) worlds.land.world.now.hour = +hour }, [spot, hour]); await page.waitForTimeout(700); await page.waitForFunction(() => worlds.mode === 'walk' && worlds.land.stage.pairReady && worlds.light.now > .95, null, {timeout: 20000}).catch(() => console.log('(the eyes were not used to the light yet)')); await page.waitForTimeout(+(process.env.STAY ?? 1500))
+    await page.screenshot({path: `${folder}/${file}.jpg`, quality: 92}); console.log(`${file}.jpg   from ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`)
+  }
+} finally { await browser.close() }

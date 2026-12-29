@@ -14,8 +14,8 @@
   {"id": "craft", "title": "How we work", "why": "Better briefs, tools and pages for the artists, whenever a drawing shows that something is missing."}
  ],
  "tasks": [
-  {"title": "Set the studio up, and see everything that is there", "project": "craft", "state": "ready", "text": "Chapters 5 and 6 of docs/ninety-nine/README.md. Afterwards the page of the desk shows the plan, the personas and this list."},
-  {"title": "Look at the valley with the glasses, in a dark room and in a bright one", "project": "valley", "state": "ready", "text": "Black is transparent there. Decide what that means before anything else is built. Chapter 4 of docs/ninety-nine/README.md says what to look for."},
+  {"title": "Set the studio up, and see everything that is there", "project": "craft", "state": "ready", "text": "Section 4 of docs/handoff-ninety-nine.md."},
+  {"title": "Look at the valley with the glasses, in a dark room and in a bright one", "project": "valley", "state": "ready", "text": "Black is transparent there. Section 3 of docs/handoff-ninety-nine.md says what has to be decided."},
   {"title": "The customers of this week", "project": "figures", "persona": "tailor", "state": "ready", "text": "Six new people of whom one measure is wrong. The brief is docs/briefs/nine-tailor.md."},
   {"title": "The round at ten past two", "project": "districts", "persona": "school-watchman", "state": "ready", "text": "The corridor of the School. The brief is docs/briefs/nine-watchman.md."},
   {"title": "Everybody look here, please", "project": "districts", "persona": "group-photographer", "state": "ready", "text": "The Thousand Who Wait. The brief is docs/briefs/nine-photographer.md."},

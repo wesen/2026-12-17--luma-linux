@@ -10,7 +10,7 @@ import {Budget, SIZES} from '../../reverie/luma/schedule.ts'
 import {Dashboard} from './dashboard.ts'
 import {watch as localHooks} from '../lib/watch.js'
 import {Stopwatch} from '../../reverie/luma/stopwatch.ts'
-import {BACK, Board, INK, QUIET, WARM, letters, lines, panel, px} from './board.ts'
+import {BACK, Board, EDGE, INK, QUIET, WARM, letters, lines, panel, px} from './board.ts'
 import {TwoEyes, type Head, type View} from './eyes.js'
 import {Input, Keyboard, type Act} from './input.ts'
 import {Browser, Files, Journal, now as today} from './journal.ts'
@@ -181,7 +181,7 @@ const foot = (c:CanvasRenderingContext2D, on:Board, text:string) => { c.font = l
 function drawBoard() {
   const rate = `${status.fps} pictures a second, world ${status.worlds}, at ${Math.round(status.scale * 100)}%`
   board.draw(JSON.stringify([menu.chosen, menu.rows.map(r => r.value?.()), rate]), c => {
-    panel(c, .004, .004, WIDE - .008, board.tall - .008, BACK, '#35527a'); c.textBaseline = 'middle'
+    panel(c, .004, .004, WIDE - .008, board.tall - .008, BACK, EDGE); c.textBaseline = 'middle'
     c.font = letters(.044, 600); c.fillStyle = INK; c.textAlign = 'left'; c.fillText(land.title, px(.06), px(TOP / 2 + .008))
     c.font = letters(.026); c.fillStyle = QUIET; c.textAlign = 'right'; c.fillText('↑ ↓ choose   ← → change   E use   M close', px(WIDE - .06), px(TOP / 2 + .01))
     menu.rows.forEach((row, i) => {
@@ -195,7 +195,7 @@ function drawBoard() {
 }
 function drawCard({page}:Thing) {
   card.draw(page.id + page.text, c => {
-    panel(c, .004, .004, card.wide - .008, card.tall - .008, BACK, '#35527a'); c.textAlign = 'left'; c.textBaseline = 'middle'
+    panel(c, .004, .004, card.wide - .008, card.tall - .008, BACK, EDGE); c.textAlign = 'left'; c.textBaseline = 'middle'
     c.font = letters(.052, 600); c.fillStyle = INK; c.fillText(page.title, px(.06), px(.075)); c.font = letters(.028); c.fillStyle = WARM; c.fillText(page.group, px(.06), px(.13))
     c.font = letters(.03); c.fillStyle = QUIET; let y = .185; for (const l of lines(c, page.lives, card.wide - .12)) { c.fillText(l, px(.06), px(y)); y += .042 }
     c.fillStyle = INK; c.font = letters(.031); y += .018; for (const l of lines(c, page.text, card.wide - .12)) { c.fillText(l, px(.06), px(y)); y += .044 }
@@ -215,7 +215,7 @@ function drawAlbum() {
   if (at && !image) { image = new Image(); image.src = at; pictures.set(at, image); if (pictures.size > 12) pictures.delete(pictures.keys().next().value!) }
   const ready = !!image?.complete && image.naturalWidth > 0
   album.draw(JSON.stringify([leaf, pages.length, e, ready]), c => {
-    panel(c, .004, .004, album.wide - .008, album.tall - .008, BACK, '#35527a'); c.textBaseline = 'middle'; c.textAlign = 'left'
+    panel(c, .004, .004, album.wide - .008, album.tall - .008, BACK, EDGE); c.textBaseline = 'middle'; c.textAlign = 'left'
     if (!e) { c.font = letters(.044, 600); c.fillStyle = INK; c.fillText('The journal is empty.', px(.08), px(.12)); c.font = letters(.034); c.fillStyle = QUIET; c.fillText('P raises the camera, N writes a note, E tells about what you look at.', px(.08), px(.2)); return foot(c, album, 'J close') }
     if (e.kind === 'photo') { if (ready) c.drawImage(image!, px(.06), px(.06), px(1.38), px(1.38 * ASPECT)) } else { c.font = letters(.046); c.fillStyle = INK; let y = .14; for (const l of lines(c, e.text ?? '', album.wide - .2)) { c.fillText(l, px(.1), px(y)); y += .064 } }
     c.font = letters(.034); c.fillStyle = WARM; c.fillText(e.kind === 'photo' ? e.subjects?.join(', ') || TITLES[e.region] || e.region : 'Note', px(.06), px(.965))
@@ -226,7 +226,7 @@ function drawAlbum() {
 let until = 0, noteTurn = 0
 function note(title:string, text = '', seconds = 4) {
   slip.draw(title + '\n' + text, c => {
-    panel(c, .004, .004, 1.092, .192, BACK, '#35527a'); c.textAlign = 'center'; c.textBaseline = 'middle'
+    panel(c, .004, .004, 1.092, .192, BACK, EDGE); c.textAlign = 'center'; c.textBaseline = 'middle'
     c.font = letters(.042, 600); c.fillStyle = INK; c.fillText(title, px(.55), px(text ? .068 : .1)); c.font = letters(.034); c.fillStyle = QUIET; c.fillText(text, px(.55), px(.134), px(1.02))
   })
   if (performance.now() > until) noteTurn = yawOf(pilot.head().quaternion)
@@ -244,7 +244,7 @@ function arrange(now:number, dt:number) {
   if (seen !== target) { target = seen; resting = 0 } else resting += dt
   tag.mesh.visible = !!target && resting > (LONG ? .7 : .35)
   if (target && tag.mesh.visible) {
-    const {title, id} = target.page; tag.draw(title, c => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = letters(.038, 600); const w = Math.min(.88, c.measureText(title).width / px(1) + .15); panel(c, .45 - w / 2, .012, w, .076, BACK, id === 'door' ? WARM : '#35527a'); c.fillStyle = INK; c.fillText(title, px(.45 - .03), px(.052)); c.font = letters(.03, 600); c.fillStyle = WARM; c.textAlign = 'right'; c.fillText('E', px(.45 + w / 2 - .025), px(.052)) })
+    const {title, id} = target.page; tag.draw(title, c => { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = letters(.038, 600); const w = Math.min(.88, c.measureText(title).width / px(1) + .15); panel(c, .45 - w / 2, .012, w, .076, BACK, id === 'door' ? WARM : EDGE); c.fillStyle = INK; c.fillText(title, px(.45 - .03), px(.052)); c.font = letters(.03, 600); c.fillStyle = WARM; c.textAlign = 'right'; c.fillText('E', px(.45 + w / 2 - .025), px(.052)) })
     const far = Math.max(1.6, Math.min(7, Math.hypot(...target.at.map((v, i) => v - position[i])) - target.radius)); tag.stand(position, looking, far, -Math.asin(gaze.way[1]) + .11); tag.mesh.scale.setScalar(far / 2); tag.mesh.updateMatrixWorld()
   }
   // The page about a thing stands beside it, until one walks away.
