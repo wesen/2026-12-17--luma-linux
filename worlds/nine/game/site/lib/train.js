@@ -57,7 +57,7 @@ export class Train {
   step() {
     this.heard.goes(this.rate); if (this.there || this.by || this.ready) return; const now = performance.now(), next = (this.n ?? -1) + 1; if (now - this.begun > 700 && now - this.left > 900) this.passes(next).catch(e => { console.error(e); this.by = false })
   }
-  // The night is there. The train slows down. The end of a wall goes by, and behind it lies the station where one gets out: the real one. face: the picture of the world. It comes along with the wall.
+  // The night is there. The train slows down. The end of a white wall goes by, and behind it lies the station where one gets out: the real one. face: the picture of the world. It comes along with the wall. When the window becomes large, nothing of what was drawn is left in it.
   async arrive() {
     this.ready = true; if (this.by) this.hurries(HURRY); const left = calm ? 0 : LEAST - (performance.now() - this.begun); if (left > 0) await sleep(left); while (this.by) await sleep(30); this.hurries(1); this.there = true; if (calm) { this.leave(); return }
     const { W, tile, face, out } = this, fast = tile / ROUND, wall = Math.round(.12 * W), D = W + wall, slows = D / (.60 * fast), rate = t => (1 - soft(t / slows)) * 1.2; this.post.style.cssText = `left:${W}px;width:${wall}px`; let sum = 0; const n = 60; for (let i = 0; i < n; i++) sum += fast * slows / n * rate((i + .5) / n * slows); const s = D / sum          // it stops exactly where the picture has its place

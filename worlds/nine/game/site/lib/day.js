@@ -14,7 +14,7 @@ const SOMEBODY = '<path d="M-9 0L-7 -52C-15 -58 -19 -84 -17 -112C-16 -130 -9 -13
 export class Day {
   constructor(parent, night, { dark = false } = {}) {
     Object.assign(this, { night, begun: performance.now() }); const tall = parent.clientHeight > parent.clientWidth; this.sheet = el('div', { class: 'n-field' }); this.sheet.innerHTML = `<svg viewBox="${tall ? '-90 -250 640 500' : '-500 -330 1000 500'}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="n-shade">${SHADOW}</g><g class="n-shade n-late">${SOMEBODY}</g><g class="n-stands">${UMBRELLA}</g></svg>`
-    this.el = el('div', { class: 'n-train n-day', 'aria-label': 'A day goes by.' }, this.sheet, el('p', { class: 'n-told', role: 'status' }), dark ? el('div', { class: 'n-dark' }) : ''); parent.append(this.el)
+    this.el = el('div', { class: 'n-train n-day', 'aria-label': 'A day goes by.' }, this.sheet, el('p', { class: 'n-told', role: 'status' }), dark ? el('div', { class: 'n-black' }) : ''); parent.append(this.el)
     // From the morning to the late afternoon it takes twice as long as this computer usually needs, and the longer it takes, the slower it goes.
     const [day, late] = this.el.querySelectorAll('.n-shade'); if (!calm && day.animate) { const long = 2 * Math.max(9000, usual.ms), at = [[0, -76, 1.5], [.12, -52, 1.0], [.26, -14, .62], [.40, 22, .74], [.60, 48, 1.05], [.80, 61, 1.45], [1, 68, 1.75]]; this.runs = [day, late].map(n => n.animate(at.map(([offset, turn, s]) => ({ offset, transform: `rotate(${turn}deg) scale(1,${s})` })), { duration: long, fill: 'forwards' })) }
   }
