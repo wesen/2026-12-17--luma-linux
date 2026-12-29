@@ -56,7 +56,8 @@ export default {
     .herbs(kit.toadstool({ height: .5 }), { around: 'elder', within: 3.4, apart: 1.5, size: [.6, 1.7], dense: .6, reach: 60, name: 'toadstool' })
     .rocks(...finds(kit.nurselog({ length: 5 }), kit.stump({ high: 1.4, wide: 1.3 }), kit.offering(), kit.oldbell({ size: .9 }), kit.shell())),
   models: {
-    hat: { make: ({ kit }) => kit.hat({ ribbon: 'red' }), walls: false },
+    // It is yours ("You forgot your hat"), so it does not look like the pointed ones of the others. Those were taken for a hut, a mushroom or a snail when they lay in the grass. This one everybody recognises. It lies on a stone, a little raised, so that one sees below its brim: nobody is there.
+    hat: { make: ({ kit, part, points }) => part('lost').emit(kit.mossrock({ size: .55 }), points([[-.08, 0, 40]])).emit(kit.sunhat().roll(13).lift(.235), points([[-.03, 0, 160]])), walls: false },
     slate: { make: ({ kit }) => kit.slate({ size: 2.6 }), swap: { stone: 'sun' }, walls: false },
   },
   dress: { litter: { swap: { red: 'stain', wine: 'stain' } }, toadring: { swap: { red: 'flower' } } },

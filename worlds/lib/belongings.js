@@ -28,6 +28,19 @@ export const hat = asks('kit.hat', { size: 1, ribbon: null }, ({ size, ribbon })
     .emit(tied(part('ribbon').shape(band(.205, .022))).lift(.115))
     .emit(tied(end).follow(({ i }) => [.03 - .06 * i, .11, -.2]).tilt(212), times(2))
 })
+// A straw hat with a round crown and a wide brim that has been in the rain. Everybody knows it at first sight, also from the side, and also when nobody is below it. Its colors are its own.
+export const sunhat = asks('kit.sunhat', { size: 1, ribbon: '#d8432f', straw: '#f3dca4', dark: '#a8793f' }, ({ size, ribbon, straw, dark }) => {
+  const turn = 2 * Math.PI, wave = a => .022 * Math.sin(2 * a + .7) + .012 * Math.sin(3 * a + 2)          // the brim is not flat any more
+  const brim = sheet((v, w) => { const a = turn * v, r = .17 + .31 * w; return [r * Math.cos(a) * 1.04, .05 - .035 * w * w + wave(a) * w * w, r * Math.sin(a)] }, { rows: 40, columns: 6 })
+  const under = sheet((v, w) => { const a = -turn * v, r = .17 + .31 * w; return [r * Math.cos(a) * 1.04, .036 - .035 * w * w + wave(a) * w * w, r * Math.sin(a)] }, { rows: 40, columns: 6 })
+  const crown = turned([[.182, .04], [.186, .1], [.178, .17], [.15, .222], [.1, .246], [.05, .24], [0, .232]]).sides(30)          // somebody always takes it by the same place, so there is a small dent on top
+  const end = part('streamer').marks('plain').tint(ribbon).shade('wine').fade(ribbon).shape(blade({ length: .3, width: .055, curl: .5, belly: .5 })).sway(1.2)
+  return part('sunhat').size(size).marks('plain').tint(straw).shade(dark).fade(straw).shape(crown)
+    .emit(part('brim').marks('plain').tint(straw).shade(dark).fade(straw).shape(brim)).emit(part('underside').marks('plain').tint(dark).shade('stain').fade(dark).shape(under))
+    .emit(part('lining').marks('plain').tint(dark).shade('stain').fade('stain').shape(turned([[.174, .034], [.155, .15], [.1, .2], [0, .2]]).sides(30)))
+    .emit(part('ribbon').marks('plain').tint(ribbon).shade('wine').fade(ribbon).shape(band(.19, .034)).lift(.085))
+    .emit(end.follow(({ i }) => [.03 - .06 * i, .08, -.2]).tilt(200), times(2))
+})
 // #endregion
 // #region furrow
 // Something long and heavy has been dragged along a walk. It has left a groove, with a bank of loose ground on both sides.

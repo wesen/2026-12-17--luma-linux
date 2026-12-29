@@ -93,7 +93,7 @@ export default {
     ['darkrock', [1910, 3.2], { size: 1.2, seen: 170, room: 1.0 }],
     ['darkrock', [1938, 5.6], { size: 1.4, seen: 170, room: 1.2 }],
     ['darkrock', [1950, 7.2], { size: 1.1, seen: 170, room: 1.0 }],
-    ['cupwarm', [1944, -1.1], { faces: 'way', seen: 190, room: 1.4 }],
+    ['cupwarm', [1944, -1.1, -90], { faces: 'way', seen: 190, room: 1.4 }],
   ],
   notes: [
     [2078, -1.8, 'Nobody has said a word since yesterday. We are not angry. There is only nothing that has to be said.'],
