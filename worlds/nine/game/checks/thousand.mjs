@@ -17,11 +17,12 @@ class Walk {
     this.crowds = Object.values(all.makes).flatMap(make => make(stage)); for (const q of this.crowds) if (q.t) q.t.put = () => {}
     this.feet = new Feet({ land: world.land, height, level: 0, near: (x, z) => [...rocks(x, z), ...dark.stands ?? []], holes: world.holes, roof: world.roofs, holds: handholds(world) }); Object.assign(this, { dark, guest: new Guest(), t: 100, view: VIEWS[view], says: [], bad: [], came: [], least: 99, look: [0, 0, 1] })
   }
-  at(x, z) { this.feet.put(x, z, this.height(x, z) + .3); this.guest = new Guest(); return this }
+  // y: how high the way lies there. Where it goes over boards, nobody starts below them.
+  at(x, z, y = this.height(x, z)) { this.feet.put(x, z, y + .3); this.guest = new Guest(); return this }
   // The way where it goes straight up through all rows, from ten meters before the first of them to behind the last one, in whatever direction it has been laid.
   get way() {
     if (this.way_) return this.way_; const here = p => this.world.region(p.x, p.z) === this.place.key, side = p => Math.abs(this.place.local(p.x, p.z)[0]); for (const w of this.world.ways) {
-      let all = w.points.map(p => ({ x: p[0], z: p.at(-1) })), i = all.findIndex(p => here(p) && side(p) < 9 && Math.abs(this.r(p) - 150) < 2); if (i < 0) continue; if (this.r(all[i + 4]) < this.r(all[i])) { all = all.reverse(); i = all.length - 1 - i }
+      let all = w.points.map(p => ({ x: p[0], z: p.at(-1), y: p.length > 2 ? p[1] : undefined })), i = all.findIndex(p => here(p) && side(p) < 9 && Math.abs(this.r(p) - 150) < 2); if (i < 0) continue; if (this.r(all[i + 4]) < this.r(all[i])) { all = all.reverse(); i = all.length - 1 - i }
       let a = i, b = i; while (a > 0 && this.r(all[a]) > SLOPE.foot + 1 && side(all[a]) < 9) a--; while (b < all.length - 1 && this.r(all[b]) < SLOPE.top - 2) b++; a = Math.max(0, a - 10); while (this.height(all[a].x, all[a].z) < 1) a++; return this.way_ = all.slice(a, b + 5)
     }
   }
@@ -63,10 +64,11 @@ for (const number of nights) for (const view of ['page', 'glasses']) {
   const w = new Walk(number, view), { all } = w, { story } = all, him = story.him, title = `night ${number}, ${view}: `
   // #region up
   // He goes up. In the beginning nobody is there. Later somebody comes, step by step.
-  const foot = w.way[0], walls = []; w.at(foot.x, foot.z).wait(3, w.up(150)); ok(title + 'at first nobody is there', !him.size && all.who.every(q => q.x === q.home.x && q.z === q.home.z))
+  const foot = w.way[0], walls = []; w.at(foot.x, foot.z, foot.y).wait(3, w.up(150)); ok(title + 'at first nobody is there', !him.size && all.who.every(q => q.x === q.home.x && q.z === q.home.z))
   let looked = 0; w.each = () => { const { S } = story; if (S.seen > 0 && !looked && S.stage > 2 && S.stage < 6) (walls[S.stage] ??= wallOf(w)); looked = S.seen }          // what he sees when he looks back for the first time
   const top = w.climb(); ok(title + 'one gets up through all rows', top, `${w.r().toFixed(0)} m from the Heap after ${(w.t - 100).toFixed(0)} s`)
-  const steps = w.came.filter((q, i, l) => q.stage !== l[i - 1]?.stage); ok(title + 'he comes nearer, step by step', steps.length > 2 && steps.every((q, i) => !i || q.d < steps[i - 1].d), steps.map(q => `${q.stage}: ${q.d.toFixed(1)} m`).join(', '))
+  // If the way has a bend in which one walks towards him, he begins anew after it.
+  const steps = w.came.slice(w.came.findLastIndex((q, i, l) => q.stage === 1 && l[i - 1]?.stage !== 1)).filter((q, i, l) => q.stage !== l[i - 1]?.stage); ok(title + 'he comes nearer, step by step', steps.length > 2 && steps.every((q, i) => !i || q.d < steps[i - 1].d), steps.map(q => `${q.stage}: ${q.d.toFixed(1)} m`).join(', '))
   ok(title + 'they stand between the two', walls.filter(Boolean).length > 0 && walls.filter(Boolean).every(q => q.many >= q.wants - 1 && q.gap < .45 && q.covers && q.backs && q.from > .5 && q.to < q.d), walls.map((q, i) => q && `${i}: ${q.many} of ${q.wants}, ${q.from.toFixed(1)} of ${q.d.toFixed(1)} m away, from ${q.left.toFixed(1)} to ${q.right.toFixed(1)}, the widest gap is ${q.gap.toFixed(2)} m, least back ${q.back.toFixed(2)}`).filter(Boolean).join('; '))
   // From the last row he looks back.
   w.wait(4, w.up(SLOPE.top + 20)); w.wait(3, { ...w.up(140), y: w.feet.y - 6 }); const late = all.who.filter(q => q.x !== q.home.x || q.z !== q.home.z); ok(title + 'from the top nobody is there, and one of them is late', !him.size && late.length === 1, `${late.length} not at home${late[0] ? `, ${far(late[0], w).toFixed(0)} m away${late[0].red ? ', red' : ''}` : ''}`)
@@ -74,13 +76,13 @@ for (const number of nights) for (const view of ['page', 'glasses']) {
 
   // #region hurried
   // Somebody else is in a hurry and never looks round. In the last third of the slope he does, for the first time, and sees how that one bends over all twenty of them.
-  const fast = new Walk(number, view), tall = fast.all.story.him; fast.at(foot.x, foot.z).wait(3, fast.up(150)); let low = false; const goes = fast.climb({ every: 1e9, lasts: 0, speed: 2.6, until: () => (low ||= fast.r() < 140) && fast.r() > 167 }); fast.wait(1.2, () => ({ x: tall.x, y: tall.y + 3.4, z: tall.z })); const twenty = wallOf(fast), { stage, seen } = fast.all.story.S
+  const fast = new Walk(number, view), tall = fast.all.story.him; fast.at(foot.x, foot.z, foot.y).wait(3, fast.up(150)); let low = false; const goes = fast.climb({ every: 1e9, lasts: 0, speed: 2.6, until: () => (low ||= fast.r() < 140) && fast.r() > 167 }); fast.wait(1.2, () => ({ x: tall.x, y: tall.y + 3.4, z: tall.z })); const twenty = wallOf(fast), { stage, seen } = fast.all.story.S
   ok(title + 'whoever turns round for the first time in the last third sees him bend over all of them', goes && stage === 5 && seen > .8 && twenty.covers && twenty.many >= twenty.wants - 1 && twenty.gap < .45, `step ${stage} at ${fast.r().toFixed(0)} m, he is ${far(tall, fast).toFixed(1)} m away and has been seen for ${seen.toFixed(1)} s, ${twenty.many} of ${twenty.wants} from ${twenty.left.toFixed(1)} to ${twenty.right.toFixed(1)}`)
   // #endregion
 
   // #region towards
   // Another time. When that one stands close behind him, somebody turns round and goes towards him, and does not take his eyes off him.
-  const v = new Walk(number, view), S = v.all.story.S, h = v.all.story.him, begin = v.way[0]; v.at(begin.x, begin.z).wait(2, v.up(150)); v.climb({ until: () => S.stage >= 4, every: 5 }); const from = S.stage, eyes = () => h.size ? { x: h.x, y: h.y + TALL - .3, z: h.z } : null
+  const v = new Walk(number, view), S = v.all.story.S, h = v.all.story.him, begin = v.way[0]; v.at(begin.x, begin.z, begin.y).wait(2, v.up(150)); v.climb({ until: () => S.stage >= 4, every: 5 }); const from = S.stage, eyes = () => h.size ? { x: h.x, y: h.y + TALL - .3, z: h.z } : null
   v.wait(1.5, eyes); const got = v.go({ x: h.x, z: h.z }, { looks: eyes, most: 40 }), stood = far(v, h), wall = wallOf(v); ok(title + 'whoever goes towards him cannot go on while he is there', !got && h.size === 1 && stood > LEAST && wall.many > 9 && wall.from < 1.2, `from step ${from}: he stands ${stood.toFixed(1)} m away, and ${wall.many} of them are ${wall.from.toFixed(2)} m before one's feet`)
   // Then he looks for a way past them, and up again.
   const a = Math.atan2(h.x - v.x, h.z - v.z), goal = { x: h.x, z: h.z }, side = { x: v.x + 5 * Math.sin(a + 1.7), y: v.feet.y + .4, z: v.z + 5 * Math.cos(a + 1.7) }; v.wait(1, side); const gone = !h.size; v.wait(1.2, { x: goal.x, y: v.feet.y + 2, z: goal.z }); const passes = v.go(goal, { looks: () => ({ x: goal.x, y: v.feet.y + 1.4, z: goal.z }) })
