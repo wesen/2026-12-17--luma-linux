@@ -236,7 +236,7 @@ export const PAGE = page('The valley').size(440, 221)
   .once('springs', ({ rooms, seed, sea }) => waters(rooms, only({ seed, water: sea })), large(6, 'The water that comes out below the Heap, and where it runs: always down.'))
   .once('rock', function* ({ rough }) { return yield* bedrock(rough) }, { ...large(3, 'The same mixture, half a meter from corner to corner, before anybody has touched it.'), elsewhere: inStrips })
   .once('ground', function* ({ rock, rooms, springs, trails, seed, sea, marks, hiding, relics }) { const made = yield* fineLand({ rock, sketch: rooms, waters: springs, trails, options: only({ seed, water: sea }), wonders: marks, hideouts: [...hiding, ...relics] }); return dressed(made) }, { print: printOfGround, keep: 3, elsewhere: asTables, says: () => 'The land that one walks on. Rock has broken in beds, streams have cut into it, and ways are level.' })
-  .once('holes', ({ ground, trails, sea }) => holesOf(only({ tables: ground, trails, options: only({ water: sea }) })), large(4, 'Where something comes out of the ground.'))
+  .once('holes', ({ ground, trails, sea, marks }) => holesOf(only({ tables: ground, trails, marks, options: only({ water: sea }) })), large(4, 'Where something comes out of the ground.'))
 
   // The ways, and what lies beside them.
   .once('trails', ({ rough, rock, rooms, seed, sea, where, marks, springs }) => journey(rooms, only({ seed, water: sea }), { region: where, wonders: marks, flows: springs, rock: rockAt(rough, rock) }), { print: printOfWays, keep: 6, elsewhere: true, says: () => 'All ways, and the small places between them. A way takes the cheapest line: not too steep, not through water, and around whatever is large.' })

@@ -5,6 +5,7 @@ import { SAYS } from '../landmarks.js'
 import { ground, living, furnish } from './built.js'
 import { desk } from '../household.js'
 import { soft, wavy } from '../earth.js'
+import { corridorIn } from '../corridor.js'
 import { HALF, DEEP, FLOOR } from '../school.js'
 
 // On night 1 u is south and v is west, both from [-115, -110]. The level place, from corner to corner, held by a wall of stones on the side of the valley. HOUSE: where the school stands (school.js), with its long front to the east. One can go in: the floor of its corridor is as high as three steps. STEPS: a broad stair in the wall, in front of its door.
@@ -25,6 +26,8 @@ export const yard = {
   // Eight in a row and four rows, all of them turned to the house. One is missing, and that one stands by itself near the way, where one comes in. So it is thirty-one, and then it is thirty-two.
   stands: furnish({ desk: [desk(), { solid: .55, reach: 120, triangles: 460 }], other: [desk({ seed: 5 }), { solid: .55, reach: 120, triangles: 460 }], outside: [desk({ seed: 3, open: 16 }), { solid: .55, reach: 120, triangles: 460, why: 'Somebody has been sent outside.' }] },
     [...Array.from({ length: 32 }, (_, k) => [k % 8, k >> 3]).filter(([i, j]) => !(i === 5 && j === 1)).map(([i, j]) => [(3 * i + 5 * j) % 4 === 1 ? 'other' : 'desk', 7.2 + 2.6 * i, -12.4 + 3.5 * j, 180 + 3 * wavy(9 * i, 7 * j, 5, 3)]), ['outside', 17.4, -24.6, 152]], { why: 'It has been left out in the rain.' }),
+  // The corridor of the School, and what hangs there.
+  moves: corridorIn,
   // First the slope, and then the level place: cut out of it behind the house, as steep as a wall, and held by a wall of stones in front.
   // On other nights ways keep away from the house: [u, v, how far].
   posts: () => { const [a, b, c, d] = HOUSE.box; return Array.from({ length: 12 }, (_, i) => [a + (c - a) * (i + .5) / 12, (b + d) / 2, 7.6]) },
