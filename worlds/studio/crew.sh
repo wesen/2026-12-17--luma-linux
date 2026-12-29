@@ -41,6 +41,7 @@ PY
 # work <name of the report>: sessions, until the report is there
 work() {
   local report=$C/persona/$1 ask=$2
+  [ $(($(cat "$C/tmp/times" 2>/dev/null | wc -l) % 2)) = 1 ] && date +%s -r "$(ls -t "$C"/sessions/*.jsonl "$C"/sessions/*/*.jsonl 2>/dev/null | head -1)" >> "$C/tmp/times"      # somebody has stopped them before, so nobody has written down the end
   for k in 1 2 3 4 5; do
     [ "$(cat "$report" 2>/dev/null | wc -w)" -gt 120 ] && break
     [ $k = 1 ] || { memory; ask="You are continuing a task, because one session can hold only 16 pictures and the last one was full. Read tmp/task.md$([ -f "$C/tmp/notes.md" ] && echo ' and tmp/notes.md, the notes of the art director'). Everything that you have built is still there: see 'git diff HEAD -- worlds'. What you have said and done so far is in tmp/so-far.md. Put several pictures on one sheet before you look at them. Go on where you stopped, and write persona/$1 at the end."; }
@@ -74,8 +75,8 @@ for f in glob.glob(c+'sessions/**/*.jsonl',recursive=True):
     for l in open(f):
         m=json.loads(l).get('message',{}); u=m.get('usage') or {}; tokens+=u.get('totalTokens',0) or 0; money+=((u.get('cost') or {}).get('total') or 0)
         if m.get('role')=='assistant' and isinstance(m.get('content'),list): calls+=sum(x.get('type') in('toolCall','tool_use') for x in m['content'])
-t=[int(x) for x in open(c+'tmp/times').read().split()] if os.path.exists(c+'tmp/times') else []; busy=len(t)%2; import time
-if busy and time.time()-t[-1]>20 and subprocess.run(['pgrep','-f',f'crew.sh inside {n} '],capture_output=True).returncode: t.append(int(max([os.path.getmtime(f) for f in glob.glob(c+'sessions/**/*.jsonl',recursive=True)] or [t[-1]]))); busy=0      # somebody has stopped it, so nobody has written down the end
+t=[int(x) for x in open(c+'tmp/times').read().split()] if os.path.exists(c+'tmp/times') else []; busy=not subprocess.run(['pgrep','-f',f'crew.sh inside {n} '],capture_output=True).returncode; import time
+if len(t)%2 and not busy: t.append(int(max([os.path.getmtime(f) for f in glob.glob(c+'sessions/**/*.jsonl',recursive=True)] or [t[-1]])))      # somebody has stopped it, so nobody has written down the end
 spent=sum(b-a for a,b in zip(t[::2],t[1::2]))+(time.time()-t[-1] if busy else 0)
 subprocess.run(['git','-C',c,'add','-AN','--','worlds']); d=subprocess.run(['git','-C',c,'diff','HEAD','--shortstat','--','worlds'],capture_output=True,text=True).stdout.strip(); r=sorted(glob.glob(c+'persona/report*.md'))
 print(f"{n:24} {'works' if busy else 'is done'}, {spent/60:.0f} min, {calls} steps, {len(os.listdir(c+'persona/pictures'))} pictures, {len(glob.glob(c+'sessions/**/*.jsonl',recursive=True))} sessions, {tokens/1e6:.1f} M tokens, ${money:.2f} | {d or 'nothing changed'} | {', '.join(os.path.basename(x) for x in r) or 'no report'}")
