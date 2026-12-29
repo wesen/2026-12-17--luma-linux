@@ -25,11 +25,17 @@ export default {
   },
   light: {
     sky:    [[3170, 'usual'], [3232, -8, 9, .16, .3], [3430, -8, 9, .16, .3], [3500, -17, 2.4, .04, .5]],      // the moon stands ahead, and from 3360 meters on it hangs between the two who lie there
-    moods:  [[3170, 'usual'], [3226, 'bottle'], [3440, 'bottle'], [3500, 'shore/before']],          // the moon goes down, and there is only a glow above the dunes
+    moods:  [[3170, 'usual'], [3226, 'bottle'], [3434, 'bottle'], [3462, 'bluehour'], [3500, 'shore/before']],          // the moon goes down, and there is only a glow above the dunes
     mirror: [[3258, 0], [3268, 1], [3336, 1], [3346, 0]],
   },
   moods: {
     // Bottle green, and copper. What lies in the shade is nearly black, so that every light counts.
+    // Bottle green and the first pink cancel each other out when they are mixed: for thirty meters everything was grey. In between lies the blue hour, and it is already a little lighter than the night.
+    bluehour: { of: 'The Dark', colors: {
+        sky: '2f3a7c', haze: '7478b4', sun: 'c4c0ec', far: '34457e', cliff: '34457e', range: '2a3a70', ridge: '212e60', dark: '171f46', ink: '0d1230',
+        bark: '2a3566', barkHi: '3e4d82', lawn: '34447c', turf: '2b396c', under: '222e60', deep: '1a2450', moss: '384a86', mint: '5a6ca4', water: '284680', foam: '6c82b6', slate: '3e4d82',
+        wood: '4a588e', stone: '6470ac', stain: '28335e', petal: '6a62a0', flower: '7a66a8', red: '5a4678', wine: '24284e', straw: '6f74a8', light: 'd0d0f0' },
+      sunlight: [.86, .86, 1.08], shade: [.62, .7, 1.12], dusk: ['5a5a98', .6], halo: [0, 0], leafy: 0, hills: 1, starry: .5 },
     bottle: { of: 'Lantern Marsh',
       colors: { sky: '051614', haze: '3f7158', sun: 'e6f2d0', far: '244c42', cliff: '1a3d37', range: '163631', ridge: '112b29', dark: '0a1e1c', ink: '040d0d',
         lawn: '35633c', turf: '2b5239', under: '18382c', deep: '0e2823', moss: '4f8044', mint: 'a4cc98', water: '16403a', foam: '6fae90', stone: '66826e', slate: '3c6054', wood: 'a3a878', straw: 'e2b850' },
