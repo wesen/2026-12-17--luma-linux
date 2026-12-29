@@ -86,7 +86,8 @@ function draw({from, look, lens = 30, sky, make, dark}, w, h) {
     }
   })
   // The light comes from above, from the left and from behind us. Lines lie only where the shadow lies, and they run around the form.
-  const light = unit(right.map((v, i) => -.24 * v + 1.05 * up[i] + .75 * back[i])), size = w / SS / 500, pen = Math.max(3, Math.round(2 * size)), px = new Uint8Array(3 * n), paper = sky === 'ink' ? INK : sky === 'red' ? RED : PAPER
+  const light = unit(right.map((v, i) => -.24 * v + 1.05 * up[i] + .75 * back[i])), size = w / SS / 500, grain = 2 / (f * h),          // grain: how many meters a point is wide, one meter away. A wrist that is only a few points wide stays white, because lines on it look like teeth
+    pen = Math.max(3, Math.round(2 * size)), px = new Uint8Array(3 * n), paper = sky === 'ink' ? INK : sky === 'red' ? RED : PAPER
   // Where a point lies, seen from the eye, and whether another one is on the same plane: far away, a floor falls back very fast from row to row, and still it is one floor.
   const ray = (o, x, y) => { const p = ((x + .5) / w - .5) * 2 * w / h / f, q = (.5 - (y + .5) / h) * 2 / f; return right.map((v, i) => far[o] * (p * v + q * up[i] - back[i])) }, even = (o, x, y, e, a, b) => { const d = sub(ray(e, a, b), ray(o, x, y)); return Math.abs(d[0] * nx[o] + d[1] * ny[o] + d[2] * nz[o]) < .02 * Math.hypot(nx[o], ny[o], nz[o]) }
   const turned = (a, b) => (nx[a] * nx[b] + ny[a] * ny[b] + nz[a] * nz[b]) < .5 * Math.hypot(nx[a], ny[a], nz[a]) * Math.hypot(nx[b], ny[b], nz[b])
@@ -96,7 +97,7 @@ function draw({from, look, lens = 30, sky, make, dark}, w, h) {
     const o = y * w + x, id = who[o]; let c = paper
     if (id >= 0) {
       const {tint, tone, marks, plain, lips} = all[id], flesh = marks === 'flesh' || marks === 'skin', tone_ = tone === 'black' || !!KIND[tint], dark = .5 - .5 * (nx[o] * light[0] + ny[o] * light[1] + nz[o] * light[2]) / (Math.hypot(nx[o], ny[o], nz[o]) || 1), from_ = flesh ? .46 : .6
-      if (tone === 'black' || lips && U[o] > .5) c = INK; else if (KIND[tint]) c = KIND[tint]; else if (plain || tone === 'white' && !flesh) c = PAPER          // hands and faces keep their fine lines, also where the game makes them white for the night
+      if (tone === 'black' || lips && U[o] > .5) c = INK; else if (KIND[tint]) c = KIND[tint]; else if (plain || tone === 'white' && !flesh || flesh && far[o] * grain > .0012) c = PAPER          // hands and faces keep their fine lines, also where the game makes them white for the night
       else c = dark > from_ && hatched(flesh ? U : V, o, x, y, id, !flesh, Math.min(.8, 1.9 * (dark - from_)), flesh ? 8 : 10) ? INK : PAPER
       edges: for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (let r = 1; r <= pen; r++) {
         const a = x + r * dx, b = y + r * dy; if (a < 0 || b < 0 || a >= w || b >= h) continue
