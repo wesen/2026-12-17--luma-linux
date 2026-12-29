@@ -761,6 +761,24 @@ Put two of them close together, and then nothing for ten metres. Put one of them
 
 **How.** Put something over the joint: ivy, moss, stones, a fern or foam. Lines in `things` are enough ([recipe 8](#recipe-8-a-single-thing)). `node studio/cut.mjs 107` tells you at which height the rock begins on each side. At the waterfall, two stones hide where the water begins, and foam hides where it ends.
 
+**The longest joint of the world is the edge of the trail,** and we overlooked it for a long time. Everything beside it was drawn with a pen, and the trail itself was a pale band with a blurred edge.
+
+![The trail before and after: in the garden, in First Light, and in the Night Bloom](pictures/guidebook/trail-edge.jpg)
+
+*1108, 142 and 2866 metres. On the left as it was, on the right as it is.*
+
+Now the engine does this everywhere. You only decide what kind of a trail it is, with `chapter`:
+
+```js
+chapter: { trail: .6, prints: .3 },          // trodden earth, 1.2 metres wide, and it keeps some footprints
+chapter: { trail: false, prints: 1 },        // nobody has made a trail here. There are only footprints
+chapter: { trail: .7, paved: .92 },          // somebody has laid flat stones, and 8 of 100 are missing
+```
+
+- **The edge is uneven, and now and then a tuft of grass hangs over it.** Our first attempt was a row of teeth, all alike, and it looked like a saw. Grass grows in tufts: a few blades here, and then none for a while.
+- **There is a dark rim only where the trail has another colour than the ground.** On the beach, the rim was all that one saw of the trail, and it looked like the tracks of a cart.
+- **A trail can tell who has been here.** "Somebody planted this, and then let go" is the sentence of the Hanging Gardens. So whoever built the walls has also laid a path, and since then nobody has put back a stone.
+
 **Check.** Follow the outline of each large thing with your eyes. Wherever it meets the ground or the rock, there should be something small.
 
 ### Craft
@@ -958,6 +976,8 @@ Everything else stays as it was, until you say something about it:
 rooms: [{ at: [198, 16], r: 23 },                               // round: 23 metres to each side of its middle
         { at: [236, -8], turn: -35, long: 88, r: 6.5 }],        // long: a gorge that leads 88 metres in one direction
 ```
+
+`turn` is a direction on the map here, and not an angle to the way. `node studio/sky.mjs 2612` says: "The trail goes towards -81". So -81 leads straight ahead, -140 leads away to the left, and -20 to the right. The same holds for `views` and `mounds`. An artist wanted a narrow gap with a piece of sky in the left wall, wrote -52, and photographed that wall in seven rounds without finding it. The gap was there, but it lay inside the gorge itself. This book had not said how the number is meant.
 
 A room must overlap the floor, or nobody gets in. Here the middle of the round room is 16 metres from the way, and it reaches 23 metres far. People can walk wherever the floor is. `node studio/stroll.mjs "172,0 180,24 194,27"` walks from place to place and says whether it arrives.
 
