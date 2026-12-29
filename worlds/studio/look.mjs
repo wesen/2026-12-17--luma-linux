@@ -1,6 +1,7 @@
-// Photographs the walk at eye height. From worlds/:  node studio/look.mjs <folder> [--glasses] [--time <seconds>] [--try <file> <old text> <new text>] [--find <name>] [--friend] ... pose ...
+// Photographs the walk at eye height. From worlds/:  node studio/look.mjs <folder> [--glasses] [--time <seconds>] [--try <file> <old text> <new text>] [--find <name>] [--own <chapter>] [--friend] ... pose ...
 // --try: what if this text of a program were another one? The browser gets the changed text, and the file stays as it is. So one can try several values at the same time.
 // --find: how well does one see this thing from each pose? <name> is a kind of FIXED or a name of PLACES. It takes the picture again without it, and says how large it is, where it lies, how bright and what color it is beside what is around it.
+// --own: the same for everything that stands in `things` and `living` of a chapter, as one table: how much of each picture it covers, in percent. What covers less than half a percent everywhere is not seen by anybody, unless it glows. The main thing of a picture covers 3 or more.
 // --friend: the small one with the lamp is there as well, where the story has it: it runs ahead, stops beside the trail five meters before you, and looks back. In the dark it is gone (story.ts). A visitor never sees a place without it.
 // --time: what the world looks like so many seconds later. For everything that moves: clouds, mist, animals. 3 if you do not say it.
 // pose: meters[:turn[:tilt[:aside[:up]]]]   turn: degrees to the right of the way, as for the sun and for rooms. Below 0 is to the left. tilt: degrees up. aside: meters to the right. up: meters above the eyes.
@@ -11,6 +12,7 @@ import {resolve} from 'node:path'
 const args = process.argv.slice(2), tries = []; for (let i; (i = args.indexOf('--try')) >= 0;) tries.push(args.splice(i, 4).slice(1))
 const take = n => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true }
 const fi = args.indexOf('--find'), find = fi < 0 ? null : args.splice(fi, 2)[1]
+const oi = args.indexOf('--own'), own = oi < 0 ? null : args.splice(oi, 2)[1], covers = []
 const time = args.includes('--time') ? +args.splice(args.indexOf('--time'), 2)[1] : 3, glasses = take('--glasses'), friend = take('--friend'), [out, ...poses] = args, {open} = await import(resolve('test/browser.mjs')), b = await open({width: 1280, height: 800})
 for (const file of new Set(tries.map(q => q[0]))) await b.page.route('**/' + file, async r => { let text = await readFile(file, 'utf8'); for (const [f, was, now] of tries) if (f === file) { const often = text.split(was).length - 1; if (often !== 1) throw new Error(`this text stands ${often} times in ${f}, and not once: ${was}`); text = text.replace(was, () => now) } await r.fulfill({contentType: 'text/javascript', body: text}) })
 await mkdir(out, {recursive: true}); const t0 = Date.now(); let ready = 0, grown = 0
@@ -23,7 +25,7 @@ try {
   ready = Date.now() - t0
   for (const pose of poses) {
     const [m, turn = 0, tilt = -3, aside = 0, up = 0] = pose.split(':').map(Number)
-    const r = await b.page.evaluate(async ([m, turn, tilt, aside, up, diagonal, time, find]) => {
+    const r = await b.page.evaluate(async ([m, turn, tilt, aside, up, diagonal, time, find, own]) => {
       const s = window.S, {stage, R} = s, view = {width: 1280, height: 800, ipd: 0, x: 0, y: 0, diagonal}; stage.single = true
       const began = performance.now(); if (window.at !== m) { s.go(m, view, 1); window.at = m } const grown = performance.now() - began
       const head = s.head(m, {turn: -turn * Math.PI / 180, tilt: tilt * Math.PI / 180, aside, up})
@@ -56,10 +58,27 @@ try {
           if (place) { place.hidden = false; stage.setSeen(place, true); stage.scenery.news++ } else { ones.forEach((o, i) => o.seen = seen[i]); stage.scenery.news++ }
         } else said = `${find}: one does not see it from here.`
       }
+      // Takes one kind of thing away, draws again, and counts what has changed.
+      const cover = {}
+      if (own) {
+        const p = (await import('/luma/places/index.js')).places[own] ?? {}, names = [...new Set([...(p.things ?? []).map(t => t[0]), ...Object.keys(p.living ?? {})])], a = one.p.data
+        for (const name of names) {
+          const place = stage.places.get(name), ones = place ? [] : (stage.scenery.single ?? []).filter(o => o.fixed.kind === name), seen = ones.map(o => o.seen); if (!place && !ones.length) { cover[name] = 0; continue }
+          if (place) { place.hidden = true; stage.setSeen(place, false) } else for (const o of ones) o.seen = -1
+          stage.scenery.news++; stage.world(0); const b = grab().p.data; let n = 0; for (let i = 0; i < a.length; i += 8) if (Math.abs(a[i] - b[i]) > 8 || Math.abs(a[i + 1] - b[i + 1]) > 8 || Math.abs(a[i + 2] - b[i + 2]) > 8) n++
+          cover[name] = 800 * n / a.length; if (place) { place.hidden = false; stage.setSeen(place, true) } else ones.forEach((o, i) => o.seen = seen[i]); stage.scenery.news++
+        }
+        stage.world(0)
+      }
       const {see, line} = await import('/studio/see.js')
-      return [one.url, find ? said : line(see(stage, one.p.data, one.w, one.h)), grown]
-    }, [m, turn, tilt, aside, up, (glasses ? 52 : 85) * Math.PI / 180, time, find])
-    await writeFile(`${out}/${pose.replaceAll(':', '_')}.jpg`, Buffer.from(r[0].split(',')[1], 'base64')); console.log(pose.padEnd(12), r[1]); grown += r[2]
+      return [one.url, find ? said : line(see(stage, one.p.data, one.w, one.h)), grown, cover]
+    }, [m, turn, tilt, aside, up, (glasses ? 52 : 85) * Math.PI / 180, time, find, own])
+    await writeFile(`${out}/${pose.replaceAll(':', '_')}.jpg`, Buffer.from(r[0].split(',')[1], 'base64')); console.log(pose.padEnd(12), r[1]); grown += r[2]; covers.push(r[3])
+  }
+  if (own && covers.length) {
+    const names = Object.keys(covers[0]), wide = Math.max(8, ...names.map(n => n.length)), num = v => v < .05 ? '.' : v < 10 ? v.toFixed(1) : v.toFixed(0), most = n => Math.max(...covers.map(c => c[n])), none = names.filter(n => most(n) < .5)
+    if (names.length) { console.log(`\nHow much of each picture do your things cover, in percent?\n${''.padEnd(wide)} ${poses.map(p => p.split(':').slice(0, 2).join(':').padStart(9)).join('')}`); for (const n of names.sort((a, b) => most(b) - most(a))) console.log(n.padEnd(wide), covers.map(c => num(c[n]).padStart(9)).join('')) }
+    if (none.length) console.log(`-> Nobody sees these in any of the pictures, whatever you think that you see there: ${none.join(', ')}. Make them larger, bring them closer, or leave them out.`)
   }
   const all = Date.now() - t0, s = v => (v / 1000).toFixed(1); console.log(`${poses.length} pictures after ${s(all)} s: ${s(ready)} for loading, ${s(grown)} for growing, ${s(all - ready - grown)} for drawing`, b.wrong)
 } catch (e) { console.log('FAILED', e.message.slice(0, 900), b.wrong) } finally { await b.close() }

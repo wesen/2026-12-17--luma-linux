@@ -30,6 +30,8 @@ done
 [ "$(wc -w <<< "$note")" -ge 8 ] || { echo "Say in one or two whole sentences what you have changed since the last round, and what you want to see now: studio/round.sh $n --note \"I have moved the rock behind the ribs farther away, because it was as bright as they are. Now only the bones should be in the light.\" pose ..."; exit 1; }
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
+# What of their own things does one really see? The chapter is the file in places/ that they have changed
+own=$(git status --porcelain -- luma/places 2>/dev/null | grep -oE '[a-z]+\.js$' | grep -v index | head -1); [ -n "$own" ] && [ "${#opts[@]}" -eq 0 ] && opts+=(--own "${own%.js}")
 node studio/look.mjs "$t" "${friend[@]}" "${opts[@]}" "${poses[@]}"
 mkdir -p ../persona/pictures; echo "$note" > "../persona/pictures/r$n.txt"
 for pose in "${poses[@]}"; do
