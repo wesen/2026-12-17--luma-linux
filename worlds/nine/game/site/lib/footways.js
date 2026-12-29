@@ -37,21 +37,30 @@ export const redgate = ({ seed = 1, black = false } = {}) => part('redgate').sha
   for (const [i, s] of [-1, 1].entries()) { h.turn([B, R], [[-.3, .135], [.26, .125], [3, .10]], { sides: n, at: [s * w, 0, 0] }); void lean[i]; if (near) h.turn(B, [[2.98, .13], [3.03, .13]], { sides: n, at: [s * w, 0, 0] }) }
   h.box(R, [-1.45, 2.36, -.055], [1.45, 2.54, .055]); const m = near ? 5 : 2; for (let i = 0; i < m; i++) { const x = q => -1.62 + 3.24 * q / m, y = q => 3.02 + .13 * Math.abs(q / m * 2 - 1) ** 2.2; k.in(R).beam([x(i), y(i) + .07, 0], [x(i + 1), y(i + 1) + .07, 0], .17, .17); if (near) k.in(B).beam([x(i), y(i) + .18, 0], [x(i + 1), y(i + 1) + .18, 0], .24, .06) }
 }, [B, D, G, W, 'red'], [[.3, 34]])).marks('plain').tint(black ? 'ink' : 'red').shade(black ? 'ink' : 'red')
-// On what does a gate stand? On the way that leads through it, wherever that runs in this night. The plan of the district only knows how high it was meant to be, and in other nights another hill lies there: then the gates sank into the stair up to their beams. null: no way is there.
-const underfoot = new WeakMap(), footOf = world => {
-  if (underfoot.has(world)) return underfoot.get(world); const cells = new Map(), key = (x, z) => Math.floor(x / 2) * 4096 + Math.floor(z / 2)
+// Where does a gate stand? In the middle of the way that leads through it, wherever that runs in this night, and it looks along it. The plan of the district only knows how the way was meant to be, and in other nights another hill lies there: then the gates sank into the stair up to their beams.
+// Other ways cross the row of the gates. There a few of them are missing, and one can go in from the side. Otherwise their posts would be a fence, and in every second night somebody who follows a way would stand before it.
+const around = new WeakMap(), stepsOf = world => {
+  if (around.has(world)) return around.get(world); const cells = new Map(), key = (x, z) => Math.floor(x / 2) * 4096 + Math.floor(z / 2)
   for (const { points } of world.trails.all) for (let i = 1; i < points.length; i++) { const k = key(points[i].x, points[i].z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push([points[i - 1], points[i]]) }
-  const foot = (x, z, y) => { let best = 1.4, found = null; for (let i = -2; i <= 2; i += 2) for (let j = -2; j <= 2; j += 2) for (const [p, q] of cells.get(key(x + i, z + j)) ?? []) { const dx = q.x - p.x, dz = q.z - p.z, t = Math.min(1, Math.max(0, ((x - p.x) * dx + (z - p.z) * dz) / (dx * dx + dz * dz || 1))), h = lerp(p.y, q.y, t), d = Math.hypot(p.x + t * dx - x, p.z + t * dz - z) + .1 * Math.abs(h - y); if (d < best) { best = d; found = h } } return found }
-  underfoot.set(world, foot); return foot
+  // All steps of all ways near a place: how far away, how high, the nearest point, and in which direction one goes there.
+  const steps = (x, z) => { const out = []; for (let i = -2; i <= 2; i += 2) for (let j = -2; j <= 2; j += 2) for (const [p, q] of cells.get(key(x + i, z + j)) ?? []) { const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz); if (l < 1e-4) continue; const t = Math.min(1, Math.max(0, ((x - p.x) * dx + (z - p.z) * dz) / (l * l))), a = p.x + t * dx, b = p.z + t * dz; out.push({ d: Math.hypot(a - x, b - z), y: lerp(p.y, q.y, t), x: a, z: b, dx: dx / l, dz: dz / l }) } return out }
+  around.set(world, steps); return steps
 }
-// All of them, along the way up the hill: [x, y, z, turn, how high, how wide]. One of them, the ninety-ninth, is black. At the end come the gates of the line (queue.js), each a tenth smaller than the one before it, and they stand on the bare ground (y: null).
+const ALONG = .82, CLEAR = .95          // whoever goes in the direction of the gates, up to 35 degrees off, goes through them. A post keeps so far away from everybody else, in meters, and a little less from whoever goes nearly the same way
+// All of them, along the way up the hill: [x, y, z, turn, how high, how wide]. The ninety-ninth that one counts is black. At the end come the gates of the line (queue.js), each a tenth smaller than the one before it, and they stand on the bare ground (y: null).
 export const gatesAlong = world => {
-  const { every, high: [h0, h1], gates } = GATES, place = world.places.find(p => (p.like ?? p.key) === 'hollow'), L = lineOf(gatesOf(place).slice(0, gates).map(([x, z, y]) => [x, y, z])), n = Math.round(L.long / every), out = [], lay = layOf(place, () => null), { water } = world.options, foot = footOf(world), high = world.tables.height.at; for (let i = 0; i < n; i++) { const d = (i + .5) * every, f = L.frame(d), t = i / (n - 1), [x, y, z] = f.p, ground = high(x, z) + water, way = foot(x, z, y - water); out.push([x, way !== null ? way + water : ground > y - 1.5 ? ground : y, z, Math.atan2(f.ahead[0], f.ahead[2]) + .035 * (luck(i, 1, 51) - .5), lerp(h0, h1, t ** .9) * (1 + .012 * (luck(i, 2, 51) - .5)), 1]) }
+  const { every, high: [h0, h1], gates } = GATES, place = world.places.find(p => (p.like ?? p.key) === 'hollow'), L = lineOf(gatesOf(place).slice(0, gates).map(([x, z, y]) => [x, y, z])), n = Math.round(L.long / every), out = [], lay = layOf(place, () => null), { water } = world.options, steps = stepsOf(world), high = world.tables.height.at
+  for (let i = 0; i < n; i++) {
+    const f = L.frame((i + .5) * every), t = i / (n - 1), [x0, y0, z0] = f.p, l = Math.hypot(f.ahead[0], f.ahead[2]), ax = f.ahead[0] / l, az = f.ahead[2] / l, turns = q => q.dx * ax + q.dz * az, own = steps(x0, z0).filter(q => q.d < 1.6 && Math.abs(turns(q)) > ALONG && Math.abs(q.y - y0 + water) < 6).sort((a, b) => a.d + .1 * Math.abs(a.y - y0) - b.d - .1 * Math.abs(b.y - y0))[0], ground = high(x0, z0) + water
+    const [x, z, y] = own ? [own.x, own.z, own.y + water] : [x0, z0, ground > y0 - 1.5 ? ground : y0], s = own ? Math.sign(turns(own)) : 1, dx = own ? s * own.dx : ax, dz = own ? s * own.dz : az
+    const fence = [-1.12, 1.12].some(w => steps(x + w * dz, z - w * dx).some(q => q.d < (Math.abs(q.dx * dx + q.dz * dz) < ALONG ? CLEAR : .68) && Math.abs(q.y + water - y) < 2.4)); if (fence) continue
+    out.push([x, y, z, Math.atan2(dx, dz) + .035 * (luck(i, 1, 51) - .5), lerp(h0, h1, t ** .9) * (1 + .012 * (luck(i, 2, 51) - .5)), 1])
+  }
   for (let p = 0; p < LINE.n; p++) { const q = lay.at(p); out.push([q.x, null, q.z, lay.turn, LINE.high * q.size, q.size]) } return out
 }
 export const gatesOver = world => {
   const { water } = world.options, high = world.tables.height.at, all = gatesAlong(world).map(([x, y, z, turn, h, w]) => [x, y === null ? high(x, z) : y - water, z, turn / TAU * 360, h, w]), one = redgate(), odd = redgate({ black: true, seed: 2 }), some = (thing, list) => part('gates').emit(thing.size(({ i }) => [list[i][5], list[i][4] / 3.1, list[i][5]]), aloft(list.map(q => q.slice(0, 4))))
-  return some(one, all.filter((_, i) => i !== 98)).emit(some(odd, [all[98]]), once)
+  const k = Math.min(98, all.length - LINE.n - 1); return k < 0 ? some(one, all) : some(one, all.filter((_, i) => i !== k)).emit(some(odd, [all[k]]), once)          // where many are missing, the last one before the line is black
 }
 // For feet: their posts, [x, z, radius]. In the line, nobody gets through under a gate that is too low for him. And how low their lower beams hang, as a function (x, z, y) => height, or null.
 export const gatePosts = world => gatesAlong(world).flatMap(([x, , z, a, , w]) => [...[-1.12, 1.12].map(s => [x + s * w * Math.cos(a), z - s * w * Math.sin(a), .13 * w]), ...w < .7 ? [[x, z, .85 * w]] : []])
