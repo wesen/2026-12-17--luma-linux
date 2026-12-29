@@ -151,6 +151,7 @@ Everything after the metres can be left out.
 | `node studio/groups.mjs map.png <from> <to>` | A map of everything that grows, with a legend that counts all kinds. On composed land you also see groups and free lines of sight. |
 | `node studio/sky.mjs <metres> …` | The light at a place, as lines that you can copy, and on which side of the visitor the sun stands. |
 | `node studio/names.mjs <metres> [x,y]` | By which names the colours in this view are painted, or at one point of it. With `--sheet out.jpg` you see what each name paints. |
+| `node studio/what.mjs <pose> [<from the left> <from the top>]` | What is this in my picture? For any point, in per cent, it names the layer and its file, and says where the plant stands and how close it comes to your eyes. Without a point it lists everything that covers the picture, the largest first. |
 | `node studio/catalogue.mjs --names [text]` | The names of all 238 models, with their options. |
 | `node studio/catalogue.mjs --colors <name> …` | Which colours a model uses. |
 | `node studio/catalogue.mjs <folder> 'First Light' <name> …` | A picture of each model. Instead of `'First Light'` you can write any palette, such as `'Moss Cathedral'`. |
@@ -171,6 +172,7 @@ Every change went through the same six steps. `studio/round.sh` does the first a
 1. **Look.** Take the same pictures from the same places as last time.
 2. **Say in one sentence what is wrong.** "Everything is equally bright." "There is nothing close to me." If you cannot say it, look longer.
 3. **Change one thing.** Two changes at once hide each other.
+   Then write down what you want to see now, *before* you look. "One should come into gold here, and pink begins ten steps later." Otherwise you will find something nice in any picture, and take that for your plan.
 4. **Take the same pictures again,** and put them next to the old ones.
 5. **Put your best picture next to one of the six above,** with `pair.sh`. Which one would you hang on your wall? Write down three reasons, and repair the first one.
 6. **Write down** what you did and what came of it, also when it did not work. A text file next to your pictures is enough. We call it the log.
@@ -283,6 +285,22 @@ Think of things overhead as well. Before the gate of First Light, a fallen tree 
 ['crossing', [107, -.8, 4], { seen: 110, up: 7.5, lean: -6 }]    // at 107 metres, .8 to the left, and 7.5 above the ground. It leans, so it has fallen, and nobody has built it
 ```
 
+**Close beside people, but never in front of them.** They walk here with glasses on. A leaf that hangs across the trail is a hand's breadth away from their eyes.
+
+![One place three times: a leaf in the face, a free trail without a roof, and a hall](pictures/guidebook/face.jpg)
+
+*2890 metres, in the thicket of the Night Bloom.*
+
+On the left, the plants had a `clear` below 0, so they reached over the trail, and one leaf covers half of the world. In the middle, all of them stand farther away from it. Now one can see where one is going, but the thicket has become a flower bed. On the right is what we kept:
+
+- **What is taller than your knee stands beside the trail.** `clear` is .4 to .8 there.
+- **A roof begins above your outstretched hand.** The trees are 4.5 metres tall or more, and their crowns are wide enough to reach over the trail.
+- **It closes from both sides.** Trees stand closest to each other in a group, so put one on each side first (`groves`).
+
+If a single bush spoils a view, you do not need to change any rule. Find out with `what.mjs` which layer it belongs to, and give that layer another name. Then it throws its dice again ([rule 19](#rule-19-you-write-the-rules-chance-makes-suggestions-and-you-choose)).
+
+**Check.** `node studio/what.mjs 2890:0:4` lists what covers a picture. The leaf that bothered us most covered 13 per cent of it, from 2.1 metres away. In the finished thicket, no bush covers more than 8.
+
 **Check.** In each picture, name one thing in front, one in the middle and one far away. The numbers `near` and `middle` should not be below 5 and 9.
 
 #### Rule 4. Keep the lines of sight free
@@ -301,6 +319,18 @@ views: [{ from: [168, 0], to: [214, 15], wide: 5, high: .8 },              // fr
 ```
 
 Within `wide` metres to each side of the line, nothing grows taller than `high` metres. Eyes are 1.65 metres high, so .8 is safe. Farther to the side, plants may be taller, by 6 metres for each metre.
+
+**A line of sight does not end where your chapter ends.**
+
+![The same thicket with the old line of sight, and with a raised one](pictures/guidebook/sight-line.jpg)
+
+*2880 metres. In both pictures, the same trees are asked for on both sides.*
+
+On the left side of this thicket, nothing tall wanted to grow. An artist tried it with taller trees. Then the art director tried it with larger groups. The reason stood in the file of the chapter before: a line from the edge of the Dark to the great flower, 230 metres long, and it went right through here. Up to the thicket it still allows 1.1 metres, and inside of it 5. So from the edge of the Dark one sees only the upper half of the flower now, above golden fronds, and that is enough to walk towards it.
+
+![The plan of the thicket, with two lines that come from another chapter](pictures/guidebook/passing-line.jpg)
+
+So if nothing tall wants to grow on one side, look at the plan first. It shows every line that passes, and says where it comes from.
 
 **Check.** `node studio/groups.mjs /tmp/map.png 100 270`. This map also shows you what no picture can, such as plants on top of the rock that nobody can ever see.
 
@@ -494,6 +524,16 @@ In such a place `look.mjs` says that nearly everything is blue. That is right he
 
 We had suspected the mist. It was the clouds in the sky, and the shade. At night the clouds are mixed in with only 13 per cent, but in front of black that is a lot. Now there is the word `starry` for a clear night: the clouds step back, and more stars come out. And a `shade` of about `[.13, .24, .22]` makes every lamp count. (With `--try`, such an experiment needs one line and changes nothing: `--try luma/places/ladder.js "sky: '0a1f24'" "sky: '000000'"`.)
 
+**Before something can glow, it has to be dark around it.**
+
+![Four places of the Night Bloom before, and four places now](pictures/guidebook/dark-first.jpg)
+
+*Above, before: 2880, 2960, 3000 and 3120 metres. Below, now: 2938, 2952, 3018 and 3112.*
+
+At 2932 metres, nine hundred lamps rise from the grass. It is the most beautiful moment of the walk, and one hardly noticed it, because mushrooms and leaves shone just as brightly everywhere around them. We have not changed a single lamp. We have taken away everything else that glows for eighty metres (`dense`), and given this stretch a darker mood.
+
+Right before it, there is now the brightest place of the whole night, a meadow of glowing caps. Within twenty metres one walks from there into the dark. So before you make something brighter, look at what people have seen ten steps before.
+
 **Check.** Make the picture as small as a stamp. Can you still tell what stands there? And count three steps: black in front, dark in the middle, pale at the end.
 
 #### Rule 12. Let a second colour answer the first
@@ -523,6 +563,20 @@ An artist once laid a yellow straw hat on a yellow-green lawn, in the middle of 
 **How.** For crowns, set `leafy: 1` in the mood. On the ground, let tall thin grass grow, and let it begin exactly where the visitor steps out of the shade. In First Light that is at 215 metres. A rule in `dense` can ask for `meters`, so a layer can begin exactly there.
 
 ![The meadow at 232 metres](pictures/guidebook/meadow.jpg)
+
+**At night there is no sun behind the leaf.** Its dark side becomes black, and a large black leaf looks like a wall.
+
+![A night thicket with black leaves, and with leaves that let a little light through](pictures/guidebook/lit-leaf.jpg)
+
+*2878 metres, before and after.*
+
+Two words help, and any plant can have them:
+
+```js
+.trees(kit.parasol({ height: 4.6, wide: 2.5 }).shade('mint').glow(.4), { apart: 2, dense: thicket, clear: .5, name: 'parasol roof' })
+```
+
+`.shade('mint')` gives the dark side of the plant a colour, and `.glow(.4)` lets a little light shine through it. We use .2 to .45. Some leaves should stay dark, or one does not see that the others shine.
 
 **Check.** Stand so that the plants are between you and the sun. They should be brighter than from the other side.
 
@@ -658,6 +712,12 @@ node studio/look.mjs /tmp/b --try luma/places/hollow.js "name: 'parasol' }" "nam
 ```
 
 If something grows `around` this layer, it has to ask for the new name.
+
+**Single things have no dice.** They stand where you write them, and so they easily get a rhythm. Somebody laid out nine finds on the last beach, one for each place that one has walked through. All of them were beautiful. But they lay left and right in turn, every five and a half metres.
+
+![The finds of the beach from above, as the brief had it, and as the sea does it](pictures/guidebook/row.jpg)
+
+Put two of them close together, and then nothing for ten metres. Put one of them farther away from the trail than the others. Nobody will notice why it is better. In the first version, everybody noticed that somebody had been counting.
 
 #### Rule 20. Where two things touch, something has to happen
 
@@ -956,6 +1016,20 @@ models: { oldbell: ({ kit }) => kit.oldbell({ size: .9 }) },
 
 **Then ask whether one sees it.** `node studio/look.mjs /tmp/a --find oldbell 500 512` answers for each picture: "1.4% of the picture, 38% from the left", or "one does not see it from here". Somebody had laid a hat beside the trail, as the heart of a clearing. From the place where the clearing opens, it was a disc of 50 points in the color of the grass. If you know where it is, you see it. Nobody else does.
 
+**Something that lies there, and has been somewhere else before.** `kit.found` takes any model, lays it on its side, half into the sand, and paints it in colours that you give it:
+
+```js
+models: { foundjug: ({ kit }) => kit.found(kit.jug({ ribs: 6 }).size(.26), { colors: ['#ffd392', '#ff7c33', '#a2774b'], turn: 150, sunk: -.05, wide: .28 }) },
+```
+
+Colours with a `#` come from where the thing has been, and do not follow the light of this place. That is how one recognises it. `turn` is where it points, `sunk` is how deep it lies, and `wide` is the size of the sand that has washed up against it.
+
+![A flat stone with a hole, upright in the sand](pictures/guidebook/stone.jpg)
+
+*The last beach, 3648 metres.*
+
+If a thing should remind people of a place, take what they remember, and not what was there. For First Light there was first a grey stone, "a stone that the first sun had touched". Nobody could know that. What stays with you from First Light is the sun in a gate. So now it is a stone with a hole (`kit.holestone`), and in its long shadow lies a window of light.
+
 ### Recipe 9. A thing made of several models
 
 ```js
@@ -1048,6 +1122,9 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | The trail is brown or dark, and no light helps | It is painted with `wood`, and in the shade with `stone` | Make these two lighter in your mood. For everything else, `names.mjs` tells you which name it is. |
 | A night is grey | Pale clouds, or shade that is too light | [Rule 11](#rule-11-in-the-dark-make-the-air-lighter-and-not-the-things) |
 | Everything is equally bright | There is no dark thing | [Rule 10](#rule-10-a-dark-frame-makes-a-bright-picture) |
+| Everything glows, and nothing shines | What should shine has no dark around it, or people come from a place that is just as bright | [Rule 11](#rule-11-in-the-dark-make-the-air-lighter-and-not-the-things) |
+| Something dark hangs right before your eyes | A plant reaches over the trail | `what.mjs` tells you which layer it is. Then `clear: .4` or more, or another name for the layer ([rule 3](#rule-3-put-something-at-every-distance-and-something-overhead)) |
+| On one side of the trail, nothing tall wants to grow | A line of sight passes there, often from another chapter | `plan.mjs` shows it, and says where it begins ([rule 4](#rule-4-keep-the-lines-of-sight-free)) |
 | `--try` says that a text stands 0 or 2 times in a file | It has to stand there exactly once | Copy it from the file, and take a longer piece of the line |
 
 ---
@@ -1203,7 +1280,7 @@ What we found in First Light, and what helped:
 
 ## 8. How this book stays true
 
-This is the fourth version, from 28 December 2026, corrected after somebody has read it for the first time and found twelve places where they got stuck. The first one was read by two critical readers. The second one was given to three people who had never seen this project: an environment artist, a lighting artist and a programmer. Each of them had a task and nobody to ask. This is what they built:
+This is the fifth version, from 28 December 2026. The fourth one was corrected after somebody had read it for the first time and found twelve places where they got stuck. In this one there is what the night has taught us, in the rules 3, 4, 11, 13 and 19. The first one was read by two critical readers. The second one was given to three people who had never seen this project: an environment artist, a lighting artist and a programmer. Each of them had a task and nobody to ask. This is what they built:
 
 ![What three people built with the second version of this book](pictures/guidebook/first-pass.jpg)
 

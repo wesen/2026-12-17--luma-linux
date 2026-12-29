@@ -42,9 +42,9 @@ Nobody can win, lose or miss anything.
 | 7 | [The Long White](#7-the-long-white) | 1720 to 2110 | 16:36 | composed |
 | 8 | [Where the Large Ones Lay Down](#8-where-the-large-ones-lay-down) | 2110 to 2500 | 18:18 | composed |
 | 9 | [The Dark](#9-the-dark) | 2500 to 2800 | 20:30 | composed |
-| 10 | [The Night Bloom](#10-the-night-bloom) | 2800 to 3170 | 23:00 | land, light and draft are there. The thicket and the shore of the pond need an artist |
+| 10 | [The Night Bloom](#10-the-night-bloom) | 2800 to 3170 | 23:00 | composed |
 | 11 | [Thirty Doors](#11-thirty-doors) | 3170 to 3500 | 3:00 | composed |
-| 12 | [The Shore](#12-the-shore) | 3500 to 3670 | 6:12 | land, light and the end are there. The dunes and the beach need an artist |
+| 12 | [The Shore](#12-the-shore) | 3500 to 3670 | 6:12 | composed |
 
 The metres are the middle between two chapters. They go over into each other for a while.
 
@@ -148,7 +148,7 @@ This chapter has no sentence.
 
 **What stays with you:** nine hundred lamps rise.
 
-**Land and light.** One steps out of the narrowest place onto a sill, and below lies a wide land that glows from the ground. The great flower stands straight ahead. From there it has four rooms. First a thicket that glows and closes above one's head. Then a dark hollow at 2948 metres: the small one is back, and nine hundred others rise from the grass, and nothing else shines there. Then still water with the great flower in it, and the moon beside it. And last a bare hill at 3112 metres with nothing above it but the sky.
+**Land and light.** One steps out of the narrowest place onto a sill, and below lies a wide land that glows from the ground. The great flower stands straight ahead, behind golden fronds. From there it has five rooms. First a thicket that closes above one's head, and changes from gold to pink and from pink to mint. Then the brightest place of the night, a meadow of glowing caps in all colours. Then, within twenty metres, a dark hollow: the small one is back, and nine hundred others rise from the grass, and nothing else shines there. Then still water with the great flower in it, and the moon beside it. And last a bare hill at 3112 metres with nothing above it but the sky.
 
 ### 11. Thirty Doors
 
@@ -168,21 +168,26 @@ This chapter has no sentence.
 
 **What stays with you:** the hill opens its eyes, and nobody is missing any more.
 
-**Land and light.** Dunes hide the sea until one stands in the gap at 3562 metres. From there the sun rises while one walks down. The land gets emptier until only sea and sun are left, and the trail ends in the water. Three people stand there in a row, with room for one more. The dunes and the beach are still poor.
+**Land and light.** Dunes hide the sea until one stands in the gap at 3562 metres. From there the sun rises while one walks down. The land gets emptier until only sea and sun are left, and the trail ends in the water. On the beach lie eleven things that the sea has brought, one from each place that one has walked through. Three people stand at the end in a row, with room for one more.
 
-## Where we started
+## Where we started, and where we are
 
 ![The twelve chapters before the plants, on 28 December 2026](pictures/world/twelve-before.jpg)
 
-Twelve strong colours. And, except for First Light, always the same picture: a trail in the middle, a plain to both sides, and something on the horizon. The plants have filled these pictures since then. What the plan has to change is the picture itself.
+Twelve strong colours. And, except for First Light, always the same picture: a trail in the middle, a plain to both sides, and something on the horizon.
+
+![The twelve chapters in the late evening of the same day](pictures/world/twelve-now.jpg)
+
+*The same twelve chapters in the late evening of the same day.*
 
 ## The order of the work
 
-1. **The Shore:** what the sea has brought. *An artist is at work on it.*
-2. **The Night Bloom:** the thicket, and what grows around the pond.
-3. **Three visitors** walk through all of it. Do they notice the cup? Do they know who is missing?
-4. **Sound** for every chapter, and a look in the glasses.
-5. **Make it fast,** all of it together ([the list](#what-may-be-expensive)).
+All twelve chapters are composed. What comes next is about the walk as a whole:
+
+1. **Three visitors** walk through all of it. Do they notice the cup? Do they know who is missing? Where do they get bored?
+2. **The seams.** What one sees where one chapter goes over into the next.
+3. **Sound** for every chapter, and a look in the glasses.
+4. **Make it fast,** all of it together ([the list](#what-may-be-expensive)).
 
 ## What may be expensive
 
