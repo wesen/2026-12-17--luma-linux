@@ -25,6 +25,8 @@ export interface Land {
   pin(notes:Note[]):void
   /** One step of time, before the stage moves everything. */
   step(dt:number, position:Vec, turn:number, way:Vec):void
+  /** This visit has come to its end, and the next one begins. */
+  over?:boolean
   /** The wearer has been put here. */
   arrive?(spot:Spot):void
   /** Work for so many milliseconds that nobody waits for, after the picture is out. */

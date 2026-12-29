@@ -28,7 +28,7 @@ enter('marks', 'places', `
 signal      | The Signal          |             | When nobody comes, it blinks.
 waitroom    | The Waiting Room    |             | They all face the wall.
 fieldhand   | The Field Hand      |             | The crows wait for it to begin.
-grandmother | Grandmother         | 木霊 kodama | Her comb is as large as a door.
+grandmother | Grandmother         | 木霊 kodama | Somebody tells her everything.
 listener    | The Listening House |             | It leans over the lane.
 bell        | The Bell            |             | It has no rope. It was struck last night.
 braid       | The Braid           |             | The bridge. It has been plaited again.

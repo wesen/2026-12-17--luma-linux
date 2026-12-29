@@ -15,7 +15,8 @@ import { onLedge, ledge, axis, angleOf } from './whorl.js'
 import { heapstair } from './midden.js'
 import { hillface } from './hillface.js'
 import { landlord } from './landlord.js'
-import { lasttrain } from './lasttrain.js'
+import { openedFor } from './farewell.js'
+import { behindTheMountain, lasttrain } from './lasttrain.js'
 import { stonesteps, gatesOver, ropebridge, trestle, plankway, railway } from './footways.js'
 import { stepstones, cave, hollowlog, leaningtrunk, ropeway } from './wayside.js'
 import { boards, rootway, pipeline, covered, chamber, stairway } from './spans.js'
@@ -152,7 +153,7 @@ export const sceneOf = (world, how) => done(sceneSlowly(world, how))
 export function* sceneSlowly(world, { about = 'traveler', grows = null } = {}) {
   const { land, start, options } = world, down = -options.water, grown = grows ? growthOf(world, grows) : world.grown
   let all = part('world').emit(kit.traveler(), points([[start.at[0], start.at[1], start.turn]]))
-  yield; all = all.emit(watersOf(world), still); yield; all = all.emit(spansOf(world), still).emit(railway(world), still).emit(lasttrain(world), still).emit(landlord(world), still); if (world.places.some(p => (p.like ?? p.key) === 'hollow')) all = all.emit(gatesOver(world), still); if (!world.chart) all = all.emit(hillface(world), still); yield; all = all.emit(largeOf(world, about)); yield
+  yield; all = all.emit(watersOf(world), still); yield; all = all.emit(spansOf(world), still).emit(railway(world), still).emit(lasttrain(world), still).emit(landlord(world), still); if (world.places.some(p => (p.like ?? p.key) === 'hollow')) all = all.emit(gatesOver(world), still); if (!world.chart) all = all.emit(hillface(world), still); yield; all = all.emit(largeOf(world, about)).emit(behindTheMountain(world), still); yield
   all = all.emit(foundIn([...world.finds, ...world.hideouts, ...world.relics, ...world.guests], Object.assign((x, z) => world.tables.height.at(x, z), { region: world.region, secrets: world.hideouts.map(h => h.at) }), { about, hour: () => world.now.hour, breath: breathOf(world), dark: () => world.now.dark, floorNo: world.seed ?? 7 }), still)
   for (const [thing, spots] of livingOf(world)) all = all.emit(thing, aloft(spots))
   // What a page that is laid over the island has put there. A few single things may move and act, and all others are drawn with the plants.
@@ -161,7 +162,7 @@ export function* sceneSlowly(world, { about = 'traveler', grows = null } = {}) {
   for (const p of world.places) if (p.shafts && (!grows || grows.includes(p.key))) all = all.emit(kit.beam({ length: 30, width: 2.6, strength: .5 }).size(({ i }) => [p.shafts[i][2], 1, p.shafts[i][2]]), points(p.shafts.map(([u, v]) => p.place(u, v))))
   if (grown.layers.some(l => l.loose)) all = drawn(grown, { only: l => l.loose })(all)          // shafts of light are copies like all others
   // Whoever lives here comes in at the end (world-life.js). options.lives: only these, such as ['kasa', 'heron'], or [] for a valley in which nobody is.
-  yield; return yield* inhabitedSlowly(world, all, place('Ninety-Nine').ground(chart(land, { at: world.frame.at, tables: world.tables, holes: [...world.holes], level: options.water, firm: [[0, 0, 62, 2]] })).regions(world.places.map(({ key, mist = .03, air }) => ({ ...printOf(key), mist, ...air && { air } }))).wind(hold(world.options.wind ?? 1, .2, 1.8), world.chart ? world.chart.plan.from - world.chart.turn : undefined, 0).day(() => world.now.hour, { sun: passing }).gloom(ninetynine({ seed: world.seed, dark: () => world.now.dark, ways: () => world.trails.all })).water(0).skyline(false).extent(60).lens(55).blocks(24).air(airOf(1)).strokes({ far: 1.6 }).shadows({ high: 120, tolerance: .08 }).veil().shine({ spread: .55, beams: .5 }).wisps([...wispsOf(world.finds, (x, z) => world.tables.height.at(x, z))]).grow({ ...grown, layers: grown.layers.filter(l => !l.loose) }), { grown, lives: world.options.lives ?? null })
+  yield; return yield* inhabitedSlowly(world, all, place('Ninety-Nine').ground(chart(land, { at: world.frame.at, tables: world.tables, holes: [...world.holes, ...world.now.car ? openedFor(world) : []], level: options.water, firm: [[0, 0, 62, 2]] })).regions(world.places.map(({ key, mist = .03, air }) => ({ ...printOf(key), mist, ...air && { air } }))).wind(hold(world.options.wind ?? 1, .2, 1.8), world.chart ? world.chart.plan.from - world.chart.turn : undefined, 0).day(() => world.now.hour, { sun: passing }).gloom(ninetynine({ seed: world.seed, dark: () => world.now.dark, ways: () => world.trails.all })).water(0).skyline(false).extent(60).lens(55).blocks(24).air(airOf(1)).strokes({ far: 1.6 }).shadows({ high: 120, tolerance: .08 }).veil().shine({ spread: .55, beams: .5 }).wisps([...wispsOf(world.finds, (x, z) => world.tables.height.at(x, z))]).grow({ ...grown, layers: grown.layers.filter(l => !l.loose) }), { grown, lives: world.options.lives ?? null })
 }
 // #endregion
 export { GATE, onLedge, ledge, axis, angleOf, one, live, over, tube, turned, orb }

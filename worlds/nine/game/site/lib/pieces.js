@@ -251,7 +251,7 @@ const known = new WeakMap(), COS = .84
 const median = list => list.sort((a, b) => a - b)[list.length >> 1]
 // The heart of a surface that is made of many leaves, measured in its own frame, so that every copy of it can use the same one. null: it has none.
 function heartOf(s, surfaces) {
-  const { whole } = s; if (known.has(whole)) return known.get(whole); if (s.label === 'bed') { known.set(whole, null); return null }          // plants that are written leaf by leaf (undergrowth.js) have gaps where they want them
+  const { whole } = s; if (known.has(whole)) return known.get(whole); if (s.label === 'bed' || s.mesh.fine) { known.set(whole, null); return null }          // plants that are written leaf by leaf (undergrowth.js) have gaps where they want them. And whatever is built (steel.js) brings its own simpler surfaces along: a heart in a stair is a lump in the middle of the way, as long as a house
   let pieces = null
   if (s.melted) { const back = undone(s.frame); pieces = surfaces.filter(q => q.group === s.group && q.melted === s.melted && q.frame === s.frame).flatMap(q => measured({ ...q, matrix: multiply(back, q.matrix) })) } else if (!s.soft && s.mesh.position.length < 2e5 && simpler(s.mesh).length > 11) pieces = measured({ ...s, matrix: identity(), crowd: 'one' })
   let h = null; if (pieces?.length > 11) { crowded(pieces); h = feather(pieces) ?? cushion(pieces) }

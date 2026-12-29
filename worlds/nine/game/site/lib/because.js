@@ -72,7 +72,7 @@ function land(world, [x, z]) {
 // #region soil
 // What is the ground made of here? Where it is steep nothing holds, and rock shows. The number is the one with which the land is drawn (charted.js).
 // SOIL: what the press lays on the ground of a district (ninetynine.js). All others are wet earth.
-const STEEP = .8, SOIL = { hollow: 'tufts', forest: 'tufts', sands: 'pebbles', throat: 'pebbles' }
+const STEEP = .8, SOIL = { hollow: 'tufts', forest: 'skin', sands: 'pebbles', throat: 'pebbles' }
 export const slopeAt = (h, x, z) => Math.hypot(h(x + .75, z) - h(x - .75, z), h(x, z + .75) - h(x, z - .75)) / 1.5
 function soil(world, [x, z]) {
   const { height, trail } = world.tables, y = height.at(x, z), slope = slopeAt(height.at, x, z), where = ground(world, x, z), key = world.region(x, z); if (!key || y < -.05) return water(world, [x, z])

@@ -3,13 +3,15 @@
 //   --hour <n>                                                        as in night.mjs
 //   --tell <expression>                                               says a value next to each picture, as in night.mjs. It knows now and world
 //   --keys <word>:<seconds>                                           holds a key down after the arrival, such as KeyW:4, and says how far one has come
+//   --now <name>=<value>[;<name>=<value>]                              as in night.mjs. last=1: the last train has come back
+//   --film <pictures>:<seconds>                                       stays at each place and goes on taking pictures, so many seconds apart: whoever stands at 4,167.7:180 with last=1 gets on, and one sees the whole ride
 // It says every mistake that the page reports, and how long everything took. night.mjs photographs the same valley as it is in the glasses, and that is another page.
 import './help.mjs'
 import {chromium} from 'playwright-core'
 import {mkdirSync} from 'node:fs'
 import {readFile} from 'node:fs/promises'
 import {extname, resolve} from 'node:path'
-const args = process.argv.slice(2), option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }, hour = option('--hour'), keys = option('--keys')?.split(':'), tell = option('--tell'), [folder, night, ...wanted] = args; if (!night) { console.log('usage: node studio/play.mjs <folder> <night> [x,z:turn ...]'); process.exit(1) }
+const args = process.argv.slice(2), option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }, hour = option('--hour'), keys = option('--keys')?.split(':'), tell = option('--tell'), film = option('--film')?.split(':').map(Number), state = option('--now')?.split(';').map(s => s.split('=')) ?? [], [folder, night, ...wanted] = args; if (!night) { console.log('usage: node studio/play.mjs <folder> <night> [x,z:turn ...]'); process.exit(1) }
 const root = resolve('nine/game/site'), types = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg'}, began = Date.now(), says = (...a) => console.log(((Date.now() - began) / 1000).toFixed(1).padStart(5), 's ', ...a); let wrong = 0
 const browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist']}); mkdirSync(folder, {recursive: true})
 try {
@@ -21,12 +23,14 @@ try {
   await page.waitForFunction(() => { const v = window.ninetynine?.view; return v?.walk && !v.making && !v.lift }, null, {timeout: 100000, polling: 200}); says('one has arrived'); await page.waitForTimeout(2500); await shot('3-arrival')
   const at = () => page.evaluate(() => { const {x, y, z, turn} = ninetynine.view.walk.at; return {x, y, z, turn} })
   if (keys) { const a = await at(); await page.keyboard.down(keys[0]); await page.waitForTimeout(1000 * (keys[1] ?? 3)); await page.keyboard.up(keys[0]); const b = await at(); says(`${keys[0]} for ${keys[1] ?? 3} s: ${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)} m, now at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`); await shot('4-walked') }
+  await page.evaluate(list => { for (const [name, v] of list) ninetynine.view.walk.world.now[name] = Number.isNaN(+v) ? v : +v }, state)
+  const told = async () => { if (tell) says('      ', await page.evaluate(code => { const world = ninetynine.view?.walk?.world; if (!world) return 'between two nights'; try { return JSON.stringify(new Function('now', 'world', `return ${code}`)(world.now, world), (_, v) => typeof v === 'number' ? +v.toFixed(3) : v) } catch (e) { return String(e) } }, tell)) }
   for (const w of wanted) {
     const [place, ...turns] = w.split(':'), [x, z] = place.split(',').map(Number); let first = true
     for (const turn of turns.length ? turns : [0]) {
       // Here, one looks to where the glasses have their back, so half a turn more
       await page.evaluate(([x, z, turn, hour, first]) => { const {walk} = ninetynine.view; if (first) { Object.assign(walk.at, {x, z}); walk.at.y = walk.floor(x, z, walk.height(x, z) + 2.5) + walk.wish.high } walk.at.turn = turn; if (hour !== null) walk.world.now.hour = +hour }, [x, z, turn * Math.PI / 180 + Math.PI, hour, first]); first = false; await page.waitForTimeout(3000); await shot(`${place.replace(',', '_')}_${turn}${turns.indexOf(turn) === turns.lastIndexOf(turn) ? '' : `-${Math.round((Date.now() - began) / 1000)}`}`)
-      if (tell) says('      ', await page.evaluate(code => { const {world} = ninetynine.view.walk; try { return JSON.stringify(new Function('now', 'world', `return ${code}`)(world.now, world), (_, v) => typeof v === 'number' ? +v.toFixed(3) : v) } catch (e) { return String(e) } }, tell))
+await told(); if (film) for (let k = 0; k < film[0]; k++) { await page.waitForTimeout(1000 * film[1]); await shot(`${place.replace(',', '_')}_film-${String(k).padStart(2, '0')}`); await told() }
     }
   }
   says(wrong ? `${wrong} mistakes` : 'no mistakes')

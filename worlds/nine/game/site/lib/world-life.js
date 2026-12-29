@@ -5,7 +5,7 @@ import { aloft, part, random, stateOf } from './core.js'
 import { all as done } from './biotope.js'
 import { laws } from './wake.js'
 import { faceless, kasa, wall } from './yokai.js'
-import { blossoms, flyers, fruit } from './heads.js'
+import { blossoms, flyers } from './heads.js'
 import { planted } from './plantedhere.js'
 import { errands } from './errands.js'
 import { housed } from './housed.js'
@@ -86,11 +86,6 @@ function houseRound(world, h) {
   const { high } = groundsOf(world), [w, d] = h.shape.foot.map(v => v / 2 + .35), ring = [[-w, .7 * d], [-w, -.7 * d], [-.75 * w, -d], [0, -d], [.75 * w, -d], [w, -.7 * d], [w, .7 * d], [.75 * w, d], [0, d], [-.75 * w, d]].map(([a, b]) => { const [x, y, z] = h.to([a, 2.2, b]); return [x, Math.max(y, high(x, z) + 1.6), z] }), ends = h.shape.places.end.filter(e => e.at[1] > h.shape.high - 2).map(e => h.to(e.at)), [p, q] = [ends[0] ?? h.to([-2, h.shape.high - .5, 0]), ends[1] ?? h.to([2, h.shape.high - .5, 0])]
   return { round: ring, windows: h.windows.filter(v => !v.up).map(v => [...v.at, Math.atan2(-v.out[0], -v.out[2])]), perches: Array.from({ length: 5 }, (_, i) => [...p.map((v, k) => lerp(v, q[k], .22 + .14 * i) + (k === 1 ? .16 : 0)), h.turn]) }
 }
-// Heads hang where the hair of a tree ends in the air (world.tresses, combedwood.js). There are only a few of them in the whole wood: the first one alone, then three in one tree, then for a long time none.
-function headsIn(world) {
-  const { nearest } = groundsOf(world), rng = random('heads ' + world.seed), first = t => { const d = nearest(t.at[0], t.at[2]); return (d.w.key === 'ring' ? 0 : 1e5) + d.i }, groups = new Map(); for (const t of world.tresses ?? []) if (t.over > .8 && t.over < 9 && t.high > 5) (groups.get(t.group) ?? groups.set(t.group, []).get(t.group)).push(t)
-  return [...groups.values()].sort((a, b) => first(a[0]) - first(b[0])).flatMap((g, k) => g.slice(0, [1, 2, 3, 0, 1, 0, 2][k] ?? 0).map((t, i) => ({ at: t.at, hang: rng(.3, 1.3), luck: i ? rng() : .1 * k })))
-}
 // All of them for one night, as [name, part] pairs, one after the other, because some of them take a while to make. Whoever is still at work gives nothing for a moment.
 export function* livesOf(world, grown = null) {
   const { high, place, level } = groundsOf(world), how = { world, seed: world.seed }, stands = (p, u, v, up = 0) => { const [x, z] = p.place(u, v); return [x, high(x, z) + up, z] }
@@ -120,7 +115,7 @@ export function* livesOf(world, grown = null) {
   { const first = r => { const d = groundsOf(world).nearest(r[0][0], r[0][2]); return (d.w.key === 'ring' ? 0 : 1e5) + d.i }, run = level('terraces', 7).filter(r => r.length > 14 && r.length < 34).sort((a, b) => first(a) - first(b))[0]; if (run) { yield; yield ['housed', housed([{ way: run, from: .55, seed: 3 }], how)] } }
   // On the lane above all roofs, somebody stands at the edge and looks down.
   { const run = level('terraces', 24)[0]; if (run) { const i = Math.floor(.68 * run.length), [x, y, z] = run[i], [a, , b] = run[i + 1], l = Math.hypot(a - x, b - z), s = [1, -1].map(q => ({ q, low: high(x - q * 9 * (b - z) / l, z + q * 9 * (a - x) / l) })).sort((p, q) => p.low - q.low)[0].q; yield ['faceless', faceless({ at: [x - s * .95 * (b - z) / l, y, z + s * .95 * (a - x) / l], world })] } }
-  { const heads = headsIn(world); if (heads.length) yield ['heads', fruit(heads, how)]; if (world.faces?.length) { yield; yield ['blossoms', blossoms(world.faces, how)] } }
+  { if (world.faces?.length) { yield; yield ['blossoms', blossoms(world.faces, how)] } }
   // Whoever stands still in the dark finds a red lily there, later.
   yield ['lilies', planted({ world })]
   // In the fog above the Village there is a face, and behind the last ridge somebody comes up, a little at a time, while nobody looks.
