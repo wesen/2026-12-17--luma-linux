@@ -17,7 +17,7 @@ This book explains how to compose a place in this world. Everything in it was tr
 **Contents**
 
 1. [The world in ten minutes](#1-the-world-in-ten-minutes)
-2. [Twenty-five rules](#2-twenty-five-rules)
+2. [Twenty-six rules](#2-twenty-six-rules)
 3. [Recipes](#3-recipes)
 4. [When something looks wrong](#4-when-something-looks-wrong)
 5. [All words and their numbers](#5-all-words-and-their-numbers)
@@ -143,13 +143,14 @@ Everything after the metres can be left out.
 | Command | What it gives you |
 | --- | --- |
 | `node studio/check.mjs <chapter>` | What stands in the chapter already, and what cannot be right: a landmark on a slope, light that jumps, a word that nobody reads. **Run it before every picture.** |
-| `studio/round.sh <round> --note "…" <pose> …` | One round: the pictures, what is in them, and ONE sheet with the round before above and this one below. The note says what you have changed and what you want to see now. |
-| `node studio/look.mjs <folder> <pose> …` | Pictures at eye height, and below each of them a line that says what is in it. `--find hat` tells how well one sees a thing. `--glasses` takes them through the small window of the glasses. `--time 20` shows what moves, twenty seconds later. |
+| `studio/round.sh <round> --note "…" <pose> …` | One round: the pictures, what is in them, and ONE sheet with the round before above and this one below. The note says what you have changed and what you want to see now. It also prints how much of each picture your own things cover. What stays below half a percent, nobody will see. |
+| `node studio/look.mjs <folder> <pose> …` | Pictures at eye height, and below each of them a line that says what is in it. `--find hat` tells how well one sees a thing. `--glasses` takes them through the small window of the glasses. `--time 20` shows what moves, twenty seconds later. `--friend` puts the small one with the lamp into the picture. |
 | `node studio/around.mjs <folder> <metres>[:<aside>] …` | A strip of *everything* around a place. Its middle is straight ahead, both ends are behind you. |
 | `node studio/plan.mjs plan.png <from> <to>` | The plan from above, with all landmarks, animals and things, and with your groups, clearings, hills and lines of sight. With `@190` at the end, it shows what lies in the sun for somebody who stands at 190 metres. With `11@164`, it draws a line in the direction 11 through the place at 164 metres. |
 | `node studio/cut.mjs <metres>` | A cut across the way, with the height of each metre. It finds ledges for you. |
 | `node studio/groups.mjs map.png <from> <to>` | A map of everything that grows, with a legend that counts all kinds. On composed land you also see groups and free lines of sight. |
-| `node studio/sky.mjs <metres> …` | The usual light at a place, as lines that you can copy. |
+| `node studio/sky.mjs <metres> …` | The light at a place, as lines that you can copy, and on which side of the visitor the sun stands. |
+| `node studio/names.mjs <metres> [x,y]` | By which names the colours in this view are painted, or at one point of it. With `--sheet out.jpg` you see what each name paints. |
 | `node studio/catalogue.mjs --names [text]` | The names of all 238 models, with their options. |
 | `node studio/catalogue.mjs --colors <name> …` | Which colours a model uses. |
 | `node studio/catalogue.mjs <folder> 'First Light' <name> …` | A picture of each model. Instead of `'First Light'` you can write any palette, such as `'Moss Cathedral'`. |
@@ -194,7 +195,7 @@ studio/pair.sh /tmp/three.jpg "now" /tmp/a/142.jpg "darker" /tmp/b/142.jpg "ligh
 
 ---
 
-## 2. Twenty-five rules
+## 2. Twenty-six rules
 
 ### Space
 
@@ -316,6 +317,20 @@ Within `wide` metres to each side of the line, nothing grows taller than `high` 
 *From left to right: seen from the gate, from 182 and from 192 metres. Mint disappears in front of the grass, and gold in front of the house. Coral stands out everywhere, and it is the colour of the tree.*
 
 Let them do something quiet. Whoever waves wants something from you. Somebody who only stands there lets you stand there too.
+
+**And the other way round: how does one make the visitor small?** Not with something large. A tree of twenty metres is only a tree. Take something that everybody knows, and make it as large as it would be for a beetle.
+
+![The same place, with ordinary toadstools and with enormous ones](pictures/guidebook/small.jpg)
+
+*28 metres. On the left, one is as tall as everywhere else. In the middle, one walks below a toadstool. On the right, at 9 metres, an empty snail shell stands beside the trail, and it has a door.*
+
+These are the ordinary models of the library, five to eight times as large as usual. Three things make it work:
+
+- **The small ones are still there.** Beside the trail stand toadstools that reach to the knee. Next to them everybody sees how wrong the large ones are.
+- **One goes below or into them.** A large thing in the distance is a view. A cap above one's head is an experience.
+- **Three are enough.** A shell, two mushrooms. With ten of them, that is simply how large things are here.
+
+Leaves do not work well for this. In this world they come in every size, so nobody knows how large one should be.
 
 #### Rule 6. Compose the place, and not the picture
 
@@ -723,7 +738,7 @@ things: [
 ],
 ```
 
-They stand still like this. If somebody should walk, eat or run away, ask a programmer ([recipe 10](#recipe-10-somebody-who-lives-there)).
+They stand still like this. If somebody should breathe, eat or run away, write them into `living` ([recipe 10](#recipe-10-somebody-who-lives-there)).
 
 **Somebody who has just gone is also somebody.** What people leave behind tells more about them than they could tell themselves.
 
@@ -737,6 +752,37 @@ They stand still like this. If somebody should walk, eat or run away, ask a prog
 
 **Check.** Show the picture to somebody for two seconds, and ask what was in it.
 
+#### Rule 26. Where somebody looks, the visitor looks as well
+
+![The small one beside a hat, beside three pairs of shoes, and beside the visitor](pictures/guidebook/shows.jpg)
+
+*Seen from 838, 1372 and 3666 metres. It has found something. The last picture is the end of the walk.*
+
+**Why.** There are no arrows in this world, and no text that floats above things. But people look where somebody else looks. A small animal with a lamp runs ahead of every visitor, stops beside the trail, and looks back at them. When it stops beside something and looks at *that*, everybody understands.
+
+**How.** One line in the file of your chapter:
+
+```js
+shows: [{ from: 1356, to: 1377, at: [1376.6, 3.3], looks: [1377.2, 1.75] }],
+```
+
+While the visitor walks from 1356 to 1377 metres, it stands at 1376.6, a step beside the shoes, and looks at them. Then it runs on.
+
+- **Beside the thing, and never in front of it.** Look from where the visitor comes.
+- **Once or twice in a chapter.** Somebody who points at everything points at nothing.
+- **At something that somebody has left, done or lost.** Nobody needs help to see a tower.
+
+**It can also say what somebody is like.** In the Dark, a tall one puts out its lamp, and that is frightening. The guide says about the tall one: "It cannot bear lights. It does not hate them. They hurt it." How does one show that without a word?
+
+![The tall one lowers its bell over a lamp, and the small one has turned its light down](pictures/guidebook/hush.jpg)
+
+*3258 metres. Three lamps beside the trail are out already. The small one has turned its own lamp down until both of you have gone past.*
+
+The word for it is `hush: 13`, thirteen metres before and after the tall one ([recipe 10](#recipe-10-somebody-who-lives-there)). The small one is not afraid any more. It is considerate, and so one looks at the tall one with other eyes.
+
+**And what somebody always does can end.** The whole way, the small one has looked back at the visitor. Those who went ahead had written about it: "as if somebody was missing". At the end it stands in a row with them, looks at the sun, and does not turn around any more. Its lamp is out. If you want to end a story, look for what has been there all the time, and let it stop.
+
+**Check.** `studio/round.sh` puts the small one into every picture, because no visitor ever sees a place without it. Does it stand in front of what one should see? Is its lamp brighter than yours?
 
 ---
 
@@ -814,8 +860,18 @@ The pool lies along a line between two places. `r` is how far it reaches on each
    },
    ```
    `node studio/sky.mjs 440 560` prints what the usual light is, as numbers.
-2. **Decide where the visitor should look into the sun,** for example from the bend at 130 metres through a gate at 164.
-3. **Find that direction on the plan.** `node studio/plan.mjs /tmp/p.png 90 280 11@164` draws a line in the direction 11 through the place at 164 metres. Try numbers until it lies right.
+2. **Decide above what the sun should stand,** and write this place instead of the turn:
+   ```js
+   sky: [[1326, 'usual'],
+         [1392, [1552, 0], 25, 1, .56],          // from here on it hangs above the arches at 1552 metres
+         [1552, [1552, 0], 18, 1, .58],          // and here it stands in the gap between them
+         [1640, 'ahead',   20, 1, .7],           // above the end of the trail, also where the trail bends
+         [1702, 48.6, 20.8, .95, .8]],
+   ```
+   ![The sun above the arches, from far away and from between them](pictures/guidebook/sun-above.jpg)
+
+   *1440, 1515 and 1540 metres. For a hundred and fifty metres, the sun and its light on the water lead to the arches.*
+3. **Or use a number,** if the sun should come from the side. It is a direction on the map. `node studio/plan.mjs /tmp/p.png 90 280 11@164` draws a line in the direction 11 through the place at 164 metres, and `node studio/sky.mjs 164` says on which side of the visitor the sun stands there.
 4. **Write a line for this place,** and one before it and one after it.
 5. **Run `check.mjs`.** It says where the light changes too fast: more than 2.2 degrees, or more than .06 of mist, within one metre. Between two lines the light starts slowly, runs in the middle, and arrives slowly, so in the middle it is half as fast again as on average. Plan with 1.4 degrees for each metre.
 
@@ -918,7 +974,19 @@ things: [
 
 ### Recipe 10. Somebody who lives there
 
-What moves is not in `things`. It gets a place of its own in `cast.js`:
+What stands in `things` stands still, animals too. Whoever should breathe, look at the visitor or walk about gets into `living`, in the file of your chapter:
+
+```js
+living: {
+  'the reader': { at: [1478, 9], faces: 'way', make: ({ kit }) => kit.neighbor({ tint: 'flower' }) },
+  'three that graze': { at: [1420, -20], radius: 14,
+    make: ({ kit, points, graze }) => kit.tidewalker().act(graze({ range: 8 })) },
+},
+```
+
+`make` gets the models, and what the library knows about moving: `graze`, `shy`, `seek`, `roam`, `wander`, `away` and `stay`. `radius` is how much room somebody needs with everything they do. `hush` says that they cannot bear light. [places/README.md](../worlds/luma/places/README.md) has the whole list.
+
+If somebody stands on something that you have built, such as a jetty, their height has to be worked out. Then they get a place of their own in `cast.js`:
 
 ```js
 { const bank = beside(195, 23), c = beside(195, 19.6), high = planned(...bank) + .44 - planned(...c)
@@ -972,12 +1040,12 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | It looks like a lawn with things on it | There are no bushes, and nothing stands close to the trail | [Rule 15](#rule-15-fill-the-place-from-large-to-small) |
 | It looks like a picture through coloured glass | There is no second colour | [Rule 12](#rule-12-let-a-second-colour-answer-the-first) |
 | The rock looks as if it had a rash | Many small things are spread evenly over it | A few lush places, and calm between them: `patches: 15, share: .2` |
-| You see your effect, and nobody else does | You know where to look | [Rule 23](#rule-23-make-it-too-strong-first-then-take-half-of-it-back) |
+| You see your effect, and nobody else does | You know where to look | Read the table that `round.sh` prints. A roof of thirteen leaves had covered .4 percent of the picture. Then [rule 23](#rule-23-make-it-too-strong-first-then-take-half-of-it-back). |
 | A trunk hangs in the air in front of a wall | A single thing stands on steep ground | Take a place from `cut.mjs` that is flat for as many metres as the trunk is wide |
 | A small pool looks like a grey plate | Its shore is too steep, and nothing stands at its edge | `bank` 4 to 5, less `deep`, and a layer with `dense: ({ water }) => by(water, 2)` |
 | After a small change, plants have moved somewhere else | A layer has got another name, or something larger takes the place | [Rule 19](#rule-19-you-write-the-rules-chance-makes-suggestions-and-you-choose) |
 | `kit.something is not a function` | The model is not part of `kit` | `catalogue.mjs --names` prints from which file to import it |
-| The trail is brown or dark, and no light helps | It is painted with `wood`, and in the shade with `stone` | Make these two lighter in your mood. Two artists had looked for this in vain. |
+| The trail is brown or dark, and no light helps | It is painted with `wood`, and in the shade with `stone` | Make these two lighter in your mood. For everything else, `names.mjs` tells you which name it is. |
 | A night is grey | Pale clouds, or shade that is too light | [Rule 11](#rule-11-in-the-dark-make-the-air-lighter-and-not-the-things) |
 | Everything is equally bright | There is no dark thing | [Rule 10](#rule-10-a-dark-frame-makes-a-bright-picture) |
 | `--try` says that a text stands 0 or 2 times in a file | It has to stand there exactly once | Copy it from the file, and take a longer piece of the line |
@@ -1116,6 +1184,8 @@ What we found in First Light, and what helped:
 - [ ] From the main places, I have a picture through the small window (`look.mjs --glasses`).
 - [ ] I have turned around once at each of these places (`around.mjs`). No side is empty by accident.
 - [ ] When I squint, there is dark, middle and light, and the light is where people should look.
+- [ ] Every thing that I have placed covers at least half a percent of one of my pictures (`round.sh` prints it), or it glows, or I have taken it out.
+- [ ] The small one with the lamp does not stand in front of anything that matters.
 - [ ] `look.mjs` prints no line with `->` below my main pictures. Where it does, I can say why that is right here.
 - [ ] A second colour answers the first, and the most important thing has a colour that nobody else has.
 - [ ] I have put my best picture next to one of the six in part 1, and I would hang mine on the wall as well.
