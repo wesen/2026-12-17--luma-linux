@@ -22,7 +22,8 @@ export const FORMS = [
 const of = (kind, n) => FORMS.find(f => f[0] === kind && f[1] === n), LIGHTS = [of('thatch', 9), of('tiles', 5), of('tall', 1), of('tall', 2), of('hut', 2)], HUT = of('hut', 2)
 const nameOf = ([kind, n, floors, , , , focus], lit) => `${kind} ${n}${floors > 2 ? ' of three' : ''}${lit ? ', lit' : ''}${focus ? `, ${focus}` : ''}`, howOf = ([, seed, floors, , , , focus], lit) => ({ seed, floors, lit: lit ? 1 : 0, ...focus && { focus, ...focus !== 'teeth' && { lean: .5 } } })
 // Those that are nearly somebody (nearly.js), and the one whose door opens. The last word is what their front looks like.
-const OWNED = { lids: [...of('tiles', 5), 'lids'], paper: [...of('tiles', 3), 'paper'], teeth: [...of('thatch', 9), 'teeth'], slide: of('tall', 4) }
+// window: the house at the end of the long steps, which one can enter (lookout.js). It draws itself.
+const OWNED = { window: ['lookout', 1, 2, 8.6, 3.6, 2.85], lids: [...of('tiles', 5), 'lids'], paper: [...of('tiles', 3), 'paper'], teeth: [...of('thatch', 9), 'teeth'], slide: of('tall', 4) }
 // There is light in seven houses: in these four, in the one that listens, in the hut beside the bell, and behind the door that breathes.
 export const MANY = 4
 // #endregion
@@ -49,13 +50,13 @@ const real = new WeakMap()
 export const housesOf = (plots, world) => {
   if (real.has(world)) return real.get(world); const { seed, water } = world.options, place = world.places.find(p => (p.like ?? p.key) === 'terraces'), high = world.tables.height.at, all = villageOf(plots, seed)
   const walks = place?.usual ? world.trails.all.flatMap(w => w.points.filter(p => !p.under && Math.hypot(p.x - place.middle[0], p.z - place.middle[1]) < 100)) : [], turn = place ? Math.atan2(...place.out) : 0
-  const list = !place ? [] : all.filter(q => { const [x, z] = place.place(q.u, q.v), t = turn + q.turn / 57.29578, s = Math.sin(t), c = Math.cos(t), [w, d] = q.solid; return Math.abs(high(x, z) + water - q.y - 2.5) < .5 && !walks.some(p => Math.abs((p.x - x) * c - (p.z - z) * s) < w + .7 && Math.abs((p.x - x) * s + (p.z - z) * c) < d + .7) }); real.set(world, list); return list
+  const list = !place ? [] : all.filter(q => { const [x, z] = place.place(q.u, q.v), t = turn + q.turn / 57.29578, s = Math.sin(t), c = Math.cos(t), [w, d] = q.solid; return Math.abs(high(x, z) + water - q.y - (q.own === 'window' ? 1.6 : 2.5)) < .5 && !walks.some(p => Math.abs((p.x - x) * c - (p.z - z) * s) < w + .7 && Math.abs((p.x - x) * s + (p.z - z) * c) < d + .7) }); real.set(world, list); return list
 }
 // #endregion
 
 // #region stands
 // A house is only built when somebody asks for a picture of it (aged).
-export const housed = plots => furnish(Object.fromEntries([...FORMS.map(f => [f, 0]), ...LIGHTS.map(f => [f, 1])].map(([f, lit]) => [nameOf(f, lit), [part('house'), { aged: () => house(f[0], howOf(f, lit)) }]])), (_, world) => housesOf(plots, world).map(p => [p.name, p.u, p.v, p.turn, { y: p.y }]), { solid: 0, room: 0, reach: 260, triangles: 1700, why: 'Somebody has lived here.' })
+export const housed = plots => furnish(Object.fromEntries([...FORMS.map(f => [f, 0]), ...LIGHTS.map(f => [f, 1])].map(([f, lit]) => [nameOf(f, lit), [part('house'), { aged: () => house(f[0], howOf(f, lit)) }]])), (_, world) => housesOf(plots, world).filter(p => p.own !== 'window').map(p => [p.name, p.u, p.v, p.turn, { y: p.y }]), { solid: 0, room: 0, reach: 260, triangles: 1700, why: 'Somebody has lived here.' })
 // #endregion
 
 // #region lastlight

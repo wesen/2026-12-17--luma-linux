@@ -44,11 +44,11 @@ export function groundsOf(world) {
 // #endregion
 
 // #region houses
-// The houses of the Village with their windows and doors, in meters of the world: [{ kind, how, k, x, y, z, turn, to, windows, … }]. to(p): a point of the house in the world. windows: [{ at, out, wide, high, lit, up }], up: it is on an upper floor.
+// The houses of the Village with their windows and doors, in meters of the world: [{ kind, how, k, x, y, z, turn, to, windows, … }]. to(p): a point of the house in the world. windows: [{ at, out, wide, high, lit, up }], up: it is on an upper floor. The one house that one can enter is not among them (lookout.js).
 const homes = new WeakMap()
 export function housesOf(world) {
   if (homes.has(world)) return homes.get(world); const p = world.places.find(q => q.key === 'terraces'), out = []; if (p) { const facing = Math.atan2(...p.out)
-    for (const q of standing(plots, world)) { const [x, z] = p.place(q.u, q.v), y = q.y - world.options.water, turn = facing + q.turn * DEG, c = Math.cos(turn), s = Math.sin(turn), to = ([a, b, d]) => [x + a * c + d * s, y + b, z - a * s + d * c], way = ([a, b, d]) => [a * c + d * s, b, -a * s + d * c], shape = plan(q.kind, q.how)
+    for (const q of standing(plots, world)) { if (q.own === 'window') continue; const [x, z] = p.place(q.u, q.v), y = q.y - world.options.water, turn = facing + q.turn * DEG, c = Math.cos(turn), s = Math.sin(turn), to = ([a, b, d]) => [x + a * c + d * s, y + b, z - a * s + d * c], way = ([a, b, d]) => [a * c + d * s, b, -a * s + d * c], shape = plan(q.kind, q.how)
       out.push({ ...q, x, y, z, turn, to, way, shape, windows: shape.places.flat.filter(f => ['window', 'paper', 'bars'].includes(f.kind)).map(f => ({ at: to(f.at), out: way(f.out), wide: f.wide, high: f.high, lit: !!f.lit, up: f.at[1] > 3.2, front: f.out[2] > .7 })) }) } } homes.set(world, out); return out
 }
 // #endregion

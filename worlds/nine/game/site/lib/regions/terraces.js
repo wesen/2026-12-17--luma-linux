@@ -7,6 +7,8 @@ import { hold, lerp, luck, soft, wavy } from '../earth.js'
 import { housed, housesOf, lastlight, villageOf } from '../village.js'
 import { nearly } from '../nearly.js'
 import { necksIn } from '../necks.js'
+import { decksAt, wallsAt } from '../lookout.js'
+import { lookoutIn, standOf } from '../climb.js'
 
 // On night 1 u is west and v is north, both from [95, -115]. The ledges lie around a point near the river (EYE), like the seats of a theater, and look to the Heap. deep: from one wall to the next, high: how high a wall is.
 // LANES: two alleys with steps go straight up through all of them, so many degrees to the east of north.
@@ -16,12 +18,12 @@ const polar = (u, v, seed) => { const a = u - EYE[0], b = v - EYE[1]; return { d
 export const ledgeY = k => LEDGE.foot + LEDGE.high * k
 // The one that leans over the lane has a place of its own on the fourth ledge, so many degrees to the east of north.
 const LISTENER = { k: 3, a: 44, at: [-.1, -8.3], turn: 136 }
-// The land has a block inside of every house, a meter behind its walls, so that nobody comes in and no light shines through.
+// The land has a block inside of every house, a meter behind its walls, so that nobody comes in and no light shines through. In the one that somebody can enter it is lower than the floor of its room.
 const INSIDE = 1
 // The hut of whoever rings the bell. It stands beside it, above all roofs, and there is light in it, until somebody looks at it.
-// Four houses stand in the same place on every night, each where one comes upon it by itself, so many degrees to the east of north (nearly.js). A door that breathes, in the first lane. Teeth, above the first steps. A door that opens, in the lane of the one that listens. And at the end of the second steps, where one looks for forty meters, the lids.
+// Four houses stand in the same place on every night, each where one comes upon it by itself, so many degrees to the east of north (nearly.js). A door that breathes, in the first lane. Teeth, above the first steps. A door that opens, in the lane of the one that listens. And at the end of the second steps, where one looks for forty meters, the one with a window that one can look out of (lookout.js).
 // own: null keeps a place empty: nobody has built in front of the one with the teeth.
-const OWN = [{ own: 'paper', k: 1, a: 71, wide: 8.9 }, { own: null, k: 2, a: 69, wide: 8 }, { own: 'teeth', k: 3, a: 69, wide: 10.6 }, { own: 'slide', k: 3, a: 33, wide: 8 }, { own: 'lids', k: 7, a: 27, wide: 8.9 }], radiusOf = k => LEDGE.from + k * LEDGE.deep + 6.4, taken = (k, mid, half) => OWN.some(o => o.k === k && Math.abs(mid - o.a) < half + (o.wide / 2 + .5) / radiusOf(k) * 57.29578)
+const OWN = [{ own: 'paper', k: 1, a: 71, wide: 8.9 }, { own: null, k: 2, a: 69, wide: 8 }, { own: 'teeth', k: 3, a: 69, wide: 10.6 }, { own: 'slide', k: 3, a: 33, wide: 8 }, { own: 'window', k: 7, a: 27, wide: 8.9 }], radiusOf = k => LEDGE.from + k * LEDGE.deep + 6.4, taken = (k, mid, half) => OWN.some(o => o.k === k && Math.abs(mid - o.a) < half + (o.wide / 2 + .5) / radiusOf(k) * 57.29578)
 const RINGER = { k: 7, u: 39.4, v: 51.9, y: 0, turn: 180, wide: 7, deep: 4.4, last: true }
 // In from the wood on the second ledge, up the eastern alley, along the fourth, up the western one to the last, and along it, above all roofs, to the gorge. No house stands on it.
 const ROUTE = [[-9, -60], [7.0, -49.2], [8.6, -41.8], [11.1, -35.3], [-6.8, -25.4], [-0.8, -16.2], [7.8, -7.9], [16.9, -1.8], [-1.9, 35.1], [15.7, 42.4], [34.4, 45.8], [51.6, 45.8], [75, 49]], off = (u, v) => { let d = 99; for (let i = 1; i < ROUTE.length; i++) { const [a, b] = [ROUTE[i - 1], ROUTE[i]], p = b[0] - a[0], q = b[1] - a[1], t = hold(((u - a[0]) * p + (v - a[1]) * q) / (p * p + q * q)); d = Math.min(d, Math.hypot(u - a[0] - t * p, v - a[1] - t * q)) } return d }
@@ -58,17 +60,21 @@ export const terraces = {
   // Hardly anything grows here: the ground is bare, and what stands on it stands alone.
   grow: () => biotope('Village'),
   // Which houses stand there, those who look over the roofs, a light that goes out, and those that are nearly somebody.
-  stands: housed(plots), moves: (place, world) => [...necksIn(w => housesOf(plots, w))(place, world), ...lastlight(plots)(place, world), ...nearly(w => housesOf(plots, w))(place, world)],
+  stands: housed(plots), moves: (place, world) => [...lookoutIn(w => housesOf(plots, w), ROUTE[7], ROUTE[8])(place, world), ...necksIn(w => housesOf(plots, w))(place, world), ...lastlight(plots)(place, world), ...nearly(w => housesOf(plots, w))(place, world)],
   // On other nights ways keep away from the houses: [u, v, how far].
   posts: seed => villageOf(plots, seed).flatMap(q => { const t = q.turn / 57.29578, [w, d] = q.solid, n = Math.max(0, Math.ceil((w - d) / 2)); return Array.from({ length: 2 * n + 1 }, (_, i) => { const o = n ? (w - d) * (i - n) / n : 0; return [q.u + o * Math.cos(t), q.v - o * Math.sin(t), d + 1.5] }) }),
-  solid: (place, world) => { const facing = Math.atan2(...place.out); return housesOf(plots, world).flatMap(q => walled(place.place(q.u, q.v), facing + q.turn / 57.29578, q.solid)) },
+  solid: (place, world) => { const facing = Math.atan2(...place.out); return housesOf(plots, world).flatMap(q => q.own === 'window' ? wallsAt(standOf(q, place, world.options.water)) : walled(place.place(q.u, q.v), facing + q.turn / 57.29578, q.solid)) },
+  // The stair and the floor of the one house that one can enter.
+  decks: (place, world) => housesOf(plots, world).filter(q => q.own === 'window').flatMap(q => decksAt(standOf(q, place, world.options.water))),
   land({ seed }) {
-    const homes = Array.from({ length: LEDGE.many + 1 }, () => []); for (const q of villageOf(plots, seed)) { const t = q.turn / 57.29578; homes[q.k].push([q.u, q.v, Math.sin(t), Math.cos(t), ...q.solid]) } homes[LISTENER.k].push([...LISTENER.at, Math.sin(LISTENER.turn / 57.29578), Math.cos(LISTENER.turn / 57.29578), 3, 3.2])
+    const homes = Array.from({ length: LEDGE.many + 1 }, () => []), open = []; for (const q of villageOf(plots, seed)) { const t = q.turn / 57.29578; const row = [q.u, q.v, Math.sin(t), Math.cos(t), ...q.solid]; if (q.own === 'window') open.push([...row, ledgeY(q.k)]); else homes[q.k].push(row) } homes[LISTENER.k].push([...LISTENER.at, Math.sin(LISTENER.turn / 57.29578), Math.cos(LISTENER.turn / 57.29578), 3, 3.2])
     return (u, v) => {
       const { d, a, far } = polar(u, v, seed), q = (d - LEDGE.from) / LEDGE.deep; if (q < 0) return Math.max(3, LEDGE.foot - .3 * (LEDGE.from - d))
       const k = Math.min(LEDGE.many, Math.floor(q)), f = q - k, soft_ = LEDGE.foot + LEDGE.high * .92 * Math.min(q, LEDGE.many + 1.5) , out = soft(4, 16, Math.max(-9 - a, a - 99)); let y = ledgeY(k); if (k >= LEDGE.many) y = ledgeY(k) + .3 * (d - LEDGE.from - LEDGE.many * LEDGE.deep)
       // In an alley the steps begin where the ledge is half over.
       for (const [b, w] of LANES) { const side = Math.abs(far * Math.sin((a - b) / 57.29578)); if (side < w && Math.abs(a - b) < 60 && k < LEDGE.many - 1) y = ledgeY(k) + LEDGE.high * hold((f - .44) / .56) }
+      // The hill stays out of the house that one can enter: it ends below the floor of its room, a meter behind its back wall, and beside its stair.
+      for (const [a_, b_, s_, c_, w, e, foot] of open) { const du = u - a_, dv = v - b_, x = du * c_ - dv * s_, z = du * s_ + dv * c_; if (Math.abs(x) < w + 1.6 && Math.abs(z) < e + 1) y = Math.min(y, foot + (x < .3 - w ? 0 : 1.6)); if (Math.abs(x) < w - INSIDE && Math.abs(z) < e - INSIDE) return foot + 1.6 }
       for (const [a_, b_, s_, c_, w, e] of homes[k]) { const du = u - a_, dv = v - b_; if (Math.abs(du * c_ - dv * s_) < w - INSIDE && Math.abs(du * s_ + dv * c_) < e - INSIDE) return ledgeY(k) + 2.5 }
       return lerp(y, soft_, out)
     }

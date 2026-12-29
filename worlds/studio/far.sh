@@ -17,5 +17,5 @@ tool=$1 out=$2; shift 2 || { echo "usage: studio/far.sh <tool.mjs> <../tmp/folde
 far "[ -d $R/.tools/chrome ]" || { echo "There is no mirror on $HOST yet. First run: studio/far.sh setup"; exit 1; }
 mirror; far "mkdir -p $(printf %q "$W/$out")"; code=0
 # gl-egl: without a screen, plain gl draws with the processor there
-far "cd $R/worlds && PATH=$R/.tools/node/bin:\$PATH CHROME_ARGS=--use-angle=gl-egl STAY=${STAY:-1500} nice -n 10 node --no-warnings --import ./studio/far.mjs $(printf '%q ' "$tool" "$out" "$@")" || code=$?
+far "cd $R/worlds && PATH=$R/.tools/node/bin:\$PATH CHROME_ARGS=--use-angle=gl-egl STAY=${STAY:-1500} TIMES=${TIMES:-} nice -n 10 node --no-warnings --import ./studio/far.mjs $(printf '%q ' "$tool" "$out" "$@")" || code=$?
 mkdir -p "$out"; rsync -a "$HOST:$W/$out/" "$out/"; exit $code

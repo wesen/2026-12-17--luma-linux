@@ -212,6 +212,11 @@ const whereOn = (land, plan, sea) => {
 }
 // #endregion
 
+// #region built
+// The floors and stairs that a district has built (decks), for whoever walks: decks(place, world), as solid. Nothing has grown yet when it is asked, so of the world it only knows the land, the ways and the options.
+const builtIn = ({ plan, seed, ground, trails, sea }) => { const world = { options: { seed, water: sea }, places: plan, tables: ground, trails }; return plan.flatMap(p => p.decks?.(p, world) ?? []) }
+// #endregion
+
 // #region page
 // How the island is made, line by line. The order in which they stand here is only for whoever reads them.
 export const PAGE = page('The valley').size(440, 221)
@@ -257,7 +262,7 @@ export const PAGE = page('The valley').size(440, 221)
   .once('pillars', () => NOTHING.pillars(), large(4, 'Nothing holds up the sky.'))
   .once('overhead', () => NOTHING.overhead(), large(4, 'What goes overhead. Nothing.'))
   .once('corners', () => ({ niches: [], lamps: [] }), large(4, 'Dark places in which something could be, and lamps around which something could fly.'))
-  .once('floors', ({ ground, trails, sea, crossings, finds, hideouts, relics, marks }) => [...edgeOf(marks), ...crossings.map(({ from, to }) => ({ from, to, wide: 1.1, on: 'wood', how: 'boards' })), ...floorsOf(trails.all.map(w => down(w.points, sea))), ...capFloor(only({ trails, tables: ground })), ...findDecks([...finds, ...hideouts, ...relics], (x, z) => ground.height.at(x, z))], large(4, 'Everything above the land on which one can stand.'))
+  .once('floors', ({ plan, seed, ground, trails, sea, crossings, finds, hideouts, relics, marks }) => [...edgeOf(marks), ...builtIn({ plan, seed, ground, trails, sea }), ...crossings.map(({ from, to }) => ({ from, to, wide: 1.1, on: 'wood', how: 'boards' })), ...floorsOf(trails.all.map(w => down(w.points, sea))), ...capFloor(only({ trails, tables: ground })), ...findDecks([...finds, ...hideouts, ...relics], (x, z) => ground.height.at(x, z))], large(4, 'Everything above the land on which one can stand.'))
   .once('land', ({ ground, floors }) => { const f = ground.height.at; return field.from({ f, land: f, decks: floors, made: { how: 'lambda', lambda: ({ at }) => f(at.x, at.z) } }) }, large(4, 'The land and what lies above it together, for feet.'))
 
   // What grows.
