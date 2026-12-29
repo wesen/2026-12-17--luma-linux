@@ -13,7 +13,8 @@ export default {
             [  38, 6,   6.5,  8,  12,  1.0, .5],
             [  66, 8,   5.5,  8,  14,  1.0, .4],         // those who hide
             [  98, 4,   5,    8,  18,   .9, .4]],
-    views:  [{ from: [0, 0], to: [14, 1.5], wide: 1.8, high: .4 }, { from: [12, 0], to: [52, 0], wide: 1.6, high: .5 }],
+    views:  [{ from: [-2, 0], to: [15, -4.6], wide: 3, high: .6 },          // the snail shell and its door
+             { from: [0, 0], to: [14, 1.5], wide: 1.8, high: .4 }, { from: [12, 0], to: [52, 0], wide: 1.6, high: .5 }],
   },
   light: {
     // Half past four. There is no sun yet, only a pale strip above the rim.
@@ -35,7 +36,14 @@ export default {
     .trees(kit.fiddlehead({ height: 2.4 }), { apart: 2.6, size: [.6, 1.5], patches: 10, share: .42, name: 'curl' })
     .bushes(...front()).herbs(kit.toadstool({ height: .5 }), { apart: 1.7, size: [.6, 1.7], patches: 8, share: .34, reach: 60, name: 'toadstool' })
     .rocks(...finds(kit.nest(), kit.stump(), kit.napper({ size: .8 }), kit.shell({ size: .8 }))).with(book.cliffs),
+  // How does one feel small? Next to things that everybody knows, as large as they are for a beetle. The ordinary toadstools still stand beside the trail, and they show how wrong the large ones are.
+  models: {
+    emptyshell: ({ kit }) => kit.shell({ size: 5, lit: 0 }),          // the first house of this world, and nobody lives there. The last one is the tower of Thirty Doors: a snail shell as well, with all of its lights on
+    umbrella: ({ kit }) => kit.toadstool({ height: .55 }),
+  },
   things: [
+    ['emptyshell', [19, -5.8, 30], { seen: 160, room: 4 }],
+    ['umbrella', [33, 2.9], { size: 7.5, seen: 160, room: 1.2 }], ['umbrella', [39, -3.8], { size: 6, seen: 160, room: 1.2 }],          // one walks under the first one
     ['nest', [8, 5.4], { faces: 'way', room: 2.6 }],
     ['offering', [27, -3.6], { faces: 'way', room: 1.5 }],
   ],
