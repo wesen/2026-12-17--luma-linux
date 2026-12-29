@@ -9,6 +9,7 @@ import { SAYS } from '../landmarks.js'
 import { ground, living } from './built.js'
 import { wavy } from '../earth.js'
 import { ARMS, FACE, STEP, WALL, fieldLand, sheets } from '../paddies.js'
+import { villageIn } from '../villagers.js'
 
 // Where its walls and basins lie is in paddies.js. On night 1 u is east and v is south, both from [50, 104]. Seven flat fields lie between u = -96 and 47, at the height of the water, and hardly anything stands in them. East of them stands a wall of stones, and behind it the terraces go up to the wood.
 // Whoever gets off the train sees black water, one wall that goes straight through it, somebody with an umbrella, and the Heap. So nothing here stands in that picture: it lies more than 42 degrees to the side of it, or it is only there for whoever is near.
@@ -62,6 +63,6 @@ export const fen = {
     ['persimmon', variant(SHARON, 1), 7, .3, persimmonIn, { triangles: 6000, room: 3, reach: 105, first: true, why: 'One fruit is left on it. It is always one.' }],
     ['pine', kit.proppedpine({}), 5, .4, [[-6.5, -41.2, 180, 1]], { triangles: 9000, room: 3, reach: 66, wet: true, why: 'Its longest branch is held up from below. Every winter there is one prop more.' }],
   ],
-  moves: (place, world) => { const y = world.options.water, put = (key, list, at, make) => list.length ? [{ key, at, y, turn: 0, part: make(list, { world }), still: false }] : [], a = armsIn(place, world), l = lotusIn(place, world); return [...put('arms', a, place.place(...ARMS.at), arms), ...put('lotus', l, [l[0]?.[0], l[0]?.[2]], lotus)] },
+  moves: (place, world) => { const y = world.options.water, put = (key, list, at, make) => list.length ? [{ key, at, y, turn: 0, part: make(list, { world }), still: false }] : [], a = armsIn(place, world), l = lotusIn(place, world); return [...villageIn(place, world), ...put('arms', a, place.place(...ARMS.at), arms), ...put('lotus', l, [l[0]?.[0], l[0]?.[2]], lotus)] },
   land({ seed }) { return (u, v) => fieldLand(u, v, seed) },
 }
