@@ -16,7 +16,7 @@ export const turned = a => Math.atan2(Math.sin(a), Math.cos(a))          // an a
 // The corners of the head carry a 1, those of the shoulders a 0, and the neck lies between them. The program turns each corner as far as its number says. A collar stays with its coat, and a hat goes with the head: so somebody can look straight backwards.
 const NECK = new Set(['skin', 'line', 'hair'])
 export function personOf(m = {}, { pose = {}, lifts = 0, forms = [.9, .45, .25], more = null } = {}) {
-  const B = bonesOf(m, pose), from = B.neck[0][1] - .012, [, top, front] = B.head.at, [, hip, back] = pose.hips ?? [0, .92 * (m.high ?? 1.7) / 1.7, 0], k = (m.high ?? 1.7) / 1.7, film = filmOf((_, f) => [{ eyes: false, ...m }, f ? { ...pose, hands: raised(m, B, f / lifts, k) } : pose], { frames: lifts + 1, forms, ...more && { more }, tag: (name, x, y) => Math.abs(x) > .34 * k ? 0 : name === '' ? 1 : NECK.has(name) ? soft(from, top + .012, y) : y > top + .02 * k ? 1 : 0 })
+  const B = bonesOf(m, pose), from = B.neck[0][1] - .012, [, top, front] = B.head.at, [, hip, back] = pose.hips ?? [0, .92 * (m.high ?? 1.7) / 1.7, 0], k = (m.high ?? 1.7) / 1.7, film = filmOf((_, f) => [{ eyes: false, ...m }, f ? { ...pose, hands: raised(m, B, f / lifts, k) } : pose], { frames: lifts + 1, forms, ...more && { more }, tag: (name, x, y) => name === 'mane' ? 1 : Math.abs(x) > .34 * k ? 0 : name === '' ? 1 : NECK.has(name) ? soft(from, top + .012, y) : y > top + .02 * k ? 1 : 0 })
   return { ...film, high: top + .19 * k, uniforms: { ...film.uniforms, neck_: new T.Vector2(top, front), hip_: new T.Vector4(hip, back, hip + .16 * k, hip + .60 * k) } }
 }
 // Both arms go up in front of him and then to the side, as if he greeted somebody far away. Each of them is as long as it is.

@@ -279,7 +279,7 @@ export class Wander extends Visit {
   }
   // Whoever sits in the last train is carried by it (ride.js). He can look around, and that is all. When the last light is out, it is another night.
   rides({ eye: [x, y, z], turned, over }, dt) {
-    const { world, held, session, wish } = this, v = this.at, on = k => +held.has(k), F = this.feet; if (turned) { v.turn += Math.PI; this.offer(null); this.lead_(false); this.sit(false); this.el.classList.add('x-wordless') } v.turn += (on('ArrowLeft') - on('ArrowRight')) * 1.7 * dt
+    const { world, held, session, wish } = this, v = this.at, on = k => +held.has(k), F = this.feet; if (turned) { v.turn += Math.PI; this.offer(null); this.lead_(false); this.sit(false); } this.el.classList.add('x-wordless'); v.turn += (on('ArrowLeft') - on('ArrowRight')) * 1.7 * dt
     Object.assign(v, { x, y, z }); Object.assign(F, { x, z, y: y - wish.high, air: false, rise: 0, dip: 0, low: 0 }); this.way = { x: 0, y: 0, z: 0 }; this.low = 0; if (world.now) world.now.at = [x, z]; if (session?.guest) Object.assign(session.guest, { at: { x, y: y - wish.high, z }, heading: v.turn })
     if (over && !this.ends_) { this.ends_ = true; setTimeout(() => { this.el.classList.remove('x-wordless'); this.explore.further() }) } this.gaze({ from: [x, y, z], turn: v.turn, tilt: v.tilt, floor: y - wish.high, under: true }); return true
   }

@@ -32,6 +32,19 @@ export function rootsOf(lay, world) {
   for (let s = lay.front; s < -HEAD.r - 1; s += .8) for (const side of [-1, 1]) for (const [r, share] of [[1.6, 1], [3.2, .92], [5.2, .84], [7.8, .72], [11, .58], [15, .42], [20, .28]]) if (rng() < share * soft(lay.front - 6, -36, s) ** .5) put(s + rng(-.4, .4), side * (r + rng(-.5, 1.1)), rng(5.2, 10.8), rng(.017, .030), 1)
   for (let s = -HEAD.r + 1; s < HEAD.r - 2; s += 1.5) for (const side of [-1, 1]) if (rng() < .62) put(s + rng(-.6, .6), side * rng(1.0, 6.5), rng(3.6, 7.4), rng(.014, .022), rng(-.5, .5)); return out
 }
+// THE THICKET, on the trail above the head: hair as tall as trees, which never lies down. It grows on both sides of the steps and closes over them, and whoever stands still in it has all of it bent down to him. It begins only where the trail has turned away from her, because from there one sees her best, and nothing may stand in front of her.
+const THICKET = { at: [-46, 24], from: -4, to: 17, many: 96, r: [1.3, 7] }
+export function thicketOf(place, world) {
+  const P = world.trails.all.find(w => w.key === 'above')?.points ?? [], [gx, gz] = place.place(...THICKET.at), rng = random('the thicket ' + (world.seed ?? 1)), out = []; if (P.length < 6) return out
+  const k = P.reduce((best, p, i) => Math.hypot(p.x - gx, p.z - gz) < Math.hypot(P[best].x - gx, P[best].z - gz) ? i : best, 0); if (Math.hypot(P[k].x - gx, P[k].z - gz) > 14) return out
+  const free = (x, z) => !(world.finds ?? []).some(f => Math.hypot(f.at[0] - x, f.at.at(-1) - z) < (f.room ?? 1) + 1.2)
+  for (let j = 0; j < THICKET.many; j++) {
+    const side = j % 2 ? 1 : -1, s = rng(THICKET.from, THICKET.to), r = THICKET.r[0] + (THICKET.r[1] - THICKET.r[0]) * rng() ** 1.7, on = Math.sign(s); let i = k, d = Math.abs(s); while (d > 0 && P[i + on]) { d -= Math.hypot(P[i + on].x - P[i].x, P[i + on].z - P[i].z); i += on }
+    const a = P[Math.max(0, i - 2)], b = P[Math.min(P.length - 1, i + 2)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, q = [(b.z - a.z) / l, -(b.x - a.x) / l], f = rng(-.6, .6), x = P[i].x + side * r * q[0] + f * (b.x - a.x) / l, z = P[i].z + side * r * q[1] + f * (b.z - a.z) / l, long = rng(8.4, 12.6), thick = rng(.011, .021)
+    if (free(x, z)) out.push([x, z, Math.atan2(-side * q[0], -side * q[1]) + rng(-.45, .45), long, thick])
+  }
+  return out
+}
 // #endregion
 
 // #region tellers
@@ -69,11 +82,11 @@ export function combedIn(place, world) {
   const lay = layOf(place, world), sea = world.options.water, [mx, my, mz] = lay.at(0), [s, r] = stoolAt(lay), [x, y, z] = lay.at(s, r), away = lay.way(-1, 0), P = laid(lay, [s, r], away + Math.PI, 1.02, [[s + .7, r + .5], [s - .6, r + 1.1], [s - 6, r + .4], [s - 14, 1.0], [HEAD.r + 5, .9], [HEAD.r - 3, 1.5]])
   const hers = stage => TELLERS.flatMap(({ side, m }, i) => { const [a, b, c] = besideEar(lay, side), turn = lay.way(0, -side); return [standingOn(stage, [[a, b, c, turn * DEG]], { person: personFor(`tells ${i}`, m, TELLS), name: `tells ${i}`, near: 9, middle: 28, far: 260, does: telling(world, lay, side) })] })
   return [
-    { key: 'hairs', at: [mx, mz], y: my + sea, turn: 0, part: keeper('hairs', stage => [hairsOn(stage, world, rootsOf(lay, world)), headOfHair(stage, { at: lay.at, r: HEAD.r }), silent(world, lay)], world) },
+    { key: 'hairs', at: [mx, mz], y: my + sea, turn: 0, part: keeper('hairs', stage => [hairsOn(stage, world, rootsOf(lay, world)), hairsOn(stage, world, thicketOf(place, world), { name: 'thicket', stands: true }), headOfHair(stage, { at: lay.at, r: HEAD.r }), silent(world, lay)], world) },
     ...earsOf(lay, sea),
     { key: 'who tells her', at: [mx, mz], y: my + sea, turn: 0, part: keeper('who tells her', hers, world) },
     { key: 'stool', at: [x, z], y: y + sea, turn: away * DEG, part: stoolPart() },
-    { ...staysAt(world, { key: 'forest', at: [x, z], y, facing: away, pose: SITS, size: high => hold(high / 1.6, .86, 1.12), measure: { face: face({ hair: 'long', hang: 1.0, seed: 5 }) }, wide: .75, thing: stoolPart }), y: y + sea },
+    { ...staysAt(world, { key: 'forest', at: [x, z], y, facing: away, pose: SITS, size: high => hold(high / 1.6, .86, 1.12), measure: { face: face({ hair: 'long', hang: 1.0, seed: 5 }) }, wide: .75, thing: stoolPart, mane: { far: 2.4 } }), y: y + sea },
     { key: 'whose hair it is', at: [x, z], y: y + sea, turn: 0, part: keeper('whose hair it is', stage => [lineOfHair(stage, P, { seed: 9, wide: [.17, 1.2], many: 19, shows: () => !!(staysOf(world).forest || world.now.stayed) })], world) },
   ]
 }

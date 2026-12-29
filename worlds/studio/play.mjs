@@ -24,7 +24,7 @@ try {
   const at = () => page.evaluate(() => { const {x, y, z, turn} = ninetynine.view.walk.at; return {x, y, z, turn} })
   if (keys) { const a = await at(); await page.keyboard.down(keys[0]); await page.waitForTimeout(1000 * (keys[1] ?? 3)); await page.keyboard.up(keys[0]); const b = await at(); says(`${keys[0]} for ${keys[1] ?? 3} s: ${Math.hypot(b.x - a.x, b.z - a.z).toFixed(1)} m, now at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`); await shot('4-walked') }
   await page.evaluate(list => { for (const [name, v] of list) ninetynine.view.walk.world.now[name] = Number.isNaN(+v) ? v : +v }, state)
-  const told = async () => { if (tell) says('      ', await page.evaluate(code => { const {world} = ninetynine.view.walk; try { return JSON.stringify(new Function('now', 'world', `return ${code}`)(world.now, world), (_, v) => typeof v === 'number' ? +v.toFixed(3) : v) } catch (e) { return String(e) } }, tell)) }
+  const told = async () => { if (tell) says('      ', await page.evaluate(code => { const world = ninetynine.view?.walk?.world; if (!world) return 'between two nights'; try { return JSON.stringify(new Function('now', 'world', `return ${code}`)(world.now, world), (_, v) => typeof v === 'number' ? +v.toFixed(3) : v) } catch (e) { return String(e) } }, tell)) }
   for (const w of wanted) {
     const [place, ...turns] = w.split(':'), [x, z] = place.split(',').map(Number); let first = true
     for (const turn of turns.length ? turns : [0]) {

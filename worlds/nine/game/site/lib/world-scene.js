@@ -15,6 +15,7 @@ import { onLedge, ledge, axis, angleOf } from './whorl.js'
 import { heapstair } from './midden.js'
 import { hillface } from './hillface.js'
 import { landlord } from './landlord.js'
+import { openedFor } from './farewell.js'
 import { behindTheMountain, lasttrain } from './lasttrain.js'
 import { stonesteps, gatesOver, ropebridge, trestle, plankway, railway } from './footways.js'
 import { stepstones, cave, hollowlog, leaningtrunk, ropeway } from './wayside.js'
@@ -161,7 +162,7 @@ export function* sceneSlowly(world, { about = 'traveler', grows = null } = {}) {
   for (const p of world.places) if (p.shafts && (!grows || grows.includes(p.key))) all = all.emit(kit.beam({ length: 30, width: 2.6, strength: .5 }).size(({ i }) => [p.shafts[i][2], 1, p.shafts[i][2]]), points(p.shafts.map(([u, v]) => p.place(u, v))))
   if (grown.layers.some(l => l.loose)) all = drawn(grown, { only: l => l.loose })(all)          // shafts of light are copies like all others
   // Whoever lives here comes in at the end (world-life.js). options.lives: only these, such as ['kasa', 'heron'], or [] for a valley in which nobody is.
-  yield; return yield* inhabitedSlowly(world, all, place('Ninety-Nine').ground(chart(land, { at: world.frame.at, tables: world.tables, holes: [...world.holes], level: options.water, firm: [[0, 0, 62, 2]] })).regions(world.places.map(({ key, mist = .03, air }) => ({ ...printOf(key), mist, ...air && { air } }))).wind(hold(world.options.wind ?? 1, .2, 1.8), world.chart ? world.chart.plan.from - world.chart.turn : undefined, 0).day(() => world.now.hour, { sun: passing }).gloom(ninetynine({ seed: world.seed, dark: () => world.now.dark, ways: () => world.trails.all })).water(0).skyline(false).extent(60).lens(55).blocks(24).air(airOf(1)).strokes({ far: 1.6 }).shadows({ high: 120, tolerance: .08 }).veil().shine({ spread: .55, beams: .5 }).wisps([...wispsOf(world.finds, (x, z) => world.tables.height.at(x, z))]).grow({ ...grown, layers: grown.layers.filter(l => !l.loose) }), { grown, lives: world.options.lives ?? null })
+  yield; return yield* inhabitedSlowly(world, all, place('Ninety-Nine').ground(chart(land, { at: world.frame.at, tables: world.tables, holes: [...world.holes, ...world.now.car ? openedFor(world) : []], level: options.water, firm: [[0, 0, 62, 2]] })).regions(world.places.map(({ key, mist = .03, air }) => ({ ...printOf(key), mist, ...air && { air } }))).wind(hold(world.options.wind ?? 1, .2, 1.8), world.chart ? world.chart.plan.from - world.chart.turn : undefined, 0).day(() => world.now.hour, { sun: passing }).gloom(ninetynine({ seed: world.seed, dark: () => world.now.dark, ways: () => world.trails.all })).water(0).skyline(false).extent(60).lens(55).blocks(24).air(airOf(1)).strokes({ far: 1.6 }).shadows({ high: 120, tolerance: .08 }).veil().shine({ spread: .55, beams: .5 }).wisps([...wispsOf(world.finds, (x, z) => world.tables.height.at(x, z))]).grow({ ...grown, layers: grown.layers.filter(l => !l.loose) }), { grown, lives: world.options.lives ?? null })
 }
 // #endregion
 export { GATE, onLedge, ledge, axis, angleOf, one, live, over, tube, turned, orb }
