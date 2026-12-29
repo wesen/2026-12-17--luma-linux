@@ -56,6 +56,8 @@ We changed several things at once between the two passes, so we do not know whic
 
 ![Left before, right after](pictures/guidebook/land-says-it.jpg)
 
+**Read everything that has already been written about the place.** Before you invent something, look at what is there: the notes along the way, the texts of the guide, the names of the chapters. The best ideas of the last days were not new. Our own first note says "Come after us", another one says "as if somebody was missing", and the text of the camp speaks of four blankets, "three of them have been slept in". Nobody had put a blanket there. We only had to read all three in one go to know how the walk ends. It was the same with the tall one that puts out the lamp. The guide had always said: "It cannot bear lights. It does not hate them. They hurt it." Now it stands before a house full of light, and one understands it.
+
 **If you do not know what you want, ask for sketches.** Three rough ideas, as different as possible, one of them too much on purpose, and no finished place. This took ten minutes. Then put them next to each other, with the same views above each other. You will see which one you like. But look for something else as well: *what is the same in all three?* That is what nobody has questioned, neither the artist nor you.
 
 ![Three nights for the same place](pictures/playbook/three-nights.jpg)
@@ -80,7 +82,7 @@ We changed several things at once between the two passes, so we do not know whic
 - Can it be done with the words that there are? If not, a programmer goes first.
 - How will I judge it? If you cannot name the pictures, the brief is not ready.
 
-**Which model for what?** This is what we have seen so far, from two pairs and some single tasks:
+**Which model for what?** This is what we have seen so far, from three pairs and some single tasks:
 
 | | deepseek-4.1-flash | glm-5.3-flash |
 | --- | --- | --- |
@@ -88,8 +90,9 @@ We changed several things at once between the two passes, so we do not know whic
 | Finishing a place | strong: it throws things away | gets lost in the details of one idea |
 | Building something that one has to see | reliable. It notices when nothing is there. | not to be trusted. It describes what it wanted to build. |
 | Colour | careful | brave |
+| Looking at its own pictures | mostly right | it sees what it has built, and not what is there. This has happened twice. |
 
-So glm draws, and deepseek builds. And whatever anybody says about their own picture, look at it yourself.
+So glm draws, and deepseek builds. For building, medium thinking has been enough so far. And whatever anybody says about their own picture, look at it yourself ([part 8](#8-looking-at-the-work)).
 
 **Artists and programmers get different tasks.** An artist who has to change the engine loses the place out of sight. A programmer who has to compose a place makes something correct.
 
@@ -174,6 +177,25 @@ An agent sees the world only through its tools. What a tool does not say, does n
 
 **Look at it in its full size before you say that something is not there.** We wrote that the hat was not in the picture, and we told it to others. It was there. We had looked at a sheet on which each picture was as large as a matchbox. A sheet is for comparing, and a single picture is for judging.
 
+**Measure what somebody says that they see.** A set builder on glm-5.3-flash wrote: "The leaves now overlap into one ceiling." In the next round: "The covered lane at 28 and 60 works." In the picture there was no ceiling. We measured it with `--find`: thirteen leaves, eleven meters long, covered .1 to .5 percent of the pictures. One saw them from their edge, as thin lines. Now `round.sh` prints such a table after each round without being asked:
+
+```
+How much of each picture do your things cover, in percent?
+                                  3205:2 3258:-20 3322:-30  3398:42     3470
+the one who puts out the lamps       0.1      3.1        .        .        .
+oldlamp                                .      0.1      0.7      0.2        .
+```
+
+The main thing of a picture covers three percent or more. What stays below a half everywhere does not exist, unless it glows.
+
+**Look at what they have thrown away.** In round 2, the same artist had put a snail shell as large as a house beside the path, and then rejected it: "the shell looks like a boulder half-sunk in the left wall". It was the best idea of all eight rounds. So look at all rounds before you judge, and not only at the last one.
+
+![What was said, what was thrown away, and what became of it](pictures/playbook/said-and-seen.jpg)
+
+*Left: "The leaves now overlap into one ceiling." Middle: the shell that was rejected. Right: our sketch, after we had seen it. One walks below an ordinary toadstool, seven times as large.*
+
+**Ask what the visitor sees that your cameras do not.** A small animal with a lamp runs ahead of every visitor, for the whole walk. It is made by the page, and not by the land. So it was in none of the more than nine hundred pictures that our artists had taken, and nobody had ever composed a view with it. Now `round.sh` puts it into all of them.
+
 **What moves needs more than two pictures.** We looked at the shade of clouds at two moments, saw nothing but shade, and changed numbers that were right. Both moments had caught a cloud. Eight pictures on one sheet showed it at once.
 
 Ask in this order, and stop at the first *no*:
@@ -232,6 +254,10 @@ Our notes have five parts. These are the ones for the mist ([the whole text](bri
 
 But only interrupt somebody for something that they cannot see themselves, and say it once.
 
+**If your own note was wrong, say so at once.** We told an artist to take the model `whorl` for the snail shell, because its description fitted. Then we looked at it. It lies flat on the ground, and nobody recognizes it. The artist had already built it. So try out a hint before you give it, even if it takes three minutes. And if it was wrong, write "this was my mistake", or they will try to save it.
+
+**Send your note together with a sketch from the engine.** It is worth more than a drawing, because it is certain that it can be done. Two lines in your own copy of the file, one picture, and the file goes back to what it was.
+
 **Give notes to the same artist.** They know their own code and what they have tried. `crew.sh notes` lets the same one go on, with all that they remember. A folder with the name of the notes comes along, with your drawings in it.
 
 ## 10. Taking the work over
@@ -289,12 +315,15 @@ studio/crew.sh take evening                                 # their changes come
 | 13 | Five visitors with better questions, one of them on glm-5.3-flash | Four of five agree on the best picture. Two remarks about odd things led to two old faults of the engine. |
 | 14 | An illustrator on glm-5.3-flash sketches three nights, we choose, and deepseek builds | Three sketches in ten minutes. They showed us that the land was wrong. The best small ideas of the place are also from them: a tall one that has put out a lamp and still stands over it, and a cup that is still full. Somebody has yet to build it. |
 | 15 | An architect gets a message after five of nine rounds | 14 minutes for the whole garden. Of our two notes, the one about the land was carried out at once. The one about the light was understood, but the artist could not find out by which name one paints the path. A note is only as good as the words that they have. |
-| 16 | The same brief, with a score instead of a painting, for deepseek with medium thinking and for glm with much | *running* |
+| 16 | The same brief, with a score instead of a painting, for deepseek with medium thinking and for glm with much | deepseek: three rounds and 36 minutes, with two messages from us. It is the clearest rhythm that anybody has built here, and it is in the world now. glm: seven rounds in 21 minutes. The best sky, and a low sun above the arches that we have taken over. But the shore stayed half green, and somebody "far out" is in none of its pictures. Both kept the long empty stretch empty, as the score had asked for. |
+| 17 | A toolmaker gets three commands and the answers that we already know | 20 minutes, right at every point that we could check, and no change to the engine |
+| 18 | The moor of Thirty Doors for somebody who lights theatre on a lake, as a cue sheet, the form in which their profession works. deepseek, medium thinking | *running* |
+| 19 | The Hollow for a set builder of a puppet theatre: one question instead of a list, and three answers before anything is built. glm, medium thinking | *running* |
 
 ## 13. What we do not know
 
 - How much does the persona matter for somebody who *builds*? For somebody who only looks, we know a little ([part 4](#4-the-persona)).
-- Does a paint-over help more than words? And a score?
-- Why does one model believe in a wall that is not there? Does it look at its pictures at all, or only at the numbers that our tools print?
+- Does a paint-over help more than words? A score has helped with a rhythm. Would it help with anything else?
+- Why does one model believe in a wall, and later in a roof, that is not there? Does it look at its pictures at all? And does it help if our tools print how much of each thing one sees?
 - Is a page with all words enough, or do they need the whole guidebook?
 - After how many rounds of notes does it stop getting better?
