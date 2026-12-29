@@ -107,3 +107,15 @@ You see one night, and there are 99 of them. When something has moved that is so
 `checks/atlas.mjs` belongs to an older valley and fails. That is known, and it says nothing about your change.
 
 A program finds only what somebody has asked it. So at the end look at the place yourself, from far away, from a few steps and from close by. Then write one line into [`log.md`](log.md): what was wrong, and how one can tell.
+
+## Put it online
+
+The page has a folder of its own on GitHub Pages, `ninety-nine/`, next to the first game. Only the owner of the project decides when something goes there. From `worlds/`:
+
+| Command | What it does |
+| --- | --- |
+| `nine/ship.sh ../tmp/<new folder>` | makes the page. Any web server on this computer can show it |
+| `nine/online.sh` | makes the page and says what would change online. Nothing leaves the computer |
+| `nine/online.sh --push` | does the same, and then puts it online |
+
+`share.jpg` is the picture that people see beside a link to it. `pages.sh` in the folder above publishes the first game, and it leaves this folder alone.
