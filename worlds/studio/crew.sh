@@ -26,13 +26,16 @@ import glob,json,sys
 print('# What you have said and done so far\n')
 for f in sorted(glob.glob(sys.argv[1]+'/sessions/**/*.jsonl',recursive=True)):
     print('\n## A session\n')
+    last=''
     for l in open(f):
         r=json.loads(l); m=r.get('message',{}); c=m.get('content')
         if m.get('role')!='assistant' or not isinstance(c,list): continue
+        last=''.join(x.get('thinking','') for x in c if x.get('type')=='thinking') if m.get('stopReason')=='error' else ''
         for x in c:
             if x.get('type')=='text' and x['text'].strip(): print('- said:',x['text'].strip()[:700].replace('\n',' '))
             elif x.get('type') in('toolCall','tool_use'):
                 a=x.get('arguments',x.get('input')) or {}; print('- did:',str(a.get('command',a.get('path',a)))[:220].replace('\n',' '))
+    if last: print('\n### Here the connection broke, in the middle of a thought. This is how it ended:\n\n'+last[-7000:]+'\n')
 PY
 }
 # work <name of the report>: sessions, until the report is there
