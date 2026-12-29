@@ -76,7 +76,7 @@ export default {
 | Word | What it means | Values that work |
 | --- | --- | --- |
 | `sky` | Lines of `[meters, turn, high, power, mist]` | |
-| … `turn` | From where the sun shines, as a direction on the map. The trail has such a direction as well, and it changes. `node studio/sky.mjs 1540` prints both, and says on which side of the visitor the sun stands. | the direction of the trail: straight ahead. At most 1.4 degrees for each meter between two lines |
+| … `turn` | From where the sun shines. `'ahead'`: above the end of the trail, also where it bends. `[1552, 0]`: above this place, so that somebody who walks there sees the sun behind it. A number is a direction on the map. `node studio/sky.mjs 1540` prints it, together with the direction of the trail, and says on which side of the visitor the sun stands. | `'ahead'`, or your landmark. At most 1.4 degrees for each meter between two lines |
 | … `high` | How high it stands, in degrees | sunrise 5, morning 15, noon 40 |
 | … `power` | How strong it is | night .1 to .3, day 1 |
 | … `mist` | How thick the air is | very clear .2, clear .5, morning .9, thick 1.5 |

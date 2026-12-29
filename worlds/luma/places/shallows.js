@@ -3,33 +3,183 @@
 //
 // Everything that an artist says about this chapter stands here. README.md explains the words. Places are [meters along the way, meters to the right of it], so the left side is below 0.
 export default {
-  // The whole floor lies a hand and a half under water, and the trail with it. One wades through the sky.
+  // The floor is a pale beach up to 1379, then lies a hand and a half under water to 1648, and comes out wet toward the snow.
   land: {
-    from: 1326, to: 1716, fade: 28, ledges: 1, thick: .15,
-    //        m    left right rise wall  low  rough
-    floor: [[ 1326, 40,  40,  30,   8,  1.8, .8],
-            [ 1366, 80,  80,  60,   3,  .5,  .3],
-            [ 1388, 95,  95,  60,   3,  -.24, .08],        // here the trail goes into the water
-            [ 1640, 95,  95,  60,   3,  -.24, .08],
-            [ 1662, 60,  60,  50,   6,  .6,  .3],          // and here it comes out again
-            [ 1716, 40,  40,  30,  10,  2,   .9]],
-    mounds: [{ at: [1436, -26], r: 13, flat: 5, high: 1.1 }, { at: [1474, 30], r: 16, flat: 7, high: 1.3 }, { at: [1604, 24], r: 13, flat: 5, high: 1.1 }],
-    views:  [{ from: [1380, 0], to: [1560, 0], wide: 7, high: .3 }, { from: [1560, 0], to: [1650, 0], wide: 6, high: .3 }],
+    from: 1326, to: 1716, fade: 28, ledges: 1, thick: .45,
+    //        m    left right rise wall  low   rough
+    floor: [[ 1326, 55,  55,  36,   7,  1.9, .75],
+            [ 1346, 85,  85,  60,  4.5, 1.05, .5],       // the meadow has become a pale beach
+            [ 1362, 95,  95,  60,  3,  .5,  .24],
+            [ 1376, 95,  95,  60,  3,  .14, .1],         // the shoes stand here, the last thing before the water
+            [ 1381, 95,  95,  60,  3, -.24, .08],        // here the trail goes into the water
+            [ 1644, 95,  95,  60,  3, -.24, .08],
+            [ 1650, 65,  65,  50,  6,  .24, .2],         // and here it comes out again, wet
+            [ 1668, 55,  55,  45,  8,  .58, .28],
+            [ 1716, 40,  40,  30,  10, 2,   .9]],
+    // A low sand bar in the empty stretch, and two feet for the garden and the second silence.
+    mounds: [{ at: [1436, -26], r: 12, flat: 4.5, high: .95 },
+             { at: [1474, 30], r: 16, flat: 7, high: 1.3 },
+             { at: [1604, 24], r: 13, flat: 5, high: 1.05 }],
+    open: [{ at: [1375, .6], r: 5, high: .15 }],
+    groves: [{ at: [1488, -4], r: 4, deep: 1 }, { at: [1496, 4], r: 4.5, deep: 1 },
+             { at: [1506, -5], r: 5, deep: 1 }, { at: [1514, 5], r: 5, deep: 1 },
+             { at: [1522, -3], r: 4.5, deep: 1 }, { at: [1524, 4], r: 4, deep: 1 }],
+    views: [{ from: [1368, 0], to: [1377.2, 1.75], wide: 2.2, high: .18 },
+            { from: [1400, 0], to: [1436, -12], wide: 1.5, high: .8 },
+            { from: [1470, 0], to: [1552, 0], wide: 1.6, high: .5 },
+            { from: [1540, 0], to: [1574, 0], wide: 4, high: .4 },
+            { from: [1660, 0], to: [1710, 0], wide: 5, high: .7 }],
   },
-  light: { mirror: [[1362, 0], [1374, 1], [1648, 1], [1660, 0]] },
+  // The water mirrors from the first wading to the last.
+  light: {
+    //        m   turn          high power mist
+    sky:   [[1326, 'usual'],
+            [1392, [1552, 0], 25,   1, .56],
+            [1470, [1552, 0], 21,   1, .56],          // it hangs above the choir, and its light on the water leads there
+            [1552, [1552, 0], 18,   1, .58],          // and in the choir it stands in the gap of the rings
+            [1640, 'ahead',   19.5, 1, .7],
+            [1664, 'ahead',   20,   1, .74],
+            [1702, 48.6,      20.8, .95, .8],          // as in the Long White
+            [1716, 'usual']],
+    mirror: [[1362, 0], [1374, 1], [1646, 1], [1656, 0]],
+    moods: [[1326, 'usual'], [1334, 'beach'], [1384, 'beach'], [1394, 'opal'], [1636, 'opal'], [1650, 'pale'], [1695, 'pale'], [1716, 'usual']],
+  },
+  moods: {
+    // The shore is pale sand, not meadow: the ground and its patches are painted lawn and turf.
+    beach: {
+      of: 'Opal Shallows',
+      colors: {
+        sky: 'a8d4ee', haze: 'ffe5cf', sun: 'ffe2ac',
+        far: 'd2b1e6', cliff: 'b394d8', range: '8a72c2', ridge: '60569e', dark: '2c2f6e', ink: '1a1c48',
+        lawn: 'f5e4c8', turf: 'ead4b0', under: 'd2b995',
+        wood: 'fae4c6', stone: 'fff2de', slate: 'bda6cf', stain: 'aa769c', foam: 'fff5df', mint: 'c9efe0',
+        bark: '5c3f82', barkHi: '8d5fa4', water: '3594b8',
+        petal: 'ffb0c6', flower: 'ff6f92', red: 'dc3d76', wine: '722663',
+        straw: 'ffe0a0', light: 'fff1ac',
+      },
+      sunlight: [1.14, 1.00, .82], shade: [.62, .67, 1.05],
+      dusk: ['7e6ec4', .72], halo: [-.06, -.12],
+      leafy: 1, hills: 1, clouds: .5,
+    },
+    // An opal: white opal blue in the sky and water, with pink, gold, mint and violet burning where things stand.
+    opal: {
+      of: 'Opal Shallows',
+      colors: {
+        sky: 'a8d4ee', haze: 'ffe2cc', sun: 'ffe2ac',
+        far: 'd2b1e6', cliff: 'b394d8', range: '8a72c2', ridge: '60569e', dark: '2c2f6e', ink: '1a1c48',
+        stain: 'a65f9a', bark: '5c3f82', barkHi: '8d5fa4',
+        lawn: '8fe0bd', turf: '43b3ac', under: '1f7390', deep: '17496e',
+        moss: '6ed9b6', mint: 'bdf6da', water: '3594b8', foam: 'b4f2e8',
+        stone: 'f6e8dd', slate: 'b596c6', wood: 'f9dcc8',
+        petal: 'ffb0c6', flower: 'ff6f92', red: 'dc3d76', wine: '722663',
+        straw: 'ffdd93', light: 'fff1ac',
+      },
+      sunlight: [1.15, 1.00, .80], shade: [.57, .64, 1.10],
+      dusk: ['7e6ec4', .72], halo: [-.06, -.12],
+      leafy: 1, hills: 1, clouds: .5,
+    },
+    // The far shore gives up its colour before the snow.
+    pale: {
+      of: 'Opal Shallows',
+      colors: {
+        sky: 'b6cfe2', haze: 'f6e4d4', sun: 'fff0d8',
+        far: 'c2b2d4', cliff: 'a69bc0', range: '857ba8', ridge: '625b8c', dark: '353662', ink: '222344',
+        stain: '9983a6', bark: '5f4e7a', barkHi: '8a7ba2',
+        lawn: 'c9c4d4', turf: 'b2acc4', under: '8a84a4', deep: '6d688a',
+        moss: 'b4afc0', mint: 'e6e2ec', water: '4d8fa6', foam: 'f2f1f6',
+        stone: 'eceaf0', slate: 'a79bb8', wood: 'd8d2dd',
+        petal: 'f4c6cf', flower: 'e89aa8', red: 'c46280', wine: '6e405f',
+        straw: 'efe0b8', light: 'faf2d8',
+      },
+      sunlight: [1.06, .98, .88], shade: [.66, .72, 1.00],
+      dusk: ['9a93c2', .55], halo: [-.04, -.08],
+      leafy: 1, hills: 1, clouds: .4,
+    },
+  },
   // The arches stand in pairs, and the trail leads between them. With its reflection, each pair closes to a ring, and the sun stands in the gap.
   landmarks: { choir: { at: [1552, 0], turn: 0 } },
-  // Half of it is water. What grows, grows at the shore or lies on the water.
-  plants: ({ book, kit, flora, ease, finds, grass }) => book.shore.without('oats').change('reedbed', { patches: 12, share: .62 })
-    .trees(kit.fan(), { apart: 5, size: [.8, 1.4], patches: 14, share: .3, name: 'fan' }).bushes(flora.chimes, { apart: 2.6, patches: 12, share: .24, name: 'chimes' })
-    .cover(kit.lily(), { on: 'water', apart: 1.7, size: [.7, 1.5], patches: 11, share: .42, reach: 60, name: 'lily pad' })
-    .herbs(grass, { apart: .85, patches: 7, share: .5, dense: ({ water }) => ease(1, 3, water), name: 'grass' })
-    .rocks(...finds(kit.shell({ size: 1.2 }), kit.jar({ height: 1.8 }), kit.boat())),
+  // A rhythm: shore, nothing, garden, choir, nothing, shore.
+  plants: ({ biotope, kit, flora, ease }) => {
+    const beach = ({ meters }) => meters > 1382 ? 0 : ease(1383, 1371, meters)
+    const garden = ({ meters }) => meters < 1448 || meters > 1532 ? 0 : ease(1450, 1468, meters) * ease(1532, 1524, meters)
+    const ramp = ({ meters }) => meters < 1452 || meters > 1530 ? 0 : ease(1455, 1518, meters)
+    const out = ({ meters }) => meters < 1644 || meters > 1712 ? 0 : ease(1644, 1656, meters) * ease(1714, 1700, meters)
+    return biotope('Opal Shallows')
+      .ground({ soil: { kind: 'sand', tint: 'wood', light: 'stone', shade: 'slate' },
+                patch: { kind: 'shell', tint: 'wood', light: 'stone', shade: 'petal' },
+                share: .3, size: 7, rock: 'beds', way: 'wood' })
+      .floor({ light: ({ meters, noise }) => meters < 1380 ? .5 * ease(.42, .62, noise(11)) : 0,
+               straw: ({ meters, noise }) => meters < 1380 ? .45 * ease(.48, .64, noise(8, 3)) : 0,
+               foam: ({ meters, water }) => meters < 1382 && water < 2.5 ? .5 : 0,
+               stain: ({ meters, noise }) => meters > 1644 ? .65 * ease(.38, .62, noise(9)) : 0,
+               slate: ({ meters, noise }) => meters > 1644 ? .55 * ease(.46, .66, noise(7, 4)) : 0 })
+      // Shells, a few pale stones, and wet stones on the far shore.
+      .rocks(kit.shell({ size: 1 }), { apart: 3.2, size: [.14, .3], patches: 8, share: .38, wet: .2,
+        dense: ({ meters }) => meters > 1328 && meters < 1386 ? .55 : 0, clear: .2, reach: 38, name: 'shell' })
+      .rocks(kit.mossrock({ size: 1 }), { apart: 15, size: [.35, .65], patches: 14, share: .22, wet: .2,
+        dense: ({ meters }) => meters > 1330 && meters < 1378 ? .4 : 0, clear: 1.4, reach: 85, name: 'beach stone' })
+      .rocks(kit.mossrock({ size: 1 }), { apart: 10, size: [.3, .65], patches: 10, share: .25, wet: .15,
+        dense: ({ meters }) => meters > 1650 && meters < 1706 ? .45 : 0, clear: 1, reach: 80, name: 'wet stone' })
+      // A few tall spires and red branches in the garden at the sides, richer toward the choir.
+      .trees(kit.spire(), { apart: 11, size: [.5, .85], patches: 14, share: .22, wet: .45,
+        dense: ({ meters }) => meters > 1490 && meters < 1528 ? .25 + .75 * ramp({ meters }) : 0,
+        clear: 4.2, reach: 130, name: 'spire' })
+      .bushes(flora.chimes, { apart: 3.6, size: [.6, 1.0], patches: 10, share: .42, wet: .45,
+        dense: ({ meters }) => meters > 1460 && meters < 1528 ? .2 + .8 * ramp({ meters }) : 0,
+        clear: 2.2, reach: 105, name: 'chimes' })
+      // Leaves that float, thickest just before the arches, and none at all in the choir.
+      .cover(kit.lily(), { on: 'water', apart: 1.0, size: [.9, 1.9], patches: 7, share: .62,
+        dense: ({ meters }) => meters < 1452 || meters > 1530 ? 0 : .18 + .82 * ease(1455, 1518, meters),
+        clear: -.2, reach: 75, name: 'lily pad' })
+      // Flowers that stand in the water, each rise of the way a little richer.
+      .herbs(kit.blooms({ height: 1.2, stems: 8, tint: 'flower', heart: 'light' }), { apart: 1.5, size: [.9, 1.45], patches: 9, share: .42, wet: .5,
+        dense: ({ meters }) => meters > 1466 && meters < 1528 ? .3 + .7 * ramp({ meters }) : 0,
+        clear: 1.1, reach: 58, name: 'pink flowers' })
+      .herbs(kit.cupflower({ height: 1.6, cup: .55, tint: 'petal' }), { apart: 2.1, size: [.9, 1.45], patches: 8, share: .36, wet: .5,
+        dense: ({ meters }) => meters > 1476 && meters < 1528 ? .25 + .75 * ramp({ meters }) : 0,
+        clear: 1.4, reach: 85, name: 'cup flowers' })
+      .herbs(kit.reedbed({ height: 1.5 }), { apart: 3.0, size: [.8, 1.15], patches: 8, share: .3, wet: .45,
+        dense: ({ meters }) => meters > 1484 && meters < 1528 ? .18 + .82 * ramp({ meters }) : 0,
+        clear: 1.8, reach: 95, name: 'garden reed' })
+      .herbs(kit.lampflower({ height: 1.7 }), { apart: 5.2, size: [.8, 1.2], patches: 8, share: .32, wet: .5,
+        dense: ({ meters }) => meters > 1482 && meters < 1528 ? .25 + .75 * ramp({ meters }) : 0,
+        clear: 2.0, reach: 110, name: 'lamp flowers' })
+      // Dry grass and driftwood on the beach, sparse pale grass on the wet shore.
+      .herbs(kit.tussock({ height: .95, blades: 16, heads: 5, tint: 'straw' }), { apart: 1.15, size: [.8, 1.35], patches: 8, share: .55, wet: .05,
+        dense: ({ meters }) => meters > 1326 && meters < 1362 ? .85 * ease(1362, 1352, meters) : 0, clear: .25, reach: 65, name: 'dry grass' })
+      .herbs(kit.tussock({ height: .38, blades: 9, heads: 1, tint: 'slate' }), { apart: 2.8, size: [.7, 1.1], patches: 8, share: .24, wet: .05,
+        dense: ({ meters }) => meters > 1652 && meters < 1704 ? .4 : 0, clear: .45, reach: 40, name: 'wet grass' })
+      .herbs(kit.fallenbranch({ long: 2.8 }), { apart: 12, size: [.7, 1.1], patches: 12, share: .3, wet: .15, clear: .9, reach: 75,
+        dense: ({ meters, water }) => ((meters > 1346 && meters < 1384) || (meters > 1648 && meters < 1708)) && water < 6 ? .55 : 0, name: 'driftwood' })
+      // Pebbles and seaweed only at the waterline, dry tufts on the sand.
+      .cover(kit.shingle(), { apart: .95, size: [.45, .8], patches: 6, share: .45, wet: .25, clear: -.1, reach: 23,
+        dense: ({ meters, water }) => ((meters > 1330 && meters < 1381) || (meters > 1650 && meters < 1708)) && water < 7 ? .4 * ease(8, 2, water) : 0, name: 'shingle' })
+      .cover(kit.litter({ tints: ['stain', 'wine', 'under'] }), { apart: .85, size: [.7, 1.2], wet: .15, clear: -.2, reach: 25,
+        dense: ({ meters, water }) => ((meters > 1340 && meters < 1384) || (meters > 1644 && meters < 1708)) && water < 2 ? .6 : 0, name: 'seaweed' })
+      .cover(kit.tussock({ height: .34, blades: 8, heads: 0, tint: 'straw' }), { apart: 1.1, size: [.7, 1.15], patches: 6, share: .4, wet: 0, clear: .25, reach: 25,
+        dense: ({ meters, water }) => meters > 1328 && meters < 1379 && water > 1.5 ? .4 : 0, name: 'dry tuft' })
+  },
   // Three have gone into the water here, and left their shoes. One of them is a child. The note at 1664 meters, on the other side, is about these shoes.
   things: [
-    ['shoes', [1377.2, 1.75, 200], { size: 1.15, seen: 60, room: .9 }],
+    ['shoes', [1377.2, 1.75, 200], { size: 1.3, seen: 70, room: 1.1 }],
+    ['driftwood', [1352, -2.7, 35], { size: 1.1, seen: 80, room: 1.5 }],
+    ['driftwood', [1671, -3.2, 120], { size: 1.0, seen: 80, room: 1.4 }],
+    // Somebody with a hat stands knee-deep far out, alone, looking at one warm lantern. One sees them twice.
+    ['watchlight', [1436, -12, 120], { size: 1.45, seen: 210, room: 1.2 }],
   ],
-  models: { shoes: ({ kit }) => kit.shoes() },
+  models: {
+    shoes: ({ kit }) => kit.shoes(),
+    driftwood: { make: ({ kit }) => kit.fallenbranch({ long: 2.8 }), swap: { wood: 'bark' } },
+    watchlight: ({ kit, part, points }) => part('watchlight')
+      .emit(kit.neighbor({ tint: 'straw', shade: 'wine', wears: true, lamp: false }), points([[0, 0, 35]]))
+      .emit(kit.lantern({ drop: [.45, 1.3] }).lift(.2), points([[.9, .55, 0]])),
+  },
+  dress: {
+    tussock: { soft: true },
+    lantern: { swap: { flower: 'straw' } },
+    fallenbranch: { soft: true, swap: { wood: 'bark' } },
+    shingle: { soft: true },
+  },
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [1664, 2, 'I took my shoes off this morning. I do not know where they are now, and I do not miss them.'],
