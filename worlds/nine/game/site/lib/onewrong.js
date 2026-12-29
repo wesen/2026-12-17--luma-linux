@@ -27,6 +27,8 @@ export const inhales = () => horn(list(12.4, (out, R, n) => {
 })).far(80).vary(0)
 // A comb with teeth as thick as fingers. One hears each of them.
 export const teeth = () => list(5, (out, R, n) => { const rng = random('teeth'), dry = noise(rng, R), low = noise(rng, R), lots = Array.from({ length: 45 }, () => rng(.55, 1)); for (let i = 0; i < n; i++) { const u = 9 * i / R, k = Math.floor(u), v = u - k, g = lots[k % 45]; out[i] = g * Math.exp(-v * 7) * soft(0, .04, v) * dry(700 + 900 * g, 4600) + .35 * g * Math.exp(-v * 4) * low(110, 420) } }).forever(0).far(46)
+// A single hair stands up. It is as thin as it looks, and the longer it is, the lower (hairs.js).
+export const rises = () => list(.85, (out, R, n) => { const rng = random('rises'), air = noise(rng, R); let p = 0; for (let i = 0; i < n; i++) { const u = i / n, f = 250 + 560 * u ** 1.7, w = soft(0, .3, u) * soft(1, .55, u); p += f / R; out[i] = w * (.5 * wave(p) + .2 * wave(2.01 * p) + .9 * air(3.2 * f, 5.5 * f)) } }).far(26).vary(.12)
 // A sliding door of wood and paper runs in its groove, and on, and on. At the end the frame, as with any door.
 export const widedoor = () => list(14.4, (out, R, n) => { const rng = random('widedoor'), rub = noise(rng, R), thin = noise(rng, R), way = drift('widedoor', 1.1); for (let i = 0; i < n; i++) { const t = i / R, u = hold(t / 13.6), w = soft(0, .02, u) * (u < 1 ? 1 : 0) * (.8 + .35 * way(t)), f = way(t + 40); out[i] = w * (1.1 * rub(190 + 120 * f, 760 + 260 * f) * (.7 + .3 * wave((23 + 9 * f) * t)) + .20 * thin(2400, 5200)) } for (const [at, g] of [[3.1, .30], [6.9, .42], [7.05, .22], [10.8, .34]]) hit(out, R, at, 205, g, { lasts: .03, rng }); hit(out, R, 13.62, 168, 1.1, { lasts: .05, rng }); hit(out, R, 13.645, 240, .4, { lasts: .04 }) }).far(46).vary(0)
 // Air in a gorge, as in a throat: two tones of the mouth in it, and it goes round and round. How loud and how high it is, the gorge says itself.
@@ -50,7 +52,7 @@ export const slice = () => list(1.05, (out, R, n) => {
 
 // ---------------------------------------------------------------- where it happens, and when
 
-export const THINGS = { notes, inhales, widedoor, knock, ball, caught, chime, slice }
+export const THINGS = { notes, inhales, rises, widedoor, knock, ball, caught, chime, slice }
 // How often, in seconds: the first time after one has come, and then again and again, from … to.
 export const OFTEN = { landing: [9, 70, 120], forest: [20, 60, 100], terraces: [16, 60, 100], hollow: [12, 45, 80], whorl: [14, 50, 90], yard: [10, 48, 70], sands: [11, 45, 80] }
 
@@ -58,19 +60,19 @@ export const OFTEN = { landing: [9, 70, 120], forest: [20, 60, 100], terraces: [
 // One of them, as a list of [seconds from now, word, x, y, z, how loud, how many times as high]. Together with it comes how long it takes. places: soundsIn in world-life.js. Null: nothing here that could sound.
 // has: how often it has been heard here in this night.
 export const SCORES = {
-  landing({ places }) { const p = places.speaker; return p && { long: 15.2, list: [[0, 'notes', ...p], [2.7, 'inhales', ...p, .8]] } },
+  landing({ places }) { const p = places.speaker; return p && { long: 15.2, list: [[0, 'notes', ...p], [2.7, 'inhales', ...p, .45]] } },
   terraces({ places, x, z }) {
     const near = places.roofs?.(x, z) ?? []; if (near.length < 3) return null; const at = i => [near[i][0], near[i][1] - 2, near[i][2]]
-    return { long: 20, list: [[0, 'slide', ...at(1)], [2.6, 'slide', ...at(2)], [5.4, 'widedoor', ...at(0), 1.1]] }
+    return { long: 20, list: [[0, 'slide', ...at(1), .7], [2.6, 'slide', ...at(2), .7], [5.4, 'widedoor', ...at(0), 1.3]] }
   },
-  hollow({ places }) { if (!places.line) return null; let t = 0; const list = []; for (let i = 0; i < 26; i++) { const [x, y, z, size] = places.line(i); list.push([t, 'knock', x, y + 1.2 * size, z, .5 + .5 * size, Math.min(12, 1 / size)]); t += .11 + .33 * size } return { long: t + 1, list } },
+  hollow({ places }) { if (!places.line) return null; let t = 0; const list = []; for (let i = 0; i < 26; i++) { const [x, y, z, size] = places.line(i); list.push([t, 'knock', x, y + 1.2 * size, z, .5 + .1 * size, Math.min(12, 1 / size)]); t += .11 + .33 * size } return { long: t + 1, list } },
   whorl({ places, x, y, z }) {
-    const way = places.uphill?.(x, z, y); if (!way) return null; const list = []; let t = 0, s = 0; for (let k = 0; k < 15; k++) { const u = k / 14, p = way(s); if (!p) break; list.push([t, 'ball', p[0], p[1], p[2], .22 + .78 * u ** 1.4, 1 + .10 * u]); t += .13 + .78 * u ** 1.35; s += .35 + 1.9 * u } const [a, b, c] = list.at(-1).slice(2); list.push([t - .12, 'caught', a, b + 1.2, c, 1]); return { long: t + 1, list }
+    const way = places.uphill?.(x, z, y); if (!way) return null; const list = []; let t = 0, s = 0; for (let k = 0; k < 15; k++) { const u = k / 14, p = way(s); if (!p) break; list.push([t, 'ball', p[0], p[1], p[2], .14 + .36 * u ** 1.4, 1 + .10 * u]); t += .13 + .78 * u ** 1.35; s += .35 + 1.9 * u } const [a, b, c] = list.at(-1).slice(2); list.push([t - .12, 'caught', a, b + 1.2, c, 1.2]); return { long: t + 1, list }
   },
-  yard({ places, has }) { const p = places.school; if (!p) return null; const lasts = Math.min(240, 2.2 * 2 ** has); return { long: 3 + Math.min(9, lasts), list: [[0, 'chime', ...p, .8, 1], [.82, 'chime', ...p, .8, 1.2599], [1.64, 'chime', ...p, .8, 1.1225], [2.46, 'chime', ...p, .9, .7492]], holds: [2.5, ...p, lasts] } },
+  yard({ places, has }) { const p = places.school; if (!p) return null; const lasts = Math.min(240, 2.2 * 2 ** has); return { long: 3 + Math.min(9, lasts), list: [[0, 'chime', ...p, 1.7, 1], [.82, 'chime', ...p, 1.7, 1.2599], [1.64, 'chime', ...p, 1.7, 1.1225], [2.46, 'chime', ...p, 1.9, .7492]], holds: [2.5, ...p, lasts] } },
   sands({ places, x, z, look }) {
     // They lie beside him, in a row, the largest one first.
-    const f = Math.hypot(look[0], look[2]) || 1, [a, b] = [look[0] / f, look[2] / f], list = []; let t = 0; for (let i = 0; i < 5; i++) { const g = -5 + 3.1 * i, w = 6.5, px = x + a * g - b * w, pz = z + b * g + a * w; const high = .5 * 1.41 ** i; list.push([t, 'slice', px, places.high(px, pz) + .3, pz, 1 - .06 * i, high]); t += 1.05 / high + .42 } return { long: t + .5, list }
+    const f = Math.hypot(look[0], look[2]) || 1, [a, b] = [look[0] / f, look[2] / f], list = []; let t = 0; for (let i = 0; i < 5; i++) { const g = -5 + 3.1 * i, w = 6.5, px = x + a * g - b * w, pz = z + b * g + a * w; const high = .5 * 1.41 ** i; list.push([t, 'slice', px, places.high(px, pz) + .3, pz, .55 - .03 * i, high]); t += 1.05 / high + .42 } return { long: t + .5, list }
   },
 }
 // #endregion
@@ -80,13 +82,13 @@ export const SCORES = {
 // The gorge: in for eight seconds, a moment, and out for nine. It breathes only as long as one walks. Whoever stands still hears it hold its breath, and after a while it cannot do that any more.
 export function breath(S, { dt, still, x, y, z, places }) {
   S.u ??= 0; S.held ??= 0; S.much ??= 0; const holds = still > .5 && S.held < 13; if (holds) S.held += dt; else if (still < .1) S.held = 0; if (!holds) S.u += dt / 19.5; const u = fract(S.u), into = u < .41, k = into ? u / .41 : hold((u - .46) / .46), w = Math.sin(Math.PI * hold(k)) ** .8 * (into ? .7 : 1), goal = holds ? 0 : w; S.much += (goal - S.much) * (1 - Math.exp(-dt * (holds ? 9 : 5)))
-  const p = places.throat?.(x, z) ?? [x, y + 6, z - 20]; return [p[0], p[1], p[2], .9 * S.much, into ? 1.16 + .12 * k : .92 - .16 * k]
+  const p = places.throat?.(x, z) ?? [x, y + 6, z - 20]; return [p[0], p[1], p[2], .42 * S.much, into ? 1.16 + .12 * k : .92 - .16 * k]
 }
 // One stroke of the comb: from far on one side to far on the other, in sixteen seconds, and over his head.
 export function stroked(S, { dt, x, y, z, places }) {
-  if (!S.goes) return null; S.t += dt; const u = S.t / 16; if (u > 1) { S.goes = false; return null } const s = lerp(-46, 46, u), px = S.x + S.a * s, pz = S.z + S.b * s; return [px, Math.max(y + 1.5, places.high(px, pz) + 3.5), pz, .85 * soft(0, .06, u) * soft(1, .94, u), .86 + .1 * Math.sin(5 * u)]
+  if (!S.goes) return null; S.t += dt; const u = S.t / 16; if (u > 1) { S.goes = false; return null } const s = lerp(-46, 46, u), px = S.x + S.a * s, pz = S.z + S.b * s; return [px, Math.max(y + 1.5, places.high(px, pz) + 3.5), pz, .7 * soft(0, .06, u) * soft(1, .94, u), .86 + .1 * Math.sin(5 * u)]
 }
 export const strokes = (S, { x, z, rng }) => { const q = rng(6.283); Object.assign(S, { goes: true, t: 0, x: x + 5 * Math.cos(q), z: z - 5 * Math.sin(q), a: Math.sin(q), b: Math.cos(q) }) }
 // The last note of the bell for the lesson, which is a little longer each time.
-export function held(S, { dt }) { if (!S.at) return null; S.t += dt; const v = S.t < 0 ? 0 : Math.exp(-3 * S.t / S.lasts) * soft(0, .25, S.t); if (S.t > S.lasts) { S.at = null; return null } return [...S.at, .8 * v, 1] }
+export function held(S, { dt }) { if (!S.at) return null; S.t += dt; const v = S.t < 0 ? 0 : Math.exp(-3 * S.t / S.lasts) * soft(0, .25, S.t); if (S.t > S.lasts) { S.at = null; return null } return [...S.at, 1.8 * v, 1] }
 // #endregion

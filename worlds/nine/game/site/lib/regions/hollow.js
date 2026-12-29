@@ -34,8 +34,8 @@ export const hollow = {
   route: [...GATES.line.map(([x, z]) => inside(x, z)), inside(-1.4, -70), inside(-8, -60)],
   // Nothing stands before the doors.
   glades: [[...inside(-3, -78), 11], [...inside(-17, -77), 9]],
-  // On other nights ways keep away from the hall behind the doors: [u, v, how far].
-  posts: () => [-5, -13, -21].map(v => [-26, v, 8.6]),
+  // On other nights ways keep away from the hall behind the doors, and from the line: nobody walks through people who wait. [u, v, how far].
+  posts: () => [...[-5, -13, -21].map(v => [-26, v, 8.6]), ...[9, 6.5, 4, 1.5, -1, -3.5].map(u => [u, -13, 2.6])],
   measure(x, z) { return Math.max(-66 - x, x - 24, -112 - z, z + 58) },
   rhythm: [.9],
   // Hardly anything grows here: the ground is bare, and what stands on it stands alone.
