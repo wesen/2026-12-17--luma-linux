@@ -76,7 +76,7 @@ export default {
 | Word | What it means | Values that work |
 | --- | --- | --- |
 | `sky` | Lines of `[meters, turn, high, power, mist]` | |
-| … `turn` | From where the sun shines | at most 1.4 degrees for each meter between two lines |
+| … `turn` | From where the sun shines, as a direction on the map. The trail has such a direction as well, and it changes. `node studio/sky.mjs 1540` prints both, and says on which side of the visitor the sun stands. | the direction of the trail: straight ahead. At most 1.4 degrees for each meter between two lines |
 | … `high` | How high it stands, in degrees | sunrise 5, morning 15, noon 40 |
 | … `power` | How strong it is | night .1 to .3, day 1 |
 | … `mist` | How thick the air is | very clear .2, clear .5, morning .9, thick 1.5 |
@@ -102,6 +102,20 @@ A mood paints everything that stands where it holds, and it colors the light. A 
 | `clouds` | How dark the shade of passing clouds is. It drifts over the land in large patches and gives depth to a wide view. | 0, or .5 to .8 |
 | `starry` | A clear night. The drawn clouds in the sky step back, and one sees many more stars, down to the horizon and in still water. It does nothing by day. Without it, the pale clouds make each night grey. | 0, or .7 to 1 |
 | `canopy` | How much of the sunlight the crowns of a forest take. What is left comes through in small, slow flecks. In a clearing (`open` in `land`), the sun comes in completely. Give the mood a dark shade as well, about `[.42, .55, .52]`, or the forest stays bright. | .7 to .95, and 12 meters to go over |
+
+**Which name paints what?** Most models say it themselves (`node studio/catalogue.mjs --colors lily`). For the land you have to know it:
+
+| Name | What it paints |
+| --- | --- |
+| `lawn` | the ground |
+| `turf` | large patches on it |
+| `under` | small spots on it, and the edge of the trail |
+| `wood` | the trail in the light |
+| `stone` | the trail in the shade, and rock |
+| `sky`, `haze`, `sun` | the sky above, the air at the horizon and in the distance, and the sun or the moon |
+| `light` | what glows: lamps, windows, the lamp of the small one that runs ahead of the visitor. Keep it warm. |
+
+A name holds for everything that stands in this mood. If a stretch needs another ground, such as a beach before a meadow, give it a mood of its own, and let it go over into the next one where nobody sees the ground.
 
 A mood cannot make shade where there is none. First the sun has to stand low, or something has to stand in its way.
 
