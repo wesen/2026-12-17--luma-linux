@@ -108,6 +108,7 @@ dialog img{width:100vw;flex:1 1 0;min-height:0;object-fit:contain;background:non
 dialog div{flex:none;padding:12px 28px 16px;background:var(--band);display:flex;gap:6px 40px;flex-wrap:wrap}
 dialog p{margin:0;flex:1 1 44ch}
 dialog.whole{display:block}dialog.whole img{width:auto;height:auto;max-width:none;object-fit:none;cursor:zoom-out}dialog.whole div{display:none}
+.guest .do{display:none}
 @media (prefers-reduced-motion:no-preference){.fresh .tape{animation:stick .38s cubic-bezier(.2,.8,.3,1) both;transform-origin:left}@keyframes stick{from{transform:scaleX(0)}to{transform:none}}}
 @media (max-width:1080px){.first,.two{grid-template-columns:minmax(0,1fr)}.left{position:static}.left .sheet{max-height:none}.board,.columns{grid-template-columns:minmax(0,1fr)}.task .look{max-width:370px}}
 @media (max-width:640px){header,main{padding-left:14px;padding-right:14px}header nav{gap:4px 17px}header .count{margin-left:0}.book.sheet,.sheet{padding:22px 18px}}
@@ -227,7 +228,7 @@ const VIEWS={
     const p=person(id);if(!p)return[el('p',{className:'empty',textContent:'There is nobody of this name in the studio.'})]
     const mine=wall(id),papers=p.papers,now=which||(papers[0]?papers[0].kind+'-'+papers[0].n:''),head=el('div',{className:'head'},tape(p),el('p',{textContent:by(p)+'. '+status(p)+(p.state==='director'?'':'.')}),p.personas.length?el('div',{className:'people'},...p.personas.map(persona).filter(Boolean).map(personaTape)):null,p.persona?el('p',{textContent:p.persona}):null,...data.tasks.filter(t=>t.person===id).map(t=>el('p',{},el('b',{textContent:'Task: '}),link('#/task/'+t.id,t.title),'.')),p.why?labelled('What it is for',p.why):null,p.decision?labelled('The art director has decided',p.decision.text):null)
     const rounds=el('div',{className:'rounds'},...(mine.length?mine:[el('p',{className:'empty',textContent:'No picture yet.'})]));if(!papers.length)return[head,rounds]
-    const sheet=el('div',{className:'sheet'},'…'),tabs=tabsOf([...papers.map(x=>[`#/who/${id}/${x.kind}-${x.n}`,x.title,`${x.kind}-${x.n}`]),...(id==='director'||!papers.some(x=>x.kind==='brief')?[]:[[`#/who/${id}/changes`,'Changes','changes']])],now)
+    const sheet=el('div',{className:'sheet'},'…'),tabs=tabsOf([...papers.map(x=>[`#/who/${id}/${x.kind}-${x.n}`,x.title,`${x.kind}-${x.n}`]),...(id==='director'||data.guest||!papers.some(x=>x.kind==='brief')?[]:[[`#/who/${id}/changes`,'Changes','changes']])],now)
     if(now==='changes')fetch('/changes?who='+encodeURIComponent(id)).then(r=>r.json()).then(({text})=>{const pre=el('pre');for(const l of (text||'Nothing has been changed yet.').split('\n'))pre.append(el('span',{className:/^\+(?!\+\+)/.test(l)?'add':/^-(?!--)/.test(l)?'gone':'',textContent:l+'\n'}));sheet.replaceChildren(pre)})
     else{const [kind,n]=now.split('-');fill(sheet,`/paper?who=${encodeURIComponent(id)}&kind=${kind}&n=${n}`)}
     return[head,el('div',{className:'two'},el('div',{className:'left'},tabs,sheet),rounds)]
@@ -261,18 +262,18 @@ function news(n){const h=document.querySelector('header .name');if(h.textContent
 const busy=()=>box.open||typing()||scrollY>300&&['','who','decided'].includes(route()[0])
 /** Asks the desk what is new. now: show it in any case. */
 async function look(now){
-  let t;try{t=await(await fetch('/state')).text();if(/not running/.test(document.title)){document.title=called();counts()}}catch{sum='';document.title=called()+' (not running)';document.querySelector('.count').textContent='The desk is not running. Start it with: node studio/desk.mjs serve';return}
+  let t;try{t=await(await fetch('/state')).text();if(/not running/.test(document.title)){document.title=called();counts()}}catch{sum='';document.title=called()+' (not running)';document.querySelector('.count').textContent=data?.guest?'The studio does not answer right now.':'The desk is not running. Start it with: node studio/desk.mjs serve';return}
   try{
     // While somebody works, their steps and minutes change all the time. For these alone, the page is not built anew more than once in half a minute, or it would keep the whole computer warm.
     if(t!==sum){sum=t;const next=JSON.parse(t),c=JSON.stringify(next,(k,v)=>k==='steps'||k==='seconds'?undefined:v);if(c!==core||Date.now()-builtAt>30000){core=c;builtAt=Date.now();waiting=next}}if(!waiting)return
     const old=new Set((data?.items??[]).map(i=>i.id+i.at)),n=data?waiting.items.filter(i=>!old.has(i.id+i.at)).length:0
     if(document.hidden&&data){if(n)document.title=`(${n}) ${document.title.replace(/^\(\d+\) /,'')}`;return}          // nobody looks. It is built when somebody comes back
-    if(!data||now||!busy()){data=waiting;waiting=null;news(0);if(route()[0]!=='paper'||!main.firstChild)render();if(n&&document.hidden)document.title=`(${n}) ${called()}`}else if(n)news(n)
+    document.body.classList.toggle('guest',!!waiting.guest);if(!data||now||!busy()){data=waiting;waiting=null;news(0);if(route()[0]!=='paper'||!main.firstChild)render();if(n&&document.hidden)document.title=`(${n}) ${called()}`}else if(n)news(n)
   }catch(e){console.error(e)}
 }
 let core='',builtAt=0
 addEventListener('visibilitychange',()=>{if(!document.hidden)look()})
-const watch=async()=>{await look();setTimeout(watch,document.hidden?15000:3000)}
+const watch=async()=>{await look();setTimeout(watch,(document.hidden?15000:3000)*(data?.guest?4:1))}
 addEventListener('hashchange',()=>{if(waiting){data=waiting;waiting=null;news(0)}render();const [v,,which]=route();if(!((v==='who'||v==='task')&&which))scrollTo(0,0)})
 document.addEventListener('click',e=>{const a=e.target.closest?.('.sheet a[href^="#"]');if(a&&!a.getAttribute('href').startsWith('#/')){e.preventDefault();document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))?.scrollIntoView()}})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!waiting)document.title=called()});watch()
