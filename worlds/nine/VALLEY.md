@@ -19,7 +19,8 @@ studio/far.sh studio/night.mjs ../tmp/try 1 --hour 22 4,168:0 38.67,144.6:0
 | --- | --- |
 | see a place as with the glasses, but with one eye | `studio/night.mjs`. Hour 22 is the white night. For faces take `--wide 2200` |
 | see something that moves | `--film 8:2` takes eight pictures, two seconds apart |
-| not wait for something | `--now stayed=1` puts somebody into every free place. `last=1` brings the last train back, and `ride=64` is one who has sat in it for 64 seconds. Several of them: `--now 'last=1;stayed=1;ride=64'` |
+| not wait for something | `--now stayed=1` puts somebody into every free place. `last=1` brings the last train back, and `ride=64` is one who has sat in it for 64 seconds. `earlier=40` fills forty other nights with people, for the white plain, and `earlier=each` puts one of every kind there. Nothing of this is stored. Several of them: `--now 'last=1;stayed=1;ride=64'` |
+| look out of the last train, at a moment that you choose | `studio/seat.mjs`. `night5:earlier=4,stands=9.5` is the plain in night 5, nine and a half seconds after the train has stopped. Time stands still in it, so two pictures of the same moment are the same point by point. After a change that nobody should see, compare them: `compare -metric AE before.png after.png null:` says 0 |
 | know a number while you look | `--tell 'now.ride?.glide'` writes it next to every picture |
 | see the page as a player without glasses does | `studio/play.mjs`. `--keys KeyW:4` walks, `--size 0` is the lowest quality |
 | know which object one sees at a point | `studio/whatis.mjs ../tmp/what 1 23.8,-1.4:20 720,450`. The last two numbers are a point of the picture, which is 1440 wide and 900 high |
@@ -32,8 +33,8 @@ studio/far.sh studio/night.mjs ../tmp/try 1 --hour 22 4,168:0 38.67,144.6:0
 ### Whoever stays
 
 1. **Nobody may be seen coming.** Somebody who appears, or who is suddenly nearer, asks `unseen(x, y, z, r)` first (`wake.js`). `seenAt` is not enough: it ends at 95 meters, where the fog of the old black valley ended. On white paper somebody is a black stroke at the other end of the valley.
-2. **Every district tells the ending who can stay in it.** `staysAt` does it by itself. If a district has rules of its own, it calls `knows(world, key, …)` (`stays.js`): `size`, `thing` and `measure` for somebody who stands or sits, `own` for whoever is something else, and `at` and `facing` for the place itself. Without this call he is missing on the plain, and no message says so.
-3. **A night remembers only its own.** The list lies in the browser under `ninety-nine-stays`, one entry for each night.
+2. **Every district tells the ending who can stay in it.** `staysAt` does it by itself. If a district has rules of its own, it calls `knows(world, key, …)` (`stays.js`): `size`, `thing` and `measure` for somebody who stands or sits, `own` for whoever is something else, and `at` and `facing` for the place itself. Without this call he is missing on the plain, and no message says so. How he looks (`measure`, `pose`, `size`, `thing`, `own`) is said only once, with `looksLike(key, …)`, because he also stands on the plain in nights in which his district does not exist.
+3. **A night remembers only its own.** The list lies in the browser under `ninety-nine-stays`, one entry for each night. In one place they all meet: on the white plain, farther out, stand those from all the other nights (`earlier.js`). Each of them has his spot for good, a column for his night and a row for his district. So nobody may change `APART` or the order of `ROWS` later, and a new district gets the row behind the last one.
 
 ### Black, white and gray
 
@@ -86,6 +87,7 @@ These need no browser. Run those that belong to what you have changed, from `wor
 | `node checks/corridor.mjs` | Does the corridor of the School still do what it should, and does nothing change before one's eyes? | 7 s |
 | `node checks/thousand.mjs` | Do the small ones always stand between you and the tall one? | 14 s |
 | `node checks/feet.mjs` | Can one walk everywhere? | 19 s |
+| `node checks/earlier.mjs` | Do those from the other nights stand on the white plain, each always in the same spot? Do their heads turn round once, before the last light goes out? And does a broken storage give nobody? | 4 s |
 | `node checks/sounds.mjs 1 3` | Does every district have its sound, and can one hear it from the ways? | 3 s for each night |
 | `node checks/inside.mjs 1 12 more` | Is one's eye ever inside of something? It asks every 20 centimeters along all ways. With `high=1.1` it asks the same for the chest | 12 s for each night |
 | `node checks/shapes.mjs 29 95` | Which shapes of valley are good for these nights, by all of these questions at once? | 2 min for each night |

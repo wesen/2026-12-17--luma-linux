@@ -20,7 +20,7 @@ const TAU = 2 * Math.PI, hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
 // #region spots
 // APART: from one night to the next. FRONT: from the rails to the first row, and BEHIND: from one row to the next.
-// ROWS: in front the one from the platform, whom everybody has who has ever ridden the last train. Behind him whoever is small, and then whoever is tall, or nobody would see the small ones.
+// ROWS: in front the one from the platform, whom everybody has who has ever ridden the last train. Behind him whoever is small, and then whoever is tall, or nobody would see the small ones. All of them have their spots for good now, so a new district gets the row behind the last one.
 export const NIGHTS = 99, APART = 1.2, FRONT = 28, BEHIND = 2.5, ROWS = ['rails', 'moor', 'hollow', 'whorl', 'terraces', 'landing', 'forest', 'sands', 'throat', 'fen', 'yard']
 export const spotOf = (night, key) => [APART * night, FRONT + BEHIND * ROWS.indexOf(key)]
 // Where the train stops, counted in columns. PAST: so many columns after that of this night, or the one before the window would hide the last of them. FULL: after so many nights there is no room left on this side of the window, and from then on every second night the field gets one column longer on the other side, until there is no room left there either (MORE).
