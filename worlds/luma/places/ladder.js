@@ -19,8 +19,8 @@ export default {
     views:  [{ from: [3222, 0], to: [3344, -15], wide: 10, high: .5 }, { from: [3356, 0], to: [3420, 22], wide: 8, high: .7 }],
   },
   light: {
-    sky:    [[3170, 'usual'], [3232, -8, 9, .16, .3], [3430, -8, 9, .16, .3], [3500, 'usual']],      // the moon stands ahead, and from 3360 meters on it hangs between the two who lie there
-    moods:  [[3170, 'usual'], [3226, 'bottle'], [3440, 'bottle'], [3500, 'usual']],
+    sky:    [[3170, 'usual'], [3232, -8, 9, .16, .3], [3430, -8, 9, .16, .3], [3500, -17, 2.4, .04, .5]],      // the moon stands ahead, and from 3360 meters on it hangs between the two who lie there
+    moods:  [[3170, 'usual'], [3226, 'bottle'], [3440, 'bottle'], [3500, 'shore/before']],          // the moon goes down, and there is only a glow above the dunes
     mirror: [[3258, 0], [3268, 1], [3336, 1], [3346, 0]],
   },
   moods: {

@@ -128,6 +128,20 @@ export const shoes = asks('kit.shoes', { sizes: [1.15, .95, .6], tints: ['stain'
     return all.emit(part('pair').size(s).emit(one(i), spots([-.085, 0, 0, 6])).emit(small ? one(i).roll(82).lift(.06) : one(i), spots([small ? .17 : .085, 0, small ? .1 : .01, small ? 48 : -5])), spots([(i - (sizes.length - 1) / 2) * apart, 0, .05 * Math.sin(5 * i), [4, -9, 14][i % 3]])) }, part('shoes'))
 })
 // #endregion
+// #region blankets
+// Blankets around a fire, with the feet towards it. slept says in which of them somebody has slept. The others lie there as somebody has spread them out, with a warm cup beside them.
+export const blankets = asks('kit.blankets', { slept: [true, true, true, false], sizes: [1, .7, .95, 1], tints: ['red', 'mint', 'slate', 'flower'], wide: 150 }, ({ slept, sizes, tints, wide }) => {
+  const mat = box({ width: .84, height: .05, depth: 1.9, edge: .02 }), roll = tube([[-.3, .13, 1.7], [0, .12, 1.72], [.3, .13, 1.7]], .1).sides(10).steps(6)
+  // u runs from the feet to the head, and v from one side to the other.
+  const used = i => sheet((u, v) => { const far = 1.42 - .62 * v, z = .02 + u * far, out = .2 * u * u * (1 - v), fold = .05 + .11 * Math.abs(Math.sin(5.2 * u + 3.1 * v + 2 * i)) * (.35 + .65 * u) + .05 * noise(4 * u + 9 * i, 5 * v)
+    return [.86 * (v - .5) - out + .05 * Math.sin(7 * u + i), .05 + fold * (1 - .7 * Math.abs(2 * v - 1) ** 6), z] }, { rows: 16, columns: 12 })
+  const neat = sheet((u, v) => [.9 * (v - .5), .085 - .035 * Math.abs(2 * v - 1) ** 8, .02 + 1.28 * u], { rows: 6, columns: 10 }), turned_ = sheet((u, v) => [.9 * (v - .5), .1 - .035 * Math.abs(2 * v - 1) ** 8, 1.3 - .26 * u], { rows: 3, columns: 10 })
+  return slept.reduce((all, was, i) => { const a = (slept.length > 1 ? i / (slept.length - 1) - .5 : 0) * wide, s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180)
+    const bed = part('bed').size(sizes[i % sizes.length]).emit(part('mat').marks('agate').grain(.5).tint('straw').shade('stain').shape(mat).push(.95))
+      .emit(part('roll').marks('agate').tint('foam').shade('stone').shape(roll)).emit(part('blanket').marks('agate').grain(.3).tint(tints[i % tints.length]).shade('wine').fade('straw').shape(was ? used(i) : neat))
+    return all.emit(was ? bed : bed.emit(part('edge').tint('foam').shade('stone').shape(turned_)).emit(cup({ full: true }), points([[.62, 1.3]])), points([[.85 * s, .85 * c, a]])) }, part('blankets'))
+})
+// #endregion
 // #region bench
 // A plank on two stones, for so many people.
 export const bench = asks('kit.bench', { seats: 2 }, ({ seats }) => {
