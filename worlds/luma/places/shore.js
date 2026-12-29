@@ -6,6 +6,7 @@ export default {
   // Dunes hide the sea. In the gap at 3562 meters it is there, all at once. From there the land sinks and gets narrower, with water on both sides, and the trail ends in the sea.
   land: {
     from: 3488, to: 3800, fade: 22, ledges: 1, thick: .6,
+    boards: [[3444, 3559, .9]],          // from the marsh over the dunes, up to where one sees the sea. Somebody from the tower goes down there every morning
     //        m    left right rise wall  low  rough
     floor: [[ 3488, 40,  40,  30,   8,  2.4, 1.2],
             [ 3516,  4,   5,  17,   7,  3.0, .5],

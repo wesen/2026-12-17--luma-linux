@@ -12,7 +12,7 @@ const k = V.CHAPTERS.findIndex(c => c.id === id), edge = i => { if (i < 0) retur
 const at = ([x, z]) => { const w = V.toWay(x, z); return [Math.round(w.meters * 10) / 10, Math.round(-w.side * w.far * 10) / 10] }, high = (m, off) => V.planned(...V.spotOf(m, off)), num = v => +v.toFixed(1)
 // ---- words that nobody knows
 const WORDS = {
-  '': 'chapter land light moods colors plants landmarks things living shows notes models dress sounds', land: 'from to fade ledges terraces walls thick floor rooms pools mounds groves views open grows', light: 'sky moods mirror lowmist',
+  '': 'chapter land light moods colors plants landmarks things living shows notes models dress sounds', land: 'from to fade ledges terraces walls thick floor rooms pools mounds groves views open grows boards', light: 'sky moods mirror lowmist',
   mood: 'of colors sunlight shade dusk halo leafy hills clouds canopy starry still', thing: 'faces rim size seen room up lean', model: 'make swap walls detail floats soft seed', landmark: 'at turn size see', living: 'at faces make radius room see tells hush', shows: 'from to at looks light', chapter: 'horizon trail prints paved loud', sound: 'at what near loud',
 }
 const SOUNDS = ['fire', 'fall', 'lap', 'drops', 'tea', 'voices']

@@ -11,7 +11,7 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, CLEARINGS, Heights, LENGTH, PONDS, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, skyAt, toWay, trailAt, smooth, wayAt } from './valley.js'
+import { CHAPTERS, CLEARINGS, boardsAt, Heights, LENGTH, PONDS, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, skyAt, toWay, trailAt, smooth, wayAt } from './valley.js'
 import { Ridge } from './ridge.js'
 import { DryWalls } from './drywall.js'
 import { COMPOSED } from './compose.js'
@@ -390,7 +390,7 @@ export class Ground {
         const skirt = u === 0 || v === 0 || u === N - 1 || v === N - 1, U = Math.min(n, Math.max(0, u - 1)), V = Math.min(n, Math.max(0, v - 1)), x = i * side + U * cell, z = j * side + V * cell, k = v * N + u, m = (V + 1) * N + U + 1, y = H[m], e = cell, a = H[m + 1] - H[m - 1], b = H[m + N] - H[m - N], l = Math.hypot(a, 2 * e, b)
         pos.set([x, y - low - (skirt ? 1.6 * cell : 0), z], 3 * k); nor.set([-a / l, 2 * e / l, -b / l], 3 * k); most = Math.max(most, y); least = Math.min(least, y)
         const w = toWay(x, z), { a: p, b: q, t } = paintAt(w.part), P = this.inks(p), Q = this.inks(q), patches = this.floor?.(x, z, y, w, ring ? 1 : 0)
-        { const ends = w.meters <= 0 || w.meters >= LENGTH; along[k] = 100 + w.side * w.far; across[k] = ends ? 9 : -trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); if (w.far > 3 && !ends) { const [composed, climb] = climbAt(x, z); pace[2 * k] = composed; pace[2 * k + 1] = 10 + climb } else { pace[2 * k] = w.meters; pace[2 * k + 1] = ends ? 0 : printsAt(w.part) } }
+        { const ends = w.meters <= 0 || w.meters >= LENGTH, boards = boardsAt(w.meters); along[k] = (boards ? 1100 : 100) + w.side * w.far; across[k] = ends ? 9 : -trailAt(w.part) * (1 + .3 * Math.sin(w.meters * .35) + .2 * Math.sin(w.meters * .83)); if (w.far > 3 && !ends) { const [composed, climb] = climbAt(x, z); pace[2 * k] = composed; pace[2 * k + 1] = 10 + climb } else { pace[2 * k] = w.meters; pace[2 * k + 1] = ends ? 0 : boards || printsAt(w.part) } }
         for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) inks[c][3 * k + r] = 65535 * Math.min(1, mix(P[c][r], Q[c][r], t))
         // Patches of moss, straw or leaves, as the biotope here wants them.
         if (patches) for (const [name, share] of patches) { const A = this.ink(name, p), B = this.ink(name, q); for (let r = 0; r < 3; r++) inks[0][3 * k + r] = mix(inks[0][3 * k + r], 65535 * Math.min(1, mix(A[r], B[r], t)), share) }

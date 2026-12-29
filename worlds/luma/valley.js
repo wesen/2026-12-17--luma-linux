@@ -121,6 +121,9 @@ function usualSky(part) {
 export const trailAt = part => between(part, c => c.trail)
 /** How well the ground keeps footprints here. */
 export const printsAt = part => between(part, c => c.prints)
+const BOARDS = Object.values(COMPOSED).flatMap(c => c.boards ?? [])
+/** boards: [[from, to, share]] in the land of a place. Here the trail is a walk of boards, and this is how many of them are left. 0: there is none. */
+export const boardsAt = meters => BOARDS.find(([a, b]) => meters >= a && meters <= b)?.[2] ?? 0
 /** How far the open land reaches to each side, in meters. */
 export const wideAt = part => between(part, c => c.wide)
 

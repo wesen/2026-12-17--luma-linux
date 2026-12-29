@@ -402,9 +402,21 @@ void main(){
     // In the long world (../luma/vast.js) a corner says how far the way is, 100 + meters to the right, how wide it is, and after how many meters it comes. The width stands where other land has its wetness, so nothing is wet there. All of these are
     // straight lines between the corners, so the edge of the trail is smooth although the corners are a meter apart. vPace.y: how well the ground keeps footprints. More than 3 meters from the way nobody needs these two. There they are the two numbers of climbAt() in ../luma/valley.js, and 10 is added to the second one.
     if(vAt.x>50.){
-      float off=vAt.x-100.,far_=length(eye-vP),fine=1.-smoothstep(9.,24.,far_);walked=clamp(.46-(abs(off)+vAt.y)*.62,0.,.95);
+      bool planks=vAt.x>600.;float off=vAt.x-(planks?1100.:100.),far_=length(eye-vP),fine=1.-smoothstep(9.,24.,far_);walked=clamp(.46-(abs(off)+vAt.y)*.62,0.,.95);
       { float side_=2.+5.*step(0.,off),tuft=smoothstep(.50,.74,noise(vec2(vPace.x*.9,side_*3.1))),q=vPace.x*(8.+3.*noise(vec2(vPace.x*.5,side_)))+3.2*(abs(off)+vAt.y)*(noise(vec2(vPace.x*1.3,side_+4.))-.5)*8.,h=hash(vec2(floor(q),side_));
         torn=fine*(.62*tuft*step(.25,h)*h*(1.-2.*abs(fract(q)-.5))+.55*noise(g*2.7+2.)+.30*noise(g*8.1+4.)-.42); }          // here and there a tuft of grass hangs over the edge, and the rest of it is worn by feet
+      // A walk of boards over sand. Each lies a little askew, some are gone (vPace.y: how many are left), and the sand drifts over them.
+      if(planks&&abs(off)<1.4){
+        float q=vPace.x/.215,id0=floor(q),aa=fwidth(vPace.x)+.004;vec2 on=vec2(0.);
+        for(int i=-1;i<2;i++){
+          float id=id0+float(i),y=(q-id-.5)*.215+off*(hash(vec2(id,1.5))-.5)*.085,x=off-(hash(vec2(id,2.5))-.5)*.20,half_=.60+.13*hash(vec2(id,3.5));
+          float in_=(1.-smoothstep(.088-aa,.088+aa,abs(y)))*(1.-smoothstep(half_-aa,half_+aa,abs(x)))*step(hash(vec2(id,4.5)),vPace.y);
+          if(in_>laid){laid=in_;own=hash(vec2(id,5.5));on=vec2(x,y);}
+        }
+        float drift=smoothstep(.52,.60,noise(g*.62+3.)+.34*smoothstep(.45,1.15,abs(off)/.66)-.10+.05*noise(g*9.));laid*=1.-drift;
+        gap=(1.-smoothstep(.60,.70,abs(off)))*(1.-laid)*(1.-drift)*.9;
+        rimmed=laid*fine*(.55*step(.60,noise(vec2(on.y*95.,on.x*1.7+own*37.)))+1.5*(1.-smoothstep(.010,.017,length(vec2(abs(abs(on.x)-.46),abs(on.y)-.035)))));
+      }
       // A path that somebody has paved, and that nobody has repaired since. How many of its stones are still there: -vPace.y
       if(vPace.y<-.01&&abs(off)<2.4){
         vec2 s=vec2(vPace.x,off)/vec2(.66,.52)+.16*(vec2(noise(g*2.7),noise(g*2.7+9.))-.5),c=floor(s),mine=vec2(0.),spot=vec2(0.);float d1=9.,d2=9.;
@@ -415,7 +427,7 @@ void main(){
         float there=step(hash(mine+3.5),min(1.,-vPace.y*(1.04-.62*smoothstep(.55,1.05,out_))))*step(out_,1.12);
         laid=there*smoothstep(.085-aa,.085+aa,edge);rimmed=laid*(1.-smoothstep(.105,.125+aa,edge))*fine;gap=there*(1.-smoothstep(.085-aa,.085+aa,edge));own=hash(mine+11.5);
       }
-      if(vPace.y>.01&&abs(off)<2.2)for(int i=0;i<3;i++){           // three have walked here before, each in a line of their own
+      if(vPace.y>.01&&!planks&&abs(off)<2.2)for(int i=0;i<3;i++){           // three have walked here before, each in a line of their own
         float k=float(i),m=vPace.x/.74+k*.37,id=floor(m),line=(k-1.)*.46+.30*sin(vPace.x*.045+k*2.1)+.10*sin(vPace.x*.23+k*5.);
         vec2 d=vec2((fract(m)-.5)*.74,off-line-(mod(id,2.)-.5)*.19),sole=(d-vec2(.045,0.))/vec2(.092,.047),heel=(d+vec2(.088,0.))/vec2(.044,.034);
         pressed=max(pressed,mix(.5*(1.-smoothstep(.12,.30,abs(d.y))),(1.-smoothstep(.7,1.2,min(dot(sole,sole),dot(heel,heel))))*step(.07,hash(vec2(id,k+3.))),fine)*vPace.y);
@@ -433,7 +445,8 @@ void main(){
       // Small stones lie on it, each with a dark lower side. They tell the eyes how far away the ground is.
       vec2 p=g*3.3,id=floor(p);float r=hash(id+5.5);if(r>.80){vec2 d=(fract(p)-.5-.22*(2.*vec2(hash(id+1.5),hash(id+2.5))-1.))/vec2(1.45,1.);float big=.07+.13*hash(id+8.5),l=length(d),low=length(d-vec2(0.,.03));float a=fwidth(l)+.004;way=mix(way,vShade,.55*(1.-smoothstep(big-a,big+a,low)));way=mix(way,mix(c_slate,vTip,.35+.5*hash(id+4.5)),1.-smoothstep(big*.86-a,big*.86+a,l));}}
     way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*rim*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);}
-    if(laid+gap>0.){vec3 slab=mix(mix(c_wood,c_slate,.22+.70*own),c_petal,.22*step(.74,own));slab=mix(slab,vShade,.15*step(.64,noise(g*vec2(9.,3.)+own*40.))+.42*rimmed);tint=mix(tint,mix(c_moss,vShade,.55),.85*gap);tint=mix(tint,slab,laid);shade=mix(shade,mix(vShade,slab,.35),laid);}
+    if(vAt.x>600.&&laid+gap>0.){vec3 board=mix(mix(vTip,c_wood,.5),c_slate,.12+.46*own);board=mix(board,mix(vShade,c_ridge,.5),min(.85,.5*rimmed));tint=mix(tint,mix(vShade,c_ridge,.7),.8*gap);shade=mix(shade,shade*.72,gap);tint=mix(tint,board,laid);shade=mix(shade,mix(vShade,board,.38),laid);}
+    else if(laid+gap>0.){vec3 slab=mix(mix(c_wood,c_slate,.22+.70*own),c_petal,.22*step(.74,own));slab=mix(slab,vShade,.15*step(.64,noise(g*vec2(9.,3.)+own*40.))+.42*rimmed);tint=mix(tint,mix(c_moss,vShade,.55),.85*gap);tint=mix(tint,slab,laid);shade=mix(shade,mix(vShade,slab,.35),laid);}
     tint=mix(tint,mix(vShade,c_ridge,.45),.72*pressed);shade*=1.-.30*pressed;
     river=smoothstep(.605,.64,wet);bank=smoothstep(.55,.60,wet)*(1.-smoothstep(.615,.65,wet));
   }

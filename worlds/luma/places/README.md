@@ -69,6 +69,7 @@ export default {
 | `groves` | Here there has to be a group of plants. `deep: 1`: tall ones may stand in its middle. | `r` 3 to 7 | It becomes a wall of plants |
 | `open` | A clearing: nothing that grows here is taller than `high`, and the sun reaches the ground whole | `r` 8 to 18 | It looks forgotten |
 | `views` | Free lines of sight: `from`, then `to` or `turn` and `long`. Within `wide` meters of it, nothing is taller than `high`. | `wide` 2 to 9, `high` .3 to 1 | The place becomes bare |
+| `boards` | Here the trail is a walk of boards: `[[3444, 3559, .9]]` is from where, to where, and how many of them are still there. Sand drifts over them. Good on dunes and in a marsh. For a path of stones, see `chapter.paved` | share .7 to .95 | |
 | `grows` | What grows where, if the chapters do not say it: `[[2798, 'dark'], [2811, 'bloom']]` | 10 to 30 meters between two names | Both mix for a long time |
 
 ## `light`
