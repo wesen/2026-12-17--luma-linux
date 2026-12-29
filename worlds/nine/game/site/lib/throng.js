@@ -22,7 +22,7 @@ export function bodyOf(pieces, own = null) {
     const m = compose([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...at, 1], turn, tilt, roll, 0, 0, size), mesh = kindOf(shape) === 'shape' ? shape.mesh() : shape.position ? shape : Array.isArray(shape) ? flat(shape) : flat(shape.triangles, shape.along), { position: p, normal: n, along, across, index: I } = mesh, first = P.length / 3, fast = paces(mesh), sq = [0, 1, 2].map(c => m[4 * c] ** 2 + m[4 * c + 1] ** 2 + m[4 * c + 2] ** 2)
     for (let i = 0; i < along.length; i++) {
       const [x, y, z] = [p[3 * i], p[3 * i + 1], p[3 * i + 2]], u = [n[3 * i] / sq[0], n[3 * i + 1] / sq[1], n[3 * i + 2] / sq[2]], w = [0, 1, 2].map(r => m[r] * u[0] + m[4 + r] * u[1] + m[8 + r] * u[2]), l = Math.hypot(...w) || 1, scale = Math.sqrt((sq[0] + sq[1] + sq[2]) / 3)
-      for (let r = 0; r < 3; r++) { P.push(m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]); N.push(w[r] / l) } raw.push(along[i], across[i]); pace.push(fast[2 * i] / scale, fast[2 * i + 1] / scale); limb.push(...hip, typeof moves === 'function' ? moves(x, y, z) : moves); dye.push(worn[k])
+      for (let r = 0; r < 3; r++) { P.push(m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]); N.push(w[r] / l) } raw.push(along[i], across[i]); pace.push(fast[2 * i] / scale, fast[2 * i + 1] / scale); limb.push(...hip, typeof moves === 'function' ? moves(x, y, z, i) : moves); dye.push(worn[k])
     }
     for (const i of I) index.push(first + i)
   })
@@ -54,13 +54,27 @@ void turned(inout vec3 p,inout vec3 n,vec3 hip,vec3 axis,float a){float c=cos(a)
 const LUCKY = `vec4 luck;const vec4 rowA=vec4(0.),rowB=vec4(0.),rowC=vec4(0.),rowD=vec4(0.);vec4 lucky(float i){vec4 q=fract(vec4(i)*vec4(.1031,.1030,.0973,.1099)+.31);q+=dot(q,q.wzxy+33.33);q=fract((q.xxyz+q.yzzw)*q.zywx);return vec4(q.xyz,(i+q.w)/many_);}`
 const PLACED = `MEMBER
   Body b=Body(vec3(0.),vec3(1.,0.,0.),vec3(0.,1.,0.),vec3(0.,0.,1.),1.,0.,1.,0.,0.,0.);b=live();if(b.show<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}
-  vec3 p=position_,n=normal_;if(limb_.w>.5)bend(p,n,limb_.xyz,limb_.w,b);vec3 w=b.at+b.size*(b.x*p.x+b.y*p.y+b.z*p.z);`
-const DRAWN = (motion, lane) => member(`out vec3 vP,vN,vTint,vShade,vTip,vLocal;out vec2 vRaw,vPace;flat out vec4 vData;flat out float vWho_;uniform int who_;${NUMBERED}
+  vec3 p=position_,n=normal_;if(limb_.w>.5)bend(p,n,limb_.xyz,limb_.w,b);vec3 w=b.at+b.size*(b.x*p.x+b.y*p.y+b.z*p.z);float pen_=0.;
+  PENNED`
+// #region pen
+// Whoever draws a face has one pen, and it does not get finer when the face is far away. So the strokes in a face are never thinner than the pen, and when there is no room left for one of them, he leaves it out: first the wrinkles, then the lower lids, the nostrils and the brows. What stays longest is a line and a dot for each eye, and the mouth.
+// pen_: how wide the pen is there, in meters of the body. limb_.w: 2 and a stroke that lies on the skin, 3 and one that stays behind the lids, 4 the white of a face, which stays blank as soon as the pen is too wide for its folds, 5 the same for a neck. Behind the point stands ten times the width at which the stroke is left out, and n says which way its edge moves (slide.js, headed).
+const PENNED = `
+#ifdef PENS
+  {vec3 to_=eye-w;float d_=max(length(to_),.01);to_/=d_;pen_=d_/b.size*max(1.2*perPixel,.0010);
+  if(limb_.w>1.5&&limb_.w<3.5){float kind_=floor(limb_.w),reach_=.1*(limb_.w-kind_);vec3 g_=b.x*n.x+b.y*n.y+b.z*n.z;w+=b.size*(pen_<reach_?normalize(g_+vec3(0.,1e-6,0.))*.45*pen_+to_*(kind_<2.5?.0012+.6*pen_:.00035):-.03*to_);n=vec3(dot(b.x,to_),dot(b.y,to_),dot(b.z,to_));}
+  if(limb_.w<1.5)pen_=-pen_;}
+#endif
+`
+// The folds of a hand are drawn as long as the pen fits between two fingers. Those of a face are never drawn, unless one is so close that one could kiss it: whoever draws every fold around an eye draws somebody who is ill.
+const BLANK = 'mix((viewMatrix*vec4(n,0.)).xyz,vec3(0.,0.,1.),smoothstep(.0004,.0006,vFine_>0.?vFine_:look==4.?-.14*vFine_:0.))'
+// #endregion
+const DRAWN = (motion, lane) => member(`out vec3 vP,vN,vTint,vShade,vTip,vLocal;out vec2 vRaw,vPace;flat out vec4 vData;flat out float vWho_;out float vFine_;uniform int who_;${NUMBERED}
 ${HEAD}${motion}
 #ifndef WORN
 #define WORN(d) d
 #endif
-void main(){${PLACED}vWho_=numbered(uint(who_+gl_InstanceID),30u);
+void main(){${PLACED}vFine_=pen_;vWho_=numbered(uint(who_+gl_InstanceID),30u)+(limb_.w>1.5&&limb_.w<4.5&&pen_>0.?1./16777216.:0.);          // a head has a number of its own, half a step farther than that of its body. So there is a line between a jaw and a neck, white before white
   int k=int(WORN(dye_)+.5);vP=w;vN=normalize(b.x*n.x+b.y*n.y+b.z*n.z+vec3(0.,1e-6,0.));vLocal=p*b.size;vRaw=raw_;vPace=pace_/b.size;float on=hows[k].z<0.?b.glow:0.;vTint=mix(dyes[3*k],lit_,on);vShade=mix(dyes[3*k+1],lit_,on*.8);vTip=mix(dyes[3*k+2],lit_,on);if(b.fresh>0.)vTint=mix(vTint,dyes[3*k+2],b.fresh);vData=vec4(region_of+.05+.9*luck.x,hows[k].x,hows[k].y+abs(hows[k].z)*b.glow,hows[k].w);
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`, lane)
@@ -82,7 +96,7 @@ void main(){${PLACED}
 // #endregion
 // Through the lens “Drawing”, the finest body is red and the simplest one blue, as with everything else.
 const LOOKS = { forms: 'ramp(told_.x)', regions: 'some(floor(vData.x)+3.)' }
-const member = (text, lane) => text.replace('LUCK', () => lane ? LUCKY.replace('vec4 lucky', () => 'uniform float many_;vec4 lucky') : 'in vec4 luck,rowA,rowB,rowC,rowD;').replace('region_of,many_,', lane ? 'region_of,' : 'region_of,many_,').replace('MEMBER', lane ? 'luck=lucky(mod(first_+skip_*float(gl_InstanceID),many_));' : '')
+const member = (text, lane) => text.replace('PENNED', () => PENNED).replace('LUCK', () => lane ? LUCKY.replace('vec4 lucky', () => 'uniform float many_;vec4 lucky') : 'in vec4 luck,rowA,rowB,rowC,rowD;').replace('region_of,many_,', lane ? 'region_of,' : 'region_of,many_,').replace('MEMBER', lane ? 'luck=lucky(mod(first_+skip_*float(gl_InstanceID),many_));' : '')
 // #endregion
 
 // ---------------------------------------------------------------- a throng in a picture
@@ -102,8 +116,16 @@ const measured = ({ position: P }) => { let low = Infinity, high = -Infinity, wi
 //   lane     true: their numbers go along a way, and tend() is told { first, count }, those who are near, and skip: from far away only every third one is drawn, and larger
 //   body     false: this one is no figure (in the dark look, whoever is one becomes a filled shape from some meters on)
 //   rows     for whoever is moved by the processor: how many lists of four numbers each there are for everybody (rowA, rowB, rowC, rowD). put(lists, form) hands them over for every picture
+// The card knows only one list of paints for all the forms of a body. A simpler form often needs fewer of them, and then it has counted them in another way: without this, a man in a coat had white hair and no eyes for whoever stood farther away than seven meters.
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+export function agreed(bodies) {
+  if (bodies.every(b => b.paints.every((p, k) => same(p, bodies[0].paints[k])))) return bodies
+  const paints = [...bodies[0].paints], out = bodies.map(b => { const to = b.paints.map((p, k) => { if (same(p, paints[k])) return k; const i = paints.findIndex(q => same(p, q)); return i < 0 ? paints.push(p) - 1 : i }); return { ...b, paints, dye: b.dye.map(d => to[d] ?? d) } })
+  if (paints.length > 8) fail('E612', `the forms of this body have ${paints.length} paints together, and there is room for 8`, 'Let the simple form wear the same as the fine one.'); return out
+}
 export class Throng {
-  constructor(stage, { name, bodies, many, motion, region = 0, uniforms = {}, ways = null, luck = null, casts = true, rows = false, lane = false, body = true }) {
+  constructor(stage, { name, bodies: forms, many, motion, region = 0, uniforms = {}, ways = null, luck = null, casts = true, rows = false, lane = false, body = true }) {
+    const bodies = agreed(forms)
     Object.assign(this, { stage, name, bodies, many, motion, region, casts, lane, body, form: 0, on: true, amount: 1 }); this.graph = stage.graph
     const others = stage.others ??= new Set(); this.number = 0; while ([...others].some(o => o.number === this.number)) this.number++; others.add(this); this.who = bodies.map(() => uni(0)); this.told = bodies.map((_, k) => uni(new T.Vector3(bodies.length > 1 ? 5 * k / (bodies.length - 1) : 0, 0, 0))); this.slots = bodies.map(() => []); this.known = new Map()
     this.map = ways && new T.DataTexture(Float32Array.from(ways.flat(2)), ways[0].length, ways.length, T.RGBAFormat, T.FloatType); if (this.map) { this.map.minFilter = this.map.magFilter = T.NearestFilter; this.map.needsUpdate = true }
@@ -138,7 +160,7 @@ export class Throng {
   }
   // The light and the air of the place belong to the program, so it is written again when they change.
   materials() {
-    const { stage } = this; if (this.from === stage.surface) return; this.from = stage.surface; for (const m of [...this.surfaces ?? [], this.shade]) m?.dispose(); const common = k => ({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { ...this.U, first_: this.first[k], skip_: this.skip[k], who_: this.who[k], told_: this.told[k] } }), marks = [...new Set(this.bodies.flatMap(b => b.paints.map(p => MARKS[p.marks] ?? 0)))], seen = pruned(onlyMarks(stage.seenAs?.(LOOKS[stage.lens]) ?? stage.surface.fragmentShader, marks)).replace('flat in vec4 vData;', 'flat in vec4 vData;flat in float vWho_;').replace('order>0.?order:vData.x', 'order>0.?order:vWho_')
+    const { stage } = this; if (this.from === stage.surface) return; this.from = stage.surface; for (const m of [...this.surfaces ?? [], this.shade]) m?.dispose(); const common = k => ({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { ...this.U, first_: this.first[k], skip_: this.skip[k], who_: this.who[k], told_: this.told[k] } }), marks = [...new Set(this.bodies.flatMap(b => b.paints.map(p => MARKS[p.marks] ?? 0)))], seen = pruned(onlyMarks(stage.seenAs?.(LOOKS[stage.lens]) ?? stage.surface.fragmentShader, marks)).replace('flat in vec4 vData;', 'flat in vec4 vData;flat in float vWho_;in float vFine_;').replace('outShape=vec4(pack(normalize((viewMatrix*vec4(n,0.)).xyz))', () => `outShape=vec4(pack(normalize(${BLANK}))`).replace('order>0.?order:vData.x', 'order>0.?order:vWho_')
     this.surfaces = this.meshes.map((m, k) => m.material = new T.ShaderMaterial({ ...common(k), vertexShader: DRAWN(this.motion, this.lane), fragmentShader: seen })); this.shade = new T.ShaderMaterial({ ...common(0), vertexShader: DEEP(this.motion, this.lane), fragmentShader: 'precision highp float;out vec4 o;void main(){o=vec4(1.);}', colorWrite: false })
   }
   // The program of a crowd is long, and a card needs a moment for it. A page that is patient (stage.patient) lets it be made in the background, and until it is there nobody of this crowd is seen. So no picture has to wait when somebody appears for the first time. true: this one has just been asked for.

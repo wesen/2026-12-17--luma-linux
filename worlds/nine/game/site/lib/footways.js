@@ -10,7 +10,7 @@ import { part, aloft, points as spots } from './core.js'
 import { lerp, luck, soft, TAU } from './earth.js'
 import { built, lineOf, random, UP, add } from './steel.js'
 import { B, D, G, W, Hand, frame, cast } from './midden.js'
-import { GATES, gatesOf } from './regions/hollow.js'
+import { GATES, gatesOf, layOf, LINE } from './regions/hollow.js'
 import { RAIL } from './valley.js'
 
 const flat = v => { const l = Math.hypot(v[0], v[2]) || 1; return [v[0] / l, 0, v[2] / l] }, once = aloft([[0, 0, 0]]), P = (f, side, up = 0, on = 0) => { const a = flat(f.ahead); return [f.p[0] + f.right[0] * side + a[0] * on, f.p[1] + up, f.p[2] + f.right[2] * side + a[2] * on] }, times = (v, k) => v.map(q => q * k)
@@ -35,19 +35,19 @@ export const redgate = ({ seed = 1, black = false } = {}) => part('redgate').sha
   for (const [i, s] of [-1, 1].entries()) { h.turn([B, R], [[-.3, .135], [.26, .125], [3, .10]], { sides: n, at: [s * w, 0, 0] }); void lean[i]; if (near) h.turn(B, [[2.98, .13], [3.03, .13]], { sides: n, at: [s * w, 0, 0] }) }
   h.box(R, [-1.45, 2.36, -.055], [1.45, 2.54, .055]); const m = near ? 5 : 2; for (let i = 0; i < m; i++) { const x = q => -1.62 + 3.24 * q / m, y = q => 3.02 + .13 * Math.abs(q / m * 2 - 1) ** 2.2; k.in(R).beam([x(i), y(i) + .07, 0], [x(i + 1), y(i + 1) + .07, 0], .17, .17); if (near) k.in(B).beam([x(i), y(i) + .18, 0], [x(i + 1), y(i + 1) + .18, 0], .24, .06) }
 }, [B, D, G, W, 'red'], [[.3, 34]])).marks('plain').tint(black ? 'ink' : 'red').shade(black ? 'ink' : 'red')
-// All of them, along the way up the hill: [x, y, z, turn, how high]. The last meters stay free, because there the way turns off. One of them, the ninety-ninth, is black.
-const LEAVES = 2.6
+// All of them, along the way up the hill: [x, y, z, turn, how high, how wide]. One of them, the ninety-ninth, is black. At the end come the gates of the line (queue.js), each a tenth smaller than the one before it, and they stand on the bare ground (y: null).
 export const gatesAlong = world => {
-  const { every, high: [h0, h1] } = GATES, flat_ = gatesOf(world.places.find(p => (p.like ?? p.key) === 'hollow')).map(([x, z, y]) => [x, y, z]), L = lineOf(flat_), long = L.long, n = Math.round((long - LEAVES) / every), out = []; for (let i = 0; i < n; i++) { const d = (i + .5) * every, f = L.frame(d), t = i / (n - 1); out.push([...f.p, Math.atan2(f.ahead[0], f.ahead[2]) + .035 * (luck(i, 1, 51) - .5), lerp(h0, h1, t ** .9) * (1 + .012 * (luck(i, 2, 51) - .5))]) } return out
+  const { every, high: [h0, h1], gates } = GATES, place = world.places.find(p => (p.like ?? p.key) === 'hollow'), L = lineOf(gatesOf(place).slice(0, gates).map(([x, z, y]) => [x, y, z])), n = Math.round(L.long / every), out = [], lay = layOf(place, () => null); for (let i = 0; i < n; i++) { const d = (i + .5) * every, f = L.frame(d), t = i / (n - 1); out.push([...f.p, Math.atan2(f.ahead[0], f.ahead[2]) + .035 * (luck(i, 1, 51) - .5), lerp(h0, h1, t ** .9) * (1 + .012 * (luck(i, 2, 51) - .5)), 1]) }
+  for (let p = 0; p < LINE.n; p++) { const q = lay.at(p); out.push([q.x, null, q.z, lay.turn, LINE.high * q.size, q.size]) } return out
 }
 export const gatesOver = world => {
-  const { water } = world.options, high = world.tables.height.at, all = gatesAlong(world).map(([x, y, z, turn, h]) => [x, Math.abs(high(x, z) + water - y) < 1.5 ? high(x, z) : y - water, z, turn / TAU * 360, h]), one = redgate(), odd = redgate({ black: true, seed: 2 }), some = (thing, list) => part('gates').emit(thing.size(({ i }) => [1, list[i][4] / 3.1, 1]), aloft(list.map(q => q.slice(0, 4))))
+  const { water } = world.options, high = world.tables.height.at, all = gatesAlong(world).map(([x, y, z, turn, h, w]) => [x, y === null || Math.abs(high(x, z) + water - y) < 1.5 ? high(x, z) : y - water, z, turn / TAU * 360, h, w]), one = redgate(), odd = redgate({ black: true, seed: 2 }), some = (thing, list) => part('gates').emit(thing.size(({ i }) => [list[i][5], list[i][4] / 3.1, list[i][5]]), aloft(list.map(q => q.slice(0, 4))))
   return some(one, all.filter((_, i) => i !== 98)).emit(some(odd, [all[98]]), once)
 }
-// For feet: their posts, [x, z, radius]. And how low their lower beams hang, as a function (x, z, y) => height, or null: under the last ones one has to bend.
-export const gatePosts = world => gatesAlong(world).flatMap(([x, , z, a]) => [-1.12, 1.12].map(s => [x + s * Math.cos(a), z - s * Math.sin(a), .13]))
+// For feet: their posts, [x, z, radius]. In the line, nobody gets through under a gate that is too low for him. And how low their lower beams hang, as a function (x, z, y) => height, or null.
+export const gatePosts = world => gatesAlong(world).flatMap(([x, , z, a, , w]) => [...[-1.12, 1.12].map(s => [x + s * w * Math.cos(a), z - s * w * Math.sin(a), .13 * w]), ...w < .7 ? [[x, z, .85 * w]] : []])
 export const gateRoof = world => {
-  const cells = new Map(), key = (x, z) => Math.floor(x) * 4096 + Math.floor(z); for (const [x, y, z, , h] of gatesAlong(world)) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = key(x + i, z + j), low = y + h * 2.36 / 3.1; if (!cells.has(k) || cells.get(k)[1] > low) cells.set(k, [y, low]) }
+  const cells = new Map(), key = (x, z) => Math.floor(x) * 4096 + Math.floor(z); for (const [x, y_, z, , h, w] of gatesAlong(world)) if (w > .7) for (let y = y_ ?? world.tables.height.at(x, z) + world.options.water, j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = key(x + i, z + j), low = y + h * 2.36 / 3.1; if (!cells.has(k) || cells.get(k)[1] > low) cells.set(k, [y, low]) }
   return (x, z, y) => { const q = cells.get(key(x, z)); return q && Math.abs(q[0] - y) < 1.6 ? q[1] : null }
 }
 // #endregion

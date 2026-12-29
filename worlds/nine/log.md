@@ -1,0 +1,15 @@
+# The log of Ninety-Nine
+
+What seems to be expensive, one line each. Nothing here has been worked on yet: first the valley has to look as it should, then all of these lines are looked at together (see AGENTS.md).
+
+- **Until a night stands:** about 21 seconds on the desktop computer, with three browsers at once. Nobody has looked yet where they go.
+- **The people are made while the night is loading**, one film for each kind: 0.1 to 0.3 seconds each, about 35 of them. A third of it is spent on `bodyOf` (throng.js). They could be made once and kept in a file.
+  - the two who fish: about 2 s in all
+  - ten kinds of villagers: about 2 s
+  - three people with long necks: 0.5 to 0.7 s
+  - the people of the house at the end of the steps: 0.75 to 1.5 s
+  - three folded people on the Heap: 0.45 s
+  - eight kinds of people in the line under the gates, with real faces: 3 s
+- **`heaped()` runs for every point of the picture**, wherever one stands, also where the Heap cannot be seen.
+- **The line under the gates** draws 26 people with real faces in their finest form for whoever stands beside it.
+- `checks/atlas.mjs` belongs to an earlier valley (a spiral of three and a half turns, other places for the districts), and it has failed since the handoff. On 29 December every one of its expectations up to line 77 was run on the handoff version and on the present one: the same ones fail, except that 23 of the 35 straight stretches of way are gone. This valley needs a map check of its own before the game is published.

@@ -48,7 +48,7 @@ export const NET = {
       clue: 'One can also walk beside the gates. Nobody has done it often.' },
   ],
   whorl: [
-    { key: 'east', kind: 'trail', title: 'Around the Heap, along the river', ends: ['axis', 'ring'], legs: [['land', [[8, 65], [30, 58], [50, 44], [63, 22], [66, -2], [62, -26], [48, -44], [32, -54], [16, -62], [4, -68]]]],
+    { key: 'east', kind: 'trail', title: 'Around the Heap, along the river', ends: ['axis', 'ring'], legs: [['land', [[8, 65], [30, 58], [50, 44], [63, 22], [66, -2], [62, -26], [48, -44], [32, -54], [17, -60.6], [5, -62.4], [-1, -67.4]]]],
       clue: 'Along the foot of the Heap the ground has been kept free.' },
     { key: 'west', kind: 'trail', title: 'Around the Heap, along the dry river', ends: ['axis', 'dry'], legs: [['land', [[-8, 65], [-30, 60], [-50, 48], [-64, 30], [-74, 14]]]],
       clue: 'On this side it is quite still.' },

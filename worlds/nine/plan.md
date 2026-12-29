@@ -5,18 +5,18 @@
 
 The desk reads this page: `node studio/desk.mjs serve 8300 --plan nine/plan.md`. The districts and what stays of them come from the first brief (`game/NINE.md`, section 4), and the sentences from the game itself (`game/site/lib/register.js`). The art director changes both when a district is composed.
 
-The pictures are from night 1 at `--hour 22`, with `white.patch`. They show the valley as it was before anybody composed it.
+The pictures are from night 1 at `--hour 22`. For the districts that are not composed yet, they show the valley as the makers of the first night have left it.
 
 | | District | Where | Hour | State |
 | --- | --- | --- | --- | --- |
-| 1 | [The Last Stop](#1-the-last-stop) | In the south | night | as the makers of the first night have left it, on white paper |
-| 2 | [The Black Fields](#2-the-black-fields) | In the southeast | night | as the makers of the first night have left it, on white paper |
+| 1 | [The Last Stop](#1-the-last-stop) | In the south | night | drawn: six people who face the wall, and all of them look at one. Not yet in the valley |
+| 2 | [The Black Fields](#2-the-black-fields) | In the southeast | night | composed: the whole village stands in the rice field, and one ring on the water is free |
 | 3 | [The Combed Wood](#3-the-combed-wood) | In the east | night | as the makers of the first night have left it, on white paper |
-| 4 | [The Village](#4-the-village) | In the northeast | night | as the makers of the first night have left it, on white paper |
+| 4 | [The Village](#4-the-village) | In the northeast | night | composed: a head looks over the roof into the lane, and in the house at the end of the long steps one window is free |
 | 5 | [The Throat](#5-the-throat) | In the north | night | as the makers of the first night have left it, on white paper |
-| 6 | [The Red Gates](#6-the-red-gates) | Between the Throat and the Heap | night | as the makers of the first night have left it, on white paper |
-| 7 | [The Heap](#7-the-heap) | In the middle | night | as the makers of the first night have left it, on white paper |
-| 8 | [The School](#8-the-school) | In the northwest | night | as the makers of the first night have left it, on white paper |
+| 6 | [The Red Gates](#6-the-red-gates) | Between the Throat and the Heap | night | composed: a line of people, each a tenth smaller than the one behind them, and the place at its end is free |
+| 7 | [The Heap](#7-the-heap) | In the middle | night | composed: somebody is folded in a suitcase, in a drawer, in a washtub, and at the top one suitcase is empty |
+| 8 | [The School](#8-the-school) | In the northwest | night | drawn: a corridor that has no end. Not yet in the real school |
 | 9 | [The Thousand Who Wait](#9-the-thousand-who-wait) | In the west | night | as the makers of the first night have left it, on white paper |
 | 10 | [The Dry River](#10-the-dry-river) | In the southwest | night | composed: two who fish for shadows, and the free place |
 
@@ -88,13 +88,13 @@ So the valley gets fuller with every night, and it is always oneself. At some po
 
 ![The Village](pictures/districts/village.jpg)
 
-**What stays with you:** a shadow behind a paper door that does what one does, a moment later.
+**What stays with you:** a head that looks over the roof into the lane, and that whoever it belongs to stands behind the house.
 
 **Land and light.** Thirty houses on ledges, like the seats of a theatre, and all of them look to the Heap. The colour is the yellow of the windows.
 
-**The wrong measure.** The neck. They stand in the lane, and their heads look into the windows of the upper floor.
+**The wrong measure.** The neck. They stand behind their houses or in the lane, and their heads are somewhere else. They look where one looks.
 
-**The free place.** A window on the upper floor, with a cushion in it. From there one sees the lane, and somebody who stands in it and looks up.
+**The free place.** A window with a cushion in it, in the house at the end of the long steps. From there one sees the whole village.
 
 ### 5. The Throat
 
@@ -116,13 +116,13 @@ So the valley gets fuller with every night, and it is always oneself. At some po
 
 ![The Red Gates](pictures/districts/red-gates.jpg)
 
-**What stays with you:** that one has bent down without noticing it, and that something behind the paper doors breathes.
+**What stays with you:** a line of people that looks a hundred meters long. It is thirteen meters long, and the last one is as tall as a hand is wide, beside a bowl of tea.
 
 **Land and light.** Two hundred gates, one close behind the other. This is the one place that is allowed to be red all over.
 
-**The wrong measure.** The height. They stand in a line through the gates, each a little lower than the last, and the last one is as high as a cup.
+**The wrong measure.** The height. They stand in a line under the gates, each a tenth smaller than the one behind them, and so are the gates. Beside the first gate somebody measures himself, and there is an older line above his hand.
 
-**The free place.** One gap in the line. The gate above it is exactly as high as oneself.
+**The free place.** The end of the line. One looks away, and all of them have moved up by one gate. Whoever stands there for a while moves up as well.
 
 ### 7. The Heap
 
@@ -134,9 +134,9 @@ So the valley gets fuller with every night, and it is always oneself. At some po
 
 **Land and light.** Everything that was ever thrown away here, as high as a tower, with one small light on top. One sees it from everywhere. There is no other colour.
 
-**The wrong measure.** Not decided yet. The house clearer shall say what somebody looks like who has been thrown away.
+**The wrong measure.** Folded. Whoever lives here lies in a suitcase, in a drawer, in a washtub, very neatly, and looks at one.
 
-**The free place.** The small light at the very top. From there one sees everybody who has stayed, and seen from below, one is the pupil in the eye of the hill.
+**The free place.** An open and empty suitcase at the very top, before the small house with the light. From there one sees the whole valley.
 
 ### 8. The School
 

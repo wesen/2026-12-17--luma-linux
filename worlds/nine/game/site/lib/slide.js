@@ -5,7 +5,7 @@ import { bodyOf, Throng } from './throng.js'
 import { glares, keeper } from './tenants.js'
 import { cloth, FACEPAINTS, joined, VISAGE, visagePieces } from './visage.js'
 import { bodyFor } from './figure.js'
-import { FILM, filmOf } from './films.js'
+import { FILM, filmOf, partsOf } from './films.js'
 import { Sheet, shape } from './shapes.js'
 import { hears, looks, looms, seenAt, shows, Waker } from './wake.js'
 
@@ -67,11 +67,26 @@ export const neck = (spots, how = {}) => keeper('neck', stage => [spots].flat().
 // #region headed
 // A real head (visage.js) for a figure in a film: numbers for the face, and it sits on the neck in every pose. The hair falls down, wherever the head looks. open(f): how far its eyes are open in pose number f.
 const lidded = (b, v, a, open, o = [0, 0, 0]) => { const l = b.limb[4 * v + 3], p = [a[3 * v], a[3 * v + 1], a[3 * v + 2]]; if (l !== 21 && l !== 22) return p; const t = -(l === 21 ? lerp(-.122, .593, open) : lerp(-.122, -.349, open)), c = Math.cos(t), s = Math.sin(t), y = p[1] - o[1], z = p[2] - o[2]; return [p[0], o[1] + y * c - z * s, o[2] + z * c + y * s] }          // as VISAGE does it on the card
+// REACH: how wide the pen may be, in meters at the face, before it leaves a stroke out (PENNED, in throng.js). At a distance of four meters it is about four millimeters wide. rings: the fine ones in an iris. ring: its edge.
+const REACH = { mouthline: .020, noseline: .0090, brows: .0085, nostrils: .0050, strokes: .0021, upper: .026, lower: .0022, pupil: .026, rings: .0006, ring: .0026 }
+// The number for the pen, for each corner of a piece of the head.
+function penned({ name, dye, limb }, mesh) {
+  const { along } = mesh, n = along.length, all = v => new Float32Array(n).fill(v), stroke = (what, kind = 2) => kind + 10 * REACH[what]; if (name === 'skin') return along.map(u => 16 * u < 3.15 ? 5 : 4); if (dye === 1) return all(name === 'hair' ? 1 : name === 'neck' ? 5 : 4);          // the head begins at the jaw. What is below it belongs to the neck, so nobody has a line around his throat
+  if (name in REACH) return all(stroke(name)); if (name !== 'eye') return all(1); if (limb !== 23) return all(stroke(limb === 21 ? 'upper' : 'lower'))
+  // The rings of an iris hang together only within themselves, and the first one is the pupil.
+  const part = partsOf(mesh), last = Math.max(...part); return Float32Array.from(part, k => stroke(k === 0 ? 'pupil' : k === last && k > 1 ? 'ring' : 'rings', 3))
+}
+// Which way does each corner of a stroke go when the stroke gets wider? Away from the triangle that lies behind each of its open edges.
+function spread(P, index, N) {
+  const at = v => [P[3 * v], P[3 * v + 1], P[3 * v + 2]], open = new Map(), out = new Map(); for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) { const a = index[i + k], b = index[i + (k + 1) % 3], c = index[i + (k + 2) % 3], key = Math.min(a, b) * 1e6 + Math.max(a, b); open.set(key, open.has(key) ? null : [a, b, c]) }
+  for (const e of open.values()) { if (!e) continue; const [a, b, c] = e.map(at), t = sub(b, a), l = Math.hypot(...t); if (l < 1e-7) continue; const m = a.map((v, k) => (v + b[k]) / 2 - c[k]), s = dot(m, t) / l ** 2, d = m.map((v, k) => v - s * t[k]), w = Math.hypot(...d); if (w < 1e-8) continue; for (const v of e.slice(0, 2)) out.set(v, (out.get(v) ?? [0, 0, 0]).map((q, k) => q + d[k] / w)) }
+  for (const [v, d] of out) { const l = Math.hypot(...d); if (l > .1) N.set(d.map(q => q / l), 3 * v) }
+}
 export function headed(face, { open = () => face.open ?? 0 } = {}) {
-  const made = new Map(), split = b => FACEPAINTS.map((paint, d) => { const name = new Map(), index = []; for (let i = 0; i < b.index.length; i += 3) if (b.dye[b.index[i]] === d) for (let k = 0; k < 3; k++) { const v = b.index[i + k]; if (!name.has(v)) name.set(v, name.size); index.push(name.get(v)) } return { paint, corners: [...name.keys()], index } }).filter(q => q.index.length)
+  const made = new Map(), split = (b, pens) => FACEPAINTS.flatMap((paint, d) => [...new Set(pens)].map(pen => { const name = new Map(), index = []; for (let i = 0; i < b.index.length; i += 3) if (b.dye[b.index[i]] === d && pens[b.index[i]] === pen) for (let k = 0; k < 3; k++) { const v = b.index[i + k]; if (!name.has(v)) name.set(v, name.size); index.push(name.get(v)) } return { paint, pen, corners: [...name.keys()], index } })).filter(q => q.index.length)
   return (body, fine, f = 0) => {
-    const { at, look, up, size } = body.head, z = unit(look), x = unit(cross(up, z)), y = cross(z, x), k = fine > .4 ? 1 : 0, down = [-x[1], -y[1], -z[1]], key = `${k} ${face.hair === 'long' ? down.map(v => v.toFixed(1)) : ''}`; if (!made.has(key)) { const b = bodyOf(visagePieces({ ...face, fall: face.hair === 'long' ? down.map(v => +v.toFixed(1)) : null }, { skin: k, eyes: k, hair: k }), FACEPAINTS); made.set(key, { b, parts: split(b) }) }
-    const { b, parts } = made.get(key), s = size / .24, wide = open(f), to = (a, i, still) => { const q = lidded(b, i, a, wide, still ? undefined : [...b.limb.subarray(4 * i, 4 * i + 3)]); return [0, 1, 2].map(c => q[0] * x[c] + q[1] * y[c] + q[2] * z[c]) }; return parts.map(({ paint, corners, index }) => { const n = corners.length, position = new Float32Array(3 * n), normal = new Float32Array(3 * n), along = new Float32Array(n), across = new Float32Array(n); corners.forEach((v, i) => { position.set(to(b.position, v).map((q, c) => at[c] + s * q), 3 * i); normal.set(to(b.normal, v, true), 3 * i); along[i] = b.raw[2 * v]; across[i] = b.raw[2 * v + 1] }); return { paint, shape: { position, normal, along, across, index } } })
+    const { at, look, up, size } = body.head, z = unit(look), x = unit(cross(up, z)), y = cross(z, x), k = fine > .4 ? 1 : 0, down = [-x[1], -y[1], -z[1]], key = `${k} ${face.hair === 'long' ? down.map(v => v.toFixed(1)) : ''}`; if (!made.has(key)) { const pieces = visagePieces({ ...face, fall: face.hair === 'long' ? down.map(v => +v.toFixed(1)) : null }, { skin: k, eyes: k, hair: k }), b = bodyOf(pieces, FACEPAINTS), pens = Float32Array.from(pieces.flatMap(p => [...penned(p, p.shape.mesh?.() ?? p.shape)])); spread(b.position, b.index.filter((_, i) => { const v = pens[b.index[i - i % 3]]; return v > 1.5 && v < 3.5 }), b.normal); made.set(key, { b, parts: split(b, pens) }) }
+    const { b, parts } = made.get(key), s = size / .24, wide = open(f), to = (a, i, still) => { const q = lidded(b, i, a, wide, still ? undefined : [...b.limb.subarray(4 * i, 4 * i + 3)]); return [0, 1, 2].map(c => q[0] * x[c] + q[1] * y[c] + q[2] * z[c]) }; return parts.map(({ paint, pen, corners, index }) => { const n = corners.length, position = new Float32Array(3 * n), normal = new Float32Array(3 * n), along = new Float32Array(n), across = new Float32Array(n); corners.forEach((v, i) => { position.set(to(b.position, v).map((q, c) => at[c] + s * q), 3 * i); normal.set(to(b.normal, v, true), 3 * i); along[i] = b.raw[2 * v]; across[i] = b.raw[2 * v + 1] }); return { paint, pen, shape: { position, normal, along, across, index } } })
   }
 }
 // #endregion
