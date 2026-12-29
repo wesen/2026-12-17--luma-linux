@@ -1,0 +1,62 @@
+{
+ "garden23-1": {
+  "date": "2026-12-24",
+  "chrome": "159.0.8154.112",
+  "seconds": 60,
+  "prints": 80,
+  "same": 80,
+  "repairs": 0,
+  "deeds": 175,
+  "back": 0
+ },
+ "lights23-1": {
+  "date": "2026-12-24",
+  "chrome": "159.0.8154.112",
+  "seconds": 60,
+  "prints": 80,
+  "same": 80,
+  "repairs": 0,
+  "deeds": 174,
+  "back": 0
+ },
+ "pair23-1": {
+  "date": "2026-12-24",
+  "chrome": "159.0.8154.112",
+  "seconds": 60,
+  "prints": 80,
+  "same": 80,
+  "repairs": 0,
+  "deeds": 175,
+  "back": 0
+ },
+ "gate23-1": {
+  "date": "2026-12-24",
+  "chrome": "159.0.8154.112",
+  "seconds": 60,
+  "prints": 80,
+  "same": 80,
+  "repairs": 0,
+  "deeds": 174,
+  "back": 0
+ },
+ "garden23-1 with Firefox": {
+  "date": "2026-12-24",
+  "chrome": "159.0.8154.112",
+  "seconds": 60,
+  "prints": 80,
+  "same": 80,
+  "repairs": 0,
+  "deeds": 189,
+  "back": 0
+ },
+ "pair23-1 with Firefox": {
+  "date": "2026-12-24",
+  "chrome": "159.0.8154.112",
+  "seconds": 60,
+  "prints": 80,
+  "same": 80,
+  "repairs": 0,
+  "deeds": 188,
+  "back": 0
+ }
+}

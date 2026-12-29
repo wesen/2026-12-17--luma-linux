@@ -1,0 +1,14 @@
+const grazing = circuit()
+  .feels('food', ({ self }) => 1 - self.full)
+  .wants('a flower',
+    toward('nightcup', { where: cup => cup.ripe, stop: 0.7 }),
+    ({ food }) => food)
+  .does('eat', eat('nightcup'))
+
+show(part('test')
+  .emit(kit.fanneck().state({ full: 0.2 }).act(grazing),
+    points([[-2, 0, 90]]))
+  .emit(kit.nightcup(),
+    points([[2.2, 0.2], [1.4, -1.4], [-0.4, -2]])),
+  place('Opal Shallows').ground(0)
+    .from(0, 1.8, 6).look(0, 0.7, 0).sun(-110, 30))

@@ -1,0 +1,13 @@
+const land = hills({ size: 11, height: 1.2, seed: 9 }).minus(.35)
+const above = p => p.where(({ at }) => at.y > .05)
+show(part('grove')
+  .emit(kit.arch(), line(5,{length:9,along:'z'}), r=>r.turn(({rng})=>rng(-14,14)).size(({rng})=>rng(.85,1.12)))
+  .emit(kit.moss(), over('arch', 240))
+  .emit(kit.vine(), over('arch', 40, {face:'down', from:2}))
+  .emit(kit.lantern(), over('arch', 34, {face:'down', from:2.6}))
+  .emit(above(kit.tuft()), scatter(170,{radius:12,apart:.5}))
+  .emit(above(kit.toadstool()), scatter(40,{radius:10,apart:.5}))
+  .emit(kit.reed().where(({at})=>Math.abs(at.y+.1)<.25), scatter(200,{radius:12, inner:3}))
+  .emit(kit.boulder(), scatter(16,{radius:11,inner:4,apart:1}))
+  .emit(kit.lily(), scatter(90,{radius:9,apart:.5})),
+ place('Spore Reach').ground(land).water(0).from(.6,1.6,11.5).look(0,2.2,0).lens(42).motes(160).sun(-38,34))

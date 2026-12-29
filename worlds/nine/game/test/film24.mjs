@@ -1,0 +1,24 @@
+// A film that can be heard: open a scene in the large view, switch the sound on, record, and strike a bell after one second of the film. Then ffprobe and ffmpeg look into the file: is there a track for the sound, is it as long as the pictures, and does the bell sound when it was struck?
+// node test/film24.mjs [mp4|webm]
+import { serve, open } from './shot.mjs'
+import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
+const wanted = process.argv[2] ?? 'mp4', { s, url } = await serve(), b = await open(), p = await b.newPage({ viewport: { width: 1000, height: 700 } }), bad = []
+p.on('pageerror', e => bad.push(e.message.slice(0, 300))); p.on('console', m => { if (m.type() === 'error' && !/404|favicon/.test(m.text())) bad.push(m.text().slice(0, 300)) })
+if (wanted === 'webm') await p.addInitScript(() => { const old = VideoEncoder.isConfigSupported; VideoEncoder.isConfigSupported = c => c.codec.startsWith('avc1') ? Promise.resolve({ supported: false }) : old.call(VideoEncoder, c) })
+await p.addInitScript(() => { try { localStorage.setItem('theater', JSON.stringify({ clip: 'small, 1280', rate: 30, move: 'from left to right', seconds: 4, frame: 'wide, 16 : 9' })) } catch {} })
+await p.goto(url + (process.env.PAGE ?? '/site/index.html')); await p.evaluate(() => document.getElementById('dome-demo').scrollIntoView({ block: 'center' })); for (let k = 0; k < 60 && !await p.evaluate(() => document.getElementById('dome-demo').graph); k++) await p.waitForTimeout(400)
+await p.evaluate(() => document.querySelector('#dome-demo .tabs button:nth-child(2)').click()); await p.waitForTimeout(3000)
+await p.evaluate(() => document.querySelector('#dome-demo .corner .large').click()); for (let k = 0; k < 40 && !await p.evaluate(() => [...document.querySelectorAll('.theater .desk-bar button')].some(b => b.textContent === 'Sound')); k++) await p.waitForTimeout(250); await p.waitForTimeout(800)
+await p.evaluate(() => [...document.querySelectorAll('.theater .desk-bar button')].find(b => b.textContent === 'Sound').click()); await p.waitForTimeout(2500)
+// The blow falls in the picture in which the clock of the film passes one second.
+await p.evaluate(() => { const d = document.getElementById('dome-demo'), old = d.advance; let from = null; window.blow = null; d.advance = function (dt, on) { if (window.filming) { from ??= this.clock; if (window.blow === null && this.clock - from >= 1) { window.blow = this.clock - from; const n = this.graph.find('oldbell')[0]; this.session.ear(n, 'hit', { x: n.matrix[12], y: n.matrix[13], z: n.matrix[14] }) } } return old.call(this, dt, on) } })
+await p.evaluate(() => { window.filming = true; [...document.querySelectorAll('.theater .desk-bar button')].find(b => b.textContent === 'Record').click() })
+let made = null; for (let k = 0; k < 160 && !made; k++) { await p.waitForTimeout(500); made = await p.evaluate(() => document.querySelector('.theater .tray figcaption span')?.textContent ?? null) }
+console.log('the page says:', made, '| the blow fell at', await p.evaluate(() => window.blow), 's')
+const data = await p.evaluate(async () => { const v = document.querySelector('.theater .tray video'), b = new Uint8Array(await (await fetch(v.src)).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s) }), file = `/tmp/film24.${wanted}`; fs.writeFileSync(file, Buffer.from(data, 'base64'))
+const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,duration,sample_rate,channels,nb_frames:format=duration', '-of', 'json', file])); console.log(JSON.stringify(probe))
+const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:a', '-f', 'f32le', '-ac', '2', '-ar', '48000', '-'], { maxBuffer: 1 << 28 }), a = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4), loud = []; for (let k = 0; k * 4800 < a.length / 2; k++) { let q = 0; for (let i = 0; i < 4800; i++) q += (a[2 * (k * 4800 + i)] ?? 0) ** 2; loud.push(Math.sqrt(q / 4800)) }
+console.log('seconds of sound:', (a.length / 2 / 48000).toFixed(2), 'loudness of every tenth of a second:', loud.map(v => v.toFixed(3)).join(' ')); const start = loud.findIndex(v => v > .05) / 10
+const still = await p.evaluate(async () => { const { Listening, sounding } = await import((document.baseURI.includes('/dist/') ? '/dist' : '/site') + '/lib/listen.js'); return { on: !!Listening.current?.on, voices: Listening.current?.facts.voices, state: sounding().state } }); console.log('afterwards the scene sounds again:', JSON.stringify(still))
+const fine = probe.streams.some(q => q.codec_type === 'audio') && Math.abs(a.length / 2 / 48000 - 4) < .12 && start >= 1 && start <= 1.2 && still.on && still.voices > 0 && !bad.length; console.log(bad.join('\n') || 'no errors', '| the bell begins at', start, 's |', fine ? 'OK' : 'FAIL'); await b.close(); s.close(); process.exit(fine ? 0 : 1)

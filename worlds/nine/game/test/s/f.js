@@ -1,0 +1,11 @@
+const land = hills({ size: 8, height: .7, seed: 8 }).plus(field(({at})=>1.2*Math.exp(-(at.x**2+at.z**2)/9))).minus(.1)
+const above = p => p.where(({ at }) => at.y > .05)
+show(part('island')
+  .emit(kit.canopy().size(1.25))
+  .emit(kit.boulder(), ring(17,{radius:3.9}).jitter(.4))
+  .emit(kit.menhir({height:2.4}), points([[-6,-3,20],[-7.5,-5,-10],[6.5,-6,30],[9,-3,0]]))
+  .emit(above(kit.tuft()), scatter(170,{radius:12,apart:.4}))
+  .emit(above(kit.toadstool()), scatter(20,{radius:5,apart:.5}))
+  .emit(kit.reed().where(({at})=>Math.abs(at.y)<.12), scatter(160,{radius:12, inner:3.5}))
+  .emit(kit.lily(), scatter(90,{radius:11,inner:3.6,apart:.6})),
+ place('Coral Sky').ground(land).water(0).from(-1,2,12).look(0,3,0).lens(42).sun(-30,14))

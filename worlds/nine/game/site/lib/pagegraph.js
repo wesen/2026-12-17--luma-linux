@@ -1,0 +1,37 @@
+// A page as a picture. Every line is a box and stands below all that it reads. From each box, a thread of its color runs down to everybody who reads it.
+// This is the layout in layers of Sugiyama, Tagawa and Toda (1981): a level for every box, an order in each level with few crossings, then places.
+import { LINE } from './islemap.js'
+
+// nodes: [{ name, from: [names] }], as world.graph() gives them. What comes out is measured in pixels from left to right, and in levels from top to bottom.
+export function laid(nodes, { box = 88, thread = 14, gap = 12 } = {}) {
+  const names = new Set(nodes.map(n => n.name)), reads = new Map(nodes.map(n => [n.name, n.from.filter(f => names.has(f) && f !== n.name)])), level = new Map(), climb = (n, way = []) => { if (level.has(n)) return level.get(n); if (way.includes(n)) return 0; const l = Math.max(-1, ...reads.get(n).map(f => climb(f, [...way, n]))) + 1; if (!way.length) level.set(n, l); return l }; for (const n of names) climb(n)
+  // A thread that passes a level takes a place of its own there. All readers of one box share its thread.
+  const rows = Array.from({ length: Math.max(...level.values()) + 1 }, () => []), at = new Map(), item = (name, row, box_) => { const i = { name, row, box: box_, wide: box_ ? box : thread, up: [], down: [], x: 0 }; rows[row].push(i); return i }, link = (a, b) => { a.down.push(b); b.up.push(a) }
+  for (const n of nodes) at.set(n.name, item(n.name, level.get(n.name), true)); const threads = nodes.map(({ name }) => { const readers = nodes.filter(m => reads.get(m.name).includes(name) && level.get(m.name) > level.get(name)), last = Math.max(level.get(name), ...readers.map(m => level.get(m.name))), way = [at.get(name)]; for (let r = level.get(name) + 1; r < last; r++) { const i = item(name, r, false); link(way.at(-1), i); way.push(i) } for (const m of readers) link(way[level.get(m.name) - level.get(name) - 1], at.get(m.name)); return { name, way, readers: readers.map(m => at.get(m.name)) } })
+  // Few crossings: everybody moves to the middle of those to whom he is tied, up and down in turns, and then neighbors change places as long as it helps.
+  const mean = l => l.reduce((a, b) => a + b, 0) / l.length, index = row => row.forEach((i, k) => { i.k = k }), crossings = (a, b) => { let c = 0; for (const p of a.down) for (const q of b.down) if (p !== q && (a.k - b.k) * (p.k - q.k) < 0) c++; for (const p of a.up) for (const q of b.up) if (p !== q && (a.k - b.k) * (p.k - q.k) < 0) c++; return c }; rows.forEach(index)
+  for (let turn = 0; turn < 12; turn++) { const down = turn % 2 === 0, side = down ? 'up' : 'down'; for (const row of down ? rows : [...rows].reverse()) { for (const i of row) i.want = i[side].length ? mean(i[side].map(j => j.k / Math.max(1, rows[j.row].length - 1))) : i.k / Math.max(1, row.length - 1); row.sort((a, b) => a.want - b.want || a.k - b.k); index(row) } }
+  for (let again = true, k = 0; again && k < 30; k++) { again = false; for (const row of rows) for (let i = 0; i + 1 < row.length; i++) { const [a, b] = [row[i], row[i + 1]], before = crossings(a, b); a.k = i + 1; b.k = i; if (crossings(a, b) < before) { row[i] = b; row[i + 1] = a; again = true } else { a.k = i; b.k = i + 1 } } }
+  // Places: as near as possible to those to whom one is tied, and nobody on top of another. If two get too close, they share the way: that is the best answer for all of them together.
+  const settle = (row, side) => { const off = [0]; for (let i = 1; i < row.length; i++) off.push(off[i - 1] + (row[i - 1].wide + row[i].wide) / 2 + gap); const pools = []; row.forEach((i, k) => { const ties = side ? i[side] : [...i.up, ...i.down], want = ties.length ? mean(ties.map(j => j.x)) : i.x; pools.push({ v: want - off[k], n: 1, w: i.box ? 1 : 2 }); while (pools.length > 1 && pools.at(-2).v > pools.at(-1).v) { const b = pools.pop(), a = pools.pop(); pools.push({ v: (a.v * a.w + b.v * b.w) / (a.w + b.w), n: a.n + b.n, w: a.w + b.w }) } }); let k = 0; for (const p of pools) for (let j = 0; j < p.n; j++, k++) row[k].x = p.v + off[k] }
+  for (const row of rows) { let x = 0; for (const i of row) { i.x = x + i.wide / 2; x += i.wide + gap } const mid = (x - gap) / 2; for (const i of row) i.x -= mid } for (let k = 0; k < 40; k++) { const down = k % 2 === 0; for (const row of down ? rows : [...rows].reverse()) settle(row, k > 30 ? null : down ? 'up' : 'down') }
+  const every = rows.flat(), left = Math.min(...every.map(i => i.x - i.wide / 2)), width = Math.max(...every.map(i => i.x + i.wide / 2)) - left; for (const i of every) i.x -= left
+  for (const { x, up } of at.values()) up.sort((a, b) => a.x - b.x || a.k - b.k)
+  return { rows, at, threads, width, box, levels: rows.length }
+}
+
+// Draw it. look(name) gives { fill, alpha, rim, note, wide }, tie(from, to) gives { alpha, wide, color } for the thread between two boxes. shift: how far the picture lies from the upper left corner.
+export function drawn(g, c, plan, { w, h, tall = 28, look = () => ({}), tie = () => ({}), size = 13, top = 6, low = 6 }) {
+  const k = Math.min(1, (w - 6) / plan.width), ox = (w - plan.width * k) / 2, X = i => ox + i.x * k, step = plan.levels > 1 ? (h - top - low - tall) / (plan.levels - 1) : 0, Y = row => top + tall / 2 + row * step, half = plan.box * k / 2, places = {}
+  // Threads first, so that they lie behind the boxes. Whoever arrives at a box has a place of his own on its upper edge.
+  const port = (from, to) => { const n = to.up.length, i = to.up.indexOf(from); return X(to) + (n < 2 ? 0 : (i / (n - 1) - .5) * Math.min(half * 1.3, 15 * (n - 1))) }, wave = (x0, y0, x1, y1) => { g.moveTo(x0, y0); g.bezierCurveTo(x0, y0 + (y1 - y0) * .55, x1, y0 + (y1 - y0) * .45, x1, y1) }
+  for (const pass of [0, 1]) for (const { name, way, readers } of plan.threads) for (const to of readers) {
+    const { alpha = 1, wide = 3, color = LINE[name] ?? c.soft, front = false } = tie(name, to.name) ?? {}; if (!alpha || +front !== pass) continue; g.globalAlpha = alpha; g.strokeStyle = g.fillStyle = color; g.lineWidth = wide * Math.max(.7, k); const end = to.row, tip = Y(end) - tall / 2 - 1; g.beginPath()
+    for (let i = 0; i < end - way[0].row - 1; i++) wave(X(way[i]), Y(way[i].row) + (i ? 0 : tall / 2), X(way[i + 1]), Y(way[i + 1].row)); const last = way[end - way[0].row - 1], x = port(last, to), y0 = Y(last.row) + (last === way[0] ? tall / 2 : 0); wave(X(last), y0, x, tip - 6); g.stroke(); g.beginPath(); g.moveTo(x, tip); g.lineTo(x - 4.5, tip - 8); g.lineTo(x + 4.5, tip - 8); g.fill(); g.globalAlpha = 1
+  }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [name, i] of plan.at) {
+    const { fill = LINE[name] ?? c.tint, alpha = 1, rim = c.ink, note = '', wide = 1.5, ink = '#1d1838', dash = null } = look(name) ?? {}, x = X(i), y = Y(i.row); places[name] = [x, y]; g.fillStyle = c.paper; g.beginPath(); g.roundRect(x - half, y - tall / 2, 2 * half, tall, 7); g.fill(); g.globalAlpha = alpha; g.fillStyle = fill; g.fill(); g.globalAlpha = Math.max(.35, alpha); g.strokeStyle = rim; g.lineWidth = wide; if (dash) g.setLineDash(dash); g.stroke(); g.setLineDash([]); g.fillStyle = ink
+    const s = Math.min(size, 2 * half / Math.max(6, name.length) * 1.55); g.font = `600 ${s}px Mono, monospace`; g.fillText(name, x, note ? y - tall * .17 : y + .5); if (note) { g.font = `600 ${Math.max(9, s - 3)}px Mono, monospace`; g.fillText(note, x, y + tall * .25) } g.globalAlpha = 1
+  }
+  return places
+}

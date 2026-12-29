@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf8><body style="margin:0;background:#888"><canvas id=c></canvas><script type=module>
+import '/site/lib/even.js'
+import * as R from '/site/lib/reverie.js'
+import {partAndPlace} from '/site/lib/judge.js'
+await R.compiler()
+R.mover.pace=3      // a search in a scene (chapter 13) gets three tries in every picture, so that a still is the same on every machine
+window.shoot=async(code,w,h,t=1.7,orbit={},walk=null)=>{
+  if(/\bisland\s*\(/.test(code))window.island=(await import('/site/lib/island.js')).island
+  // A picture of something that the book does not give to everybody: a line '// uses: steel.js spans.js' puts what these files export into reach.
+  for(const[,files]of code.matchAll(/^\/\/ uses: (.*)$/gm))for(const f of files.trim().split(/\s+/))Object.assign(window,await import('/site/lib/'+f))
+  const names=Object.keys(R),fn=new Function(...names,'show','{'+code+'\n}');let got
+  const t0=performance.now()
+  fn(...names.map(n=>R[n]),(thing,where,o)=>{got={...partAndPlace(thing,where),o}})
+  const s=got.where.state,g=R.compile(got.part,{seed:s.seed,ground:s.ground??s.base,habitat:s.habitat,...got.o}),t1=performance.now()
+  const st=window.last=new R.Stage(got.where);const se=st.session=R.sessionFor(got,g,{height:R.reader(s.ground??s.base??0),land:s.ground??s.base??0,water:s.water??-Infinity});if(se.agents.length)se.warm(5);Object.assign(st.orbit,orbit);st.show(g);se.onChange=()=>st.show(g);const t2=performance.now();const c=document.getElementById('c');const far={at:{x:99,y:0,z:99},on:false};if(walk){const hear=se.agents.filter(a=>a.part.ons.click),who=hear.length?hear:se.agents.filter(a=>a.part.keeps.length);if(walk.goal&&!se.do)for(const a of who)a.self.goal={x:walk.goal[0],y:0,z:walk.goal[1]};for(let k=0;k<walk.seconds*30;k++){if(se.do&&walk.deeds)for(const[at,what,data]of walk.deeds)if(k===Math.round(at*30))se.do(what,data);st.tick(t+k/30,1/30,far)}}          // deeds: what a visitor of a shared scene does, and after how many seconds
+st.tick(walk?t+walk.seconds:t,1/60,walk?far:{at:{x:0,y:0,z:0}});for(let k=0;k<2000&&se.tiler?.waiting;k++){await new Promise(ok=>setTimeout(ok,25));se.tiler.step(20)}          // some tiles are made by workers
+st.draw(c,w,h);const t3=performance.now()
+  return {copies:g.total,tris:Math.round(st.triangles),shapes:st.meshes.size,compile:Math.round(t1-t0),bake:Math.round(t2-t1),draw:Math.round(t3-t2)}
+}
+window.ready=1
+</script>

@@ -1,0 +1,52 @@
+{
+ "note": "Milliseconds of processor time, or nanoseconds for lists. Two cores, no graphics card, December 23. head: a fresh process each. lists: how many times as fast as the lambda. walk: nanoseconds for one question with the walk through a tree and with the program, for bodies of so many balls (scratch19/sizes2.mjs).",
+ "orders": {
+  "1": 5.3,
+  "10": 5.3,
+  "100": 6.5,
+  "1000": 9.6,
+  "10000": 61.3
+ },
+ "road": {
+  "without": 13.9,
+  "with": 10.7,
+  "sieve": 1.1
+ },
+ "head": {
+  "before": 1560,
+  "search": 279,
+  "kernel": 205
+ },
+ "tile": {
+  "half": 3.1,
+  "quarter": 13.2
+ },
+ "lists": {
+  "from": 32,
+  "noise": 5.3,
+  "ball": 6.2,
+  "balls": 32
+ },
+ "walk": {
+  "3": [
+   11,
+   8
+  ],
+  "12": [
+   276,
+   39
+  ],
+  "50": [
+   1655,
+   174
+  ],
+  "150": [
+   5715,
+   518
+  ],
+  "300": [
+   10581,
+   33079
+  ]
+ }
+}

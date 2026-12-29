@@ -1,0 +1,126 @@
+{
+ "date": "2026-12-23",
+ "swarm": {
+  "160": {
+   "objects": 2.78,
+   "table": 0.232,
+   "four": 0.06,
+   "pose": 0.0073
+  },
+  "1000": {
+   "objects": 24.1,
+   "table": 1.19,
+   "four": 0.339,
+   "pose": 0.013
+  },
+  "5000": {
+   "objects": 155,
+   "table": 5.44,
+   "four": 1.41,
+   "pose": 0.041
+  },
+  "10000": {
+   "objects": 323,
+   "table": 10.7,
+   "four": 2.76,
+   "pose": 0.075
+  }
+ },
+ "passes": {
+  "lake20-1": {
+   "all": 1.26,
+   "rows": 10000,
+   "boxes": [
+    348,
+    53
+   ],
+   "changes": 1,
+   "pose": 0.11,
+   "known columns": 1.25,
+   "what stands still": 1.54,
+   "one search": 1.25,
+   "a few": 1.25,
+   "smaller": 1.44,
+   "share": 1.26,
+   "once": 1.23,
+   "four at once": 10.1
+  },
+  "buds-1": {
+   "all": 0.0585,
+   "rows": 10000,
+   "boxes": [
+    437,
+    80
+   ],
+   "changes": 1,
+   "pose": 0.03,
+   "known columns": 0.0586,
+   "what stands still": 0.138,
+   "one search": 0.0581,
+   "a few": 0.129,
+   "smaller": 0.0601,
+   "share": 0.0588,
+   "once": 0.0578,
+   "four at once": 0.256
+  },
+  "trek-1": {
+   "all": 0.588,
+   "rows": 2400,
+   "boxes": [
+    804,
+    445
+   ],
+   "changes": 9,
+   "pose": 0.019,
+   "known columns": 0.59,
+   "what stands still": 0.586,
+   "one search": 0.621,
+   "a few": 0.624,
+   "smaller": 0.645,
+   "share": 0.583,
+   "once": 0.583,
+   "four at once": 2
+  },
+  "flyway-2": {
+   "all": 2.38,
+   "rows": 5000,
+   "boxes": [
+    710,
+    536
+   ],
+   "changes": 8,
+   "pose": 0.021,
+   "known columns": 2.38,
+   "what stands still": 2.39,
+   "one search": 2.83,
+   "a few": 2.51,
+   "smaller": 2.52,
+   "share": 2.4,
+   "once": 2.39,
+   "four at once": 7.45
+  }
+ },
+ "pose": {},
+ "compile": {
+  "swarm": 62
+ },
+ "birds": {
+  "objects 300": 4.61,
+  "objects 1500": 56.6,
+  "rows 5000": 2.02,
+  "rows 10000": 4.1
+ },
+ "placed": 5.4,
+ "cells": {
+  "1": 0.047,
+  "2": 0.0607,
+  "3": 0.0951,
+  "0.5": 0.0462,
+  "0.7": 0.0499,
+  "1.9": 0.0973
+ },
+ "tiny": {
+  "cells": 3.42,
+  "all": 250
+ }
+}

@@ -1,0 +1,42 @@
+// The small land of chapter 26: three programs that a reader can change, and every number that the text says about them. No island is made here. A few seconds.
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { R, source, demo } from './run.mjs'
+import { LANDS, NET, FINDS, run, landOf, netOf, linesOf, pointsOf, SIZE, STEP } from '../site/plays/small26.js'
+import { factsOf } from '../site/plays/net26.js'
+import { calling, WITHIN, OFF } from '../site/plays/finds26.js'
+const t = fs.readFileSync('src/ch26.html', 'utf8'), plain = t.replace(/<[^>]+>/g, ''), says = (...list) => list.forEach(s => assert(plain.includes(s), `the chapter no longer says "${s}"`)), near = (a, b, e, what = '') => assert(Math.abs(a - b) <= e, `${what}: ${a}, not ${b}`), WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+for (const [name, text] of [...Object.entries(LANDS), ['ways', NET], ['finds', FINDS]]) for (const l of text.split('\n')) assert(l.length <= 72, `${name}: ${l.length} letters: ${l}`)
+{ const lines = text => text.split('\n').filter(l => l.trim() && !l.trim().startsWith('//')).length; assert(lines(LANDS['The nearest edge']) < 17 && lines(LANDS.Heights) < 40 && lines(NET) < 24 && lines(FINDS) < 32) }
+
+// ---- Whose ground is this? The point of the text lies 60 meters from the middle of the forest and 40 from that of the fen.
+{ const flat = run(R, LANDS['The nearest edge']), pushed = run(R, LANDS['A push']), { regions, land } = landOf(R), of = n => regions.find(r => r.name === n), [f, w] = ['forest', 'fen'].map(of), apart = Math.hypot(f.at[0] - w.at[0], f.at[1] - w.at[1]); assert.deepEqual([f.size, w.size, apart], [60, 30, 100]); says('a forest with a size of 60 and a fen with a size of 30. Their middles are 100 meters apart')
+  const p = [0, 1].map(k => f.at[k] + .6 * (w.at[k] - f.at[k])); assert.deepEqual(p, [14, 28]); assert(/FIRST = \[14, 28\]/.test(fs.readFileSync('site/plays/whose26.js', 'utf8'))); const q = flat.land(...p); near(q.far[0], 0, 1e-9); near(q.far[1], 10, 1e-9); assert.equal(q.region, 'forest'); says('60 − 60 = 0 meters outside of the forest, and 40 − 30 = 10 meters outside of the fen')
+  // The first task can be done, and not only by a hair.
+  const larger = run(R, LANDS['The nearest edge'].replace('size: 30', 'size: 42')); assert.equal(larger.land(...p).region, 'fen'); const south = run(R, LANDS.Heights.replace("regions = [", "regions = [\n  { name: 'sands', at: [-80, 60], size: 34, high: () => 4 },")); let n = 0; for (let x = -140; x < 140; x += 5) for (let z = -140; z < 140; z += 5) { const s = south.land(x, z); if (s.region === 'sands' && s.high > 0) n++ } assert(n > 40, `the sands have ${n} points`)
+  // The push: never more than 13 meters along x or z. The question stays the same, only the border has changed.
+  let changed = 0; for (let x = -140; x <= 140; x += 7) for (let z = -140; z <= 140; z += 7) { const a = flat.land(x, z), b = pushed.land(x, z); if (a.region !== b.region) changed++; for (let i = 0; i < 3; i++) assert(Math.abs(a.far[i] - b.far[i]) <= 13 * Math.SQRT2 + 1e-9) } assert(changed > 20); assert(LANDS['A push'].includes('push = 26')); says('by up to 13 meters')
+  // Heights: what each of them has to say, and no jump anywhere.
+  near((1 - 10 / 16) ** 2, .14, .001); near((9 + .14 * 1) / 1.14, 8, .03); says('(6 / 16)² = 0.14', '(9 + 0.14 × 1) / 1.14 = 8 meters high'); let steep = 0, crossed = 0; for (let z = -120; z <= 120; z += 4) for (let x = -140; x < 140; x += .5) { const p = land(x, z), q = land(x + .5, z); if (p.region !== q.region && p.high > 0 && q.high > 0) { crossed++; steep = Math.max(steep, Math.abs(q.high - p.high)) } } assert(crossed > 20 && steep < 1.2, `at a border the land jumps by ${steep.toFixed(2)} m`); const hard = run(R, LANDS.Heights.replace('wide = 16', 'wide = 0.01')); let jump = 0; for (let x = -140; x < 140; x += .5) jump = Math.max(jump, Math.abs(hard.land(x + .5, 28).high - hard.land(x, 28).high)); assert(jump > 5, `without a soft border it jumps by ${jump.toFixed(1)} m`)
+  let sea = 0, land_ = 0; for (let x = -140; x <= 140; x += 5) for (let z = -140; z <= 140; z += 5) land(x, z).high < 0 ? sea++ : land_++; assert(land_ > 900 && sea > 900) }
+
+// ---- Which places should a way join?
+{ const facts = d => factsOf(run(R, NET.replace('detour = 2', `detour = ${d}`))), [tree, net, all] = [99, 2, 1].map(facts); assert(NET.includes(`for (const [a, b] of pairs)\n  if (walk(a, b) > detour * apart(a, b)) ways.push([a, b])`) && t.includes(`for (const [a, b] of pairs)\n  if (walk(a, b) > detour * apart(a, b)) ways.push([a, b])`))
+  assert.deepEqual([tree.places, tree.ways, net.ways, all.ways, tree.ring, net.ring.list.length - 1], [9, 8, 10, 36, null, 6]); says('eight ways for nine places', 'all 36 pairs get their way', 'With 2 it is ten ways'); near(tree.long, 433, .6); near(net.long, 621, .6); near(all.long, 3965, 40); says('433 meters together', 'almost four kilometers', 'ten ways and 621 meters'); near(tree.mean, 1.58, .005); near(net.mean, 1.15, .005); says('which was 1.58 times as long as the straight line, is now only 1.15 times as long')
+  const round = [...net.ring.list.slice(0, -1)], i = round.indexOf('camp'), turned = [...round.slice(i), ...round.slice(0, i)], want = ['camp', 'needle', 'mast', 'spring', 'tree', 'village']; assert(turned.join() === want.join() || [turned[0], ...turned.slice(1).reverse()].join() === want.join(), turned.join()); says('from the camp past the needle, the mast, the spring, the tree and the village')
+  assert(factsOf(run(R, NET.replace('detour = 2', 'detour = 1.3'))).ring.list.length > 8); assert(tree.ends.length && facts(1.05).ends.length === 0)
+  // The square of the exercise.
+  const square = NET.replace(/const places = \{[\s\S]*?\n\}/, 'const places = { a: [0, 0], b: [100, 0], c: [100, 100], d: [0, 100] }'); assert.deepEqual([3.5, 1.5, 1.3].map(d => run(R, square.replace('detour = 2', `detour = ${d}`)).ways.length), [3, 4, 6]); says('three, four and six ways') }
+
+// ---- Where does something lie that no way leads to?
+{ const { land } = landOf(R), net = netOf(R), lines = linesOf(R, land, net), points = pointsOf(land, lines), { finds, signs } = run(R, FINDS, { points }); assert.deepEqual([WITHIN, OFF, STEP], [40, 10, 6]); assert(/every sixth meter/.test(FINDS)); assert.equal(finds.length, 5); assert.equal(signs.length, 7); near(calling(points, finds), 46, .6); near(calling(points, [...finds, ...signs]), 99, .6); says('something calls from 46 of 100 points off the ways when the five finds lie there, and from 99 after seven signs')
+  // Every find lies off the ways, where it suits, and far from all others. Every way stays on dry land.
+  for (const q of finds) assert(q.way > 10 && finds.every(o => o === q || Math.hypot(o.x - q.x, o.z - q.z) > 40), q.what); assert.equal(finds.find(q => q.what === 'a boat with a tree in it').region, 'fen'); for (const l of lines) for (const [x, z] of l) assert(land(x, z).high > 0, `a way goes through the sea at (${x.toFixed(0)}, ${z.toFixed(0)})`); assert(SIZE === 290) }
+
+// ---- The exercises about the drift and about a border.
+{ const code = source('lee26-2'), fed = new Function(...Object.keys(R), `${code.match(/const fed = [\s\S]*?\n}\n/)[0]}; return fed`)(...Object.values(R)), ease = R.ease; near(ease(20, 0, 5), .84, .004); near(.75 * .75 * 1.5, .84, .004); near(fed({ x: 20, z: 5 }, [1, 0]), .84, .004); assert.equal(fed({ x: 20, z: 0 }, [1, 0]), 1); assert.equal(fed({ x: 20, z: 10 }, [1, 0]), .5); assert.equal(fed({ x: 20, z: 21 }, [1, 0]), 0); assert.equal(fed({ x: -20, z: 0 }, [1, 0]), 0); says('0.75 × 0.75 × 1.5 makes 0.84')
+  near(fed({ x: 20, z: 12 }, [1, 0]), .35, .004); near(.4 * .4 * (3 - .8), .35, .004); assert.equal(fed({ x: 20, z: 12 }, [0, 1]), 0); says('the point (20, 12)', '0.4 × 0.4 × (3 − 0.8) = 0.35')
+  // The point of the exercise lies on dry land, outside of the shell, and there a plant can stand.
+  const land = new Function(...Object.keys(R), `${code.match(/const land = [\s\S]*?\n\n/)[0]}; return land`)(...Object.values(R)), y = R.reader(land)(20, 12); assert(y > .2 && Math.hypot(20, 12) > 11, `the point of the exercise lies at ${y} m`)
+  assert.equal(90 - 50 - 40, 0); near((1 - 8 / 16) ** 2, .25, 1e-9); near((2 + .25 * 18) / 1.25, 5.2, 1e-9); says('(2 + 0.25 × 18) / 1.25 = 5.2 meters high') }
+console.log('chapter 26, the small land: who owns the ground, ten ways, five finds and seven signs are as the text says')

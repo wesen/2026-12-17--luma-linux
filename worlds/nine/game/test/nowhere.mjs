@@ -1,0 +1,9 @@
+// A page that is nowhere. Some modules of the game view ask for a window, a document or the width of the screen as soon as they are loaded. Whoever imports this file first can load them in Node, and ask them what they would do: import '../test/nowhere.mjs'
+const nothing = () => {}, own = { style: { setProperty: nothing }, dataset: {}, classList: { add: nothing, remove: nothing, toggle: nothing, contains: () => false }, append: nothing, prepend: nothing, remove: nothing, replaceChildren: nothing, setAttribute: nothing, addEventListener: nothing, removeEventListener: nothing, getContext: () => null, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }), querySelector: () => null, querySelectorAll: () => [] }
+const element = () => ({ ...own, children: [] }), page = { ...element(), createElement: element, createElementNS: element, createTextNode: element, body: element(), head: element(), documentElement: element(), fonts: { ready: Promise.resolve(), load: async () => [] }, readyState: 'complete', visibilityState: 'visible' }
+const given = {
+  window: globalThis, document: page, matchMedia: () => ({ matches: false, addEventListener: nothing }), getComputedStyle: () => ({ getPropertyValue: () => '' }), addEventListener: nothing, removeEventListener: nothing, requestAnimationFrame: nothing, innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1,
+  localStorage: { getItem: () => null, setItem: nothing, removeItem: nothing }, location: { hash: '', search: '', pathname: '/', href: 'http://nowhere/' }, history: { replaceState: nothing, pushState: nothing }, customElements: { define: nothing, get: nothing },
+  ...Object.fromEntries(['ResizeObserver', 'IntersectionObserver', 'MutationObserver'].map(n => [n, class { observe() {} unobserve() {} disconnect() {} }])), ...Object.fromEntries(['HTMLElement', 'Image', 'Audio', 'Path2D'].map(n => [n, class {}])),
+}
+for (const [name, value] of Object.entries(given)) globalThis[name] ??= value
