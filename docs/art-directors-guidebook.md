@@ -557,6 +557,20 @@ Right before it, there is now the brightest place of the whole night, a meadow o
 | The Night Bloom | violet | turquoise leaves | pink flowers |
 | First Light | violet rock | the orange trail and the sun | coral: the old tree, and the one who lives there |
 
+**A fire is a second colour that lights up the first.**
+
+![The camp under the ribs, before and after, from close and from the trail](pictures/guidebook/firelight.jpg)
+
+*2289 and 2286 metres. On the left the fire glows, and on the right it gives light. Nothing else has changed.*
+
+A visitor wrote about the picture on the left: "It glows without casting warmth, and the gear looks laid on top of the floor." They were right. Everything around the fire was as blue as if there was none. Now a warm circle lies on the ground, the inside of the tent shines, and from far away one sees at once where one would like to be.
+
+```js
+models: { fire: ({ kit }) => kit.fireplace().edit('flame', flame => flame.reach(2)) },
+```
+
+`reach` says how far the light of a glowing part goes: 1 is four metres, and every lamp has that. More than 1 is a fire. It takes the colour of its flame, it flickers, and close to it even blue sand turns orange. It needs dusk or night around it, because in bright sunlight a fire lights nothing. One fire in a place is enough.
+
 An artist once laid a yellow straw hat on a yellow-green lawn, in the middle of a clearing. It was the heart of the place, and one could hardly find it.
 
 **Check.** The colours at the end of the line that `look.mjs` prints. Then cover the most important thing with your thumb. Does anything else in the picture have its colour?

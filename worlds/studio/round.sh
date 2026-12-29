@@ -14,7 +14,7 @@ if [ "$1" = --heard ]; then
   [ "$(wc -w <<< "$2")" -ge 8 ] || { echo "Say in one or two whole sentences what you make of it, and what you will do now."; exit 1; }
   mkdir -p ../persona/messages/read; for f in ../persona/messages/*.txt; do [ -e "$f" ] || continue; m=$(basename "$f" .txt); printf '\n\n**The answer, at %s:** %s\n' "$(date +%H:%M)" "$2" >> "../persona/message-$m.md"; mv "$f" ../persona/messages/read/; done; echo "The art director can read your answer. Go on."; exit 0
 fi
-unread
+unread; export IN_ROUND=1          # a message that comes now waits until this round is done (door.mjs)
 n=$1; shift
 if [ "$1" = --next ]; then
   [ "$(wc -w <<< "$2")" -ge 8 ] || { echo "Say in one or two whole sentences what you see, and what you will do because of it."; exit 1; }

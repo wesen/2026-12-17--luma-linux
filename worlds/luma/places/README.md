@@ -115,6 +115,8 @@ A mood paints everything that stands where it holds, and it colors the light. A 
 | `sky`, `haze`, `sun` | the sky above, the air at the horizon and in the distance, and the sun or the moon |
 | `light` | what glows: lamps, windows, the lamp of the small one that runs ahead of the visitor. Keep it warm. |
 
+What glows also lights what is around it, up to four meters away. For a fire this is too little. `.reach(2)` on the part that burns lets its light go eight meters, gives it the color of the flame, and lets it flicker: `kit.fireplace().edit('flame', flame => flame.reach(2))`. One sees it at dusk and at night.
+
 A name holds for everything that stands in this mood. If a stretch needs another ground, such as a beach before a meadow, give it a mood of its own, and let it go over into the next one where nobody sees the ground.
 
 A mood cannot make shade where there is none. First the sun has to stand low, or something has to stand in its way.

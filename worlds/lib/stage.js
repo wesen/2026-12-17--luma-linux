@@ -147,7 +147,7 @@ float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.1+7.)+.13*noise(p*4.3+3.)+.0
 const SHARED = `
 precision highp float;
 uniform vec3 ${NAMES.map(n => 'c_' + n).join(',')};
-uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
+uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform float reaches[12];uniform vec3 lampHues[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
 uniform float lowmist;uniform vec4 pond[16];
 // The hue of a low sun. All of these are 0 by default, and then nothing changes. sunHue and shadeHue: how much redder, greener and bluer than white the sunlight and the shade are.
 // leafy: how much of the sun behind a crown shines through its leaves. dusk: the color of the horizon on the side away from the sun, and how much of it there is. halo: how much more light there is around the sun, far from it and close to it.
@@ -488,11 +488,13 @@ void main(){
   float rim=pow(1.-max(0.,dot(n,v)),3.);
   c+=rim*mix(c_haze,c_sun,.5)*.20*(.3+.7*sky)*(look==6.?.25:1.);
   // #endregion
-  float dark=1.-.72*smoothstep(.10,.42,dot(c_sky,vec3(.3,.59,.11)));vec3 lampSum=vec3(0.);
-  for(int i=0;i<12;i++){vec3 d=lamps[i].xyz-vP;float r=length(d);if(lamps[i].w<=0.||r>4.)continue;
-    float w=lamps[i].w*pow(1.-r/4.,2.)*(.35+.65*smoothstep(-.1,.5,dot(n,d/max(r,.01))));lampSum+=lampColor*w*1.5;}
+  float dark=1.-.72*smoothstep(.10,.42,dot(c_sky,vec3(.3,.59,.11)));vec3 lampSum=vec3(0.);float fire_=0.,all_=0.;
+  for(int i=0;i<12;i++){vec3 d=lamps[i].xyz-vP;float r=length(d),far_=4.*reaches[i];if(lamps[i].w<=0.||r>far_)continue;
+    float w=lamps[i].w*pow(1.-r/far_,2.)*(.35+.65*smoothstep(-.1,.5,dot(n,d/max(r,.01))));lampSum+=lampHues[i]*w*1.5;all_+=w;if(reaches[i]>1.)fire_+=w;}
   vec3 lamps_=.9*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark,mine_=vec3(0.);
-  c+=(tint*.9+.03)*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark;
+  // Firelight covers up what color a thing has: even blue sand is orange beside a fire. Light alone can only add, so close to it some of the blue goes away as well.
+  if(fire_>0.)c*=mix(vec3(1.),vec3(1.06,.90,.52),.85*fire_/(1.+fire_));
+  c+=(mix(tint,vec3(.66),fire_>0.?.6*fire_/all_:0.)*.9+.03)*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark;
   //OWN
   vec3 lamp=mix(tint*.95,vTip*1.08,smoothstep(.35,.95,max(0.,dot(n,v))));lamp*=mix(1.,.80,smoothstep(.3,.9,fract(vAt.y*8.+.5)*step(.001,glow)));
   c=mix(c,lamp*(1.+.25*glow),clamp(glow*1.2,0.,1.));
@@ -812,7 +814,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wider: uni(1), wind: uni(1), windTurn: uni(new T.Vector2(1, 0)), windLean: uni(new T.Vector2()), unlined: uni(0), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), widen: uni(0), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), starry: uni(0), canopy: uni(0), lowmist: uni(0), pond: uni(Array.from({ length: 16 }, () => new T.Vector4())), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), reaches: uni(new Float32Array(12).fill(1)), lampHues: uni(Array.from({ length: 12 }, () => new T.Vector3(1, .7, .3))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), starry: uni(0), canopy: uni(0), lowmist: uni(0), pond: uni(Array.from({ length: 16 }, () => new T.Vector4())), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
@@ -1294,7 +1296,8 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   }
 
   // Light goes along with what carries it.
-  shine() { const off = this.settings.without.includes('lamps'); this.lit.forEach(({ node: n, strength }, i) => this.U.lamps.value[i].set(n.matrix[12], n.matrix[13], n.matrix[14], off ? 0 : n.paint.glow * strength)) }
+  // All lamps share one color, the one of the place. A light with a reach is a fire: it has the color of its flame, it is stronger, its light goes farther, and it is never quite still.
+  shine() { const off = this.settings.without.includes('lamps'), at = this.U.time.value; this.lit.forEach(({ node: n, strength }, i) => { const reach = n.paint.reach ?? 1, hue = this.U.lampHues.value[i].copy(this.U.lampColor.value); this.U.reaches.value[i] = reach; if (reach > 1) { const [r, g, b] = color(n.paint.tint ?? 'flower', this.palette); hue.set(.5 * r + .5, .5 * g + .28, .5 * b + .06); strength *= 1.6 * reach } this.U.lamps.value[i].set(n.matrix[12], n.matrix[13], n.matrix[14], off ? 0 : n.paint.glow * strength * (reach > 1 ? 1 + .10 * Math.sin(7.3 * at + i) + .06 * Math.sin(19 * at + 2 * i) : 1)) }) }
 
   dress(node) {
     const p = node.paint, tint = p.tint ?? 'stone', region = this.settings?.regions ? Math.min(this.palettes.length - 1, this.regionAt(node.matrix[12], node.matrix[14])) : 0, pal = this.settings?.regions ? this.palettes[region] : this.palette, cast = this.settings && node.shape?.label === 'cast'          // true light has no settings here, and takes a cast as a usual surface with colors of its own (trace.js)

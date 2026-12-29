@@ -550,7 +550,7 @@ const SETTINGS = {
   tint: 'Color in the light', shade: 'Color in the shadow', fade: 'The color it fades into towards its far end', marks: "Marks on the surface: 'stone', 'bark', 'leaf', 'skin', 'cap', 'agate', 'opal', 'film', 'metal', 'iron', 'veil', 'mossy', 'crown', 'beam' or 'plain'",
   tone: "How its shadows are drawn when the scene is printed: 'dots', 'lines', 'rings', 'strokes', 'cross', 'specks', 'black' or 'white'", darker: 'How much darker it is printed, from -1 to 1',
   matter: "What it is made of, for pictures of true light: 'matte', 'leaf', 'metal', 'pane', 'glass', 'wax' or 'lacquer'. Usually its marks decide",
-  grain: 'Scale of the marks on the surface', sway: 'How much the wind moves it', glow: 'How much light it gives off', wear: 'How much time has worked on metal: 0 is new, 1 is rusted, bleached and mossy', where: 'Keep the copy only when this is true',
+  grain: 'Scale of the marks on the surface', sway: 'How much the wind moves it', glow: 'How much light it gives off', reach: 'How far its light goes on what is around it, next to other lights: 1 is four meters. More than 1 is a fire, and flickers', wear: 'How much time has worked on metal: 0 is new, 1 is rusted, bleached and mossy', where: 'Keep the copy only when this is true',
   detail: 'The share of the triangles that is kept, from 0 to 1, for this part and all that it emits',
 }
 const setter = name => (s, value) => {

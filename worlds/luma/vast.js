@@ -487,7 +487,7 @@ export class Vast extends TwoEyes {
   light() {
     if (this.busy) return
     const f = this.U.focus.value, all = []
-    for (const place of this.places.values()) if (place.awake) for (const n of place.bright) if (n.paint.glow > .02) { const m = n.matrix, d = Math.hypot(m[12] - f.x, m[14] - f.z); if (d < 26) all.push({ d, node: n }) }
+    for (const place of this.places.values()) if (place.awake) for (const n of place.bright) if (n.paint.glow > .02) { const m = n.matrix, d = Math.hypot(m[12] - f.x, m[14] - f.z) / Math.sqrt(n.paint.reach ?? 1); if (d < 26) all.push({ d, node: n }) }          // one sees a fire from farther away than a lamp
     for (const [x, y, z, glow] of this.scenery.lights(f.x, f.z, 26)) { const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]; all.push({ d: Math.hypot(x - f.x, z - f.z), node: { matrix: m, paint: { glow, tint: 'light' } } }) }
     const dark = smooth(7.5, 7.8, this.sky?.part ?? 0) * (1 - smooth(8.5, 8.75, this.sky?.part ?? 0)); if (dark > .02) for (const s of (this.trail_ ?? []).slice(0, 5)) { const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, s.x, this.heights.at(s.x, s.z) + .25, s.z, 1]; all.push({ d: Math.hypot(s.x - f.x, s.z - f.z), node: { matrix: m, paint: { glow: .55 * dark, tint: 'light' } } }) }
     all.sort((a, b) => a.d - b.d); const chosen = []
