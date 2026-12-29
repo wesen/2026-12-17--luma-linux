@@ -19,14 +19,14 @@ export const LISTENS = 8, LIES = 14, SLIPS = 9
 export const GIFTS = {
   bell: { ...GIFTWORDS.bell, key: 'B', words: 'Ring the bell' }, mirror: { ...GIFTWORDS.mirror, key: 'Q', words: 'Hold up the mirror', off: 'Put the mirror away' }, comb: { ...GIFTWORDS.comb, key: 'C', words: 'Use the comb' }, slips: { ...GIFTWORDS.slips, key: 'N', words: 'Put a slip on it' },
 }
-// How they look on paper.
-const LINES = {
-  bell: `<path d="M24 6V11M14 34C14 34 15 14 24 14S34 34 34 34ZM11 34H37" fill="none"/><circle cx="24" cy="38.500" r="3" fill="${PAPER}"/>`,
-  mirror: `<circle cx="24" cy="19" r="14" fill="${INK}"/><circle cx="24" cy="19" r="10.500" fill="none"/><path d="M24 33V45" stroke-width="5"/><path d="M19 23C20 17 23 14 28 13" fill="none"/>`,
-  comb: `<path d="M6 22C10 8 38 8 42 22Z" fill="${INK}"/><path d="M9 22V36M13 22V38M17 22V39M21 22V40M25 22V40M29 22V40M33 22V39M37 22V38" fill="none"/>`,
-  slips: `<path d="M14 5H27V41H14Z" fill="${INK}"/><path d="M20.500 11V17M17 20H24M20.500 20V34M17 27L24 31" fill="none"/><path d="M30 8L35 9L29 44L24 43" fill="none"/>`,
+// How they look on white paper: flat and black. pale: a line of paper on something black.
+const pale = `fill="none" stroke="${PAPER}"`, LINES = {
+  bell: `<path d="M24 5V14" fill="none"/><path d="M13 34C15 31 14 14 24 14S33 31 35 34Z"/><path d="M10 34.500H38" fill="none" stroke-width="3"/><circle cx="24" cy="39.500" r="3"/><path d="M19.500 29C20 23 20.500 19.500 23 18" ${pale}/>`,
+  mirror: `<circle cx="24" cy="18" r="14"/><circle cx="24" cy="18" r="10.500" ${pale}/><path d="M24 33V44" stroke-width="5"/><path d="M18.500 21C19.500 15.500 22.500 12.500 27.500 12" ${pale}/>`,
+  comb: `<path d="M6 23C10 8 38 8 42 23Z"/><path d="M9 22V36M13 22V38M17 22V39M21 22V40M29 22V40M33 22V39M37 22V38" fill="none"/>`,
+  slips: `<path d="M14 5H27V41H14Z"/><path d="M20.500 11V17M17 20H24M20.500 20V34M17 27L24 31" ${pale}/><path d="M31 8L36 9L30 44L25.500 43.500" fill="none"/>`,
 }
-export const drawingOf = key => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); for (const [k, v] of Object.entries({ viewBox: '0 0 48 48', 'aria-hidden': 'true', stroke: PAPER, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'x-thing' })) s.setAttribute(k, v); s.innerHTML = LINES[key] ?? ''; return s }
+export const drawingOf = key => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); for (const [k, v] of Object.entries({ viewBox: '0 0 48 48', 'aria-hidden': 'true', fill: INK, stroke: INK, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'x-thing' })) s.setAttribute(k, v); s.innerHTML = LINES[key] ?? ''; return s }
 
 // ---------------------------------------------------------------- where they lie
 
@@ -103,7 +103,7 @@ export class Gifts {
   // Somebody has got one of them. quiet: without a word, for tests and for the next visit.
   receive(key, quiet = false) {
     const g = GIFTS[key]; if (!g || this.has(key)) return; const { walk } = this; walk.book.gifts[key] = Date.now(); walk.book.store(); walk.tools_?.(); if (quiet) return; const coarse = matchMedia('(pointer: coarse)').matches
-    this.el.replaceChildren(drawingOf(key), el('h2', {}, g.title), el('p', {}, g.says), ...coarse ? [] : [el('p', {}, g.key)]); this.el.hidden = false; this.el.classList.remove('gone'); clearTimeout(this.shown); this.shown = setTimeout(() => this.put(), 9000); this.since = performance.now(); this.hear(pop, .5)
+    this.el.replaceChildren(drawingOf(key), el('h2', {}, g.title), el('p', {}, coarse ? g.touch ?? g.says : g.says), coarse ? '' : el('kbd', {}, g.key)); this.el.hidden = false; this.el.classList.remove('gone'); clearTimeout(this.shown); this.shown = setTimeout(() => this.put(), 9000); this.since = performance.now(); this.hear(pop, .5)
   }
   put() { if (this.el.hidden) return; clearTimeout(this.shown); this.el.classList.add('gone'); setTimeout(() => { this.el.hidden = true }, 700) }
   // at: where it sounds, [x, y, z]. always: also when somebody has not asked for sound, because he has struck something himself.
