@@ -9,7 +9,6 @@ import { ear } from '../visage.js'
 import { lids, shoots } from '../oddgreen.js'
 import { crossed, lidded } from '../oddlife.js'
 import { ground, living, furnish } from './built.js'
-import { waiter } from '../thousand.js'
 import { hold, lerp, soft, wavy } from '../earth.js'
 
 // #region places

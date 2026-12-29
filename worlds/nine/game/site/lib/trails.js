@@ -5,7 +5,7 @@ import { cheapest, calm, evenly, mover, FOOT } from './atlas.js'
 import { outer, inner, ledge, axis, onLedge, turnAt, broken, edgeOut, shapeAt, SPIRAL, COLUMN, HALL } from './whorl.js'
 import { GATES, COURT, gatesOf } from './regions/hollow.js'
 import { ROPES, DOWN } from './regions/throat.js'
-import { axisOf, WAITER, waysPast } from './valley.js'
+import { axisOf, RAIL, WAITER, waysPast } from './valley.js'
 import { NET } from './net.js'
 import { placeFinds, afoot, finds as FINDS } from './finds.js'
 
@@ -341,7 +341,7 @@ export function journey(sketch, options, { region, wonders, flows, rock = null }
   // The small places that no way leads to, 18 meters away from every trodden one. A trail comes by where it is not far out of its way.
   // Four of them have their home at the end of a hidden way. This way counts as well: from its end one has to come over to them without a step that is too high. (Its last plate may still lie in the water.)
   const along = ({ at: [a, b], front: [x, z] }) => { const n = Math.ceil(Math.hypot(x - a, z - b) / .7), P = Array.from({ length: n + 1 }, (_, i) => above(lerp(x, a, i / n), lerp(z, b, i / n))); const dry = P.findIndex(y => y > .1); return dry >= 0 && dry < 3 && P.slice(dry).every((y, i, L) => y > .1 && (!i || Math.abs(y - L[i - 1]) < .62)) }
-  const above = (x, z) => sketch.height.at(x, z) - sea, fine = rock ? (x, z) => rock(x, z) - sea : above, reached = () => afoot(fine, all.map(({ kind, points }) => ({ kind, points: points.map(p => [p.x, p.y - sea, p.z]) }))), wild = { seed, height: above, fine, taken: takenOf(places), afoot: reached(), region, wet: wetland(flows.streams), ways: all }
+  const above = (x, z) => sketch.height.at(x, z) - sea, fine = rock ? (x, z) => rock(x, z) - sea : above, reached = () => afoot(fine, all.map(({ kind, points }) => ({ kind, points: points.map(p => [p.x, p.y - sea, p.z]) }))), wild = { seed, height: above, fine, taken: [...takenOf(places), ...chart ? [] : track], afoot: reached(), region, wet: wetland(flows.streams), ways: all }
   const homes = places.flatMap(place => (NET[place.key] ?? []).filter(w => w.find && FINDS[w.find[0]]).map(({ find: [key, at, from], legs }) => { const move = moved(place), a = move(at), f = move(from ?? legs.at(-1)[1].at(-1)), { room, level } = FINDS[key]; return { key, at: a.slice(0, 2), turn: 90 * Math.round(Math.atan2(f[0] - a[0], f[1] - a[1]) * 4 / TAU), room, level, region: place.key, front: f.slice(0, 2), seen: null, seed, home: true } })).filter(h => !chart || all.every(w => w.kind === 'ride' || w.points.every(p => p.under || p.on === 'shell' || Math.hypot(p.x - h.at[0], p.z - h.at[1]) > h.room + 2.5))).filter(h => { const y = wild.fine(...h.at); return (wild.afoot(...h.at) || along(h)) && Array.from({ length: 12 }, (_, k) => wild.fine(h.at[0] + .8 * h.room * Math.sin(.5236 * k), h.at[1] + .8 * h.room * Math.cos(.5236 * k))).every(v => Math.abs(v - y) < 1) })          // on another island, a trodden way may lead right through such a home. Or nobody gets there. Then it lies somewhere else, like all the others
   finds = placeFinds({ ...wild, count: 60, off: 9, apart: 24, clear: 22, seen: 9, wonders: [...wonders, ...homes.map(h => h.at)], without: homes.map(h => h.key) })          // each of them alone: 24 meters to the next one
   finds.push(...homes); layAll('trail', 'hidden')
@@ -421,8 +421,10 @@ function signpost({ all, ring, sea, fine, region, finds, start, seed }) {
     for (const s of [-side, side]) { const at = [p.x + u[1] * s * far_, p.z - u[0] * s * far_]; if (Math.abs(fine(...at) - (p.y - sea)) > .7 || fine(...at) < .05 || finds.some(f => Math.hypot(f.at[0] - at[0], f.at[1] - at[1]) < 7) || all.some(w => w.kind !== 'ride' && w.points.some(q => Math.hypot(q.x - at[0], q.z - at[1]) < .62))) continue; const { room, level } = FINDS.arms; return { key: 'arms', at: at.map(v => Math.round(v * 100) / 100), turn: 0, room, level: .5, region: region(...at), front: [p.x, p.z], seen: [p.x, p.z], seed: seed % 97, home: true, now: { headings: [heading(p, b), heading(p, a), heading(p, out)] } } } }
   return null
 }
-// What a district has put on its ground: things that stand somewhere (stands), and the feet of whatever is large (posts). No small place stands among them. [x, z, radius]
-export const takenOf = places => places.flatMap(p => [...(p.stands ?? []).flatMap(([, , , solid = 0, spots, more = {}]) => (Array.isArray(spots) ? spots : spots?.flat ?? []).map(([u, v, , scale = 1]) => [...p.place(u, v), Math.max(more.room || 0, 1.2, (+solid || 0) + .9) * scale])), ...(p.posts ?? []).map(([u, v, r]) => [...p.place(u, v), r * (p.size ?? 1)])])
+// The railway of the first night: nobody puts anything on the rails.
+const track = Array.from({ length: Math.ceil((RAIL.east - RAIL.west) / 5) }, (_, i) => [RAIL.west + 5 * i, RAIL.z, RAIL.half])
+// What a district has put on its ground: things that stand somewhere (stands), and the feet of whatever is large (posts). No small place stands among them, and none where a district wants to keep its ground for itself (keeps: [[u, v, r], …]). [x, z, radius]
+export const takenOf = places => places.flatMap(p => [...(p.stands ?? []).flatMap(([, , , solid = 0, spots, more = {}]) => (Array.isArray(spots) ? spots : spots?.flat ?? []).map(([u, v, , scale = 1]) => [...p.place(u, v), Math.max(more.room || 0, 1.2, (+solid || 0) + .9) * scale])), ...[...p.posts ?? [], ...p.keeps ?? []].map(([u, v, r]) => [...p.place(u, v), r * (p.size ?? 1)])])
 // A trail makes a small detour to a place if it lies not farther than 15 meters beside it.
 function passing(points, finds, seen, most = 15) {
   const out = points.map(p => [...p])

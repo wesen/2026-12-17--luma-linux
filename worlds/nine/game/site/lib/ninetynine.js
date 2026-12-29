@@ -17,6 +17,8 @@ export const INKS = { ink: '#0b0a0a', night: '#2b2b2b', fog: '#595959', far: '#8
 const glsl = hex => `vec3(${[1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`
 // This world is empty first. A surface is solid black or blank paper, with a clean edge between the two, and only at some places does this edge fray into lines. A thing can say that it matters: then the lines gather on it. It can also say that nobody shall draw a line on it.
 export const matters = (thing, how = 1) => thing.printed({ darker: how }), quiet = thing => thing.printed({ darker: -1 })
+// SMALL: the darker of white things that are small, and of which there are many (smallones.js). From a few meters on the pen that goes around them is a fine one, or a crowd of them would become a black mass of lines.
+export const SMALL = -4 / 7
 // contoured(thing): this one is somebody. In the dark and in the red hour a thin white line goes all the way around him, because black before black is nobody. The bodies of all crowds (throng.js) have it by themselves.
 export const contoured = thing => thing.printed({ darker: SOMEBODY })
 
@@ -225,7 +227,7 @@ void main(){
   float white_h=step(.5,sunPower)*smoothstep(22.,66.,eye.y),line=0.,large=0.,crease=0.,outer=0.,shut=0.,fog=0.,up=0.,lit=0.,before=0.;vec3 n=vec3(0.,0.,1.),w=eye;
   vec3 dir=normalize(world*vec3((uv*2.-1.)*tanHalf,-1.));vec2 q=gl_FragCoord.xy+vec2(-atan(world[2].x,world[2].z)*size.x/tanHalf.x,asin(clamp(-world[2].y,-1.,1.))*size.y/tanHalf.y)*.5;
   if(!sky){
-    n=unpack(s.xy);vec3 p=where(uv,z);w=world*p+eye;vec3 N=world*n;up=N.y;lit=dot(N,moonDir);vec3 pen=penOf(s);float thick=nib*pen.x*prints.y*(.45+1.15*noise(gl_FragCoord.xy/71.+3.))*mix(1.45,.70,smoothstep(4.,40.,z)),step_=.02+z*.012+z*z*.0011;vec2 wob=(vec2(noise(gl_FragCoord.xy/17.),noise(gl_FragCoord.xy/17.+40.))-.5)*1.3;
+    n=unpack(s.xy);vec3 p=where(uv,z);w=world*p+eye;vec3 N=world*n;up=N.y;lit=dot(N,moonDir);vec3 pen=penOf(s);float thick=nib*pen.x*prints.y*(.45+1.15*noise(gl_FragCoord.xy/71.+3.))*mix(1.45,.70,smoothstep(4.,40.,z))*mix(1.,.55,white*step(.5,spare)*step(spare,.65)*smoothstep(2.,12.,z)),step_=.02+z*.012+z*z*.0011;vec2 wob=(vec2(noise(gl_FragCoord.xy/17.),noise(gl_FragCoord.xy/17.+40.))-.5)*1.3;
     for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 u=uv+(vec2(cos(a),sin(a))*thick+wob*.5)/size;vec4 k=textureLod(shapes,u,0.);before=max(before,step(k.w,z-2.-.10*z));if(k.w>z+.0001||k.z==s.z){float gap=abs(dot(n,where(u,min(k.w,400.))-p))/step_,e=smoothstep(.8,2.2,gap)*step(z,k.w);if(k.z!=s.z&&k.w<500.)e+=.8*smoothstep(-.01,.9,(k.w-z)/(z*z*.0016+.02));line+=e;large+=e*smoothstep(.02,.12,(min(k.w,400.)-z)/z);if(k.z!=s.z)outer+=e;if(k.z==s.z)crease+=smoothstep(.12,.45,1.-dot(n,unpack(k.xy)));}}
     crease*=1.-smoothstep(10.,30.,z);
     if(deeply>.5&&wet<.5&&t>.14&&z<48.){float turn=hash(gl_FragCoord.xy)*6.283,reach=.80/(z*tanHalf.y*2.);for(int i=0;i<12;i++){float r=(float(i)+.6)/12.,a=turn+float(i)*2.4;vec2 u=uv+vec2(cos(a),sin(a))*r*reach*vec2(size.y/size.x,1.);vec3 e=where(u,textureLod(shapes,u,0.).w)-p;float d2=dot(e,e);shut+=max(0.,dot(n,e)-.02-.004*z)/(d2+.03)*step(d2,1.4);}shut=1.-exp(-shut*.12);}
@@ -284,7 +286,7 @@ export const sheet = handmade('Ninety-Nine', { pen: 'return vec3(1.15,1.,0.);', 
 // #region districts
 // How each district is printed: which color it has, if any, and what lies on its ground. Nobody else has to know it. A thing that shall be red although its district is not says so with a color of its own.
 const PRINTED = {
-  landing: ['Yellow', 'wetland'], terraces: ['Yellow', 'wetland'], yard: ['Yellow', 'wetland'], hollow: ['Red', 'tufts'], moor: ['Red', 'tufts'], sands: ['Red', 'pebbles'], fen: ['', 'wetland'], forest: ['', 'tufts'], throat: ['', 'pebbles'], spire: ['', 'wetland'],
+  landing: ['Yellow', 'wetland'], terraces: ['Yellow', 'wetland'], yard: ['Yellow', 'wetland'], hollow: ['Red', 'tufts'], moor: ['Red', 'wetland'], sands: ['Red', 'pebbles'], fen: ['', 'wetland'], forest: ['', 'tufts'], throat: ['', 'pebbles'], spire: ['', 'wetland'],
 }
 export const printOf = key => { const [color, soil] = PRINTED[key] ?? ['', 'wetland'], palette = ('Ninety-Nine ' + color).trim(); return { palette, night: palette, ground: { soil, patch: null, rock: 'bank' } } }
 // #endregion

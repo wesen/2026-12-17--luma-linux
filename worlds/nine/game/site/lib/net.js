@@ -57,10 +57,6 @@ export const NET = {
     { key: 'behind', first: true, kind: 'trail', title: 'Behind the School', ends: ['ring', 'ring'], legs: [['land', [[-96, -112], [-104, -140], [-118, -146], [-146, -146], [-150, -128], [-150, -100], [-147, -84]], { straight: true }]],
       clue: 'A narrow way goes around the house. From there one sees the windows of the other side.' },
   ],
-  moor: [
-    { key: 'upper', kind: 'trodden', title: 'Along the upper rows', ends: ['ring', 'ring'], legs: [['land', [[-155.2, -19.1], [-176.7, -21.7], [-178.0, 0.0], [-177.0, 18.6], [-155.5, 16.3]]]],
-      clue: 'A lane goes on up, between the backs of the last ones.', stay: 'The rows go on, all of them the same.' },
-  ],
   sands: [
     { key: 'dry', kind: 'trail', title: 'Up the old river', ends: ['ring', 'ring'], legs: [['land', [[-90, 84], [-84, 62], [-80, 38], [-80, 14], [-85, -12], [-98, -34], [-112, -46]]]],
       clue: 'The bed goes on between two banks, pale, and nothing lies in it.' },
