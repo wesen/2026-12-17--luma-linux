@@ -91,10 +91,10 @@ void main(){
     // Each eye is an ordinary camera, as the library expects it: symmetric, and wide enough for the shifted half of the display. The shift comes with present().
     const w = Math.round(width * scale * more[0]), h = Math.round(height * scale * more[1]), tall = more[1] / o[5]
     this.held_ = { position: head.position.clone(), quaternion: head.quaternion.clone(), ipd: view.ipd, w, h, tall, turn }
-    const ahead = new T.Vector3(0, 0, -1).applyQuaternion(head.quaternion).setY(0), p = head.position
+    const true_ = new T.Vector3(0, 0, -1).applyQuaternion(head.quaternion), ahead = true_.clone().setY(0), p = head.position, from = p.toArray()
     if (ahead.lengthSq() < 1e-4) ahead.set(0, 0, -1)
     ahead.normalize().multiplyScalar(6)
-    this.eyes = { from: p.toArray(), look: [p.x + ahead.x, p.y - .8, p.z + ahead.z], exact: true }          // around this place are the shadows and the motes
+    this.eyes = { from, look: [p.x + ahead.x, p.y - .8, p.z + ahead.z], exact: true, gaze: { from, look: [p.x + 6 * true_.x, p.y + 6 * true_.y, p.z + 6 * true_.z] } }          // look: around this place are the shadows and the motes. gaze: where the visitor looks in truth, up and down as well, for whoever lives here and wants to know it
     // One camera for what either eye sees: a little behind the head, between the eyes.
     const c = this.both; this.look(c, new T.Vector3(0, 0, view.ipd / 2 / (tall * w / h)))
   }

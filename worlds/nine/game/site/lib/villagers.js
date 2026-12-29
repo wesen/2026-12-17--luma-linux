@@ -1,11 +1,12 @@
 // The village stands in the rice field. In thirty houses there is nobody, and here they are: in the water up to their shins, in rows, with the same distance between them, as one plants rice. All of them face the Heap. Nobody turns around. (nine/scenes/field.js is the drawing. The one who placed them has taken group pictures for thirty years.)
 // One of them is too many, and stands between two others. One ring on the water is free. The two are one fact: it is a place that belongs to somebody.
-// Whoever stands still in the free ring stands among them, and then they look where he looks: those beside him first, and those at the end of the rows two seconds later. So he never sees a face, wherever he turns.
+// Whoever stands still in the free ring stands among them, and then they look where he looks: those beside him first, and those at the end of the rows two seconds later. So he never sees a face, wherever he turns. And when he looks down at the water, the whole village bows.
 import { aloft, part } from './core.js'
 import { cast } from './cast.js'
 import { Joinery } from './joinery.js'
 import { keeper } from './tenants.js'
 import { gazeFrom, personOf, standingOn, turned } from './standing.js'
+import { staysAt } from './stays.js'
 
 const TAU = 2 * Math.PI, DEG = 180 / Math.PI, hold = (v, a, b) => Math.min(b, Math.max(a, v))
 // #region rows
@@ -31,9 +32,9 @@ export const villageIn = (place, world) => {
   const all = [...WHO.map((_, k) => seats.filter(q => q.k === k)), [{ u: ONE_MORE[0], v: ONE_MORE[1] }]], middle = [PLANTED[0], PLANTED[1] - (ROWS - 1) / 2 * DZ], [mx, mz] = at(...middle)
   const crowd = keeper('villagers', stage => {
     const gaze = gazeFrom({ at: [x0, z0], facing }), does = (q, now) => {
-      q.away ??= Math.hypot(q.x - x0, q.z - z0); const a = gaze(now, .3 + .17 * q.away), off = turned((a ?? 0) - q.yaw), fast = a === null ? .7 : 2.6; q.yaw = turned(q.yaw + hold(off * 5, -fast, fast) * now.dt)          // a head that turns, and slows down before it is there
+      q.away ??= Math.hypot(q.x - x0, q.z - z0); const a = gaze(now, .3 + .17 * q.away), off = turned((a ?? 0) - q.yaw), fast = a === null ? .7 : 2.6; q.yaw = turned(q.yaw + hold(off * 5, -fast, fast) * now.dt); const low = gaze.state.down; q.nod += hold(((low > 0 ? 1.35 * low : low) - q.nod) * 4, -1.1, 1.1) * now.dt          // a head that turns, and slows down before it is there
     }
     return all.map((list, k) => standingOn(stage, list.map(spot), { person: people()[k], does, name: `village ${k}` }))
   }, world)
-  return [{ key: 'villagers', at: [mx, mz], y: water, turn: 0, part: crowd }, { key: 'village rings', at: [mx, mz], y: water + .012, turn: facing * DEG + 180, part: part('rings on the water').emit(ringsOf([...seats, { u: FREE[0], v: FREE[1] }, { u: ONE_MORE[0], v: ONE_MORE[1] }].map(({ u, v }) => [u - middle[0], v - middle[1]])), aloft([[0, 0, 0]])) }]
+  return [{ key: 'villagers', at: [mx, mz], y: water, turn: 0, part: crowd }, staysAt(world, { key: 'fen', at: [x0, z0], y: H.at(x0, z0) + water, facing, measure: { arm: LONG_ARM.arm } }), { key: 'village rings', at: [mx, mz], y: water + .012, turn: facing * DEG + 180, part: part('rings on the water').emit(ringsOf([...seats, { u: FREE[0], v: FREE[1] }, { u: ONE_MORE[0], v: ONE_MORE[1] }].map(({ u, v }) => [u - middle[0], v - middle[1]])), aloft([[0, 0, 0]])) }]
 }

@@ -7,6 +7,7 @@
 //   --film <pictures>:<seconds>[:<later>]                             stays at each place and takes so many pictures, so many seconds apart, and the first one so many seconds later. The time of the night runs about five times as fast
 //   --now <name>=<value>                                              a state of this night that one would have to wait for, such as taken=1 (world.now)
 //   --follow <who>[:<meters up>]                                      the head turns to somebody who lives here (world.now.who, tenants.js), such as fishers:4, or to a point, such as -88,110:1
+//   --tell <expression>                                               says a value next to each picture, for whoever does not believe what he sees. It knows now, who, world and stage, such as 'who.villagers[0].who[0].nod'
 // If you have changed nine/game, first run: python3 collection/import.py --nine
 import './help.mjs'
 import {chromium} from 'playwright-core'
@@ -14,7 +15,7 @@ import {mkdirSync} from 'node:fs'
 import {readFile} from 'node:fs/promises'
 import {extname, resolve} from 'node:path'
 const args = process.argv.slice(2), flag = n => { const i = args.indexOf(n); return i >= 0 && !!args.splice(i, 1) }, option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }
-const film = option('--film')?.split(':').map(Number), follow = option('--follow')?.split(':'), state = option('--now')?.split('='), hour = option('--hour'), lamp = flag('--lamp'), names = flag('--names'), [folder, night, ...wanted] = args; if (!night || !names && !wanted.length) { console.log('usage: node studio/night.mjs <folder> <night> <name> ...     --help says more'); process.exit(1) }
+const film = option('--film')?.split(':').map(Number), follow = option('--follow')?.split(':'), state = option('--now')?.split('='), hour = option('--hour'), tell = option('--tell'), lamp = flag('--lamp'), names = flag('--names'), [folder, night, ...wanted] = args; if (!night || !names && !wanted.length) { console.log('usage: node studio/night.mjs <folder> <night> <name> ...     --help says more'); process.exit(1) }
 const browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist']}), types = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp'}, began = Date.now()
 try {
   const page = await browser.newPage({viewport: {width: 1100, height: 688}}); let broken = null; page.on('pageerror', e => { broken ??= e; console.log(e.stack?.slice(0, 600)) }); page.on('console', m => { if (m.type() === 'error') console.log(m.text().slice(0, 600)) })
@@ -33,13 +34,14 @@ try {
     if (fast) land.clock += .08; const who = point ? {x: point[0], z: point[1]} : [land.world.now.who?.[name]].flat(3).find(q => q && Number.isFinite(q.x)), {position: [x, y, z], quaternion: [a, b, c, d]} = pilot.head()
     if (who) { const dx = who.x - x, dz = who.z - z, now = Math.atan2(2 * (a * c + b * d), 1 - 2 * (a * a + b * b)), pitch = Math.atan2((who.y ?? land.high(who.x, who.z)) + +up - y, Math.hypot(dx, dz)); mouse.yaw += .3 * near(Math.atan2(-dx, -dz) - now); mouse.pitch += .3 * (Math.max(-1.3, Math.min(1.3, pitch)) - mouse.pitch) }
     requestAnimationFrame(next) })() }, [!!film, follow])
+  const told = async () => { if (tell) console.log('      ', await page.evaluate(code => { const {world, stage} = worlds.land, now = world.now, who = now.who; try { return JSON.stringify(new Function('now', 'who', 'world', 'stage', `return ${code}`)(now, who, world, stage), (_, v) => typeof v === 'number' ? +v.toFixed(3) : v) } catch (e) { return String(e) } }, tell)) }
   for (const w of wanted) {
     const [name, a, b] = w.split(':'); let spot, file = w.replace(/[:,]/g, '_')
     if (/^-?[\d.]+,-?[\d.]+$/.test(name)) { const [x, z] = name.split(',').map(Number); spot = {x, z, turn: +(a ?? 0) * Math.PI / 180} }
     else { const p = places.find(p => p.key === name); if (!p) { console.log(`There is no '${name}' in this night. --names says which places there are.`); continue }
       spot = await page.evaluate(([key, far, turn]) => { const t = window.spots.find(t => t.page.id.endsWith('/' + key)), f = [...worlds.land.world.finds ?? [], ...worlds.land.world.wonders ?? []].find(q => q.key === key), front = f?.front ? Math.atan2(f.front[0] - f.at[0], f.front[1] - f.at[1]) : 0, h = front + turn * Math.PI / 180; return {x: t.at[0] + far * Math.sin(h), z: t.at[2] + far * Math.cos(h), turn: h} }, [name, +(a ?? 6), +(b ?? 0)]) }
     await page.evaluate(([s, hour]) => { worlds.enter(worlds.land.name, s); worlds.land.things = []; if (hour !== null) worlds.land.world.now.hour = +hour }, [spot, hour]); await page.waitForTimeout(700); await page.waitForFunction(() => worlds.mode === 'walk' && worlds.land.stage.pairReady && worlds.light.now > .95, null, {timeout: 20000}).catch(() => console.log('(the eyes were not used to the light yet)')); await page.waitForTimeout(+(process.env.STAY ?? 1500))
-    if (film) { const from = await page.evaluate(() => worlds.land.clock) + (film[2] ?? 0); for (let k = 0; k < film[0]; k++) { await page.waitForFunction(t => worlds.land.clock >= t, from + k * film[1], {timeout: 60000, polling: 30}); await page.screenshot({path: `${folder}/${file}-${String(k).padStart(2, '0')}.jpg`, quality: 90}) } console.log(`${film[0]} pictures of ${file}, ${film[1]} s apart, after ${Math.round((Date.now() - began) / 1000)} s`); continue }
-    await page.screenshot({path: `${folder}/${file}.jpg`, quality: 92}); console.log(`${file}.jpg   from ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`)
+    if (film) { const from = await page.evaluate(() => worlds.land.clock) + (film[2] ?? 0); for (let k = 0; k < film[0]; k++) { await page.waitForFunction(t => worlds.land.clock >= t, from + k * film[1], {timeout: 60000, polling: 30}); await page.screenshot({path: `${folder}/${file}-${String(k).padStart(2, '0')}.jpg`, quality: 90}); await told() } console.log(`${film[0]} pictures of ${file}, ${film[1]} s apart, after ${Math.round((Date.now() - began) / 1000)} s`); continue }
+    await page.screenshot({path: `${folder}/${file}.jpg`, quality: 92}); console.log(`${file}.jpg   from ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`); await told()
   }
 } finally { await browser.close() }

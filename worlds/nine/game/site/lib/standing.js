@@ -43,12 +43,12 @@ export function standingOn(stage, spots, { person, does = null, far = 340, near 
 
 // #region gaze
 // Where does the visitor look who stands in the free place, and where has he looked a moment ago? place: { at: [x, z], wide, facing: in radians }. after: so long he has to stand still before it counts.
-// Gives a function of the moment and of how many seconds ago. It answers with an angle from the direction in which all of them face, or null while nobody stands there.
+// Gives a function of the moment and of how many seconds ago. It answers with an angle from the direction in which all of them face, or null while nobody stands there. How far down he has looked at that moment stands in state.down.
 export function gazeFrom({ at, wide = .62, facing = 0 }, after = 1.1) {
-  const past = []; let last = null, since = 0; const S = { inside: false, since: 0 }
+  const past = []; let last = null, since = 0; const S = { inside: false, since: 0, down: 0 }
   return Object.assign((now, late = 0) => {
-    if (now.t !== last) { const g = now.guest; last = now.t; const here = Math.hypot(g.x - at[0], g.z - at[1]) < (S.inside ? 1.5 : 1) * wide; since = here ? since + now.dt : 0; S.inside = here && (S.inside || since > after); S.since = S.inside ? S.since + now.dt : 0; past.push([now.t, S.inside ? turned(Math.atan2(g.look[0], g.look[2]) - facing) : null]); while (past.length > 2 && past[1][0] < now.t - 6) past.shift() }
-    let i = past.length - 1; while (i > 0 && past[i][0] > now.t - late) i--; return past[i]?.[1] ?? null
+    if (now.t !== last) { const g = now.guest; last = now.t; const here = Math.hypot(g.x - at[0], g.z - at[1]) < (S.inside ? 1.5 : 1) * wide; since = here ? since + now.dt : 0; S.inside = here && (S.inside || since > after); S.since = S.inside ? S.since + now.dt : 0; past.push([now.t, S.inside ? turned(Math.atan2(g.look[0], g.look[2]) - facing) : null, S.inside ? Math.atan2(-g.look[1], Math.hypot(g.look[0], g.look[2])) : 0]); while (past.length > 2 && past[1][0] < now.t - 6) past.shift() }
+    let i = past.length - 1; while (i > 0 && past[i][0] > now.t - late) i--; S.down = hold(past[i]?.[2] ?? 0, -.6, .8); return past[i]?.[1] ?? null
   }, { state: S })
 }
 // #endregion

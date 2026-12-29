@@ -31,7 +31,7 @@ export function sight(world, x, y, z, size, close = 34, most = 400) {
 // Where does a stage look from, and where to? A visitor has eyes. A place has a camera, and before the first picture it only has the numbers that somebody has given. look: null if only the camera knows it.
 const GAZE = { from: [0, 0, 0], look: null }
 export function gaze(stage) {
-  if (stage.seen?.from) return stage.seen; if (!stage.done) return stage.settings ?? GAZE
+  if (stage.seen?.from) return stage.seen.gaze ?? stage.seen; if (!stage.done) return stage.settings ?? GAZE
   const { x, y, z } = stage.camera.position; GAZE.from[0] = x; GAZE.from[1] = y; GAZE.from[2] = z; return GAZE
 }
 // The time of the picture. On a slow computer the steps of a session are shorter than the time between two pictures, and everything that follows from the time has to agree with everything else.
