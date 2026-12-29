@@ -429,7 +429,7 @@ export class Wander extends Visit {
   // A picture for the journal is a shot, { url, mark }, or null if there is nothing to be seen. mark, from 0 to 1, says how good it is: how many tones it has, how little of it is one flat surface, how many edges there are, and whether something glows in a color. A better one takes the place of a worse one.
   photo({ from, look, lens }) {
     try {
-      const { stage } = this, c = this.album ??= el('canvas'), [W, H] = shelf.works ? [704, 528] : [528, 396]; stage.still(c, W, H, { from, look, lens }); Stage.forget(W, H, this.canvas); this.actor.touch(); const mark = this.mark_(c); if (!mark) return null
+      const { stage } = this, c = this.album ??= el('canvas'), [W, H] = shelf.works ? [704, 528] : [528, 396]; stage.still(c, W, H, { from, look, lens }); const mark = this.mark_(c); Stage.forget(W, H, this.canvas); this.actor.touch(); if (!mark) return null          // judged before the hidden pictures go: WebKit only copies the still when somebody looks at it, and would find a black sheet
       const url = c.toDataURL('image/webp', .78); return { url: url.startsWith('data:image/webp') ? url : c.toDataURL('image/jpeg', .8), mark }          // Safari writes no WebP
     } catch (e) { console.error(e); return null }
   }
