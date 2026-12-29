@@ -129,6 +129,15 @@ export const feather = asks('kit.feather', { length: 1, wide: .19, bars: 7, tint
   for (let i = 0; i < n; i++) for (const side of [1, -1]) all = all.emit(part(i % 2 ? 'bar' : 'vane').marks('leaf').tint(i % 2 ? bar : tint).shade(i % 2 ? 'dark' : bar).fade(i % 2 ? bar : tint).shape(vane(side, ...piece(i))).sway(.25))
   return all.emit(part('down').marks('plain').tint(tint).shade(bar).fade(tint).shape(blade({ length: .17 * L, width: .016 * L, curl: 1.9 })).sway(1), aloft(Array.from({ length: 14 }, (_, i) => { const [x, y, z] = spine(.09 + .011 * i); return [x, y, z, i % 2 ? 90 + 9 * i : -90 - 7 * i] })))
 })
+// A flat stone with a hole in it, as one finds them on beaches. It stands on its edge. If the sun is low, its long shadow has a window of light in it.
+export const holestone = asks('kit.holestone', { size: .4, hole: .3, tint: 'stone', shade: 'ridge' }, ({ size: s, hole, tint, shade }) => {
+  const around = 2 * Math.PI
+  return part('holestone').marks('stone').tint(tint).shade(shade).fade(tint).shape(sheet((v, w) => {
+    const a = around * v - Math.PI / 2, c = Math.cos(a), q = Math.sin(a), out = .5 * s * (1 + .13 * Math.sin(a + .9) + .11 * Math.sin(2 * a + 2.4) + .05 * Math.sin(3 * a + .4)), r = .5 * s * hole * (1 + .1 * Math.sin(2 * a + 1)), up = .12 * s          // the hole is never quite in the middle
+    const inner = [r * c * 1.12, up + r * q], outer = [out * c * 1.15, out * q], mid = [0, 1].map(i => (inner[i] + outer[i]) / 2), half = [0, 1].map(i => (outer[i] - inner[i]) / 2), k = Math.cos(around * w), thick = .11 * s * (1 + .2 * Math.sin(2 * a + 1))
+    return [mid[0] + half[0] * k, .44 * s + mid[1] + half[1] * k, thick * Math.sign(Math.sin(around * w)) * Math.abs(Math.sin(around * w)) ** .8]
+  }, { rows: 40, columns: 14 }))
+})
 // Something that the sea has brought: it lies on its side, half in the sand, and sand has washed up against it.
 // colors go over everything that it is made of, one after the other. In quotation marks with a # they come from where it has been, and not from here. Nothing on it shines any more.
 export const found = (thing, how = {}) => {
