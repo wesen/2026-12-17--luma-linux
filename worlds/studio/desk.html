@@ -263,12 +263,16 @@ const busy=()=>box.open||typing()||scrollY>300&&['','who','decided'].includes(ro
 async function look(now){
   let t;try{t=await(await fetch('/state')).text();if(/not running/.test(document.title)){document.title=called();counts()}}catch{sum='';document.title=called()+' (not running)';document.querySelector('.count').textContent='The desk is not running. Start it with: node studio/desk.mjs serve';return}
   try{
-    if(t!==sum){sum=t;waiting=JSON.parse(t)}if(!waiting)return
+    // While somebody works, their steps and minutes change all the time. For these alone, the page is not built anew more than once in half a minute, or it would keep the whole computer warm.
+    if(t!==sum){sum=t;const next=JSON.parse(t),c=JSON.stringify(next,(k,v)=>k==='steps'||k==='seconds'?undefined:v);if(c!==core||Date.now()-builtAt>30000){core=c;builtAt=Date.now();waiting=next}}if(!waiting)return
     const old=new Set((data?.items??[]).map(i=>i.id+i.at)),n=data?waiting.items.filter(i=>!old.has(i.id+i.at)).length:0
+    if(document.hidden&&data){if(n)document.title=`(${n}) ${document.title.replace(/^\(\d+\) /,'')}`;return}          // nobody looks. It is built when somebody comes back
     if(!data||now||!busy()){data=waiting;waiting=null;news(0);if(route()[0]!=='paper'||!main.firstChild)render();if(n&&document.hidden)document.title=`(${n}) ${called()}`}else if(n)news(n)
   }catch(e){console.error(e)}
 }
-const watch=async()=>{await look();setTimeout(watch,3000)}
+let core='',builtAt=0
+addEventListener('visibilitychange',()=>{if(!document.hidden)look()})
+const watch=async()=>{await look();setTimeout(watch,document.hidden?15000:3000)}
 addEventListener('hashchange',()=>{if(waiting){data=waiting;waiting=null;news(0)}render();const [v,,which]=route();if(!((v==='who'||v==='task')&&which))scrollTo(0,0)})
 document.addEventListener('click',e=>{const a=e.target.closest?.('.sheet a[href^="#"]');if(a&&!a.getAttribute('href').startsWith('#/')){e.preventDefault();document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))?.scrollIntoView()}})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!waiting)document.title=called()});watch()
