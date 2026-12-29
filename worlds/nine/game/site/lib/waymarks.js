@@ -9,7 +9,7 @@ import { orb } from './shapes.js'
 import { cast } from './cast.js'
 import { Joinery, crooked, curve, oval, lerp, hold, soft, between, plus, dist } from './joinery.js'
 import { raised } from './houses.js'
-import { coats } from './coats.js'
+import { waitingRoom } from './waitroom.js'
 import { shows } from './wake.js'
 import { inWorld } from './feel.js'
 
@@ -31,37 +31,9 @@ export const soul = (w, world, { up = 1.5, slow = 2.4, rest = 1 } = {}) => {
 // #endregion
 
 // #region waitroom
-// The waiting room. One wide window from end to end, one lamp, and thirteen people who stand with their backs to whoever comes. They have the same coat, the same neck, the same ears. The clock hangs outside, above the door.
-// In the valley they live (coats.js), and here is only the rail with twelve hooks. people: true, for a picture of the room by itself.
-MARKFEET.waitroom = { room: 6, near: 16, high: 5 }
-// Somebody in a coat, who looks along z. Only the back has been thought of.
-function someone(h, at, turn, { bow = 0, tall = 1 } = {}) {
-  h.at({ at, turn, size: tall }, h => {
-    for (const q of [-1, 1]) { h.pipe('black', [[.075 * q, .05, 0], [.085 * q, .42, 0]], .055, 5, false); h.box('black', [.075 * q - .045, 0, -.08], [.075 * q + .045, .07, .16], 'd') } const ring = (y, w, d, z = 0) => oval(8, w, d, 0, y, z, 2.5); h.loft('black', [ring(.34, .215, .16), ring(.86, .2, .145), ring(1.16, .222, .14, -.005), ring(1.36, .212, .118, -.012), ring(1.425, .15, .095, -.012), ring(1.45, .085, .075, -.01)], { top: true })
-    // The nape: pale between the collar and the hair. It is the only thing about them that one sees.
-    h.pipe('bone', [[0, 1.4, -.012], [0, 1.5, 0], [0, 1.58, .012 + .02 * bow]], [.062, .054, .056], 7, false); const z0 = .018 + .03 * bow, skull = (y, w, d, z = z0) => oval(8, w, d, 0, y, z, 2.2); h.loft('bone', [skull(1.5, .05, .055, z0 + .03), skull(1.55, .078, .088), skull(1.64, .087, .1), skull(1.72, .08, .094)], { top: true })
-    const cap = (y, w, d, k) => skull(y, w, d).map(([x, a, z]) => [x, a + k * (z - z0), z]); h.loft('black', [cap(1.6, .092, .106, .75), cap(1.67, .095, .11, .5), cap(1.735, .078, .09, .2), cap(1.765, .04, .05, 0)], { top: true }); for (const q of [-1, 1]) h.box('bone', [q > 0 ? .083 : -.108, 1.58, z0 - .022], [q > 0 ? .108 : -.083, 1.66, z0 + .014])
-  })
-}
-const waitWork = people => {
-  const h = new Joinery(), rng = random('waiting'), W = 3.95, D = 1.85, y0 = .32, tall = 2.86, n = 5, bay = 2 * W / n, front = h.wall([-W, y0, D], [W, y0, D]), left = h.wall([-W, y0, -D], [-W, y0, D]), right = h.wall([W, y0, D], [W, y0, -D]), t = tall - y0
-  h.box('blank', [-W - .45, -.5, -D - .4], [W + .45, y0, D + 1.15], 'd')
-  // Black below, black above, and between them the window. In the middle the door, and it stands open.
-  for (let i = 0; i <= n; i++) front.box('black', i * bay - .06, 0, i * bay + .06, t, -.06, .06, 'ud'); for (const w of [front, left, right]) w.box('black', 0, 2.02, w.long, t, -.05, .06, 'lr'); for (let i = 0; i < n; i++) if (i !== 2) { front.box('black', i * bay, 0, (i + 1) * bay, .74, -.05, .05, 'lr'); front.box('black', (i + .5) * bay - .018, .74, (i + .5) * bay + .018, 2.02, -.015, .015, 'ud') }
-  for (const w of [left, right]) { w.box('black', 0, 0, 2 * D, .74, -.05, .05, 'lr'); for (const u of [.04, D, 2 * D - .04]) w.box('black', u - .05, 0, u + .05, t, -.05, .05, 'ud') } h.face('black', [[W, y0, -D], [-W, y0, -D], [-W, tall, -D], [W, tall, -D]], [0, 0, -1])
-  const F = y0 + .012, z = -D + .07; for (let i = 0; i < 6; i++) { const a = lerp(-W + .04, W - .04, i / 6), b = lerp(-W + .04, W - .04, (i + 1) / 6); h.quad('yellow', [a, F, z], [b, F, z], [b, tall - .1, z], [a, tall - .1, z]); h.quad('yellow', [a, tall - .1, z], [b, tall - .1, z], [b, tall - .1, D - .07], [a, tall - .1, D - .07]); h.quad('yellow', [a, F, D - .06], [b, F, D - .06], [b, F, z], [a, F, z]) }
-  // Twelve of them in a row, shoulder at shoulder, so close to the wall that they could touch it with their foreheads. The thirteenth has just come in. He is barefoot, and it has dripped from him all the way.
-  if (people) { for (let i = 0; i < 12; i++) someone(h, [-3.55 + 7.1 * i / 11 + rng(-.03, .03), F, z + .42 + rng(-.02, .02)], 180 + rng(-2, 2), { tall: 1.0 + rng(-.008, .008) }); someone(h, [.5, F, .25], 180, { bow: .4 }); }
-  h.box('black', [-3.86, F + 1.53, z - .02], [3.86, F + 1.62, z + .03], 'b'); for (let i = 0; i < 12; i++) { const x = -3.55 + 7.1 * i / 11; h.box('black', [x - .014, F + 1.545, z + .03], [x + .014, F + 1.572, z + .085], 'b'); h.box('black', [x - .014, F + 1.545, z + .075], [x + .014, F + 1.60, z + .095]) } for (let i = 0; i < 6; i++) { const a = [lerp(.02, .5, i / 5) + (i % 2 ? .09 : -.09), D + .9 - i * .36], y = F + .006 - (a[1] > D ? .012 : 0); h.face('black', [[a[0] - .045, y, a[1] - .11], [a[0] + .045, y, a[1] - .11], [a[0] + .035, y, a[1] + .11], [a[0] - .035, y, a[1] + .11]], [0, 1, 0]) }
-  // The roof reaches out over the platform.
-  const ov = .7, L = W + ov, zf = D + 1.35, zb = D + .5, top = 4.35, yf = tall - .02, yb = tall + .02; h.tiles(q => [lerp(-L, L, q), yf, zf], q => [lerp(-L, L, q), top, .02], { n: 30, fine: 4, hollow: .1, seed: 31 }); h.tiles(q => [lerp(L, -L, q), yb, -zb], q => [lerp(L, -L, q), top, -.02], { n: 30, fine: 3, hollow: .08, seed: 32 }); h.ridge([-L, top, 0], [L, top, 0], { high: .22, n: 4, plate: .34 }); for (const i of [0, 2, 3, 5]) h.beam('black', [-W + i * bay, tall - .75, D + .05], [-W + i * bay, tall - .12, D + 1.05], .07); for (const q of [-1, 1]) h.face('black', [[q * W, tall - .04, D], [q * W, tall - .04, -D], [q * W, top - .3, 0], [q * W, 3.38, D]], [q, 0, 0])
-  // Above the window it is closed up to the roof, so that no light gets out there.
-  for (let i = 0; i < 6; i++) { const a = lerp(-W, W, i / 6), b = lerp(-W, W, (i + 1) / 6); h.face('black', [[a, tall - .04, D], [b, tall - .04, D], [b, 3.38, D], [a, 3.38, D]], [0, 0, 1]); h.face('black', [[a, tall - .07, -D], [b, tall - .07, -D], [b, tall - .07, D], [a, tall - .07, D]], [0, 1, 0]) }
-  // The clock.
-  h.lathe('black', [0, tall - .36, D + .06], [0, 0, 1], [[0, .27], [.07, .27], [.07, .22]], 18); h.lathe('bone', [0, tall - .36, D + .12], [0, 0, 1], [[0, .225], [0, 0]], 18); for (const [a, l, w] of [[65, .1, .016], [12, .17, .011]]) h.face('black', [[-w * cos(a), tall - .36 + w * sin(a), D + .13], [w * cos(a), tall - .36 - w * sin(a), D + .13], [l * sin(a), tall - .36 + l * cos(a), D + .13]], [0, 0, 1])
-  noted('waitroom', { flat: [{ at: [0, tall - .36, D + .14], out: [0, 0, 1], up: [0, 1, 0], wide: .4, high: .4, kind: 'clock' }], edge: [{ line: [[-W - .45, y0, D + 1.15], [W + .45, y0, D + 1.15]], out: [0, 0, 1], kind: 'platform' }, { line: [[-L, yf, zf], [0, yf, zf], [L, yf, zf]], out: [0, 0, 1], down: true, kind: 'eaves' }], gap: [{ line: [[-.4, y0 + .1, D], [-.4, y0 + 1.9, D]], out: [0, 0, 1], kind: 'door' }] }); return h.bent(crooked({ high: top, long: L, eave: tall, side: -1.4, front: .8, sag: .14, twist: .8, wobble: .025, seed: 5 }))
-}
-const waitroom = (w, world, far) => { const room = part('waitroom').emit(body(world ? 'waiting' : 'waiting, with all of them', () => waitWork(!world), 6000), here).emit(lamp(.09, far ? .9 : ({ t }) => Math.sin(31 * t) * Math.sin(7.3 * t) * Math.sin(1.7 * t) > .72 ? .25 : .95), aloft([[-.1, 2.6, .3]])); return w && world && !far ? room.emit(coats(w, world), here) : room }
+// The waiting room (waitroom.js). In the valley it stands with everybody in it (waiting.js), and this one is empty.
+MARKFEET.waitroom = { room: 0, near: 16, high: 3 }
+const waitroom = () => part('waitroom').emit(waitingRoom(), here)
 // #endregion
 
 // #region paperdoors

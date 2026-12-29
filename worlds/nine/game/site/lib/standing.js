@@ -13,9 +13,10 @@ export const turned = a => Math.atan2(Math.sin(a), Math.cos(a))          // an a
 // #region person
 // One person in all the finenesses that a crowd needs. m: the measures, as for figure(). pose: as for figure(), looking straight ahead. lifts: how many poses there are between arms that hang down and arms that are held up, or 0 if these arms only hang.
 // more: a head with a real face, headed(m.face) of slide.js, together with plain: false in m. Without it the head is a simple one.
-// The corners of the head carry a 1, those of the shoulders a 0, and the neck lies between them. The program turns each corner as far as its number says.
+// The corners of the head carry a 1, those of the shoulders a 0, and the neck lies between them. The program turns each corner as far as its number says. A collar stays with its coat, and a hat goes with the head: so somebody can look straight backwards.
+const NECK = new Set(['skin', 'line', 'hair'])
 export function personOf(m = {}, { pose = {}, lifts = 0, forms = [.9, .45, .25], more = null } = {}) {
-  const B = bonesOf(m, pose), from = B.neck[0][1] - .012, [, top, front] = B.head.at, k = (m.high ?? 1.7) / 1.7, film = filmOf((_, f) => [{ eyes: false, ...m }, f ? { ...pose, hands: raised(m, B, f / lifts, k) } : pose], { frames: lifts + 1, forms, ...more && { more }, tag: (name, x, y) => Math.abs(x) < .34 * k ? soft(from, top + .012, y) : 0 })
+  const B = bonesOf(m, pose), from = B.neck[0][1] - .012, [, top, front] = B.head.at, k = (m.high ?? 1.7) / 1.7, film = filmOf((_, f) => [{ eyes: false, ...m }, f ? { ...pose, hands: raised(m, B, f / lifts, k) } : pose], { frames: lifts + 1, forms, ...more && { more }, tag: (name, x, y) => Math.abs(x) > .34 * k ? 0 : name === '' ? 1 : NECK.has(name) ? soft(from, top + .012, y) : y > top + .02 * k ? 1 : 0 })
   return { ...film, high: top + .19 * k, uniforms: { ...film.uniforms, neck_: new T.Vector2(top, front) } }
 }
 // Both arms go up in front of him and then to the side, as if he greeted somebody far away. Each of them is as long as it is.

@@ -166,6 +166,8 @@ export async function visit(params, pilot) {
       const {x,y,z} = feet, heading = turn+Math.PI
       if (visitor) session.guest = {node:visitor,at:{x,y,z},heading}
       world.now.at = [x,z]
+      // Somebody is there: from now on the last train waits its forty seconds, and then it leaves (lasttrain.js).
+      world.now.met = true
       world.now.hour = (world.now.hour+dt/shift.SHIFT.pace*(world.now.dark?.slow??1))%24
       walk.at = {x:position[0],y:position[1],z:position[2],turn:heading,tilt:Math.asin(Math.max(-1,Math.min(1,way[1])))}
       lamp.step(dt)

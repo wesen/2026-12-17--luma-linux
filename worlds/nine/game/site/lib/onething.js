@@ -1,24 +1,18 @@
 // What stands alone. In every composed view of the valley there is one near thing, one far shape, and nothing else. Here are some of the near ones, put together from people and things of the kit.
 // Each stands on the ground at height 0, and its front looks along z.
-//   waitsOn()     somebody in a coat under an open umbrella, who does not move
+//   openUmbrella()     an umbrella for whoever stands and waits, over his head and in his left hand (waiting.js)
 //   desk()        a desk of the School with its bench, outside in the rain
 //   pinwheel()    a pinwheel of red paper on a stick
 import { part, aloft } from './core.js'
 import { Heap, here } from './heap.js'
-import { cast } from './cast.js'
-import { figure } from './figure.js'
 import { umbrella } from './wares.js'
 import { contoured } from './ninetynine.js'
 
 const known = new Map(), once = (key, make) => { if (!known.has(key)) known.set(key, make()); return known.get(key) }
 const RED = { marks: 'plain', tint: 'red', shade: 'red' }, WOOD = { marks: 'bark', tint: 'wood', shade: 'stain' }, INK = { marks: 'plain', tint: 'stain', shade: 'ink' }
 
-// #region somebody
-// He stands on both feet, a little heavier on the left one, and holds the umbrella with one hand close to his shoulder. His coat is white, so one sees him from far away against everything that is black, and in the dark the umbrella has a thin white edge.
-const PALE = { tint: 'foam', shade: 'foam', tone: 'white' }
-export const waitsOn = ({ high = 1.7, wear = 'coat' } = {}) => part('waits on')
-  .emit(once(`waits ${high} ${wear}`, () => figure({ wear, high, dye: { coat: PALE, robe: PALE } }, { weight: .25, hands: [{ at: [.20, 1.20, .24], points: [-.9, .15, .3], back: [.5, 0, .9], grip: .012, elbow: [.4, -1, -.1] }], look: [-6, 4, 0] })), here)
-  .emit(contoured(umbrella({ open: 1, band: false, seed: 3 })), aloft([[.20, 1.12, .24, 20]]))
+// #region umbrella
+export const openUmbrella = () => once('open umbrella', () => part('open umbrella').emit(contoured(umbrella({ open: 1, band: false, seed: 3 })), aloft([[.20, 1.12, .24, 20]])))
 // #endregion
 
 // #region left outside

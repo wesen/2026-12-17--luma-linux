@@ -16,14 +16,14 @@ import { RAIL } from './valley.js'
 const flat = v => { const l = Math.hypot(v[0], v[2]) || 1; return [v[0] / l, 0, v[2] / l] }, once = aloft([[0, 0, 0]]), P = (f, side, up = 0, on = 0) => { const a = flat(f.ahead); return [f.p[0] + f.right[0] * side + a[0] * on, f.p[1] + up, f.p[2] + f.right[2] * side + a[2] * on] }, times = (v, k) => v.map(q => q * k)
 
 // #region steps
-// Slabs of stone that many feet have worn hollow, one above the other. The slab itself is black, and its front edge is a thin white line, not quite straight, and broken off at some places. So a stair in the fog is a ladder of white lines.
+// Slabs of stone that many feet have worn hollow, one above the other. The slab itself is white like the ground, and its front edge is a thin black line, not quite straight, and broken off at some places. So a stair is a ladder of black lines, and nothing about it looks as if somebody lay there.
 export const stonesteps = (list, { wide = 2.2, seed = 1 } = {}) => cast('stonesteps', (k, share) => {
   const line = lineOf(list), L = line.long, near = share > .5, rng = random('stonesteps' + seed), w = wide / 2, high = list.slice(1).reduce((n, p, i) => n + Math.abs(p[1] - list[i][1]), 0), n = Math.max(2, Math.round(Math.max(high / .185, L / .85))), every = near ? 1 : share > .2 ? 1 : 3
   for (let i = 0; i < n; i++) {
     const f = line.frame((i + .5) / n * L), a = flat(f.ahead), up = f.ahead[1] >= 0 ? -1 : 1, deep = L / n / 2, l = [rng(), rng(), rng(), rng()], half = w * (.86 + .16 * l[0]), side = (l[1] - .5) * .14, turn = (l[2] - .5) * .05, r = times(add(f.right, a, turn), half), e = times(a, -deep * .98), m = P(f, side, -.09); if (i % every) continue
-    if (near) k.in(D).box(m, r, [0, .10, 0], e)
+    if (near) k.in(W).box(m, r, [0, .10, 0], e)
     // The edge, in one to three pieces.
-    k.in(W); const cuts = near && l[3] < .45 ? [-1, lerp(-.6, .1, l[1]), lerp(-.5, .2, l[1]) + .1, 1] : [-1, 1]; for (let q = 0; q < cuts.length; q += 2) { const c = (cuts[q] + cuts[q + 1]) / 2, h = (cuts[q + 1] - cuts[q]) / 2; if (h > .06) k.box(add(add(P(f, side, .012, up * (deep - .03)), f.right, c * half), a, turn * c * half), times(add(f.right, a, turn), half * h), [0, near ? .016 : .03, 0], times(a, near ? -.034 : -.06 * Math.sqrt(every))) }
+    k.in(B); const cuts = near && l[3] < .45 ? [-1, lerp(-.6, .1, l[1]), lerp(-.5, .2, l[1]) + .1, 1] : [-1, 1]; for (let q = 0; q < cuts.length; q += 2) { const c = (cuts[q] + cuts[q + 1]) / 2, h = (cuts[q + 1] - cuts[q]) / 2; if (h > .06) k.box(add(add(P(f, side, .012, up * (deep - .03)), f.right, c * half), a, turn * c * half), times(add(f.right, a, turn), half * h), [0, near ? .011 : .024, 0], times(a, near ? -.013 : -.03 * Math.sqrt(every))) }
   }
 }, [[.4, 26], [.1, 70]], { keep: true })
 // #endregion

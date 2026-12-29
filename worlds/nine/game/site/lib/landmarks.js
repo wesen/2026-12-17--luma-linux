@@ -13,7 +13,7 @@ import { WAYMARKS } from './waymarks.js'
 
 // #region feet
 export const FOOT = {
-  train: { room: 9, near: 22, high: 4, stays: true }, signal: { room: 1.5, near: 18, high: 8 }, waitroom: { room: 6, near: 16, high: 5, stays: true },
+  train: { room: 9, near: 22, high: 4, stays: true }, signal: { room: 1.5, near: 18, high: 8 }, waitroom: { room: 0, near: 16, high: 3, stays: true },
   fieldhand: { room: 2.5, near: 30, high: 17, free: true }, grandmother: { stays: true, room: 0, near: 28, high: 38, free: true },
   listener: { stays: true, room: 5, near: 20, high: 11 }, bell: { stays: true, room: 4, near: 18, high: 8 }, paperdoors: { room: 11, near: 28, high: 12 }, smalllight: { room: 1.5, near: 9, high: 3 },
   tenpasttwo: { room: 14, near: 30, high: 13, stays: true }, warden: { room: 4, near: 24, high: 7, faces: 'shell' }, ringing: { room: 2, near: 14, high: 3 },
@@ -27,7 +27,7 @@ export const SAYS = new Proxy({}, { get: (_, key) => typeof key === 'string' ? s
 // #region solid
 // What nobody walks through, in the measures of the landmark. box: half as wide and half as deep as its walls, and so many meters ahead of its middle. round: [x, z, radius], for posts and trunks.
 const SOLID = {
-  signal: { round: [[0, 0, .55]] }, waitroom: { box: [4.1, 2, 0] }, fieldhand: { round: [[0, 0, .4]] }, grandmother: { round: [[0, 0, 5]] }, listener: { box: [3, 3.2, 0] }, bell: { box: [2.85, 3.35, .5] },
+  signal: { round: [[0, 0, .55]] }, fieldhand: { round: [[0, 0, .4]] }, grandmother: { round: [[0, 0, 5]] }, listener: { box: [3, 3.2, 0] }, bell: { box: [2.85, 3.35, .5] },
   paperdoors: { box: [11, 6.6, -4] }, tenpasttwo: { round: WALLS }, warden: { round: [[0, 0, 1.9]] }, ringing: { box: [.6, .6, 0] }, smalllight: { box: [.7, .6, 0] }, ferry: { box: [4.7, .9, 0] }, drying: { round: [[0, 0, .9]] },
 }
 // Walls as a row of round posts, close together, because feet know how to go around those: [x, z, radius], …, around [x, z], turned by so many radians. full: and inside of them as well.

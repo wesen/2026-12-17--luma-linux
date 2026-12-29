@@ -261,18 +261,22 @@ function collar(cloth, B, look, { high = .05, open = .10, out = .018, drop = .02
 const shoesOf = (cloth, B, kind) => B.feet.forEach((f, i) => footInto(cloth, { at: f.sole, out: f.out, up: f.up, size: B.read('foot', { side: SIDES[i] }), kind: B.m.shoes ?? kind, side: SIDES[i], wide: typeof B.m.wide === 'number' ? clamp(B.m.wide, .5, 1.6) : 1 }))
 const trousers = (cloth, B, { look = 'trousers', ink = 'gleam', r = [.098, .072, .068], to = .030, seed = B.seed } = {}) => B.legs.map(l => { const g = sleeve(cloth, B, l, { look, ink, r, to, folds: 1.1, part_: 'leg', ends: ['dome', 'in'], sides: 14, seed: `leg ${seed}` }), long = g.long, rng = random(`trousers ${seed} ${l.side}`); if (ink) for (let i = 0; i < 1; i++) { const v = rng(.3, .7), s = long - rng(.02, .05) * B.k; cloth.line(ink, g, [[s, v - .14], [s - .012 * B.k, v], [s + .008 * B.k, v + .15]], { wide: .005 * B.k }) } return g })
 
+// What a coat looks like from behind: the seam in its middle, and at the waist a short belt that holds nothing, with a button at either end.
+const backOf = (cloth, g, k, belt = true) => { const s = g.sOf(.27); cloth.line('gleam', g, [[g.sOf(.98), 0], [g.sOf(.6), .004], [g.hip, 0], [g.long, -.004]], { wide: .0065 * k, taper: [.02, .02] }); if (belt) for (const d of [-.026, .026]) cloth.line('gleam', g, [-.095, -.048, 0, .048, .095].map(v => [s + d * k, v]), { wide: .0055 * k, taper: [0, 0] }); if (belt) buttons(cloth, g, 'button', [[s, -.076], [s, .076]], .0095) }
+
 export const WEAR = {
   // A long coat over trousers, with a collar that stands up, two rows of buttons, and a line where it closes.
-  coat(cloth, B, { hem = .60, belt = false, ...how } = {}) {
+  // seam: one down the back, and half a belt with two buttons, so that one can tell a back from a front.
+  coat(cloth, B, { hem = .60, belt = false, seam = false, ...how } = {}) {
     const k = B.k, g = robe(cloth, B, { hem: hem * k, ease: .024, flare: .055, folds: 7, depth: .030, ...how }), a = g.sOf(.86), h = g.hip, low = g.long; falls(cloth, g, 'gleam', { seed: B.seed })
     cloth.line('gleam', g, [[a, .515], [h, .53], [low, .535]], { wide: .006 * k, taper: [.05, .02] }); for (const s of SIDES) { cloth.line('gleam', g, [[g.sOf(1), .5 + .13 * s], [g.sOf(.93), .5 + .075 * s], [a + .02 * k, .5 + .015 * s]], { wide: .006 * k }); cloth.line('gleam', g, [[g.sOf(.95), .5 + .15 * s], [g.sOf(.90), .5 + .13 * s], [g.sOf(.885), .5 + .09 * s], [a + .02 * k, .5 + .015 * s]], { wide: .006 * k }); }
-    buttons(cloth, g, 'button', [0, .14, .28, .42].flatMap(d => [[a + (.05 + d) * k, .475], [a + (.05 + d) * k, .555]]).filter(([s]) => s < h + .1 * k)); if (belt) band(cloth, g, 'coat', g.sOf(.40), g.sOf(.24), .008 * k)
+    buttons(cloth, g, 'button', [0, .14, .28, .42].flatMap(d => [[a + (.05 + d) * k, .475], [a + (.05 + d) * k, .555]]).filter(([s]) => s < h + .1 * k)); if (belt) band(cloth, g, 'coat', g.sOf(.40), g.sOf(.24), .008 * k); if (seam) backOf(cloth, g, k)
     collar(cloth, B, 'coat', { high: .062, open: .07, ink: 'gleam' }); B.arms.forEach(l => { const s = sleeve(cloth, B, l, { r: [.077, .066, .060], to: .015, cuff: 0 }); cloth.line('gleam', s, Array.from({ length: 9 }, (_, i) => [s.long - .055 * k, i / 8]), { wide: .005 * k, taper: [0, 0] }) }); trousers(cloth, B, { look: 'trousers' }); shoesOf(cloth, B, 'shoe'); return g
   },
   // Jacket with a standing collar and one row of buttons, a belt, trousers. For whoever has an office.
-  uniform(cloth, B, { hem = .13, ...how } = {}) {
+  uniform(cloth, B, { hem = .13, seam = false, ...how } = {}) {
     const k = B.k, g = robe(cloth, B, { hem: hem * k, ease: .010, flare: .018, folds: 5, depth: .010, waist: .97, ...how }), a = g.sOf(1), h = g.hip; cloth.line('gleam', g, [[a, .505], [h, .505], [g.long, .51]], { wide: .005 * k, taper: [0, 0] }); buttons(cloth, g, 'button', [.06, .16, .26, .36, .46].map(d => [a + d * k, .485]).filter(([s]) => s < g.long), .009)
-    band(cloth, g, 'leather', g.sOf(.30), g.sOf(.12), .006 * k); collar(cloth, B, 'coat', { high: .040, open: .03, out: .004, r: .060, ink: 'gleam' }); cloth.line('gleam', g, [[g.sOf(.76), .60], [g.sOf(.76), .69]], { wide: .010 * k, taper: [0, 0] });
+    band(cloth, g, 'leather', g.sOf(.30), g.sOf(.12), .006 * k); if (seam) backOf(cloth, g, k, false); collar(cloth, B, 'coat', { high: .040, open: .03, out: .004, r: .060, ink: 'gleam' }); cloth.line('gleam', g, [[g.sOf(.76), .60], [g.sOf(.76), .69]], { wide: .010 * k, taper: [0, 0] });
     B.arms.forEach(l => { const s = sleeve(cloth, B, l, { r: [.069, .056, .048], to: .006 }); for (const d of [.05, .065]) cloth.line('gleam', s, Array.from({ length: 9 }, (_, i) => [s.long - d * k, i / 8]), { wide: .004 * k, taper: [0, 0] }) }); trousers(cloth, B, { look: 'trousers', r: [.094, .066, .056] }); shoesOf(cloth, B, 'shoe'); return g
   },
   // A kimono: narrow down to the ankles, sleeves like bags, one side over the other, and a belt.
