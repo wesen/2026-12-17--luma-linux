@@ -85,7 +85,7 @@ Whoever has never stood still in a free place meets only one person there: the o
 
 **What stays with you:** that the white way over the hill was a parting, and that one has walked over the top of somebody’s head.
 
-**Land and light.** A white hill with goose bumps. On both sides of the way lies combed hair, as long as trees, and it stands up around whoever walks there. Farther up the hill has ears. There is no colour, and it does not rain.
+**Land and light.** A white hill with goose bumps. On both sides of the way lies combed hair, as long as trees, and it stands up around whoever walks there. Farther up the hill has ears. On the trail above her, hair closes over the steps like a roof. There is no colour, and it does not rain.
 
 **The wrong measure.** The hair. It belongs to somebody who is larger than a house, and all of it is combed. At each of her ears stands somebody, with a hand at his mouth, and tells her something. When one looks at him, he stops.
 
