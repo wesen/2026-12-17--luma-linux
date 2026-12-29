@@ -12,4 +12,6 @@ What seems to be expensive, one line each. Nothing here has been worked on yet: 
   - eight kinds of people in the line under the gates, with real faces: 3 s
 - **`heaped()` runs for every point of the picture**, wherever one stands, also where the Heap cannot be seen.
 - **The line under the gates** draws 26 people with real faces in their finest form for whoever stands beside it.
+- **Around somebody the print looks at up to 16 more points** for every point of his outline, to see whether it is dark behind him (`behind_` in ninetynine.js).
+- **In the last train sit thirteen people with real faces**, all of them within five metres, in their finest form. And everybody who has stayed is made while one rides through the tunnel, one in every third picture: about 0.2 seconds each. Nobody has looked yet whether one notices that in the glasses.
 - `checks/atlas.mjs` belongs to an earlier valley (a spiral of three and a half turns, other places for the districts), and it has failed since the handoff. On 29 December every one of its expectations up to line 77 was run on the handoff version and on the present one: the same ones fail, except that 23 of the 35 straight stretches of way are gone. This valley needs a map check of its own before the game is published.

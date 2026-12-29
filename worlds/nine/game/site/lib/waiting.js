@@ -6,6 +6,7 @@
 //   waitingIn(place, world)     for the moves of the district (regions/landing.js). The room itself is in waitroom.js. solidRoom(place): its walls, for feet. floorOf(to): its floor
 import { part } from './core.js'
 import { here } from './heap.js'
+import { Joinery } from './joinery.js'
 import { FACE } from './necks.js'
 import { openUmbrella } from './onething.js'
 import { waits } from './regions/landing.js'
@@ -54,8 +55,11 @@ export function backwards(world, { near = 15, late = 0, high = 1.6, train = true
 
 // #region roof
 // It does not rain in there. Whoever is near sees that (dark.dry, ninetynine.js).
-const roofed = (world, { at, facing: turn, y }) => { const { wide: W, back: B, front: F, high: H } = ROOM, m = (B + F) / 2, dry = { at: [at[0] + m * Math.sin(turn), at[1] + m * Math.cos(turn)], turn, half: [W + .1, (F - B) / 2 + .1], y: [y - .3, y + H] }; return { t: { tend() {} }, who: [], tend(_, now) { const { guest: g } = now, dark = world.now?.dark; if (dark && (dark.dry === dry || Math.hypot(g.x - at[0], g.z - at[1]) < 26)) dark.dry = Math.hypot(g.x - at[0], g.z - at[1]) < 26 ? dry : null; return {} } } }
+const roofed = (world, { at, facing: turn, y }) => { const { wide: W, back: B, front: F, high: H } = ROOM, m = (B + F) / 2, dry = { at: [at[0] + m * Math.sin(turn), at[1] + m * Math.cos(turn)], turn, half: [W + .1, (F - B) / 2 + .1], y: [y - .3, y + H] }; return { t: { tend() {} }, who: [], tend(_, now) { const { guest: g } = now, dark = world.now?.dark; if (dark && !world.now.ride && (dark.dry === dry || Math.hypot(g.x - at[0], g.z - at[1]) < 26)) dark.dry = Math.hypot(g.x - at[0], g.z - at[1]) < 26 ? dry : null; return {} } } }
 // #endregion
+
+// His own piece of the board, for when one meets him somewhere else (farewell.js).
+let place_ = null; const ownPlace = () => place_ ??= (() => { const h = new Joinery(), S = ROOM.seat, w = .34, z0 = -.27, z1 = .13, line = (a, b, t = .012) => h.beam('black', a, b, t); h.box('bone', [-w, S - .04, z0], [w, S, z1]); for (const v of [S - .04, S]) { for (const z of [z0, z1]) line([-w, v, z], [w, v, z]); for (const x of [-w, w]) line([x, v, z0], [x, v, z1]) } for (const x of [-w + .05, w - .05]) for (const z of [z0 + .05, z1 - .05]) line([x, 0, z], [x, S - .04, z], .024); return h.made('his own place') })()
 
 // #region here
 // Where everything stands on this night: y above the water, and angles in radians. Whoever sits looks at the wall, away from the train. The one with the umbrella stands on the wide wall, and has turned his back to the train.
@@ -73,7 +77,7 @@ export function waitingIn(place, world) {
     { key: 'who sits there', at: lay.at, y: lay.y + sea, turn: 0, part: keeper('who sits there', stage => [roofed(world, lay), ...whoSits(stage, world, lay)], world) },
     { key: 'who waits', at: [p, q], y: up + sea, turn: 0, part: keeper('who waits', stage => whoWaits(stage, world, lay), world) },
     { key: 'his umbrella', at: [p, q], y: up + sea, turn: lay.away * DEG, part: part('his umbrella').emit(openUmbrella(), here) },
-    { ...staysAt(world, { key: 'landing', at: [x, z], y: lay.y, facing: lay.turn, pose: sits(), wrong: Math.PI, size: high => hold(high / 1.6, .88, 1.12), measure: { cut: SEAM }, wide: .56 }), y: lay.y + sea },
+    { ...staysAt(world, { key: 'landing', at: [x, z], y: lay.y, facing: lay.turn, pose: sits(), wrong: Math.PI, size: high => hold(high / 1.6, .88, 1.12), measure: { cut: SEAM }, wide: .56, thing: ownPlace }), y: lay.y + sea },
   ]
 }
 // Its walls, for feet: [x, z, how thick]. The side to the platform is open, and between two who sit there is room for one more.

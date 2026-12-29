@@ -102,7 +102,7 @@ export function foldedHere(place, world) {
     out.push({ key: `folded in the ${key}`, at: [x, z], y, turn: 0, part: keeper(`folded in the ${key}`, stage => [livesIn(stage, world, key, spot)], world) })
   }
   const { light, free } = SPOTS; out.push({ key: 'the light', at: [light.at[0], light.at[2]], y: light.at[1], turn: light.turn / RAD, part: thing('the house with the light', lit)() }, { key: 'the free case', at: [free.at[0], free.at[2]], y: free.at[1], turn: free.turn / RAD, part: thing('the free case', () => openCase(0, true))() })
-  const mine = staysAt(world, { key: 'whorl', at: [free.at[0], free.at[2]], y: free.at[1] - world.options.water, facing: free.turn, pose: SITS, measure: { ...FOLDED, knees: 5, leg: 1.1 }, size: () => 1, wide: .60 }); out.push({ ...mine, y: free.at[1] }); return out
+  const mine = staysAt(world, { key: 'whorl', at: [free.at[0], free.at[2]], y: free.at[1] - world.options.water, facing: free.turn, pose: SITS, measure: { ...FOLDED, knees: 5, leg: 1.1 }, size: () => 1, wide: .60, thing: thing('the free case', () => openCase(0, true)) }); out.push({ ...mine, y: free.at[1] }); return out
 }
 // Nobody walks through them: [x, z, how thick].
 export const solidHere = () => [['suitcase', .46], ['drawer', .52], ['tub', .50], ['light', .80]].map(([key, r]) => [SPOTS[key].at[0], SPOTS[key].at[2], r])
