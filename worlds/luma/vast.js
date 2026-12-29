@@ -229,7 +229,7 @@ export class Scenery {
       }
     }
     // What the biotopes of ecology.js have let grow here.
-    if (this.growth) for (const { kind, palette, m, x, z, size, solid, reach } of yield* this.growth.of(c.layer, c.i, c.j, side)) { if ((++n & 31) === 0) yield; const v = this.formsOf(kind)[0]; this.put(cell, v, palette, m, v.radius * size, [x, z, Math.min(far, reach) + 6, v.high * size + .3], solid) }
+    if (this.growth) for (const { kind, palette, m, x, z, size, solid, reach, order } of yield* this.growth.of(c.layer, c.i, c.j, side)) { if ((++n & 31) === 0) yield; const v = this.formsOf(kind)[0]; this.put(cell, v, palette, m, v.radius * size, [x, z, Math.min(far, reach) + 6, v.high * size + .3], solid).order = order }
     this.cells.set(c.key, cell); this.news++
   }
   put(cell, v, palette, m, radius, rise, solid) {
