@@ -35,9 +35,21 @@ export default {
     .bushes(...front({ share: .12 }))
     .rocks(...finds(kit.ringstone(), kit.waymark({ high: 3 }), kit.stump())),
   things: [
-    ...Array.from({ length: 13 }, (_, k) => ['oldlamp', [3196 + 23 * k, k % 2 ? -2.3 : 2.3], { faces: 'way', seen: 150, room: .8 }]),          // lamps on both sides of the trail
+    // Lamps on both sides of the trail. Whoever cannot bear light has put out the first three, and stands at the fourth.
+    ...Array.from({ length: 13 }, (_, k) => k === 3 ? null : [k < 3 ? 'deadlamp' : 'oldlamp', [3196 + 23 * k, k % 2 ? -2.3 : 2.3], { faces: 'way', seen: 150, room: .8 }]).filter(Boolean),
     ['pipes', [3486, -13, 95], { room: 7, seen: 150 }],
   ],
+  models: { deadlamp: ({ kit }) => kit.oldlamp().state({ lit: 0 }) },
+  // The tall one again. In the Dark it put out the lamp of the small one, and that was frightening. Here one sees it at work, before a house full of light, and it is as gentle as it always was.
+  living: {
+    'the one who puts out the lamps': {
+      at: [3266, -2.6], faces: 'way', radius: 6, see: 190, room: 1.6, hush: 13,          // the small one turns its lamp down while it goes past
+      make: ({ kit, part, points }) => part('at work')
+        .emit(kit.snuffer({ size: 1.15, seeks: 'ember', within: 9 }), points([[-.8, -1.25, 60]]))
+        .emit(kit.oldlamp().turn(0).tilt(0).roll(0).state({ lit: .3 }), points([[0, 0, 0]]))
+        .emit(part('ember').act(() => null).follow([0, -.15, 0]), points([[-.25, .8]])),          // its bell looks for this
+    },
+  },
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [3392, 1.9, 'Thirty doors, and every one of them is open. The youngest has gone through all of them. On the other side it is the same night, every time. She says that this is the best part.'],

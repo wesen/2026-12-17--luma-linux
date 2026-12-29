@@ -3,7 +3,7 @@
 // Before dawn, a small animal with a lamp wakes up beside the wearer and comes along. In the dark, a tall one that cannot bear lights puts it out, and the
 // wearer goes on alone, while the ground glows under each step. When the night opens, the small one is there again, with a thousand others. At dawn, by the
 // sea, the hill that lay on the horizon opens its eyes. Nothing has to be done for any of this except to walk, and nothing can be missed for good.
-import {LENGTH, MIDDLES, CHAPTERS, chapterAt, wayAt} from './valley.js'
+import {LENGTH, MIDDLES, CHAPTERS, chapterAt, quietAt, wayAt} from './valley.js'
 
 export type Spot = {x:number, z:number, heading:number}
 /** Where the wearer is and what they do. far: how far from the way. turn: the direction they look in, 0 is -z. still: for how many seconds they have been standing. */
@@ -64,7 +64,9 @@ export class Story {
     if (this.phase === 'leads' && (meters > MARKS.out - 12 || this.tall.bends > 0)) this.meet(now, news)
     else if (this.phase === 'out') this.alone(now, news)
     else this.lead(now, near, news)
-    if (this.phase !== 'out') wick.light = ease(wick.light, this.out ? 0 : 1, dt, this.out ? 1.4 : 2.2)
+    // It has learned something in the dark: beside somebody who cannot bear light it turns its lamp down, until it has gone past.
+    const quiet = this.phase === 'again' ? quietAt(meters + (near < 9 ? 5 * this.ahead : 0)) : 1
+    if (this.phase !== 'out') { wick.light = ease(wick.light, this.out ? 0 : quiet, dt, this.out ? 1.4 : 2.2); if (this.phase === 'again') wick.ready = ease(wick.ready, .3 + .7 * quiet, dt, 1.6) }
     if (this.phase === 'again') {
       if (meters > MARKS.crowd) news.push(...this.once('crowd', {tone: 'crowd'}))
       if (meters > MARKS.giant) { this.phase = 'morning'; news.push(...this.once('giant', {tone: 'giant'}, {title: 'You thought it was a hill.', text: 'Good morning.', at: wayAhead(meters, 14, 2.6)})) }

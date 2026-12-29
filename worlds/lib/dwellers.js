@@ -175,7 +175,7 @@ export const wick = asks('kit.wick', { size: 1, tint: 'light' }, ({ size, tint }
   // A dark bulb, and in it a flame that grows until it fills the bulb.
   const bulb = [[.015, .03], [.05, .02], [.1, -.05], [.105, -.12], [.07, -.2], [.02, -.25], [0, -.255]]
   const lamp = part('bulb').shape(turned(bulb).ridges(8, .07).sides(32)).tint('slate').fade('stain').shade('dark').follow([0, .52, -.05])
-    .emit(part('flame').shape(turned(bulb.map(([r, y]) => [r, y + .11])).ridges(8, .07).sides(32)).tint(tint).fade('light').shade('stain').lift(-.11).size(live(c => Math.max(.3 + .4 * fill(c.up.up), 1.16 * ease(0, .5, glow(c.up.up))))).glow(live(c => .06 + .3 * fill(c.up.up) + 1.5 * glow(c.up.up))))
+    .emit(part('flame').shape(turned(bulb.map(([r, y]) => [r, y + .11])).ridges(8, .07).sides(32)).tint(tint).fade('light').shade('stain').lift(-.11).size(live(c => Math.max(.3 + .4 * fill(c.up.up), 1.16 * ease(0, .26, glow(c.up.up))))).glow(live(c => .06 + .3 * fill(c.up.up) + 1.5 * glow(c.up.up))))
   return part('wick').state({ nimble: 4 }).size(({ rng }) => size * rng(.85, 1.15)).emit(body).emit(leg, times(6)).emit(stalk).emit(lamp).emit(eye({ size: .07 }), pair([.066, .2, .135], 48))
 })
 // #endregion

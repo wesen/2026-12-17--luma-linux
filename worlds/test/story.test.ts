@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {CHAPTERS, LENGTH, MIDDLES, toWay, wayAt} from '../luma/valley.js'
+import {CHAPTERS, LENGTH, MIDDLES, quietAt, toWay, wayAt} from '../luma/valley.js'
 import {MARKS, Story, type Happening} from '../luma/story.ts'
 import {GIANT} from '../luma/cast.js'
 
@@ -32,6 +32,11 @@ test('the lamp is out in the dark, and nobody speaks there', () => {
   const s = new Story(); s.place(MIDDLES[7]); const quiet = walk(s, MIDDLES[7], MARKS.again - 1, 1.4, m => { if (m > MARKS.stands + 8) assert.ok(s.wick.light < .3, `light ${s.wick.light} at ${m}`) })
   assert.ok(quiet.filter(n => n.title === '').length === 1); assert.equal(s.phase, 'out')
   const back = walk(s, MARKS.again - 1, MARKS.again + 30); assert.ok(back.some(n => n.tone === 'back')); assert.ok(s.wick.light > .9)
+})
+test('beside somebody who cannot bear light it turns its lamp down, and afterwards up again', () => {
+  const at = Array.from({length: Math.floor(LENGTH)}, (_, m) => m).find(m => m > MARKS.again && quietAt(m) < .37)!; assert.ok(at, 'nobody asks for it any more')
+  const s = new Story(); s.place(at - 40); let least = 1, where = 0; walk(s, at - 40, at + 40, 1.4, m => { if (s.wick.light < least) { least = s.wick.light; where = m } })
+  assert.ok(least > .25 && least < .5, `light ${least} at ${where} m`); assert.ok(Math.abs(where - at) < 16, `at ${where} m, and not at ${at} m`); assert.ok(s.wick.light > .9)
 })
 test('whoever leaves the way is followed, and whoever stands still gets a visit', () => {
   const s = new Story(); s.place(MIDDLES[2]); const w = wayAt(MIDDLES[2]), x = w.x + 40, z = w.z; for (let t = 0; t < 30; t += .05) s.step({dt: .05, x, z, turn: 0, meters: toWay(x, z).meters, far: 40, part: w.part, still: 0, sees: false})

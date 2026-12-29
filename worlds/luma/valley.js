@@ -204,6 +204,9 @@ export function wallEdge(x, z) {
 export const composedAt = meters => !!shapeAt(meters)
 /** Does an artist want one to wade here? Their floor lies below the water then, or it goes down to it within the next steps. */
 export const wadesAt = meters => { const s = shapeAt(meters); return !!s && [-24, -12, 0, 12, 24].some(d => keyed(s.floor, meters + d, 5) < 0) }
+/** How bright the lamp of the small one may be, 1 is as usual. It turns it down beside somebody who cannot bear light: living: { …: { at: [3266, -2.6], hush: 13 } }, so many meters before and after (places/). */
+const HUSHED = Object.values(places).flatMap(p => Object.values(p.living ?? {})).filter(q => q.hush)
+export const quietAt = meters => HUSHED.reduce((q, { at: [m], hush }) => Math.min(q, .36 + .64 * smooth(.4 * hush, hush, Math.abs(meters - m))), 1)
 /** How thick plants stand between the groups here, from 0 to 1. In the groups it is always 1. */
 export const thickAt = meters => shapeAt(meters)?.thick ?? .3
 /** How many meters beyond the place where one can still walk this is. Below 0 everything is fine. sides: how far one gets up the sides of the usual land. */

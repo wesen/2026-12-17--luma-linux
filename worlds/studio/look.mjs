@@ -29,7 +29,7 @@ try {
       const head = s.head(m, {turn: -turn * Math.PI / 180, tilt: tilt * Math.PI / 180, aside, up})
       if (window.friend) {
         const { V } = s, middle = id => V.MIDDLES[V.CHAPTERS.findIndex(c => c.id === id)], gone = m > middle('dark') - 38 && m < middle('bloom') - 74, asleep = m < 6, [x, z] = asleep ? V.spotOf(8, 2.6) : gone ? V.spotOf(middle('dark') - 35, 1.1) : V.spotOf(Math.min(V.LENGTH, m + 5.5), 1.35), p = head.position
-        Object.assign(window.friend.self, { heading: Math.atan2(p.x - x, p.z - z), light: asleep || gone ? 0 : .77, ready: asleep || gone ? 0 : 1 }); Object.assign(window.friend.self.at, { x, y: Math.max(stage.heights.at(x, z), -.05), z })
+        Object.assign(window.friend.self, { heading: Math.atan2(p.x - x, p.z - z), light: asleep || gone ? 0 : .77 * V.quietAt(m + 5.5), ready: asleep || gone ? 0 : .3 + .7 * V.quietAt(m + 5.5) }); Object.assign(window.friend.self.at, { x, y: Math.max(stage.heights.at(x, z), -.05), z })
       }
       for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.tick(time + k / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
       const grab = () => {

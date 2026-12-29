@@ -155,7 +155,7 @@ A function that gives a biotope: a list of layers, from the largest to the small
 
 `by(far, reach)` is 1 right at something and 0 so many meters away. `ease(a, b, x)` goes from 0 at `a` to 1 at `b`. `front()` are large leaves right beside the trail. It is a ready layer, so write `.bushes(...front())`, and change it with the words of a layer: `...front({ size: [.7, 1.3], share: .3 })`. `finds(…)` puts one small thing beside it every thirty steps.
 
-## `things`, `models`, `landmarks`
+## `things`, `models`, `living`, `landmarks`
 
 `things` are single things that you place yourself: `[kind, [meters, aside, turn], how]`. For things, and only for them, a larger `turn` turns to the *left*, seen from above. You rarely need it, because of `faces`.
 
@@ -171,6 +171,27 @@ These kinds exist already: `nest`, `cairn`, `offering`, `rootspan`, `dish`, `pri
 | `rim` | It hangs over the first edge of the rock that is higher than so many meters |
 
 If there is no kind of that name yet, add it to `models`. A model is a function that gets `kit`, `flora`, `part` and `points`: `oldbell: ({ kit }) => kit.oldbell({ size: .9 })`. Several models become one thing with `part` ([recipe 9 of the guidebook](../../../docs/art-directors-guidebook.md#recipe-9-a-thing-made-of-several-models)). With other colors: `hat: { make: ({ kit }) => kit.hat({ ribbon: 'red' }), swap: { straw: 'petal' } }`. People cannot walk through it, unless you say `walls: false`.
+
+`things` stand still, also the animals among them. Whoever should breathe, look at the visitor or walk about belongs into `living`:
+
+```js
+living: {
+  'the reader': { at: [1478, 9], faces: 'way', make: ({ kit }) => kit.neighbor({ tint: 'flower' }) },
+  'three that graze': { at: [1420, -20], radius: 14, make: ({ kit, points, graze }) => kit.tidewalker().act(graze({ range: 8 })) },
+},
+```
+
+| Word | What it means |
+| --- | --- |
+| `at`, `faces` | As for a thing |
+| `make` | Gives what is there, as in `models`. Besides `kit`, `flora`, `part` and `points` it gets what the library knows about moving: `graze`, `shy`, `seek`, `roam`, `wander`, `away`, `stay` |
+| `radius` | How much room it takes with everything it does, in meters. 5 if you do not say it |
+| `see` | From how far away one sees it |
+| `room` | Nothing grows so many meters around it |
+| `tells` | What one reads about somebody there: `tells: { neighbor: { title: 'The reader', text: '…' } }` |
+| `hush` | It cannot bear light. So many meters before and after, the small one with the lamp turns its light down |
+
+`node studio/look.mjs <folder> --friend 3258:-20:6` takes pictures with the small one in them. It runs ahead of every visitor, so look at each of your places with it at least once.
 
 `landmarks` moves what a programmer has built, such as the wheel or the ship: `landmarks: { village: { at: [530, -32], turn: 20, size: 1.45, see: 400 } }`. `check.mjs` lists their names.
 

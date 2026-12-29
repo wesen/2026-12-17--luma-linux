@@ -234,6 +234,11 @@ export const PLACES = (() => {
   { const c = [beside(LENGTH, -8)[0] - 7, beside(LENGTH, -8)[1] - 20]; live_('surf', LENGTH - 6, c, 14, () => part('surf place').emit(kit.tidewalker({ size: .9 }).act(graze({ speed: .8, range: 9, eat: [2, 7] }), away('tidewalker', 3, 4)), points(around(c, [[0, 0, 0], [8, 3, 90], [-6, 2, 180], [14, 6, 40]])))) }
   { const c = beside(LENGTH - 12, 0); live_('morning', LENGTH - 12, c, 34, () => flock(c, 15, 30, 18)) }
   { const c = [beside(LENGTH, 0)[0] + 26, beside(LENGTH, 0)[1] - 52, 60]; live_('far garland', LENGTH, c, 20, () => part('far garland place').emit(sleepy(kit.garland({ floats: 15 }), .5).lift(12), points([c]))) }
+  // Somebody whom an artist has put somewhere, and who is alive: living: { 'the reader': { at: [1478, 9], faces: 'way', make: ({ kit }) => kit.neighbor() } }. What the library knows about moving comes along: ({ kit, graze, shy }) => …
+  for (const p of Object.values(places)) for (const [name, { at: [m, off, turn = 0], faces, make, radius = 5, room = 0, hush, ...more }] of Object.entries(p.living ?? {})) {
+    const c = faces === 'way' ? facing(m, off, turn) : beside(m, off, turn); if (list.some(q => q.name === name)) throw new Error(`living: there is somebody called '${name}' already`)
+    live_(name, m, c, radius, () => part(name + ' place').emit(make({ kit, flora, part, points, live, around, graze, shy, seek, roam, wander, away, stay }), points([c])), { ...more, room: room ? [[c[0], c[1], room]] : [] })
+  }
   return list
 })()
 export const GIANT = giant
