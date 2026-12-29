@@ -31,6 +31,8 @@ const sizeOf = m => Math.sqrt(Math.max(m[0] ** 2 + m[1] ** 2 + m[2] ** 2, m[4] *
  * cell: corners of one piece that lie this close together, in meters, become one, because they would fall into the same dot of the display.
  * most: so many triangles at most, if that can be done without breaking the plant: its stem and branches always stay.
  */
+/** A ball around everything that grows in one square, and from how far away one still sees the last of it. */
+const ballOver = own => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, seen = 0; for (const o of own) { const r = o.radius * 1.75; x0 = Math.min(x0, o.x - r); x1 = Math.max(x1, o.x + r); y0 = Math.min(y0, o.y - r); y1 = Math.max(y1, o.y + r); z0 = Math.min(z0, o.z - r); z1 = Math.max(z1, o.z + r); seen = Math.max(seen, o.seen) } return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2, seen } }
 const trianglesOf = form => form.bodies.reduce((n, b) => n + b.triangles, 0)
 const SOFT = .033                                             // the number that tells the pen so (INK in ../lib/stage.js)
 function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false, cell = 0, swap = null, soft = false } = {}) {
@@ -183,7 +185,7 @@ export class Scenery {
    * fixed: single things: [{ kind, at: [x, z, turn], size, palette, seen, up, lean }]. up: meters above the ground. lean: degrees by which its right end is higher.
    */
   constructor(stage, { kinds, table, fixed = [], heights, clear = () => 1e9, growth = null, seed = 7 }) {
-    Object.assign(this, { stage, kinds, table, fixed, heights, clear, growth, seed, cells: new Map(), looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
+    Object.assign(this, { stage, kinds, table, fixed, heights, clear, growth, seed, cells: new Map(), loose: [], looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
     this.prepared = new Map(); this.cost = { corners: 0, triangles: 0 }
   }
   /** Prepares every kind. A step at a time, so that something can be shown meanwhile. */
@@ -267,25 +269,33 @@ export class Scenery {
     this.cells.set(c.key, cell); this.news++
   }
   put(cell, v, palette, m, radius, rise, solid) {
-    const look = this.lookOf(v, palette), one = { m, x: m[3], y: m[7], z: m[11], radius, rise, solid, look, seen: rise[2] + 6, slot: look.list.length }; look.list.push(one); cell?.own.push(one); this.count++; return one
+    const look = this.lookOf(v, palette), one = { m, x: m[3], y: m[7], z: m[11], radius, rise, solid, look, seen: rise[2] + 6, slot: look.list.length }; look.list.push(one); (cell?.own ?? this.loose).push(one); this.count++; return one
   }
   drop(key, c) { for (const one of c.own) { const { list } = one.look, last = list.pop(); if (last !== one) { list[one.slot] = last; last.slot = one.slot } this.count-- } this.cells.delete(key); this.news++ }
   /** What cannot be seen is left out, and what looks small takes its simple form. One order for each kind, form and palette. */
   sift(camera, name, planes, spot) {
-    for (const mesh of this.drawn_) mesh.visible = false
     const key = camera.projectionMatrix.elements.join() + camera.matrixWorldInverse.elements.join() + this.news + !!this.crowns, had = (this.had ??= {})[name]
-    if (had?.key === key) { for (const m of had.meshes) m.visible = true; return had }          // the second eye sees what was found for the first one
+    if (had?.key === key) { this.present(had.meshes); return had }          // the second eye sees what was found for the first one
     // In the water everything is drawn at half the size, and the waves blur it. So small plants are left out there, and the others take a simpler form.
     const sun = name === 'sun', below = name === 'mirror', meshes = [], first = !(this.warmed ??= new Set()).has(name); let sent = 0, orders = 0; this.warmed.add(name)          // the first picture contains everything once, with the size 0. After that all of it is on the graphics chip
-    for (const look of this.looks.values()) {
-      if (below && this.kinds[look.v.name]?.layer === 'small' || sun && this.kinds[look.v.name]?.shadow === false) continue          // also in the first picture, or the first map of shadows would hold the shade of every blade
-      const lists = [[], [], []]
-      for (const one of look.list) {
+    // Which copies does one see? Whole squares are left out first, if they are too far away or not in the view. Then every copy in the others is asked. What stands in no square, such as a single thing, is always asked.
+    const found = new Map(), ask = list => {
+      for (const one of list) {
+        const { look } = one, lists = found.get(look) ?? (found.set(look, look.lists_ ??= [[], [], []]), look.lists_.forEach(l => { l.length = 0 }), look.lists_)
+        if (below && this.kinds[look.v.name]?.layer === 'small' || sun && (look.shade_ ??= this.kinds[look.v.name]?.shadow !== false) === false) continue          // also in the first picture, or the first map of shadows would hold the shade of every blade
         if (sun && this.crowns && one.rise[3] > 5) continue          // below crowns, their shade comes from canopySun() in stage.js. Here are only the shadows of low things
         const { x, z, radius: r } = one, y = one.y + r * .5, dx = x - spot.x, dz = z - spot.z, d = Math.sqrt(dx * dx + dz * dz); if (d > one.seen) continue
         let out = false; for (const p of planes) if (p[0] * x + p[1] * y + p[2] * z + p[3] < -r * 1.25) { out = true; break }
         if (!out) lists[sun || below ? d < (below ? 1.6 * r + 9 : r + 4) ? 1 : 2 : d < (look.v.name === 'elder' ? .8 : 1.1) * r + 7 ? 0 : d < 2.6 * r + 18 ? 1 : 2].push(one)
       }
+    }
+    ask(this.loose); for (const c of this.cells.values()) {
+      if (!c.own.length || below && c.layer === 'small') continue; const b = c.ball ??= ballOver(c.own), dx = b.x - spot.x, dz = b.z - spot.z; if (Math.sqrt(dx * dx + dz * dz) - b.r > b.seen) continue
+      let out = false; for (const p of planes) if (p[0] * b.x + p[1] * b.y + p[2] * b.z + p[3] < -b.r - 1) { out = true; break } if (!out) ask(c.own)
+    }
+    for (const look of first ? this.looks.values() : found.keys()) {
+      if (below && this.kinds[look.v.name]?.layer === 'small' || sun && this.kinds[look.v.name]?.shadow === false) continue
+      const lists = found.get(look) ?? [[], [], []]
       if (first) for (const list of lists) if (!list.length) list.push(NOTHING)
       lists.forEach((list, f) => { if (list.length) for (const { b, meshes: made } of look.forms[f]) {
         if (sun && (b.kind !== 'surface' || look.v.name === 'spark' || look.v.name === 'hill')) continue
@@ -294,21 +304,23 @@ export class Scenery {
           const g = new T.InstancedBufferGeometry(), room = Math.max(24, Math.ceil(list.length * 1.6)); g.setIndex(b.g.index); for (const [n] of VERTEX) g.setAttribute(n, b.g.attributes[n]); for (const [n, at] of Object.entries(inksOf(this.stage, b, look.palette))) g.setAttribute(n, at)
           for (const [n, s] of EACH) g.setAttribute(n, new T.InstancedBufferAttribute(new Float32Array(room * s), s).setUsage(T.DynamicDrawUsage))
           if (mesh) { this.group.remove(mesh); this.drawn_.splice(this.drawn_.indexOf(mesh), 1); for (const [n] of EACH) mesh.geometry.deleteAttribute(n) }
-          const s = this.stage; mesh = made[name] = new T.Mesh(g, b.kind === 'beam' ? s.beam : b.kind === 'glass' ? [s.rim, s.glass] : s.surface); mesh.frustumCulled = false; mesh.room = room; if (b.kind === 'glass') [0, 1].forEach(i => g.addGroup(0, g.index.count, i)); this.group.add(mesh); this.drawn_.push(mesh)
+          const s = this.stage; mesh = made[name] = new T.Mesh(g, b.kind === 'beam' ? s.beam : b.kind === 'glass' ? [s.rim, s.glass] : s.surface); mesh.frustumCulled = false; mesh.room = room; mesh.plant = true; if (b.kind === 'glass') [0, 1].forEach(i => g.addGroup(0, g.index.count, i)); this.group.add(mesh); this.drawn_.push(mesh)
         }
         // Plants with a rise distance and fixed landmarks never change their rows. The swarm and the hill move in place, even when the list is the same.
         if (list.length !== mesh.placed?.length || list.some((one, i) => one !== mesh.placed[i] || !one.rise[2] && !one.fixed)) {
-          mesh.placed = list
+          mesh.placed = list.slice()
           const { iA, iB, iC, iRise } = mesh.geometry.attributes
           list.forEach(({ m, rise }, i) => { for (let c = 0; c < 4; c++) { iA.array[4 * i + c] = m[c]; iB.array[4 * i + c] = m[4 + c]; iC.array[4 * i + c] = m[8 + c]; iRise.array[4 * i + c] = rise[c] } })
           for (const q of [iA, iB, iC, iRise]) { q.clearUpdateRanges(); q.addUpdateRange(0, 4 * list.length); q.needsUpdate = true }
           mesh.geometry.instanceCount = list.length
         }
-        mesh.visible = true; meshes.push(mesh); sent += list.length * b.triangles; orders++
+        meshes.push(mesh); sent += list.length * b.triangles; orders++
       } })
     }
-    return this.had[name] = { key, meshes, sent, orders }
+    this.present(meshes); return this.had[name] = { key, meshes, sent, orders }
   }
+  /** Only what is drawn now stays a child of the group. The renderer asks every child, several times for each picture, and so does everybody who looks for light and glass. There are thousands of plants that one does not see. */
+  present(meshes) { const { children } = this.group, others = children.filter(m => !m.plant); children.length = 0; for (const m of others) children.push(m); for (const m of meshes) { m.visible = true; children.push(m) } }
   /** Lights that plants carry, near a place: [x, y, z, strength]. */
   *lights(x, z, within) { for (const look of this.looks.values()) { const { lights } = look.v.near; if (!lights.length) continue; for (const { m, x: a, z: b } of look.list) { if (Math.hypot(a - x, b - z) > within) continue; const [p, q, r, s] = lights[0]; yield [m[0] * p + m[2] * r + m[3], m[5] * q + m[7], m[8] * p + m[10] * r + m[11], s] } } }
   /** What one cannot walk through, near a place: [x, z, radius]. */
