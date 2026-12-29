@@ -48,6 +48,7 @@ const LIGHT9 = `
   T_*=1.-.62*oxen;if(dusk>.22&&dusk>.22+.56*noise(vP.xz*.045+vP.y*.05+11.))T_=max(T_,A_*(look==6.?.62:.24+.62*smoothstep(-.2,.9,n.y+.3*dot(n.xz,vec2(-.5,-.6)))));          // the dark does not come everywhere at once. It takes one piece of the ground after the other
 T_=max(T_,A_*1.08*hand_);T_=mix(T_,look==6.?1.:smoothstep(.02,.15,max(l_,red_))*mix(.42,1.25,smoothstep(-.90,.05,n.y+.35*dot(n.xz,vec2(.6,.5)))),sunPower);
   if(tone>7.5&&tone<8.5&&exact_<0.)T_=smoothstep(.04,.30,l_);          // eyes, teeth, a button, the seam of a coat: they are white in every light, and that is what one meets
+  vec2 gx_=dFdx(vP.xz),gy_=dFdy(vP.xz);if(look==6.)for(int i=0;i<8;i++)if(rings[i].w<0.){vec2 q_=vP.xz-rings[i].xy;float l=max(length(q_),.01),t_=rings[i].z,e_=abs(dot(q_/l,gx_))+abs(dot(q_/l,gy_)),r_=.18+.95*t_,o_=min(abs(l-r_),abs(l-r_*.58)+.3*step(r_,.5)),h_=max(.012*-rings[i].w*exp(-.22*t_),.55*e_);marked_=max(marked_,smoothstep(h_+.6*e_,h_-.3*e_,o_)*step(smoothstep(1.4,6.,t_),.12+.88*hash(vec2(floor(atan(q_.x,q_.y)*7.),float(i)+floor(r_<l?0.:3.)))));}          // rings on dry ground, for whoever stands in a water that nobody sees. They get thin, and then they are gone piece by piece
   if(exact_>=0.)T_=exact_;else if(marked_>0.)T_=mix(T_,T_<.36?.9:.05,marked_);
   vec3 c=vec3(inked(T_));`
 const LAMPS9 = `vec3 lampSum=vec3(0.);for(int i=0;i<12;i++){vec3 d=lamps[i].xyz-vP;float r=length(d);if(lamps[i].w<=0.)break;if(r>5.5)continue;lampSum+=lamps[i].w*pow(1.-r/5.5,1.6)*smoothstep(-.1,.6,dot(n,d/max(r,.01)));}
@@ -65,6 +66,7 @@ const HUE9 = 'if(mirror>.5&&oxen<.5){float f_=murk(distance(vP,eye),.5*(vP.y+abs
 //   folds     cloth or wax that has run down, in layers that end in drops
 //   eyes      a field of lids. By light they are shut, and one hardly sees them. When it has been dark for a while they open, one after the other, and all of them look at whoever looks at them. grain says how many there are: 1 is a hand wide
 const SKINS = `
+uniform vec4 rings[8];
 float exact_=-1.,bone_=0.,marked_=0.,wet_=0.;
 void hairy_(vec3 n,vec3 v){
   vec3 px_=dFdx(vP),py_=dFdy(vP);vec2 a=vec2(dFdx(vAt.x),dFdy(vAt.x)),b=vec2(dFdx(vAt.y),dFdy(vAt.y));vec3 T=(px_*b.y-py_*b.x)*(a.x*b.y-a.y*b.x<0.?-1.:1.),to=torch.xyz-vP;float d=max(length(to),.1),by_=torch.w>.001?smoothstep(torchReach,torchReach*.55,d):0.;
@@ -230,7 +232,8 @@ void main(){
     // Far away there is only one tone for each thing. In the morning the ground stays white there, and whatever stands upright is one pale gray, whether light falls on it or not.
     float far_=dotted(q,smoothstep(.04,.16,fog)),thing=mix(mix(side>.5?max(t,.5):0.,mix(.40,.80,dusk),fog),mix(side>.5?1.:.62,mix(.81,1.,smoothstep(.86,.97,up)),smoothstep(.28,.58,fog)),sunPower);vec3 flat_=mix(tone_(thing,q),blood_(1.-1.15*fog,q),oxen*(1.-bone*smoothstep(.75,.45,fog)));flat_=mix(flat_,sheet,max(dyed,bone)*smoothstep(.75,.45,fog));if(land>.5&&way>8.5&&way<9.5)col=mix(tone_(t,q),blood_(1.-smoothstep(.02,.60,cr.r),q),oxen*red);          // a puddle is a flat piece of sky
     if(wet<.5)col=mix(col,flat_,far_);
-    float body=step(14.5,way)*smoothstep(6.,11.,z);if(body>0.)col=mix(col,mix(mix(INK_,sheet,side*(1.-sunPower)),tone_(thing,q),far_),body*(1.-white));
+    float body=step(14.5,way)*smoothstep(6.,11.,z);if(body>0.)col=mix(col,mix(mix(INK_,sheet,side*(1.-sunPower)),mix(tone_(thing,q),INK_,sunPower),far_),body*(1.-white));          // on white paper things fade, and somebody never does: whatever is black far away is somebody
+
     // The outline. On paper it is black and swells like a brush. In the black it is a thin edge that the moon has cut out, only on the side where the moon stands, and it breaks off.
     float dark_=1.-smoothstep(.22,.52,dot(col,vec3(.3,.59,.11))),out_=clamp(line*.46,0.,1.)*(1.-step(8.5,way)*step(way,9.5)),in_=clamp(crease*.20,0.,1.)*mix(.35,1.,m)*(1.-exact)*(1.-land);
     float cut=smoothstep(.02,.45,lit)*clamp(large/max(line,.001),0.,1.)*(1.-exact)*(1.-land)*step(.34,noise(gl_FragCoord.xy/53.+9.))*(1.-sunPower)*(1.-.6*oxen)*(1.-smoothstep(45.,95.,z)),rim=red*oxen*(1.-exact);cut=max(cut,rim*step(.16,noise(gl_FragCoord.xy/61.+4.)));          // what is red by itself is black before red paper, and keeps a red edge on every side: gate behind gate behind gate

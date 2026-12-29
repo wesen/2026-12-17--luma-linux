@@ -3,11 +3,23 @@ import { biotope } from '../biotope.js'
 import { called } from '../register.js'
 import { SAYS } from '../landmarks.js'
 import { ground, living, furnish } from './built.js'
-import { pinwheel, rowsFrom } from '../laidout.js'
+import { aloft, live, part } from '../core.js'
+import { pinwheel, rowsFrom, taken } from '../laidout.js'
 import { soft, wavy } from '../earth.js'
+import { fishers } from '../longones.js'
+
+const once = aloft([[0, 0, 0]])
 
 // On night 1 u is east and v is south, both from [-100, 125]. FIELD: where the things lie in rows (laidout.js), from corner to corner, on level ground. The rows begin at END, beside the way, and go west: the largest thing in the north, where one comes from, and the smallest ones in the south. EMPTY: the one free place in a row, as long as whoever stands before it.
 export const FIELD = { box: [-20, -34, 17, 14], y: .7 }, END = 14.6, EMPTY = [END - 1.28 - 1.5 - .40, -15], WHEELS = [[12.4, 17.2], [-13, -16.4], [-9.5, 3], [24.6, -20]]
+// The two who fish for shadows (longones.js). They stand south of the rows, where the bed is empty, and nobody has told them that there is no water. Each of them they hold up, and let it sink again: it does not fit.
+// EMPTY is what they have been looking for a shadow for. Whoever stands still in it sees them come: BY the way in the east, past him, and into the lane between the fish and the free place. They stop behind him. Afterwards it is no longer free.
+export const SPOTS = [[3, 26], [-9, 34], [5, 42], [-20, 27], [-16, 43], [-29, 38], [-31, 20]], BY = [[19.4, 19], [19, -11], [16.2, -17.8]]
+const fishersIn = (place, world) => {
+  const H = world.tables.height, at = ([u, v]) => place.place(u, v), y = world.options.water, [a, b] = [at(EMPTY), at([EMPTY[0], EMPTY[1] + 1])], turn = Math.atan2(b[0] - a[0], b[1] - a[1])
+  return [{ key: 'fishers', at: at(SPOTS[0]), y, turn: 0, part: fishers(SPOTS.map(at), { world, dry: true, floor: (x, z) => H.at(x, z), toward: at([END, -4]), seat: { at: a, by: BY.map(at), turn, takes: () => { world.now.taken = true } } }) },          // no still: they stand there for whoever is far away as well
+    { key: 'taken', at: a, y: H.at(...a) + y, turn: turn * 57.29578, part: part('free place').emit(part('shadow').size(live(() => world.now.taken ? 1 : .0002)).emit(taken(), once), once), still: false }]
+}
 export const sands = {
   key: 'sands', title: called('sands', 'districts').name, radius: 58, slot: 'southwest',
   says: called('sands', 'districts').told,
@@ -27,7 +39,7 @@ export const sands = {
   stands: (({ things, list }) => furnish(things, list, { why: 'Somebody has put it back into the right place.' }))(rowsFrom(END)),
   solid: place => rowsFrom(END).solid.map(([u, v, r]) => [...place.place(u, v), r]),
   // Red pinwheels, a few of them, far from each other. They turn although there is no wind.
-  moves: (place, world) => WHEELS.map(([u, v]) => { const [x, z] = place.place(u, v); return { key: 'pinwheel', at: [x, z], y: world.tables.height.at(x, z) + world.options.water, turn: 30 + 40 * Math.sin(u + v), part: pinwheel(), still: false } }),
+  moves: (place, world) => [...fishersIn(place, world), ...WHEELS.map(([u, v]) => { const [x, z] = place.place(u, v); return { key: 'pinwheel', at: [x, z], y: world.tables.height.at(x, z) + world.options.water, turn: 30 + 40 * Math.sin(u + v), part: pinwheel(), still: false } })],
   // On other nights ways go around the rows, and not through them: [u, v, how far].
   posts: () => [-12, 7].flatMap(u => [-26, -10, 6].map(v => [u, v, 9.6])),
   // Its banks. The bed itself is the dry arm of the river (valley.js).

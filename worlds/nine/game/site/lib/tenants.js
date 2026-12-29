@@ -32,7 +32,7 @@ export function keeper(name, make, world = null) {
   const made = new WeakMap()
   return part(name).state({ last: null }).act(({ self, world: session, t: own }) => {
     const stage = session.audience; if (!stage?.graph || !stage.scene) return; const t = clockOf(session, own); let mine = made.get(stage)
-    if (mine?.graph !== stage.graph) { for (const { t: old } of mine?.list ?? []) old.dispose?.(); const guest = new Guest(); made.set(stage, mine = { graph: stage.graph, guest, last: null, list: make(stage) }) }
+    if (mine?.graph !== stage.graph) { for (const { t: old } of mine?.list ?? []) old.dispose?.(); const guest = new Guest(); made.set(stage, mine = { graph: stage.graph, guest, last: null, list: make(stage) }); if (world?.now) (world.now.who ??= {})[name] = mine.list.map(q => q.who) }          // who: where everybody is, for whoever wants to follow somebody with the eyes
     if (t === mine.last) return; const { from, look } = gaze(stage), gap = mine.last === null ? 9 : t - mine.last, fresh = gap < 0 || gap > 1, dt = fresh ? 0 : Math.min(gap, .1), m = stage.camera.matrixWorld.elements; mine.last = t
     mine.guest.step(from, look ?? [from[0] - m[8], from[1] - m[9], from[2] - m[10]], dt); swapped(stage, t); const now = { t, dt, fresh, eye: from, guest: mine.guest, dark: underTone(darkOf(world), t), hour: world?.now?.hour ?? stage.settings.hour ?? 0, world, stage, lights: stage.lent, heard: stage.heardNow, says: stage.saysNow }
     for (const { t: throng, tend } of mine.list) throng.tend({ hour: now.hour, guest: [from[0], from[1] - 1.6, from[2]], ...tend(throng, now) })

@@ -3,11 +3,13 @@
 //   fish()                                     a big one
 //   roomhouse()                                a house with two floors and everything that is in it, so that one can look into every room
 //   rowsFrom(15)                               what lies in which row, for the furnishing of regions/sands.js
+//   taken()                                    a shadow in the free place, cut like everything else
 //   pinwheel()                                 of red paper. It turns although there is no wind
 import { part, live } from './core.js'
 import { ware, LOOKS, umbrella, lantern, jar, cup, kettle, clock, chest, doll, sandals } from './wares.js'
 import { bicycle, cart, sewing, radio, stove, piano, drum, bucket, bedding, suitcase, paperdoor, desk, mask, mirror, abacus } from './household.js'
 import { sliced, partOf, recordOf } from './wrongs.js'
+import { shadowed } from './longones.js'
 import { Draft, woven, gathered, warped, boxOf, lerp, hold, soft, sin, cos, TAU, once } from './solids.js'
 
 const kept = new Map(), made = (key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key) }
@@ -45,7 +47,13 @@ export const roomhouse = () => made('roomhouse', () => {
 // The same thing on its back, with its front to the sky.
 export const lying = thing => { const r = recordOf(thing), skins = gathered(r.bodies.map(b => b.skins)), { lo, hi } = r.box, m = (lo[1] + hi[1]) / 2, flat = warped(skins, ([x, y, z]) => [x, z - lo[2], m - y]); return partOf({ name: r.name, box: boxOf(flat), bodies: [{ skins: flat, places: [] }] }) }
 // The place between two others: as long as somebody who stands before it. Nothing lies there, and somebody has drawn a line around it.
-export const empty = () => made('empty', () => { const h = new Draft('empty'), w = .34, d = .92; for (const [a, b] of [[[-w, d], [w, d + .035]], [[-w, -d - .035], [w, -d]], [[-w - .035, -d - .035], [-w, d + .035]], [[w, -d - .035], [w + .035, d + .035]]]) h.quad('white', [a[0], .016, b[1]], [b[0], .016, b[1]], [b[0], .016, a[1]], [a[0], .016, a[1]]); return h.made('empty', LOOKS) })
+export const empty = () => made('empty', () => { const h = new Draft('empty'), w = .34, d = .92; for (const [a, b] of [[[-w, d], [w, d + .035]], [[-w, -d - .035], [w, -d]], [[-w - .035, -d - .035], [-w, d + .035]], [[w, -d - .035], [w + .035, d + .035]]]) h.quad('black', [a[0], .016, b[1]], [b[0], .016, b[1]], [b[0], .016, a[1]], [a[0], .016, a[1]]); return h.made('empty', LOOKS) })
+// #endregion
+
+// #region taken
+// The same place, as soon as somebody lies in it: a shadow, cut into five slices like everything else here. Its head lies to the north.
+export const taken = () => made('taken', () => { const h = new Draft('taken'), long = 1.71, n = 5, air = .034, y = .024, z0 = -(long + (n - 1) * air) / 2, at = (piece, d) => { let i = 1; while (i < piece.length - 1 && piece[i][0] < d) i++; const [a, b] = [piece[i - 1], piece[i]], t = hold((d - a[0]) / (b[0] - a[0])); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t)] }
+  for (let k = 0; k < n; k++) for (const piece of shadowed(.02)) { const from = Math.max(piece[0][0], k * long / n), to = Math.min(piece.at(-1)[0], (k + 1) * long / n); if (to - from < .004) continue; const cuts = [from, ...piece.map(q => q[0]).filter(d => d > from + .002 && d < to - .002), to]; for (let i = 1; i < cuts.length; i++) { const [a, b] = [cuts[i - 1], cuts[i]], [x0, w0] = at(piece, a), [x1, w1] = at(piece, b), z = d => z0 + d + k * air; h.quad('black', [x0 - w0, y, z(a)], [x1 - w1, y, z(b)], [x1 + w1, y, z(b)], [x0 + w0, y, z(a)]) } } return h.made('taken', LOOKS) })
 // #endregion
 
 // #region pinwheel
