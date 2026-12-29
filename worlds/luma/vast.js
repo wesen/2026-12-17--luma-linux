@@ -417,7 +417,7 @@ const HAS_WALLS = Object.values(COMPOSED).some(c => c.walls)          // walls o
 const MIRRORS = new Set(['mirror']), PLAIN = new Set(), m4 = new T.Matrix4(), seen = new T.Frustum(), ball = new T.Sphere()
 export class Vast extends TwoEyes {
   constructor(where, { kinds, table, fixed, clear, growth, heights = new Heights() }) {
-    super(where); this.waterU.mirroring = { value: 0 }; CLEARINGS.forEach(([x, z, r], i) => this.U.clearings.value[i].set(x, z, r, 1)); this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
+    super(where); this.waterU.mirroring = { value: 0 }; this.waterU.calm = { value: 0 }; CLEARINGS.forEach(([x, z, r], i) => this.U.clearings.value[i].set(x, z, r, 1)); this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
     PONDS.forEach(([ax, az, bx, bz, r], i) => { this.U.pond.value[2 * i].set(ax, az, bx, bz); this.U.pond.value[2 * i + 1].x = r })
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
@@ -426,10 +426,12 @@ export class Vast extends TwoEyes {
   // The water of the walk has one color and mirrors nothing, since a mirror means that everything is drawn twice. In a composed chapter it may do so, while still water is in view.
   tailor(text) {
     text = super.tailor(text); if (!/sampler2D reflection/.test(text)) return text; if (!/uniform float landSize,hasLand;/.test(text) || !/\/\/OWN/.test(text) || !/vec2 bend=vec2\([^;]*;/.test(text) || !/float streak=[^;]*;/.test(text)) throw new Error('the program of the water has changed')
-    return text.replace('uniform float landSize,hasLand;', 'uniform float landSize,hasLand,mirroring;').replace('//OWN', 'vec3 whole=c;\n  //OWN\n  c=mix(c,whole,mirroring);').replace(/vec2 bend=vec2\([^;]*;/, '$&bend*=1.-STILL*mirroring;').replace(/float streak=[^;]*;/, '$&streak*=1.-STILL*mirroring;').replaceAll('STILL', '.8')          // in the first light, the water lies nearly still
+    return text.replace('uniform float landSize,hasLand;', 'uniform float landSize,hasLand,mirroring,calm;').replace('//OWN', 'vec3 whole=c;\n  //OWN\n  c=mix(c,whole,mirroring);').replace(/vec2 bend=vec2\([^;]*;/, '$&bend*=1.-STILL*mirroring;bend*=1.-calm;').replace(/float streak=[^;]*;/, '$&streak*=1.-STILL*mirroring;streak*=1.-calm;')
+      // still water: nobody has ever touched it. No ripple, no foam along its edge, and one sees more of the sky in it, also right below
+      .replace('.85*foam*hasLand', '.85*foam*hasLand*(1.-calm)').replace('clamp(.22+.72*f,0.,.9)', 'clamp(.22+.72*f+.42*calm*(1.-f),0.,.9)').replaceAll('STILL', '.8')          // in the first light, the water lies nearly still
   }
   draw(canvas, w, h) {
-    const share = (this.sky?.air.mirror ?? 0) && this.sky.air.mirror * this.poolInView(); this.waterU.mirroring.value = share; if (this.mine.water) this.mine.water.asks = share > .01 ? MIRRORS : PLAIN
+    const share = (this.sky?.air.mirror ?? 0) && this.sky.air.mirror * this.poolInView(); this.waterU.mirroring.value = share; this.waterU.calm.value = this.sky?.air.still ?? 0; if (this.mine.water) this.mine.water.asks = share > .01 ? MIRRORS : PLAIN
     return super.draw(canvas, w, h)
   }
   /** 1 while still water is in view, less if it is more than 20 meters away, and 0 from 30 meters on. There one hardly sees what it mirrors. */

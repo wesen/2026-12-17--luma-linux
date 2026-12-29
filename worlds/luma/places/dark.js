@@ -39,7 +39,7 @@ export default {
     // The last of the sky hangs in the mist. The haze is much lighter than anything that stands here, so whatever is near becomes an outline.
     gloom: { of: 'The Dark', colors: { sky: '262452', haze: '5a5698', sun: '8f8ad0', wood: '57507a' }, sunlight: [.8, .86, 1.15], shade: [.72, .78, 1.15], dusk: ['3a3672', .5], halo: [0, 0], leafy: 0, hills: 0 },
     // The lamp is out, and one sees for the first time how many stars there are.
-    starlit: { of: 'The Dark', colors: { sky: '141238', haze: '4a4790', sun: '8f8ad0', wood: '3a3560' }, sunlight: [.7, .78, 1.1], shade: [.5, .56, .95], dusk: ['2a2660', .5], halo: [0, 0], leafy: 0, hills: 0, starry: 1 },
+    starlit: { of: 'The Dark', colors: { sky: '141238', haze: '4a4790', sun: '8f8ad0', wood: '3a3560' }, sunlight: [.7, .78, 1.1], shade: [.5, .56, .95], dusk: ['2a2660', .5], halo: [0, 0], leafy: 0, hills: 0, starry: 1, still: 1 },
   },
   // The gorge once more, without a sun. Only what needs no light, and nothing that shines.
   plants: ({ biotope, kit, by }) => biotope('The Dark')

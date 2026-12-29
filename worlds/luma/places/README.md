@@ -101,6 +101,7 @@ A mood paints everything that stands where it holds, and it colors the light. A 
 | `hills` | 1 if rock and hills far away throw shade. For a low sun you always want this. | 0 or 1 |
 | `clouds` | How dark the shade of passing clouds is. It drifts over the land in large patches and gives depth to a wide view. | 0, or .5 to .8 |
 | `starry` | A clear night. The drawn clouds in the sky step back, and one sees many more stars, down to the horizon and in still water. It does nothing by day. Without it, the pale clouds make each night grey. | 0, or .7 to 1 |
+| `still` | Water that nobody has ever touched. No ripple, no line of foam along its edge, and one sees the sky in it even right below. Needs `mirror`. Without it, the engine draws fine foam wherever water is about 5, 17 or 33 centimeters deep, and a flooded floor is covered with pale spots. | 0, or 1 |
 | `canopy` | How much of the sunlight the crowns of a forest take. What is left comes through in small, slow flecks. In a clearing (`open` in `land`), the sun comes in completely. Give the mood a dark shade as well, about `[.42, .55, .52]`, or the forest stays bright. | .7 to .95, and 12 meters to go over |
 
 **Which name paints what?** Most models say it themselves (`node studio/catalogue.mjs --colors lily`). For the land you have to know it:
