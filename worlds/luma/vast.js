@@ -414,10 +414,14 @@ const SKIES = [23, 41, 7]                                     // the shape of th
 const HAZE = .42                                              // one sees farther here than in a scene of the library, or the walls of the valley would be paler than the horizon behind them
 const NEAR = 90, SEE = 270                                    // a place wakes up at this distance from its edge, and is drawn from that one, in meters
 const HAS_WALLS = Object.values(COMPOSED).some(c => c.walls)          // walls of dry stone (drywall.js)
+// Where somebody steps into water, rings run outwards, and what is mirrored there trembles. rings: where, how many seconds ago, and how strong.
+const RIPPLES = `
+  float ring_=0.;for(int i=0;i<10;i++){vec4 q=rings[i];if(q.w<=0.)continue;vec2 d=w-q.xy;float l=length(d),wide=.055+.022*q.z,k=(l-.10-.50*q.z)/wide;if(abs(k)>3.2)continue;
+    float s=q.w*exp(-.42*k*k)*(1.-smoothstep(.6,5.2,q.z));bend+=d/max(l,.01)*s*sin(2.7*k)*1.5;ring_=max(ring_,s*smoothstep(.62,.98,cos(2.7*k)));}`
 const MIRRORS = new Set(['mirror']), PLAIN = new Set(), m4 = new T.Matrix4(), seen = new T.Frustum(), ball = new T.Sphere()
 export class Vast extends TwoEyes {
   constructor(where, { kinds, table, fixed, clear, growth, heights = new Heights() }) {
-    super(where); this.waterU.mirroring = { value: 0 }; this.waterU.calm = { value: 0 }; CLEARINGS.forEach(([x, z, r], i) => this.U.clearings.value[i].set(x, z, r, 1)); this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
+    super(where); this.waterU.mirroring = { value: 0 }; this.waterU.calm = { value: 0 }; this.waterU.rings = { value: Array.from({ length: 10 }, () => new T.Vector4(0, 0, 0, 0)) }; CLEARINGS.forEach(([x, z, r], i) => this.U.clearings.value[i].set(x, z, r, 1)); this.heights = heights; this.places = new Map(); this.sky = null; this.meshes = new Map(); this.moving = []; this.acting = []; this.bright = new Set()
     PONDS.forEach(([ax, az, bx, bz, r], i) => { this.U.pond.value[2 * i].set(ax, az, bx, bz); this.U.pond.value[2 * i + 1].x = r })
     this.graph = this.view_ = { roaming: { size: 1 }, values: {}, each() {}, find: () => [] }
     this.floor = field(({ at: { x, z } }) => heights.at(x, z)); this.camera.far = 460; this.water.scale.setScalar(4)
@@ -426,12 +430,12 @@ export class Vast extends TwoEyes {
   // The water of the walk has one color and mirrors nothing, since a mirror means that everything is drawn twice. In a composed chapter it may do so, while still water is in view.
   tailor(text) {
     text = super.tailor(text); if (!/sampler2D reflection/.test(text)) return text; if (!/uniform float landSize,hasLand;/.test(text) || !/\/\/OWN/.test(text) || !/vec2 bend=vec2\([^;]*;/.test(text) || !/float streak=[^;]*;/.test(text)) throw new Error('the program of the water has changed')
-    return text.replace('uniform float landSize,hasLand;', 'uniform float landSize,hasLand,mirroring,calm;').replace('//OWN', 'vec3 whole=c;\n  //OWN\n  c=mix(c,whole,mirroring);').replace(/vec2 bend=vec2\([^;]*;/, '$&bend*=1.-STILL*mirroring;bend*=1.-calm;').replace(/float streak=[^;]*;/, '$&streak*=1.-STILL*mirroring;streak*=1.-calm;')
+    return text.replace('uniform float landSize,hasLand;', 'uniform float landSize,hasLand,mirroring,calm;uniform vec4 rings[10];').replace('//OWN', 'vec3 whole=c;\n  //OWN\n  c=mix(c,whole,mirroring);').replace(/vec2 bend=vec2\([^;]*;/, '$&bend*=1.-STILL*mirroring;bend*=1.-calm;' + RIPPLES).replace(/float streak=[^;]*;/, '$&streak*=1.-STILL*mirroring;streak*=1.-calm;streak=max(streak,.9*ring_);')
       // still water: nobody has ever touched it. No ripple, no foam along its edge, and one sees more of the sky in it, also right below
       .replace('.85*foam*hasLand', '.85*foam*hasLand*(1.-calm)').replace('clamp(.22+.72*f,0.,.9)', 'clamp(.22+.72*f+.42*calm*(1.-f),0.,.9)').replaceAll('STILL', '.8')          // in the first light, the water lies nearly still
   }
   draw(canvas, w, h) {
-    const share = (this.sky?.air.mirror ?? 0) && this.sky.air.mirror * this.poolInView(); this.waterU.mirroring.value = share; this.waterU.calm.value = this.sky?.air.still ?? 0; if (this.mine.water) this.mine.water.asks = share > .01 ? MIRRORS : PLAIN
+    const share = (this.sky?.air.mirror ?? 0) && this.sky.air.mirror * this.poolInView(); this.waterU.mirroring.value = share; this.waterU.calm.value = this.sky?.air.still ?? 0; if (this.rings_) this.waterU.rings.value.forEach((v, i) => { const r = this.rings_[i], age = r ? this.time - r.at : -1; age >= 0 && age < 5.2 ? v.set(r.x, r.z, age, r.strong) : v.set(0, 0, 0, 0) }); if (this.mine.water) this.mine.water.asks = share > .01 ? MIRRORS : PLAIN
     return super.draw(canvas, w, h)
   }
   /** 1 while still water is in view, less if it is more than 20 meters away, and 0 from 30 meters on. There one hardly sees what it mirrors. */
@@ -506,6 +510,11 @@ export class Vast extends TwoEyes {
       const foot = last ? -last.foot : 1, l = last ? Math.hypot(x - last.mx, z - last.mz) : 1, a = last ? (z - last.mz) / l : 0, b = last ? -(x - last.mx) / l : 0; list.unshift({ x: x + .1 * foot * a, z: z + .1 * foot * b, mx: x, mz: z, foot, at: now }); if (list.length > 24) list.pop()
     } else if (last) last.at = now
     this.U.steps.value.forEach((v, i) => { const s = list[i]; s ? v.set(s.x, s.z, 1 - smooth(6, 26, now - s.at)) : v.set(0, 0, 0) })
+  }
+  /** Rings on the water: somebody has stepped here. strong: 1 for the wearer, less for small feet. */
+  wade(x, z, now, strong = 1) {
+    const list = this.rings_ ??= [], last = list.find(r => r.strong === strong); if (last && now >= last.at && Math.hypot(last.x - x, last.z - z) < .66) return
+    list.unshift({ x, z, at: now, strong }); if (list.length > 10) list.pop()
   }
   /** Ground and plants around the wearer, for at most so many milliseconds. true: all is there. */
   grow(ms, x, z) {

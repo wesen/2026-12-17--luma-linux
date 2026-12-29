@@ -3,6 +3,7 @@
 // --find: how well does one see this thing from each pose? <name> is a kind of FIXED or a name of PLACES. It takes the picture again without it, and says how large it is, where it lies, how bright and what color it is beside what is around it.
 // --own: the same for everything that stands in `things` and `living` of a chapter, as one table: how much of each picture it covers, in percent. What covers less than half a percent everywhere is not seen by anybody, unless it glows. The main thing of a picture covers 3 or more.
 // --friend: the small one with the lamp is there as well, where the story has it: it runs ahead, stops beside the trail five meters before you, and looks back. In the dark it is gone (story.ts). A visitor never sees a place without it.
+// --walked: you have not fallen from the sky, but have walked here. Your footprints are in the snow, and there are rings on the water around your last steps.
 // --time: what the world looks like so many seconds later. For everything that moves: clouds, mist, animals. 3 if you do not say it.
 // pose: meters[:turn[:tilt[:aside[:up]]]]   turn: degrees to the right of the way, as for the sun and for rooms. Below 0 is to the left. tilt: degrees up. aside: meters to the right. up: meters above the eyes.
 // 85 degrees is the picture of the window, 52 the one of the glasses. One browser for all poses, so that a walk of 12 pictures takes some seconds.
@@ -13,7 +14,7 @@ const args = process.argv.slice(2), tries = []; for (let i; (i = args.indexOf('-
 const take = n => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true }
 const fi = args.indexOf('--find'), find = fi < 0 ? null : args.splice(fi, 2)[1]
 const oi = args.indexOf('--own'), own = oi < 0 ? null : args.splice(oi, 2)[1], covers = []
-const time = args.includes('--time') ? +args.splice(args.indexOf('--time'), 2)[1] : 3, glasses = take('--glasses'), friend = take('--friend'), [out, ...poses] = args, {open} = await import(resolve('test/browser.mjs')), b = await open({width: 1280, height: 800})
+const time = args.includes('--time') ? +args.splice(args.indexOf('--time'), 2)[1] : 3, glasses = take('--glasses'), friend = take('--friend'), walked = take('--walked'), [out, ...poses] = args, {open} = await import(resolve('test/browser.mjs')), b = await open({width: 1280, height: 800})
 for (const file of new Set(tries.map(q => q[0]))) await b.page.route('**/' + file, async r => { let text = await readFile(file, 'utf8'); for (const [f, was, now] of tries) if (f === file) { const often = text.split(was).length - 1; if (often !== 1) throw new Error(`this text stands ${often} times in ${f}, and not once: ${was}`); text = text.replace(was, () => now) } await r.fulfill({contentType: 'text/javascript', body: text}) })
 await mkdir(out, {recursive: true}); const t0 = Date.now(); let ready = 0, grown = 0
 try {
@@ -34,7 +35,7 @@ try {
   ready = Date.now() - t0
   for (const pose of poses) {
     const [m, turn = 0, tilt = -3, aside = 0, up = 0] = pose.split(':').map(Number)
-    const r = await b.page.evaluate(async ([m, turn, tilt, aside, up, diagonal, time, find, own]) => {
+    const r = await b.page.evaluate(async ([m, turn, tilt, aside, up, diagonal, time, find, own, walked]) => {
       const s = window.S, {stage, R} = s, view = {width: 1280, height: 800, ipd: 0, x: 0, y: 0, diagonal}; stage.single = true
       const began = performance.now(); if (window.at !== m) { s.go(m, view, 1); window.at = m } const grown = performance.now() - began
       const head = s.head(m, {turn: -turn * Math.PI / 180, tilt: tilt * Math.PI / 180, aside, up})
@@ -43,7 +44,8 @@ try {
         Object.assign(window.friend.self, { heading: shows ? shows.heading : Math.atan2(p.x - x, p.z - z), light: asleep || gone ? 0 : .77 * quiet, ready: asleep || gone ? 0 : .3 + .7 * quiet }); Object.assign(window.friend.self.at, { x, y: Math.max(stage.heights.at(x, z), -.05), z })
       }
       window.crowd?.(m, time + 60)
-      for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.tick(time + k / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
+      if (walked) { stage.trail_ = []; stage.rings_ = []; for (let k = 22; k >= 0; k--) { const [x, z] = s.V.spotOf(m - .74 * k - .3, aside), at = time - .53 * k - .25; stage.heights.at(x, z) > -.05 ? stage.step(x, z, at) : stage.wade(x, z, at) } }
+      for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.lampsAt = -1e9; stage.tick(time + k / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
       const grab = () => {
         const {w, h} = stage.held_, d = new Uint8Array(4 * w * h), c = document.createElement('canvas'); c.width = w; c.height = h
         R.Stage.card.readRenderTargetPixels(stage.pairs[0].sides[0].page, 0, 0, w, h, d)
@@ -82,7 +84,7 @@ try {
       }
       const {see, line} = await import('/studio/see.js')
       return [one.url, find ? said : line(see(stage, one.p.data, one.w, one.h)), grown, cover]
-    }, [m, turn, tilt, aside, up, (glasses ? 52 : 85) * Math.PI / 180, time, find, own])
+    }, [m, turn, tilt, aside, up, (glasses ? 52 : 85) * Math.PI / 180, time, find, own, walked])
     await writeFile(`${out}/${pose.replaceAll(':', '_')}.jpg`, Buffer.from(r[0].split(',')[1], 'base64')); console.log(pose.padEnd(12), r[1]); grown += r[2]; covers.push(r[3])
   }
   if (own && covers.length) {

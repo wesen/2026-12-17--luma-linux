@@ -22,7 +22,7 @@ if [ "$1" = --next ]; then
 fi
 if [ -f "../persona/pictures/r$((n - 1)).txt" ] && [ ! -f "../persona/pictures/r$((n - 1)).next.txt" ]; then echo "First look at the sheet of round $((n - 1)), and say what follows from it: studio/round.sh $((n - 1)) --next \"The light falls on the wall behind the ribs, and my eye goes there first. So I will lower the wall.\""; exit 1; fi
 ink=; [ -s ../tmp/ink ] && ink=$(cat ../tmp/ink)
-opts=(); poses=(); note=""; friend=(--friend)          # the small one with the lamp runs ahead of every visitor, so it is in every picture. --alone: without it
+opts=(); poses=(); note=""; friend=(--friend --walked)          # the small one with the lamp runs ahead of every visitor, and every visitor leaves footprints, so both are in every picture. --alone: without them
 while [ $# -gt 0 ]; do
   case "$1" in
     --note) note=$2; shift 2;;

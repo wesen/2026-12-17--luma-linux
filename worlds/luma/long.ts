@@ -44,7 +44,7 @@ export function long(front:T.Scene):Realm {
   const stage = new Vast(where, {kinds: KINDS, table: TABLE, fixed: FIXED, clear, growth}), {scenery} = stage, high = (x:number, z:number) => stage.heights.at(x, z); stage.front = front
   const story = new Story(), told:Told = {pins: []}, homes:Home[] = [], byName = new Map<string, Home>()
   let hill:Hill, swarm:Swarm, wick:Copy | undefined, small:Copy | undefined, tall:Copy | undefined, lure:Copy | undefined, watcher:Copy | undefined, walker:Copy | undefined, follower:Copy | undefined
-  let notes:Thing[] = [], happened:Happening[] = [], still = 0, seen = 0, lately = 0, here = toWay(0, 0), sky = skyAt(0), was:Vec = [0, 0, 0], speed = 0, everything:Thing[] = []
+  let notes:Thing[] = [], happened:Happening[] = [], still = 0, seen = 0, lately = 0, here = toWay(0, 0), sky = skyAt(0), was:Vec = [0, 0, 0], speed = 0, hopped = 0, everything:Thing[] = []
 
   // ---------------------------------------------------------------- putting it together, a piece at a time
   function home(name:string, thing:unknown, more:{at:number[], radius?:number, palette:string, seed?:number, always?:boolean, see?:number, title?:string, tells?:Record<string, Partial<Page>>}) {
@@ -128,10 +128,11 @@ export function long(front:T.Scene):Realm {
     // ---------------------------------------------------------------- one step of time
     step(dt, [x, y, z], turn, way) {
       here = toWay(x, z); sky = skyAt(here.part); stage.sky = sky as never; const moved = Math.hypot(x - was[0], z - was[2]); speed += (moved / Math.max(dt, .001) - speed) * Math.min(1, dt * 6); was = [x, y, z]; still = moved > .25 * dt ? 0 : still + dt
-      if (moved > 0 && moved < 3 && high(x, z) > -.05) stage.step(x, z, land.clock)
+      if (moved > 0 && moved < 3) high(x, z) > -.05 ? stage.step(x, z, land.clock) : stage.wade(x, z, land.clock)
       const {wick: w, tall: t} = story, dx = w.x - x, dz = w.z - z, far = Math.hypot(dx, dz) || 1; seen = far < 12 && (dx * way[0] + dz * way[2]) / far > .94 ? seen + dt : 0
       happened.push(...story.step({dt, x, z, turn, meters: here.meters, far: here.far, part: here.part, still, sees: seen > .4}))
       if (wick?.self) { Object.assign(wick.self, {heading: w.heading, light: w.light * (.42 + .58 * smooth(2, 8, far)), ready: w.ready}); Object.assign(wick.self.at, {x: w.x, y: Math.max(high(w.x, w.z), -.05) + w.hop, z: w.z}) }
+      if (w.hop < .03 && hopped >= .03 && high(w.x, w.z) < -.05) stage.wade(w.x, w.z, land.clock, .5); hopped = w.hop          // and small feet make small rings
       const dim = byName.get('tall'); if (dim) dim.hidden = !t.there
       if (tall?.self) { tall.self.heading = t.heading; Object.assign(tall.self.at, {x: t.x, y: high(t.x, t.z), z: t.z}); if (dim) dim.at = [t.x, t.z] }
       if (lure?.self) Object.assign(lure.self.at, t.bends > 0 ? {x: w.x, y: high(w.x, w.z), z: w.z} : {x: 0, y: -90, z: 0})

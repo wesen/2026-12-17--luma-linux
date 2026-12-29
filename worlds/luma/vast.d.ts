@@ -35,5 +35,6 @@ export declare class Vast extends TwoEyes {
   breath:number
   add(name:string, thing:unknown, more:{at:number[], radius?:number, palette:string, seed?:number, always?:boolean, see?:number}):Placed
   step(x:number, z:number, now:number):void
+  wade(x:number, z:number, now:number, strong?:number):void
   grow(ms:number, x:number, z:number):boolean
 }

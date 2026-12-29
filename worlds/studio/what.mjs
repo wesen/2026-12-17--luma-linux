@@ -14,7 +14,7 @@ for (const file of new Set(tries.map(q => q[0]))) await b.page.route('**/' + fil
 try {
   const lines = await b.page.evaluate(async ([m, turn, tilt, aside, up, diagonal, points]) => {
     const s = await (await import('/test/spot.js')).spot('', [m], 'ink', { quick: true }), {stage, T, V} = s, view = {width: 1280, height: 800, ipd: 0, x: 0, y: 0, diagonal}; stage.single = true; s.go(m, view, 1)
-    const head = s.head(m, {turn: -turn * Math.PI / 180, tilt: tilt * Math.PI / 180, aside, up}); for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.tick(3 + k / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
+    const head = s.head(m, {turn: -turn * Math.PI / 180, tilt: tilt * Math.PI / 180, aside, up}); for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.lampsAt = -1e9; stage.tick(3 + k / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
     const [{known, LAND, WATER}, {layerOf}] = await Promise.all([import('/studio/see.js'), import('/luma/ecology.js')]), wide = points.length ? 1280 : 96, high = points.length ? 800 : 60, raw = known(stage, wide, high)
     const world = stage.camera.matrixWorldInverse.clone().invert(), e = world.elements, eye = [e[12], e[13], e[14]], ahead = [-e[8], -e[9], -e[10]], back = stage.camera.projectionMatrix.clone().invert(), at = new T.Vector3()
     // Everything that could be in the picture, with the way back from the world into its own measures.

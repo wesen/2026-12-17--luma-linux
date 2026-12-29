@@ -22,7 +22,7 @@ export async function spot(from, stops, look = 'ink', { quick = false } = {}) {
       if (!this.warm) { this.warm = true; if (!quick) this.go(m > 900 ? m - 700 : m + 700, view, scale); for (const p of stage.places.values()) { const { seen } = p; stage.setSeen(p, !seen); stage.setSeen(p, seen) } }      // the first step of a place puts all of it into the scene, also when it sleeps
       const at = V.wayAt(m), head = this.head(m)
       stage.sky = V.skyAt(at.part); for (let q = 23; q >= 0; q--) { const b = V.wayAt(Math.max(0, m - q * .9)); stage.step(b.x, b.z, 0) } while (!stage.grow(50, at.x, at.z))
-      stage.hold(head, view, scale); for (let k = 0; k < 6; k++) stage.tick(2 + k / 60, 1 / 60, far); stage.sun(); stage.world(0); stage.world(1); return head
+      stage.hold(head, view, scale); for (let k = 0; k < 6; k++) { stage.lampsAt = -1e9; stage.tick(2 + k / 60, 1 / 60, far) } stage.sun(); stage.world(0); stage.world(1); return head
     },
     /**
      * Milliseconds on the graphics chip for each pass of `draw`, usually one eye. Gives a function that fetches the answer. Ask for it two pictures later: the chip
