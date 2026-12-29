@@ -73,7 +73,11 @@ const VOICES = { calls: () => tune().far(420), plays: () => tune().far(46), join
 // The rails of all other nights: from a little behind the car as far as into the mountain, and on piers where the land falls away. If a way passes below them there, so low that one would walk against them, they begin behind it: it is the last stop.
 function lineTo(world, { on, off, mouth, base }) {
   let from = -31; for (const { points } of world.trails.all) for (const p of points) { const [u, v] = off(p.x, p.z), over = base - p.y; if (u < -11 && u > from - 1.5 && Math.abs(v) < 2 && over > .2 && over < 2.4) from = u + 1.8 }
-  const low = u => { const [x, , z] = on(u, 0, 0); return world.tables.height.at(x, z) - base }, row = (step, to) => Array.from({ length: Math.max(0, Math.ceil((to - from) / step)) }, (_, i) => from + step * (i + .5)); return { rails: row(FIELD, mouth + 14), piers: row(SPAN, mouth).filter(u => low(u) < -.6 || low(u - SPAN / 2) < -.6) }
+  const low = u => { const [x, , z] = on(u, 0, 0); return world.tables.height.at(x, z) - base }, row = (step, to) => Array.from({ length: Math.max(0, Math.ceil((to - from) / step)) }, (_, i) => from + step * (i + .5))
+  // In front of the train the rails have to stay, because it leaves that way. Where a way leads through below them, the bridge is open (span, footways.js): [where, how much room to both sides].
+  const under = []; for (const { points: P } of world.trails.all) for (let i = 1; i < P.length; i++) { const [a, b] = off(P[i - 1].x, P[i - 1].z), [u, v] = off(P[i].x, P[i].z); if (b * v > 0 || b === v) continue; const t = b / (b - v), over = base - P[i - 1].y - (P[i].y - P[i - 1].y) * t; if (over > 1.2 && over < 2.8) under.push([a + (u - a) * t, Math.min(4, 1.65 * Math.abs((u - a) / (v - b)) + .6)]) }
+  const near = (u, half) => under.some(([at, room]) => Math.abs(at - u) < half + room), piers = row(SPAN, mouth).filter(u => low(u) < -.6 || low(u - SPAN / 2) < -.6).map(u => ({ u, open: near(u, SPAN / 2), pier: !near(u - SPAN / 2, .7) })); for (const p of piers) p.rests = piers.find(q => Math.abs(q.u - p.u - SPAN) < .1)?.pier ?? true
+  return { rails: row(FIELD, mouth + 14), piers }
 }
 export function lasttrain(world) {
   const train = world.wonders.find(w => w.key === 'train'); if (!train) return part('train'); const base = world.tables?.height?.at?.(...train.at) ?? train.y ?? 2.4, rise = PLATFORM.y - base, S = world.now.train = { here: true, back: false, x: 0, y: 0, v: 0, since: 0, away: 0, joints: 0, shut: false, last: null, rise }, valley = carOf(world), placed = i => FIRST + PITCH * i + PANE / 2
@@ -99,7 +103,7 @@ export function lasttrain(world) {
   } }
   const people = keeper('last ride', stage => [gate, ...ridersIn(stage, world, valley), ...inThePane(world, valley)(stage), ...himself(world, valley, rise)(stage), ...whoStayed(world, valley, rise)(stage)], world)
   S.put = [train.at[0], base, train.at[1], train.turn ?? 0]; let all = part('halt').state({}); for (const [word, make] of Object.entries(VOICES)) all = all.voice(word, make()); const [x, z] = train.at, put = aloft([[x, base, z, train.turn ?? 0]]); all = part('halt and train').emit(all.act(act), here).emit(roars, here).emit(edge(rise), put).emit(people, here)
-  if (world.chart) { const { rails, piers } = lineTo(world, valley), stand = list => aloft(list.map(u => { const [a, b] = turned(train, u, 0); return [a, base, b, train.turn ?? 0] })); all = all.emit(field(), stand(rails)); if (piers.length) all = all.emit(span({ deep: 8 }), stand(piers)) }          // on the first night the railway is there already (footways.js)
+  if (world.chart) { const { rails, piers } = lineTo(world, valley), stand = list => aloft(list.map(u => { const [a, b] = turned(train, u, 0); return [a, base, b, train.turn ?? 0] })); all = all.emit(field(), stand(rails)); const kind = p => [p.open, p.pier, p.rests].join(); for (const one of new Set(piers.map(kind))) { const some = piers.filter(p => kind(p) === one), { open, pier, rests } = some[0]; all = all.emit(span({ deep: 8, open, pier, rests }), stand(some.map(p => p.u))) } }          // on the first night the railway is there already (footways.js)
   return all.emit(part('on rails').emit(car.follow(glides), here), put)
 }
 // What lies behind the mountain (farewell.js). It is made last, when all districts have said who can stay in them.

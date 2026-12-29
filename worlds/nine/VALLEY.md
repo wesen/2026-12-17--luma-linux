@@ -70,6 +70,7 @@ studio/far.sh studio/night.mjs ../tmp/try 1 --hour 22 4,168:0 38.67,144.6:0
 | flowers that do not sit on their stems | `along` was used for a pattern | rule 7 |
 | a row of short black strokes on a bent neck, like teeth | the lines of the skin belong to a neck that is straight. Take `marks: 'plain'` for a long one, and `stump: 0` for its head | `necks.js` |
 | something of night 1 is missing in another night, or it stands on a cliff there | it has a fixed spot, and in that night the ground there is different. Look for the nearest spot that is level and dry, as `endOf` does it, and leave the spot of night 1 as it is | `combed.js`, `village.js` |
+| the whole picture is black for one step | your eyes have gone through a girder, a leg of a footbridge or a wall. `node checks/inside.mjs 3 3 more` names it for night 3 | `span` and `trestle` in `footways.js` leave out what stands in the way |
 | nobody, where somebody should stand | he waits until you look away, or `--now stayed=1` is missing | rule 1 |
 | your change does not show | the library is old | `python3 collection/import.py --nine` |
 | three guesses, and all of them wrong | stop guessing. Let `whatis.mjs` name the object. Or change the last line of the print in `ninetynine.js` for one run, so that it shows its own numbers instead of the color, and put it back afterwards | |
@@ -86,7 +87,8 @@ These need no browser. Run those that belong to what you have changed, from `wor
 | `node checks/thousand.mjs` | Do the small ones always stand between you and the tall one? | 14 s |
 | `node checks/feet.mjs` | Can one walk everywhere? | 19 s |
 | `node checks/sounds.mjs 1 3` | Does every district have its sound, and can one hear it from the ways? | 3 s for each night |
-| `node checks/inside.mjs 1 12` | Is one's eye ever inside of something? | 8 s for each night |
+| `node checks/inside.mjs 1 12 more` | Is one's eye ever inside of something? It asks every 20 centimeters along all ways. With `high=1.1` it asks the same for the chest | 12 s for each night |
+| `node checks/shapes.mjs 29 95` | Which shapes of valley are good for these nights, by all of these questions at once? | 2 min for each night |
 | `node checks/samemath.mjs` | Do the game's own functions still say what those of Node say? | 2 s |
 
 And these open the finished page, as a player does. From `worlds/`:

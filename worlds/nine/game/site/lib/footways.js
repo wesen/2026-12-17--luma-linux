@@ -90,14 +90,16 @@ export const ropebridge = (list, { wide = 1.5, seed = 1, blocks = () => false } 
 
 // #region trestle
 // A footbridge for one person, so long that one does not see its end. Boards across, on pairs of poles that are too thin and not quite straight, and on one side a pole for the hand, tied to them. From far away it is an animal with many legs.
-export const trestle = (list, land = null, { wide = 1.3, seed = 1 } = {}) => cast('trestle', (k, share) => {
+// blocks(points, y): would a pair of legs with these points stand in the way of somebody who goes along below this bridge, whose boards lie at y? Then it is missing.
+export const trestle = (list, land = null, { wide = 1.3, seed = 1, blocks = () => false } = {}) => cast('trestle', (k, share) => {
   const line = lineOf(list), L = line.long, near = share > .5, rng = random('trestle' + seed), w = wide / 2, n = Math.round(L / (near ? .34 : 1.4)), F = d => line.frame(Math.min(L, Math.max(0, d)))
   for (let i = 0; i < n; i++) { const f = F((i + .5) / n * L), l = [rng(), rng(), rng()], a = flat(f.ahead); if (near && l[0] < .03 && i > 2 && i < n - 3) continue; k.in(l[1] < .66 ? W : l[1] < .88 ? G : D).box(P(f, (l[2] - .5) * .10, -.03), add(times(f.right, w * (.92 + .16 * l[0])), UP, (l[2] - .5) * .03), [0, .026, 0], times(a, -L / n / 2 * (near ? .86 : .96))) }
   for (const s of [-1, 1]) for (let i = 0, m = Math.max(1, Math.round(L / (near ? 2.3 : 4.6))); i < m; i++) k.in(B).beam(P(F(i / m * L), s * w * .7, -.12), P(F((i + 1) / m * L), s * w * .7, -.12), .10, .13)
   // The legs. Where the ground is near they are short, and where it is very deep they stand in the dark.
   const m = Math.max(1, Math.round(L / 4.4)); for (let i = 0; i <= m; i++) {
     const f = F(i / m * L), deep = land ? Math.min(18, Math.max(.4, f.p[1] - land(f.p[0], f.p[2]))) : 6, foot = [-1, 1].map(s => P(f, s * (w * .7 + .10 * deep ** .8 + .12 * (rng() - .5)), -deep - .5, .3 * (rng() - .5))), knee = [-1, 1].map((s, q) => { const h = P(f, s * w * .7, 0), t = .5 + .1 * (rng() - .5); return h.map((v, j) => lerp(v, foot[q][j], t) + (j === 1 ? 0 : .10 * (rng() - .5))) }), head = [-1, 1].map((s, q) => P(f, s * (w * .74), q === 0 ? 1.08 + .1 * rng() : .02))
-    for (const q of [0, 1]) { if (share < .2) { k.in(B).beam(foot[q], head[q], .10, .10); continue } k.in(B).beam(foot[q], knee[q], .11, .11).beam(knee[q], head[q], .095, .095) } if (deep > 1.6 && share > .2) k.in(D).beam(knee[0], knee[1], .07, .07); if (deep > 3.5 && near) k.beam(foot[0].map((v, j) => lerp(v, knee[0][j], .3)), knee[1], .055, .055)
+    const cross = foot[0].map((v, j) => lerp(v, knee[0][j], .3)), along = (a, b) => Array.from({ length: 13 }, (_, i) => a.map((v, j) => lerp(v, b[j], i / 12))), free = !blocks([...[0, 1].flatMap(q => [...along(foot[q], knee[q]), ...along(knee[q], head[q])]), ...deep > 1.6 ? along(knee[0], knee[1]) : [], ...deep > 3.5 ? along(cross, knee[1]) : []], f.p[1])
+    if (free) { for (const q of [0, 1]) { if (share < .2) { k.in(B).beam(foot[q], head[q], .10, .10); continue } k.in(B).beam(foot[q], knee[q], .11, .11).beam(knee[q], head[q], .095, .095) } if (deep > 1.6 && share > .2) k.in(D).beam(knee[0], knee[1], .07, .07); if (deep > 3.5 && near) k.beam(cross, knee[1], .055, .055) }
     if (i && share > .2) { const b = F((i - 1) / m * L); k.in(near ? D : B).beam(P(b, -w * .74, 1.0), P(f, -w * .74, 1.0 + .08 * (rng() - .5)), .06, .06) }
   }
 }, [[.4, 32], [.12, 100]], { keep: true })
@@ -127,9 +129,11 @@ export const tunnelmouth = ({ r = 2.7, seed = 1 } = {}) => cast('tunnelmouth', (
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.in(rng() < .3 ? G : D).box([s * (r + .32 + .02 * rng()), -.15 + .6 * i, -.05], [.31, 0, 0], [0, .285, 0], [0, 0, .36]); const h = 1.4 + r + .75; k.in(D).box([0, h + .22, -.05], [r + 1.4, 0, 0], [0, .2, 0], [0, 0, .42])
 }, [[.4, 60]])
 // One span of a low bridge: two girders on a pier of stones, which stands at its western end.
-export const SPAN = 7.2, span = ({ deep = 2.4 } = {}) => cast('span', (k, share) => {
-  const near = share > .5; for (const s of [-1, 1]) k.in(B).beam([-SPAN / 2, -.24, s * GAUGE], [SPAN / 2, -.24, s * GAUGE], .30, .46); if (near) for (let x = -SPAN / 2 + 1.2; x < SPAN / 2; x += 1.2) k.in(D).beam([x, -.24, -GAUGE], [x, -.24, GAUGE], .10, .10)
-  const h = deep + .4, m = near ? 4 : 1; for (let i = 0; i < m; i++) { const y0 = -.47 - h * (i + 1) / m, y1 = -.47 - h * i / m, w = 1.25 + .10 * (i + 1); k.in(i % 2 ? D : B).box([-SPAN / 2, (y0 + y1) / 2, 0], [.55 + .05 * i, 0, 0], [0, (y1 - y0) / 2 - .008, 0], [0, 0, w]) }
+// open: somebody goes through below it, and the girders would be exactly where his eyes are. So here they lie at the sides of the rails, and above him there is nothing but sleepers. pier: does one stand at its western end? Not if it would stand in his way. rests: does it end on another one?
+export const SPAN = 7.2, span = ({ deep = 2.4, open = false, pier = true, rests = true } = {}) => cast('span', (k, share) => {
+  const near = share > .5, top = open ? -.04 : -.47; if (open) { for (const s of [-1, 1]) k.in(B).beam([-SPAN / 2, .22, s * 1.27], [SPAN / 2, .22, s * 1.27], .16, .52); if (near) for (let x = -SPAN / 2 + 1.2; x < SPAN / 2; x += 1.2) k.in(D).beam([x, 0, -1.2], [x, 0, 1.2], .10, .08); if (rests) k.in(B).box([SPAN / 2, -.25, 0], [.55, 0, 0], [0, .21, 0], [0, 0, 1.35]) }
+  else { for (const s of [-1, 1]) k.in(B).beam([-SPAN / 2, -.24, s * GAUGE], [SPAN / 2, -.24, s * GAUGE], .30, .46); if (near) for (let x = -SPAN / 2 + 1.2; x < SPAN / 2; x += 1.2) k.in(D).beam([x, -.24, -GAUGE], [x, -.24, GAUGE], .10, .10) }
+  const h = deep + .4, m = near ? 4 : 1; if (pier) for (let i = 0; i < m; i++) { const y0 = -.47 - h * (i + 1) / m, y1 = i ? -.47 - h * i / m : top, w = 1.25 + .10 * (i + 1); k.in(i % 2 ? D : B).box([-SPAN / 2, (y0 + y1) / 2, 0], [.55 + .05 * i, 0, 0], [0, (y1 - y0) / 2 - .008, 0], [0, 0, w]) }
 }, [[.4, 40]])
 export const railway = world => {
   const { z, y, west, east, gone } = RAIL, down = y - world.options.water; if (world.chart) return part('railway'); const n = Math.ceil((east - gone + 6) / FIELD), x0 = (gone + east) / 2 - (n - 1) / 2 * FIELD, m = Math.round((west - gone - 2) / SPAN), first = west - 1 - SPAN / 2

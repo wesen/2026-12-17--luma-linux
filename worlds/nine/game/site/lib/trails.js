@@ -210,7 +210,13 @@ export function journey(sketch, options, { region, wonders, flows, rock = null }
   const loop = ['south', 'southeast', 'east', 'northeast', null, 'northwest', 'west', 'southwest'], first = loop.indexOf(start.slot), order = loop.map((_, i) => loop[(i + first) % loop.length]), pieces = [], rooms = sketch.rooms ?? []
   const gorge = chart ? null : throughGorge(), gate = onLedge(GATE, .97), head = gorge?.over[0]
   const close = (list, { middle: [a, b], radius }) => list.some(([x, z]) => Math.hypot(x - a, z - b) < .7 * radius), only = (cut, rest) => places.some(p => !p.shell && close(cut, p) && !close(rest, p))
-  const flush = via => { if (via.length > 1) { const line = found(sketch, via, { seed, rooms, sea, chart }); pieces.push(graded(chart ? unlooped(line, only) : line, land, sea, !!chart)) } }
+  // The last train leaves over its rails, at the height of the halt. Where a stair would come up right in the middle of them, through a pier and through the sleepers, it begins earlier, and the way crosses the rails as high as they are.
+  const halt = chart && wonders.find(w => w.key === 'train'), crossed = line => {
+    const made = graded(line, land, sea, true); if (!halt) return made; const a = (halt.turn ?? 0) / 180 * Math.PI, s = Math.sin(a), c = Math.cos(a), off = (x, z) => [(x - halt.at[0]) * c - (z - halt.at[1]) * s, (x - halt.at[0]) * s + (z - halt.at[1]) * c], rails = land(...halt.at), at = []
+    for (let i = 1; i < made.length; i++) { const [p, q] = [made[i - 1], made[i]], [a, b] = off(p.x, p.z), [u, v] = off(q.x, q.z); if (b * v > 0 || b === v) continue; const t = b / (b - v), over = rails - p.y - (q.y - p.y) * t, x = a + (u - a) * t; if (over > .3 && over < 1.7 && x > 9 && x < 190) at.push(x) }
+    return at.length ? graded(line, Object.assign((x, z) => { const [u, v] = off(x, z); return Math.abs(v) < 3.4 && at.some(q => Math.abs(u - q) < 5) ? Math.max(land(x, z), rails) : land(x, z) }, land), sea, true) : made
+  }
+  const flush = via => { if (via.length > 1) { const line = found(sketch, via, { seed, rooms, sea, chart }); pieces.push(chart ? crossed(unlooped(line, only)) : graded(line, land, sea)) } }
   let via = []; if (chart) aroundIsland(places, wonders, land, sea, flush, pieces); else {
   for (const slot of order) {
     if (slot) { via.push(...inSlot(slot).route.map(([u, v]) => inSlot(slot).place(u, v))); continue }

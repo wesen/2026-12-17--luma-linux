@@ -169,13 +169,15 @@ const doorsteps = (kind, slope) => () => {
 const FAR = [[.3, 40], [.1, 110]]
 // Whatever was there, laid down as steps: the front of a drawer, a door cut in two, a board. No two are as wide as each other, none lies quite straight, and every ninth has gone. From far away it is one thin line down the hill.
 // lift: so much higher than its line, where it lies on a slope and the ground must not cover half of each step.
-export const heapstair = (list, { wide = 1.6, seed = 1, lift = 0 } = {}) => cast('heapstair', (k, share) => {
+// blocks(p): would the end of a board at this point push somebody who passes below on another way? Then the board is shorter on this side. A third of it always remains.
+export const heapstair = (list, { wide = 1.6, seed = 1, lift = 0, blocks = null } = {}) => cast('heapstair', (k, share) => {
   const line = lineOf(list), L = line.long, rng = random('heapstair' + seed), near = share > .5, w = wide / 2, flat = v => { const l = Math.hypot(v[0], v[2]) || 1; return [v[0] / l, 0, v[2] / l] }
   if (share < .2) { const n = Math.max(1, Math.round(L / 6)); for (let i = 0; i < n; i++) { const a = line.frame(i / n * L), b = line.frame((i + 1) / n * L); k.in(G).quad(add(a.p, a.right, -w), add(b.p, b.right, -w), add(b.p, b.right, w), add(a.p, a.right, w)) } return }
   const high = list.slice(1).reduce((n, p, i) => n + Math.abs(p[1] - list[i][1]), 0), n = Math.max(2, Math.round(Math.max(high / .24, L / .62) / (near ? 1 : 2)))
   for (let i = 0; i < n; i++) {
     const f = line.frame((i + .5) / n * L), a = flat(f.ahead), l = [rng(), rng(), rng(), rng(), rng()]; if (near && i % 9 === 4 && l[4] < .5) continue
-    const half = w * (.78 + .34 * l[0]), deep = Math.min(.24, L / n / 2 * .98) * (near ? 1 : 1.5), t = (l[1] - .5) * .16, r = [a[2] * -half, (l[2] - .5) * .05, a[0] * half].map((v, q) => v + a[q] * t * half), e = a.map((v, q) => (v - f.right[q] * t) * deep), m = add(add(f.p, f.right, (l[3] - .5) * .2), UP, lift - .03)
+    let half = w * (.78 + .34 * l[0]), r, m; const deep = Math.min(.24, L / n / 2 * .98) * (near ? 1 : 1.5), t = (l[1] - .5) * .16, e = a.map((v, q) => (v - f.right[q] * t) * deep); r = [a[2] * -half, (l[2] - .5) * .05, a[0] * half].map((v, q) => v + a[q] * t * half); m = add(add(f.p, f.right, (l[3] - .5) * .2), UP, lift - .03)
+    if (near && blocks) { const [lo, hi] = [-1, 1].map(s => { let q = .35; while (q < 1 && !blocks(add(m, r, s * Math.min(1, q + .13)))) q += .13; return Math.min(1, q) }), k = (lo + hi) / 2; if (k < 1) { m = add(m, r, (hi - lo) / 2); r = r.map(v => v * k); half *= k } }
     k.in(l[4] < .5 ? W : l[4] < .82 ? G : D).box(m, r, [0, .028, 0], e); if (!near) continue
     // The front of a drawer has a handle, and a door has panels.
     if (l[0] < .34) k.in(B).box(add(m, UP, .035), f.right.map(v => v * .09), [0, .012, 0], a.map(v => v * .012)); else if (l[0] > .8) for (const s of [-.5, .5]) k.in(B).box(add(add(m, f.right, s * half), UP, .029), f.right.map(v => v * half * .36), [0, .003, 0], a.map(v => v * deep * .6))

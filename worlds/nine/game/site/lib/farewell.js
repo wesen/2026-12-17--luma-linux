@@ -12,6 +12,7 @@ import { Joinery } from './joinery.js'
 import { FACE } from './necks.js'
 import { hairDown } from './hairdown.js'
 import { carOf, EVERY, EXIT, FIRST, PLAIN, TUNNEL } from './ride.js'
+import { gatesAlong } from './footways.js'
 import { headed } from './slide.js'
 import { gazeFrom, personOf, standingOn, turned } from './standing.js'
 import { everybody, kindsOf, staysOf } from './stays.js'
@@ -42,8 +43,16 @@ let gate = null; const portal = () => gate ??= (() => {
 // The slope would go through the car like a sheet of paper, so in the opening the land is left out of the picture (charted.js). Feet still feel it.
 export const openedFor = world => { const { on, mouth } = carOf(world), [a, b, c] = on(mouth, -.5, 0), [d, e, f] = on(mouth + 16, -.5, 0); return [[a, b, c, 2, d, e, f, 4.9]] }
 const shown = is => live(() => is() ? 1 : .0001)
+// In a few nights a way leads over the slope exactly where the rails go into it, and so through this box. Whoever goes there would have its walls in front of his eyes for a moment. So it is gone as long as he is inside of it with his head, his chest or his knees: in two nights one walks along just below its roof, and would wade through a white slab.
+// Only where the red gates stand in it, it stays: there one goes in through a white wall, and it is black between the gates, until one comes out on the other side (night 27).
+const inBox = ([u, v], y, more = 0) => u > -.4 - more && u < 17 + more && Math.abs(v) < 2.95 + more && y > -3.2 && y < 5.5 + more
+const through = world => {
+  if (!world.chart) return null; const { off, mouth, base } = carOf(world), at = (x, z) => { const [u, v] = off(x, z); return [u - mouth, v] }, BODY = [1.6, 1.1, .5], inside = (x, y, z, more) => BODY.some(h => inBox(at(x, z), y + h - base, more))
+  if (!world.trails.all.some(w => w.points.some(p => !p.under && inside(p.x, p.y, p.z, 0)))) return null; if (world.places.some(p => (p.like ?? p.key) === 'hollow') && gatesAlong(world).some(([x, , z]) => inBox(at(x, z), 1))) return null
+  return () => { const me = world.now.at; return !!me && inside(me[0], world.tables.height.at(...me), me[1], .3) }
+}
 export function plainOf(world, rise) {
-  let all = part('behind the mountain').emit(part('the mountain from inside').emit(tunnel().size(shown(() => !!world.now.ride)), here).emit(night().size(shown(() => !world.now.ride)), here).emit(portal(), here), aloft([[carOf(world).mouth, 0, 0]]))
+  const inside = through(world); let all = part('behind the mountain').emit(part('the mountain from inside').emit(tunnel().size(shown(() => !!world.now.ride)), here).emit(night().size(shown(() => !world.now.ride && !inside?.())), here).emit(inside ? portal().size(shown(() => !!world.now.ride || !inside())) : portal(), here), aloft([[carOf(world).mouth, 0, 0]]))
     .emit(part('the end of the tunnel').emit(tunnel(), here).size(shown(() => there(world) && rides(world).glide < 60)).follow(live(() => [EXIT - TUNNEL - (rides(world)?.glide ?? 0), PLAIN, 0])), here)
     .emit(part('the plain').emit(plain(), here).size(shown(() => there(world))), aloft([[0, PLAIN + rise - .02, 0]]))
   // Whatever somebody sits on has come with him.

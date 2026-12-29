@@ -1,5 +1,5 @@
 // Does whoever walks on a way see where he goes? Goes along every way of the real nights, as the game lays them out, and tells where his eyes would be inside of something black: inside of the ground, inside of a cluster of things on the Heap (midden.js), or inside of anything built, as the card draws it from nearby (blocks.js). There his whole picture is black, or white.
-//   node checks/inside.mjs [first night] [last night] [more]     more: every place, not only the longest of a night
+//   node checks/inside.mjs [first night] [last night] [more] [high=1.1]     more: every place, not only the longest of a night. high: ask at this height, and not at that of the eyes. At 1.1 one finds what somebody walks through with his chest
 import { atlas } from '../site/lib/atlas.js'
 import { part, aloft } from '../site/lib/core.js'
 import { surfacesOf } from '../site/lib/pieces.js'
@@ -10,7 +10,7 @@ import { sceneOf } from '../site/lib/world-scene.js'
 import { pile, places } from '../site/lib/midden.js'
 import { valleyOf } from '../site/lib/valleys.js'
 
-const [from = 1, to = 12] = process.argv.slice(2).map(Number).filter(n => n > 0), more = process.argv.includes('more'), EYES = 1.6, NEAR = .16
+const [from = 1, to = 12] = process.argv.slice(2).map(Number).filter(n => n > 0), more = process.argv.includes('more'), EYES = +(process.argv.find(a => a.startsWith('high='))?.slice(5) ?? 1.6), NEAR = .16, STEP = .2
 // The triangles of each kind of cluster, around its middle.
 const once = aloft([[0, 0, 0]]), kinds = Array.from({ length: 10 }, (_, i) => surfacesOf(part('all').emit(pile({ seed: i + 1, steep: i < 5 ? 56 : 68 }), once), 1).flatMap(({ mesh: { position: P, index } }) => { const T = []; for (let j = 0; j < index.length; j += 3) T.push([0, 1, 2].map(k => [0, 1, 2].map(a => P[3 * index[j + k] + a]))); return T }))
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], hold = v => Math.min(1, Math.max(0, v))
@@ -37,8 +37,9 @@ export function faultsOf(world) {
   let all = 0; const high = world.tables.height.at, built = builtIn(world), piles = places(world).filter(q => q[0].startsWith('pile ')), found = []
   for (const w of world.trails.all) {
     const P = w.points; let run = null; const end = () => { if (run) found.push(run); run = null }
-    for (let i = 1; i < P.length; i++) {
-      const p = P[i], d = Math.hypot(p.x - P[i - 1].x, p.z - P[i - 1].z), eye = p.y + EYES; all += d; let what = high(p.x, p.z) > eye - .15 && !p.under ? 'the ground' : null
+    // The points of a way are one meter apart, and a girder is thirty centimeters thick: asked only there, one misses four of ten. So it looks every twenty centimeters.
+    for (let i = 1; i < P.length; i++) for (let from = P[i - 1], to = P[i], n = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / STEP)), k = 1; k <= n; k++) {
+      const u = k / n, p = { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u, z: from.z + (to.z - from.z) * u, under: from.under && to.under }, d = Math.hypot(to.x - from.x, to.z - from.z) / n, eye = p.y + EYES; all += d; let what = high(p.x, p.z) > eye - .15 && !p.under ? 'the ground' : null
       if (!what && p.x * p.x + p.z * p.z < 4600) for (const [name, x, y, z, turn, size] of piles) { const dx = p.x - x, dy = eye - y, dz = p.z - z; if (Math.abs(dx) > 4.5 || Math.abs(dz) > 4.5 || Math.abs(dy) > 4.5) continue; const c = Math.cos(turn), s = Math.sin(turn), q = [(dx * c - dz * s) / size, dy / size, (dx * s + dz * c) / size]; if (kinds[+name.slice(5)].some(t => away(q, t) * size < NEAR)) { what = name; break } }
       what ??= built([p.x, eye, p.z]) ?? null
       if (what) { run ??= { way: w.key, what, x: p.x, y: p.y, z: p.z, long: 0 }; run.long += d } else end()
