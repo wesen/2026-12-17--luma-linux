@@ -5,12 +5,15 @@
 // If somebody stands behind him, they look at that one, and gather between the two (between.js).
 // One of them does not look at the Heap, and never at the visitor either. It looks towards the next hidden place. In the hour of the ox all of them turn their backs to the Heap at once.
 import { between } from './between.js'
+import { bigUmbrella } from './bigumbrella.js'
 import { random } from './core.js'
 import { luck, wavy } from './earth.js'
+import { freeStone } from './freestone.js'
 import { hiddenNear } from './rows.js'
 import { crowdOf, formAt, HIGH, oneOf } from './smallones.js'
 import { keeper } from './tenants.js'
 import { helps, inPicture, seenAt, stands } from './wake.js'
+import { washing } from './washing.js'
 
 const RAD = Math.PI / 180, hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), short = a => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -60,16 +63,16 @@ export function wayNear(world, x, z) { const map = world.walkedMap ??= (world.wa
 const REST = .5, NEAR = 9, STAYS = 7, SEES = 46, hidden = (x, y, z) => seenAt(x, y + .25, z, .35) < .02
 // Whoever stands before somebody's feet is not seen either, as long as he does not look down. But nobody is put where he himself stands.
 const before = (g, x, y, z) => { const d = Math.hypot(g.x - x, g.z - z); return d < 3.2 && !inPicture(x, y, z) && !inPicture(x, y + .55, z) }, free = (g, x, z) => Math.hypot(g.x - x, g.z - z) > .62
-// Everybody: where it belongs (home), where it is now, and to: where it wants to be, if that is somewhere else. fixed: it never leaves its place, and never turns.
+// Everybody: where it belongs (home), where it is now, and to: where it wants to be, if that is somewhere else. fixed: it never leaves its place, and never turns. form: it is not one of them, but another shape of the same crowd (freestone.js).
 export function whoIs(places, { seed = 1, reds = 40 } = {}) {
   const rng = random(`the small ones ${seed}`), who = places.map((p, i) => ({ i, home: p, x: p.x, y: p.y, z: p.z, turn: p.turn + rng(-.09, .09), hid: 9, left: 0, to: null, ...oneOf(rng), ...p.own }))
   // One in forty has a red bib. They stand far from each other.
   const free = who.filter(q => !q.home.own), many = Math.round(who.length / reds); for (let k = 0; k < many; k++) { let best = null, far = -1; for (let j = 0; j < 14; j++) { const q = free[Math.floor(rng() * free.length)]; if (!q) break; const d = Math.min(30, ...who.filter(o => o.red).map(o => Math.hypot(o.x - q.x, o.z - q.z))); if (d > far) { far = d; best = q } } if (best) best.red = true } return who
 }
-export function waitingOn(stage, who, { region = 0, story = null, odd = null, toward = null, far = 170, kind = null } = {}) {
-  const c = crowdOf(stage, who.length, { name: 'waiters', region }), D = new Float32Array(who.length), form = i => D[i] > far || !(who[i].size > .01) ? -1 : formAt(D[i]); let wait = 0, quiet = 0
+export function waitingOn(stage, who, { region = 0, story = null, odd = null, toward = null, far = 170, kind = null, guests = [] } = {}) {
+  const c = crowdOf(stage, who.length, { name: 'waiters', region }), D = new Float32Array(who.length), form = i => D[i] > far || !(who[i].size > .01) ? -1 : who[i].form ?? formAt(D[i]); let wait = 0, quiet = 0
   return { t: c.t, who, tend(_, now) {
-    const { dt, guest: g, eye, hour, dark } = now, oxen = hour > 3 && hour < 5; story?.think(now); if (kind && dark) { const k = kind(g.x, g.z); if (k > 0) helps(dark, k) }          // among them one is less afraid
+    const { dt, guest: g, eye, hour, dark } = now, oxen = hour > 3 && hour < 5; story?.think(now); for (const q of guests) q.think(now, who); if (kind && dark) { const k = kind(g.x, g.z); if (k > 0) helps(dark, k) }          // among them one is less afraid
     if (odd !== null && (wait -= dt) < 0) { wait = 2; const to = toward?.(), q = who[odd]; if (to) q.looks = Math.atan2(to[0] - q.x, to[1] - q.z) }
     const him = story?.him?.size ? story.him : null, all = now.fresh || !!story?.forced; let put = null, close = 1e9
     for (const q of who) {
@@ -80,7 +83,7 @@ export function waitingOn(stage, who, { region = 0, story = null, odd = null, to
         const to = q.to ?? q.home; if ((to.x !== q.x || to.z !== q.z) && (all || q.hid > (q.to ? .15 : REST) && free(g, to.x, to.z) && (hidden(to.x, to.y, to.z) || before(g, to.x, to.y, to.z)))) { if (q.to) put = to; q.x = to.x; q.y = to.y; q.z = to.z; q.turn = to.turn; q.hid = 0 }
         if (all || q.hid > REST) { const seen = him && Math.hypot(him.x - q.x, him.z - q.z) < SEES, want = q.to ? q.to.turn : q.looks !== undefined ? q.looks : seen ? Math.atan2(him.x - q.x, him.z - q.z) : oxen && d > 3 ? q.home.turn + Math.PI : q.left > 0 && q.i % 5 < 3 ? Math.atan2(dx, dz) : q.home.turn; if (Math.abs(short(want - q.turn)) > .12) q.turn = want + .08 * Math.sin(7.3 * q.i) }
       }
-      if (d < 2.4) stands(dark, q.x, q.z, .085 * q.size, q.y, q.y + 1.5)
+      if (d < 2.4) stands(dark, q.x, q.z, q.thick ?? .085 * q.size, q.y, q.y + 1.5)
       c.set(q.i, q)
     }
     // Stones are put down, behind him. He hears that now and then, and not each time.
@@ -91,12 +94,14 @@ export function waitingOn(stage, who, { region = 0, story = null, odd = null, to
 // #endregion
 
 // #region thousand
-// The whole slope. more: others who belong here, and have a place of their own, [{ x, y, z, turn, own: { size, red, fixed, … } }, …]. bare: [[x, z, r], …].
+// The whole slope. Two places in it are special, and both lie beside the way: FREE, among the last rows, on the side on which one goes on (freestone.js), and SHELTER, farther down on the other side (bigumbrella.js). [so far from the Heap, so many meters beside the middle] And at its edge, where one goes down again, somebody sits and works (washing.js).
+// more: others who belong here, and have a place of their own, [{ x, y, z, turn, own: { size, red, fixed, … } }, …]. bare: [[x, z, r], …].
+const FREE = [180.2, 2.45], SHELTER = [165, -6.4]
 // It gives everybody (who), the one who looks elsewhere and its number, the story (between.js), and kind(x, z): 1 among them, 0 far from them. There the dread goes down. makes: who lives here, by name, each a lambda that gives the crowds for a stage. moves: the same for the list of the region.
 export function thousand(place, world, { more = [], bare = [] } = {}) {
-  const seed = world.options?.seed ?? 1, places = [...placesOf(place, world, { seed, bare }), ...more], who = whoIs(places, { seed }), rng = random(`the one of ${seed}`), beside = who.filter(q => !q.home.own && q.home.way > 1.6 && q.home.way < 4.5), one = beside.length ? beside[Math.floor(rng() * beside.length)] : null, cells = new Set(places.map(q => `${Math.floor(q.x / 4)} ${Math.floor(q.z / 4)}`))
-  const kind = (x, z) => { let n = 0; for (const [a, b] of [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]]) if (cells.has(`${Math.floor((x + a) / 4)} ${Math.floor((z + b) / 4)}`)) n++; return hold(n / 4) }, story = between(place, world, who, { kind })
-  const makes = { waiting: stage => [waitingOn(stage, who, { region: place.index ?? 0, story, odd: one && one.i, toward: () => one && hiddenNear(world, [one.x, one.z]), kind })], legs: stage => story.people(stage) }
-  return { who, spots: places, one: one && { x: one.x, y: one.y, z: one.z, turn: one.home.turn / RAD }, odd: one && one.i, kind, story, high: HIGH, makes, moves: Object.entries(makes).map(([key, make]) => ({ key, at: place.place(0, 0), y: world.options?.water ?? 0, turn: 0, part: keeper(key, make, world) })) }
+  const seed = world.options?.seed ?? 1, spot = ([r, s]) => { const [x, z] = place.place(...around(r, s / r / RAD)); return { at: [x, z], turn: Math.atan2(-x, -z) } }, free = freeStone(world, spot(FREE)), roof = bigUmbrella(world, spot(SHELTER)), her = washing(place, world, wayNear), places = [...placesOf(place, world, { seed, bare: [...bare, ...free.bare, ...roof.bare, ...her?.bare ?? []] }), ...free.spots, ...roof.spots, ...her?.spots ?? [], ...more], who = whoIs(places, { seed }), rng = random(`the one of ${seed}`), beside = who.filter(q => !q.home.own && q.home.way > 1.6 && q.home.way < 4.5), one = beside.length ? beside[Math.floor(rng() * beside.length)] : null, cells = new Set(places.map(q => `${Math.floor(q.x / 4)} ${Math.floor(q.z / 4)}`))
+  const kind = (x, z) => { let n = 0; for (const [a, b] of [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]]) if (cells.has(`${Math.floor((x + a) / 4)} ${Math.floor((z + b) / 4)}`)) n++; return hold(n / 4) }, story = between(place, world, who, { kind }), sea = world.options?.water ?? 0
+  const makes = { waiting: stage => [waitingOn(stage, who, { region: place.index ?? 0, story, odd: one && one.i, toward: () => one && hiddenNear(world, [one.x, one.z]), kind, guests: [free] }), roof.shelter], legs: stage => story.people(stage), ...her && { 'who mends bibs': stage => her.people(stage) } }
+  return { who, spots: places, one: one && { x: one.x, y: one.y, z: one.z, turn: one.home.turn / RAD }, odd: one && one.i, kind, story, free, roof, her, high: HIGH, makes, moves: [...Object.entries(makes).map(([key, make]) => ({ key, at: place.place(0, 0), y: sea, turn: 0, part: keeper(key, make, world) })), { key: 'big umbrella', at: roof.at, y: roof.y + sea, turn: roof.turn / RAD, part: roof.part }, ...her ? [{ key: 'washing', at: [her.x, her.z], y: her.y + sea, turn: her.turn / RAD, part: her.part }] : []] }
 }
 // #endregion

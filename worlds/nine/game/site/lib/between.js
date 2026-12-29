@@ -17,8 +17,8 @@ const hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v) 
 export const STAGES = [null, { far: 25, n: 0 }, { far: 19, n: 0 }, { far: 14, n: 5, wall: 5.4 }, { far: 10.5, n: 12, wall: 4.9 }, { far: 7, n: 20, wall: 4.5 }]
 // TALL: how high he is. LEAST: nobody ever comes closer to him than that. SHOULDER: from the middle of one of them to the middle of the next.
 export const TALL = 5.3, LEAST = 4, SHOULDER = .205
-// CLIMBED: so far one has to be among them before he comes. SEEN, UNSEEN: so long somebody has to have looked at him, and so long to have looked away, before he is nearer. PATIENT: if nobody looks at all, he does not wait longer than that. WALKS: so far one has to go on in between, or he stays where he is. TWICE: so often they stand anew, if one has gone on and they do not stand between the two any more. FOLLOWS: if one goes on, he comes along when one is so many meters farther away than he wants it. TOP: from the last row on he is gone. GOES: whoever has seen him, and is so much nearer to him than before, has gone towards him. FEET, REACH: then they stand so far in front of the visitor, as far as they can without being seen. DOOR: half as wide as the room is that they make for him. HEAP: how wide the Heap is at its foot, for whoever is black and does not want to stand before something black.
-const CLIMBED = 14, SEEN = .4, UNSEEN = .45, PATIENT = 17, WALKS = 5, TWICE = 1.4, FOLLOWS = 4.5, TOP = 178, GOES = 2, FEET = 1.2, REACH = 2.6, DOOR = .66, HEAP = 58, REST = 90
+// CLIMBED: so far one has to be among them before he comes. SEEN, UNSEEN: so long somebody has to have looked at him, and so long to have looked away, before he is nearer. PATIENT: if nobody looks at all, he does not wait longer than that. WALKS: so far one has to go on in between, or he stays where he is. TWICE: so often they stand anew, if one has gone on and they do not stand between the two any more. FOLLOWS: if one goes on, he comes along when one is so many meters farther away than he wants it. TOP: from the last row on he is gone. GOES: whoever has seen him, and is so much nearer to him than before, has gone towards him. FEET, REACH: then they stand so far in front of the visitor, as far as they can without being seen. DOOR: half as wide as the room is that they make for him. HEAP: how wide the Heap is at its foot, for whoever is black and does not want to stand before something black. ALONG: how far behind him the late one stands. LOOKS: in a photograph of the slope without him, one has gone on so far since they stood there.
+const CLIMBED = 14, SEEN = .4, UNSEEN = .45, PATIENT = 17, WALKS = 5, TWICE = 1.4, FOLLOWS = 4.5, TOP = 178, GOES = 2, FEET = 1.2, REACH = 2.6, DOOR = .66, HEAP = 58, REST = 90, ALONG = 8, LOOKS = 7
 // #endregion
 
 // #region him
@@ -48,13 +48,13 @@ export function between(place, world, who, { kind = () => 1 } = {}) {
   // #endregion
 
   // #region wall
-  // n of them stand in a line across the line from him to the visitor, and look at him. Whoever is nearest goes. One with a red bib is among them, if there is one not far away.
+  // n of them stand in a line across the line from him to the visitor, and look at him. Those at both ends do not turn as far as that, so that it is a wall of backs. Whoever is nearest goes. One with a red bib is among them, if there is one not far away.
   function gather(g, n, d) {
     const a = Math.atan2(him.x - g.x, him.z - g.z), [fx, fz] = [Math.sin(a), Math.cos(a)], mx = g.x + d * fx, mz = g.z + d * fz, near = who.filter(q => !q.fixed && !q.home.own && q.looks === undefined).map(q => [Math.hypot(q.home.x - mx, q.home.z - mz), q]).sort((p, q) => p[0] - q[0]), list = near.slice(0, n).map(q => q[1])
     if (n > 5 && !list.some(q => q.red)) { const red = near.slice(n).find(([r, q]) => q.red && r < 16); if (red) list[n - 1] = red[1] }
     for (const q of who) if (q.to && !list.includes(q)) q.to = null
     // Nobody crosses the way of anybody else.
-    const across = q => (q.home.x - mx) * fz - (q.home.z - mz) * fx; list.sort((p, q) => across(p) - across(q)).forEach((q, i) => { const s = (i - (n - 1) / 2) * SHOULDER + .014 * Math.sin(5.1 * q.i), t = .022 * Math.sin(3.7 * q.i), x = mx + s * fz + t * fx, z = mz - s * fx + t * fz; q.to = { x, y: H.at(x, z), z, turn: Math.atan2(him.x - x, him.z - z) + .05 * Math.sin(2.3 * q.i), s } }); Object.assign(S, { wall: list, mid: { x: mx, z: mz, f: [fx, fz] }, door: false, stood: 0 })
+    const across = q => (q.home.x - mx) * fz - (q.home.z - mz) * fx; list.sort((p, q) => across(p) - across(q)).forEach((q, i) => { const s = (i - (n - 1) / 2) * SHOULDER + .014 * Math.sin(5.1 * q.i), t = .022 * Math.sin(3.7 * q.i), x = mx + s * fz + t * fx, z = mz - s * fx + t * fz; q.to = { x, y: H.at(x, z), z, turn: a + .65 * turned(Math.atan2(him.x - x, him.z - z) - a) + .05 * Math.sin(2.3 * q.i), s } }); Object.assign(S, { wall: list, mid: { x: mx, z: mz, f: [fx, fz] }, door: false, stood: 0 })
   }
   // Do they still stand between the two? And how far in front of the visitor can they stand now, without his seeing them?
   const guards = g => { if (!S.wall?.length) return false; const m = S.mid, d = far(him, g) || 1, fx = (him.x - g.x) / d, fz = (him.z - g.z) / d; return (m.x - g.x) * fx + (m.z - g.z) * fz > .2 && Math.abs((m.x - g.x) * fz - (m.z - g.z) * fx) < Math.max(.32, S.wall.length * SHOULDER / 2 - .3) }
@@ -64,9 +64,9 @@ export function between(place, world, who, { kind = () => 1 } = {}) {
     const { x, z, f: [fx, fz] } = S.mid, most = Math.max(0, (S.wall.length - 1) / 2 * SHOULDER - DOOR), mid = hold((g.x - x) * fz - (g.z - z) * fx, -most, most), n = [0, 0]; S.door = true
     for (const q of S.wall) { const s = q.to.s - mid; if (Math.abs(s) > DOOR + .02) continue; const k = s < 0 ? 0 : 1, a = mid + (k ? 1 : -1) * (DOOR + .07 + .02 * Math.sin(3.7 * q.i)), t = .16 + .215 * n[k]++, px = x + a * fz + t * fx, pz = z - a * fx + t * fz, lx = x + mid * fz + (t - .75) * fx, lz = z - mid * fx + (t - .75) * fz; q.to = { x: px, y: H.at(px, pz), z: pz, turn: Math.atan2(lx - px, lz - pz), s: q.to.s } }
   }
-  // All of them go home. One is late: it still stands where they have stood, on the way, but so far beside its middle that there is room for somebody. It has turned round and looks up the slope.
-  const home = late => {
-    for (const q of who) if (q.to) q.to = null; const { wall, mid: m } = S; Object.assign(S, { wall: null, door: false }); if (!late || !wall?.length) return; const q = S.late = wall.find(p => p.red) ?? wall[wall.length >> 1], w = wayAt(m), p = w && far(w, m) < 3 ? w : m, l = Math.hypot(p.x, p.z) || 1, s = Math.sign((q.home.x - p.x) * p.z - (q.home.z - p.z) * p.x) || 1
+  // All of them go home. One is late: it still stands where they have stood, on the way, but so far beside its middle that there is room for somebody. It has turned round and looks up the slope. If that is far below, it has come along a little (g: the visitor), and stands ALONG meters behind him.
+  const home = (late, g = null) => {
+    for (const q of who) if (q.to) q.to = null; const { wall } = S; let m = S.mid; Object.assign(S, { wall: null, door: false }); if (!late || !wall?.length) return; if (g && far(m, g) > ALONG + 4) for (const q of S.trail) if (far(q, g) >= ALONG) m = q; const q = S.late = wall.find(p => p.red) ?? wall[wall.length >> 1], w = wayAt(m), p = w && far(w, m) < 4.5 ? w : m, l = Math.hypot(p.x, p.z) || 1, s = Math.sign((q.home.x - p.x) * p.z - (q.home.z - p.z) * p.x) || 1
     const x = p.x + .3 * s * p.z / l, z = p.z - .3 * s * p.x / l; q.to = { x, y: H.at(x, z), z, turn: Math.atan2(x, z) + .1 * s }
   }
   // The middle of the way, nearest to a place.
@@ -77,12 +77,12 @@ export function between(place, world, who, { kind = () => 1 } = {}) {
   const stands_ = (g, stage) => {
     const p = place_(g, STAGES[stage].far, stage === 1); if (!p) return false; if (!S.forced && (sees(p.x, p.y, p.z) || him.size && sees(him.x, him.y, him.z))) return false
     Object.assign(him, p, { size: 1, bends: stage === 5, turn: Math.atan2(g.x - p.x, g.z - p.z) }); him.nod = hold(Math.atan2(p.y + TALL - .2 - g.y, far(p, g)), .20, .7); Object.assign(S, { stage, seen: 0, hid: 0, since: 0, from: { x: g.x, z: g.z }, placed: far(p, g) }); const { n, wall } = STAGES[stage]; S.lost = 0; if (n) gather(g, n, wall); else home(false); return true
-  }, leaves = (g, comes = false) => { if (S.stage && S.stage < 6) comes && S.wall?.length ? opens(g) : home(true); him.size = 0; S.stage = 6; S.out = 0 }
+  }, leaves = (g, comes = false) => { if (S.stage && S.stage < 6) comes && S.wall?.length ? opens(g) : home(true, g); him.size = 0; S.stage = 6; S.out = 0 }
   function think(now) {
     if (S.last === now.t) return; S.last = now.t; const { guest: g, dt } = now, asked = world.now?.between; S.forced = asked !== undefined && asked !== null
     const last = S.trail.at(-1); if (now.fresh || last && far(last, g) > 9) { S.trail.length = 0; if (!S.forced) { him.size = 0; home(false); Object.assign(S, { stage: 0, late: null }) } } if (!last || !S.trail.length || far(last, g) > .8) { S.trail.push({ x: g.x, z: g.z }); if (S.trail.length > 110) S.trail.shift() }
     // For a photograph everything stands at once where it belongs, seen from wherever the visitor is.
-    if (S.forced) { const at = `${asked} ${g.x.toFixed(1)} ${g.z.toFixed(1)}`; if (S.shown !== at) { S.shown = at; S.side = 0; if (asked >= 6 || asked < 1) { if (asked >= 6) { stands_(g, 5); if (asked < 7) leaves(g); else { gather(g, 20, asked < 8 ? 2.4 : FEET); if (asked < 8) leaves(g, true) } } else { home(false); him.size = 0; S.stage = 0 } } else stands_(g, Math.floor(asked)) } return }
+    if (S.forced) { const at = `${asked} ${g.x.toFixed(1)} ${g.z.toFixed(1)}`; if (S.shown !== at) { S.shown = at; S.side = 0; S.trail.length = 0; if (asked >= 6 || asked < 1) { if (asked >= 6) { const k = asked < 7 ? 1 - LOOKS / Math.hypot(g.x, g.z) : 1; stands_({ x: g.x * k, y: H.at(g.x * k, g.z * k) + 1.6, z: g.z * k }, 5); if (asked < 7) leaves(g); else { gather(g, 20, asked < 8 ? 2.4 : FEET); if (asked < 8) leaves(g, true) } } else { home(false); him.size = 0; S.stage = 0 } } else stands_(g, Math.floor(asked)) } return }
     const r = rOf(g.x, g.z), among = kind(g.x, g.z) > .4; S.inside = among ? S.inside + dt : 0
     if (him.size) { if (sees(him.x, him.y, him.z)) { S.seen += dt; S.hid = 0 } else S.hid += dt; S.lost = shown(him.x, him.y, him.z) ? 0 : S.lost + dt; S.since += dt; S.stood += dt; looms(now.dark, .8 * soft(30, 8, far(him, g))) }
     const { stage } = S, d = him.size ? far(him, g) : 0

@@ -20,6 +20,7 @@ const on = (T, y, a, lift = 0) => { const [, w, d, z] = at_(T, y), s = Math.sin(
 const outOf = (T, y, a) => { const e = .004, p = on(T, y, a), u = sub(on(T, y, a + .02), p), v = sub(on(T, y + e, a), on(T, y - e, a)), n = unit(cross(v, u)); return n[0] * Math.sin(a) + n[2] * Math.cos(a) < 0 ? n.map(q => -q) : n }
 // The same place by how far it lies to the side. back: on the side to which it turns its back.
 const angleAt = (T, y, x, back = false) => { const [, w, d] = at_(T, y), q = hold(Math.abs(x / w), 0, .999), z = d * (1 - q ** BOXY) ** (1 / BOXY), a = Math.atan2(x, z); return back ? Math.PI - a : a }
+// (skin: rows of points around one of the stones, from below upwards.)
 const skin = (T, sides, rows) => gridOf(rows.map(y => Array.from({ length: sides }, (_, i) => on(T, y, TAU * (.5 - i / sides)))), rows)
 // #endregion
 
@@ -66,8 +67,18 @@ function cloth(form) {
 }
 // 4 and 5 are the numbers of the head and of what is below it: no fold in them is drawn, and between the two there is a line.
 export const RED = '#d8231a', PAINTS = [{ tint: 'foam', shade: 'foam', fade: 'foam', tone: 'white', darker: SMALL }, { tint: 'ink', shade: 'ink', fade: 'ink', tone: 'black' }, { tint: RED, shade: RED, fade: RED, tone: 'white', darker: SMALL }]
+// The stone in one of their rows on which nobody stands (freestone.js). It belongs to the same crowd, so the same pen goes around it. LAID: with a bib on it, washed and folded, and FREE: without. TOP: how high it is.
+export const TOP = .165, LAID = FORMS.length, FREE = LAID + 1
+const LOW = [[-.09, .176, .152, 0], [0, .178, .154, 0], [.05, .176, .152, 0], [.115, .166, .144, 0], [.147, .150, .130, 0], [.160, .126, .108, 0], [.165, .080, .070, 0]]
+function lowStone(laid) {
+  const T = new Tool(), cloth_ = new Tool(), q = cloth_.of('laid'); T.grid('stone', skin(LOW, 24, LOW.map(r => r[0])), { ends: [null, 'flat'] })
+  // Two layers, the upper one a little smaller, and nobody has laid it quite straight. One end of its string hangs over the edge.
+  const quad = (...P) => { const k = P.map(p => q.vertex(p)); q.index.push(k[0], k[1], k[2], k[0], k[2], k[3]) }, layer = (w, d, a, b, turn, x = 0, z = 0) => { const s = Math.sin(turn), c = Math.cos(turn), P = (i, j, y, k = 1) => [x + k * (i * w * c + j * d * s), y, z + k * (j * d * c - i * w * s)], R = [[-1, 1], [1, 1], [1, -1], [-1, -1]]; for (let i = 0; i < 4; i++) { const [m, n] = [R[i], R[(i + 1) % 4]]; quad(P(...m, a), P(...n, a), P(...n, b), P(...m, b)) } quad(...R.map(r => P(...r, b))) }
+  layer(.104, .074, TOP - .004, TOP + .017, .07); layer(.090, .062, TOP + .017, TOP + .036, .02, .003, -.004); const hem = [[.050, TOP + .0375, .02], [.062, TOP + .030, .078], [.070, TOP + .004, .100], [.074, TOP - .030, .142], [.071, TOP - .066, .153]]; for (let i = 1; i < hem.length; i++) { const [a, b] = [hem[i - 1], hem[i]], e = .007; quad([a[0] - e, a[1], a[2]], [b[0] - e, b[1], b[2]], [b[0] + e, b[1], b[2]], [a[0] + e, a[1], a[2]]) }
+  const line = (...P) => stroke(P.map(p => [p, [0, .96, .28]]), .006, [0, 0], { wide: .0008 }); return bodyOf([{ shape: shape('stone', () => T.sheets.get('stone')), limb: 5, hip: [0, 0, 0], dye: 0 }, ...laid ? [{ shape: shape('laid', () => q), limb: 5, hip: [0, 0, 0], dye: 2 }, line([-.085, TOP + .0365, .014], [0, TOP + .0368, .017], [.090, TOP + .0365, .012]), line([-.030, TOP + .0365, -.062], [-.028, TOP + .0368, 0], [-.031, TOP + .0365, .056])] : []], PAINTS)
+}
 let made = null
-export const smallBodies = () => made ??= FORMS.map(([a, b, c, d], form) => { const T = new Tool(); T.grid('robe', skin(ROBE, a, some(ROBE, b))); T.grid('head', skin(HEAD, c, some(HEAD, d)), { ends: [null, 'flat'] }); const of = name => shape(name, () => T.sheets.get(name)); return bodyOf([{ shape: of('robe'), limb: 5, hip: [0, 0, 0], dye: 0 }, { shape: of('head'), limb: 4, hip: [1, 0, 0], dye: 0 }, { shape: cloth(form), limb: 5, hip: [0, 2, 0], dye: 2 }, ...form < 3 ? strokes(form) : []], PAINTS) })
+export const smallBodies = () => made ??= [...FORMS.map(([a, b, c, d], form) => { const T = new Tool(); T.grid('robe', skin(ROBE, a, some(ROBE, b))); T.grid('head', skin(HEAD, c, some(HEAD, d)), { ends: [null, 'flat'] }); const of = name => shape(name, () => T.sheets.get(name)); return bodyOf([{ shape: of('robe'), limb: 5, hip: [0, 0, 0], dye: 0 }, { shape: of('head'), limb: 4, hip: [1, 0, 0], dye: 0 }, { shape: cloth(form), limb: 5, hip: [0, 2, 0], dye: 2 }, ...form < 3 ? strokes(form) : []], PAINTS) }), lowStone(true), lowStone(false)]
 // #endregion
 
 // #region motion

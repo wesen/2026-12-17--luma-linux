@@ -1,8 +1,8 @@
 // The Thousand without a page and without a picture. Somebody walks up through their rows on his own feet, looks back now and then, and later goes towards the one who follows him.
-// Does that one come nearer only while nobody sees him? Do the small ones stand between the two, shoulder to shoulder? Does he ever come nearer than four meters? And does one stay on the free stone, if one has stood before it?
+// Does that one come nearer only while nobody sees him? Do the small ones stand between the two, shoulder to shoulder? Does he ever come nearer than four meters? And does one stay on the free stone, if one has stood before it? Is it dry under the umbrella, and does the old woman look up once?
 // node checks/thousand.mjs [nights, such as 1,7] [more]     more: tell everything that happens, with the time
 const kept = new Map(); globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) }
-const { atlas } = await import('../site/lib/atlas.js'), { reader } = await import('../site/lib/reverie.js'), { Feet, solids, handholds } = await import('../site/lib/feet.js'), { inPicture, seenAt, visitor } = await import('../site/lib/wake.js'), { Guest } = await import('../site/lib/tenants.js'), { around, SLOPE } = await import('../site/lib/thousand.js'), { LEAST, STAGES, TALL } = await import('../site/lib/between.js'), { staysOf } = await import('../site/lib/stays.js')
+const { atlas } = await import('../site/lib/atlas.js'), { reader } = await import('../site/lib/reverie.js'), { Feet, solids, handholds } = await import('../site/lib/feet.js'), { inPicture, seenAt, visitor } = await import('../site/lib/wake.js'), { Guest } = await import('../site/lib/tenants.js'), { around, SLOPE } = await import('../site/lib/thousand.js'), { LEAST, STAGES, TALL } = await import('../site/lib/between.js'), { staysOf } = await import('../site/lib/stays.js'), { FREE, LAID } = await import('../site/lib/smallones.js')
 const more = process.argv.includes('more'), nights = (process.argv.slice(2).find(a => /^\d/.test(a)) ?? '1,7').split(',').map(Number)
 let failed = 0; const ok = (name, yes, says = '') => { if (!yes) failed++; console.log((yes ? 'ok   ' : 'FAIL ') + name, says) }, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l) }
 // What one sees at once: a window on a desk, and the glasses.
@@ -79,6 +79,29 @@ for (const number of nights) for (const view of ['page', 'glasses']) {
   const a = Math.atan2(h.x - v.x, h.z - v.z), goal = { x: h.x, z: h.z }, side = { x: v.x + 5 * Math.sin(a + 1.7), y: v.feet.y + .4, z: v.z + 5 * Math.cos(a + 1.7) }; v.wait(1, side); const gone = !h.size; v.wait(1.2, { x: goal.x, y: v.feet.y + 2, z: goal.z }); const passes = v.go(goal, { looks: () => ({ x: goal.x, y: v.feet.y + 1.4, z: goal.z }) })
   ok(title + 'when he looks to the side nobody is there any more, and they let him through', gone && passes, gone ? passes ? '' : `he stands ${far(v, goal).toFixed(1)} m before the place` : 'he is still there')
   // #endregion
-  const least = Math.min(w.least, v.least), bad = [...w.bad, ...v.bad]; ok(title + `he never comes nearer than ${LEAST} m`, least >= LEAST, `${least.toFixed(2)} m`); ok(title + 'nobody has moved while one looked', !bad.length, bad.length ? `${bad.length} times: ${bad.slice(0, 3).join('; ')}` : '')
+  // #region free
+  // Somebody comes to the free stone and stands still before it. As long as he is there nothing happens. When he has gone, somebody small stands on it.
+  const f = new Walk(number, view), { free, who } = f.all, [sx, sz] = free.at, stone = who.find(q => q.home === free.spots[0]), me = who.find(q => q.home === free.spots[1]), a_ = free.spots[0].turn, before = m => ({ x: sx + m * Math.sin(a_), z: sz + m * Math.cos(a_) }), own = all.who.length; kept.clear(); void own
+  const start = before(4.5); f.at(start.x, start.z).wait(1, { x: sx, z: sz }); const comes = f.go(before(.85), { looks: () => ({ x: sx, y: free.y + .2, z: sz }), near: .15 }); f.wait(1.5, { x: sx, y: free.y + .2, z: sz }); const short = !me.size && stone.form === LAID; f.wait(3, { x: sx, y: free.y + .2, z: sz }); const waits = !me.size && stone.form === LAID && !kept.size
+  f.go(before(6), {}); const near = !me.size; f.go(before(11), {}); const there = me.size > .5 && me.red && stone.form === FREE && !!staysOf(f.world).moor && kept.size === 1; ok(title + 'whoever stands still before the free stone and goes away, stays', comes && short && waits && near && there, `${[comes, short, waits, near, there].map(q => q ? 'yes' : 'no')}, ${me.size.toFixed(2)} of its size`)
+  // It looks where he looks, but it turns only while he does not see it. (step() writes down whoever turns while one looks.)
+  const dirs = [.6, 2.2, -1.9]; let follows = true; for (const q of dirs) { const p = { x: f.x + 9 * Math.sin(q), z: f.z + 9 * Math.cos(q) }; f.wait(2.4, p); const seen = Math.abs(Math.atan2(sx - f.x, sz - f.z) - q); if (Math.cos(seen) < .3) follows &&= Math.cos(me.turn - q) > .9; const was = me.turn; f.wait(1.5, { x: sx, y: free.y + .4, z: sz }); follows &&= me.turn === was } ok(title + 'it looks where one looks, and turns only unseen', follows)
+  // Another evening, the same night: it is still there. In another night it is not.
+  const again = new Walk(number, view); again.at(start.x, start.z).wait(.3, { x: sx, z: sz }); const still = again.all.who.find(q => q.home === again.all.free.spots[1]); ok(title + 'it is remembered', still.size > .5 && !staysOf({ now: {}, seed: number + 1 }).moor); kept.clear()
+  // #endregion
+
+  // #region dry
+  // Under the umbrella it does not rain, and not on the washing either. Farther away it rains everywhere.
+  const d = new Walk(number, view), { roof, her } = d.all, dry = (x, y, z) => { const q = d.dark.dry; if (!q) return false; const s = Math.sin(q.turn), c = Math.cos(q.turn), a = x - q.at[0], b = z - q.at[1]; return Math.abs(a * c - b * s) < q.half[0] && Math.abs(a * s + b * c) < q.half[1] && y > q.y[0] && y < q.y[1] }, stand = (x, z) => { d.at(x, z).wait(.2); return dry(x, d.feet.y + EYES, z) }, [rx, rz] = roof.at
+  const under = stand(rx + .5 * Math.sin(roof.turn), rz + .5 * Math.cos(roof.turn)), beside = dry(rx + 2 * Math.cos(roof.turn), roof.y + 1.6, rz - 2 * Math.sin(roof.turn)), distant = stand(d.up(125).x, d.up(125).z) || !!d.dark.dry; ok(title + 'it is dry under the umbrella, and only there', under && !beside && !distant, [under, !beside, !distant].map(q => q ? 'yes' : 'no').join(', '))
+  // One walks down past the old woman, on the way. She looks up once, as long as one needs to nod, and then she goes on with her work.
+  if (her) {
+    const way = d.world.ways.map(q => q.points.map(p => ({ x: p[0], z: p.at(-1) }))).sort((a, b) => Math.min(...a.map(p => far(p, her))) - Math.min(...b.map(p => far(p, her))))[0], near = way.reduce((b, p, i) => far(p, her) < far(way[b], her) ? i : b, 0), S = d.crowds.find(q => q.S).S, path = way.slice(Math.max(0, near - 26), near + 27); if (d.r(path[0]) < d.r(path.at(-1))) path.reverse()
+    let ups = 0, was = false, lasts = 0, rains = true; d.at(path[0].x, path[0].z).wait(.5); d.each = () => { if (S.looks && !was) ups++; was = S.looks; if (S.looks) lasts += DT; if (far(d, her) < 5) rains &&= dry(her.x, her.y + 1, her.z) }; let gets = true; for (const p of path.filter((q, i) => i % 2 === 0)) gets &&= d.go(p, { speed: 1.3 })
+    ok(title + 'the old woman looks up once, and it does not rain on her washing', gets && ups === 1 && lasts > 2 && lasts < 5 && !S.looks && S.nod >= 1 && rains, `${ups} times, for ${lasts.toFixed(1)} s${gets ? '' : ', and one does not get past her'}${rains ? '' : ', and it rains'}`)
+  } else console.log(`       ${title}nobody mends bibs`)
+  // #endregion
+
+  const least = Math.min(w.least, v.least), bad = [...w.bad, ...v.bad, ...f.bad, ...d.bad]; ok(title + `he never comes nearer than ${LEAST} m`, least >= LEAST, `${least.toFixed(2)} m`); ok(title + 'nobody has moved while one looked', !bad.length, bad.length ? `${bad.length} times: ${bad.slice(0, 3).join('; ')}` : '')
 }
 console.log(failed ? `${failed} failed` : 'all fine'); process.exitCode = failed ? 1 : 0
