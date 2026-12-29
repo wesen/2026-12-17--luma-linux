@@ -1,5 +1,5 @@
 // The Thousand without a page and without a picture. Somebody walks up through their rows on his own feet, looks back now and then, and later goes towards the one who follows him.
-// Does that one come nearer only while nobody sees him? Do the small ones stand between the two, shoulder to shoulder? Does he ever come nearer than four meters? And does one stay on the free stone, if one has stood before it? Is it dry under the umbrella, and does the old woman look up once?
+// Does that one come nearer only while nobody sees him? Do the small ones stand between the two, shoulder to shoulder? Does he ever come nearer than four meters? Does somebody who hardly ever looks round see it, too? And does one stay on the free stone, if one has stood before it? Is it dry under the umbrella, and does the old woman look up once?
 // node checks/thousand.mjs [nights, such as 1,7] [more]     more: tell everything that happens, with the time
 const kept = new Map(); globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) }
 const { atlas } = await import('../site/lib/atlas.js'), { reader } = await import('../site/lib/reverie.js'), { Feet, solids, handholds } = await import('../site/lib/feet.js'), { inPicture, seenAt, visitor } = await import('../site/lib/wake.js'), { Guest } = await import('../site/lib/tenants.js'), { around, SLOPE } = await import('../site/lib/thousand.js'), { LEAST, STAGES, TALL } = await import('../site/lib/between.js'), { staysOf } = await import('../site/lib/stays.js'), { FREE, LAID } = await import('../site/lib/smallones.js')
@@ -51,14 +51,15 @@ class Walk {
     let n = 0; for (const goal of this.way.filter((p, i, l) => i % 2 === 0 || i === l.length - 1)) { if (!this.go(goal, { speed, looks: () => { const s = n++ * DT % every, him = this.all.story.him, foot = this.up(100); return s > every - lasts ? him.size ? { x: him.x, y: him.y + 3.4, z: him.z } : { x: foot.x, y: this.height(foot.x, foot.z) + 1, z: foot.z } : null } })) return false; if (until?.()) return true } return true
   }
 }
-// How do they stand between the two? In a line, each beside the next one, and with their backs to him.
+// How do they stand between the two? In a line, each beside the next one, and with their backs to him. Whoever is just about to take half a step stands there, too.
 function wallOf(w) {
-  const { him, S } = w.all.story, d = far(him, w), f = [(him.x - w.x) / d, (him.z - w.z) / d], list = w.all.who.filter(q => q.to && q.x === q.to.x && q.z === q.to.z).map(q => ({ t: (q.x - w.x) * f[0] + (q.z - w.z) * f[1], s: (q.x - w.x) * f[1] - (q.z - w.z) * f[0], back: Math.sin(q.turn) * f[0] + Math.cos(q.turn) * f[1] })).sort((a, b) => a.s - b.s)
+  const { him, S } = w.all.story, d = far(him, w), f = [(him.x - w.x) / d, (him.z - w.z) / d], list = (S.wall ?? []).filter(q => q.to && Math.hypot(q.x - q.to.x, q.z - q.to.z) < .5).map(q => ({ t: (q.x - w.x) * f[0] + (q.z - w.z) * f[1], s: (q.x - w.x) * f[1] - (q.z - w.z) * f[0], back: Math.sin(q.turn) * f[0] + Math.cos(q.turn) * f[1] })).sort((a, b) => a.s - b.s)
   return { left: list[0]?.s ?? 0, right: list.at(-1)?.s ?? 0, back: Math.min(...list.map(q => q.back)), many: list.length, wants: STAGES[S.stage]?.n ?? 0, gap: Math.max(0, ...list.slice(1).map((q, i) => q.s - list[i].s)), covers: list.length > 1 && list[0].s < 0 && list.at(-1).s > 0, from: Math.min(...list.map(q => q.t)), to: Math.max(...list.map(q => q.t)), backs: list.every(q => q.back > .6), d }
 }
 // #endregion
 
 for (const number of nights) for (const view of ['page', 'glasses']) {
+  if (!atlas(number > 1 ? { seed: number, shape: 'any' } : { seed: 1 }).places.some(p => (p.like ?? p.key) === 'moor')) { if (view === 'page') console.log(`       night ${number}: the Thousand are not there`); continue }          // some nights do without them
   const w = new Walk(number, view), { all } = w, { story } = all, him = story.him, title = `night ${number}, ${view}: `
   // #region up
   // He goes up. In the beginning nobody is there. Later somebody comes, step by step.
@@ -69,6 +70,12 @@ for (const number of nights) for (const view of ['page', 'glasses']) {
   ok(title + 'they stand between the two', walls.filter(Boolean).length > 0 && walls.filter(Boolean).every(q => q.many >= q.wants - 1 && q.gap < .45 && q.covers && q.backs && q.from > .5 && q.to < q.d), walls.map((q, i) => q && `${i}: ${q.many} of ${q.wants}, ${q.from.toFixed(1)} of ${q.d.toFixed(1)} m away, from ${q.left.toFixed(1)} to ${q.right.toFixed(1)}, the widest gap is ${q.gap.toFixed(2)} m, least back ${q.back.toFixed(2)}`).filter(Boolean).join('; '))
   // From the last row he looks back.
   w.wait(4, w.up(SLOPE.top + 20)); w.wait(3, { ...w.up(140), y: w.feet.y - 6 }); const late = all.who.filter(q => q.x !== q.home.x || q.z !== q.home.z); ok(title + 'from the top nobody is there, and one of them is late', !him.size && late.length === 1, `${late.length} not at home${late[0] ? `, ${far(late[0], w).toFixed(0)} m away${late[0].red ? ', red' : ''}` : ''}`)
+  // #endregion
+
+  // #region hurried
+  // Somebody else is in a hurry and never looks round. In the last third of the slope he does, for the first time, and sees how that one bends over all twenty of them.
+  const fast = new Walk(number, view), tall = fast.all.story.him; fast.at(foot.x, foot.z).wait(3, fast.up(150)); let low = false; const goes = fast.climb({ every: 1e9, lasts: 0, speed: 2.6, until: () => (low ||= fast.r() < 140) && fast.r() > 167 }); fast.wait(1.2, () => ({ x: tall.x, y: tall.y + 3.4, z: tall.z })); const twenty = wallOf(fast), { stage, seen } = fast.all.story.S
+  ok(title + 'whoever turns round for the first time in the last third sees him bend over all of them', goes && stage === 5 && seen > .8 && twenty.covers && twenty.many >= twenty.wants - 1 && twenty.gap < .45, `step ${stage} at ${fast.r().toFixed(0)} m, he is ${far(tall, fast).toFixed(1)} m away and has been seen for ${seen.toFixed(1)} s, ${twenty.many} of ${twenty.wants} from ${twenty.left.toFixed(1)} to ${twenty.right.toFixed(1)}`)
   // #endregion
 
   // #region towards
@@ -102,6 +109,6 @@ for (const number of nights) for (const view of ['page', 'glasses']) {
   } else console.log(`       ${title}nobody mends bibs`)
   // #endregion
 
-  const least = Math.min(w.least, v.least), bad = [...w.bad, ...v.bad, ...f.bad, ...d.bad]; ok(title + `he never comes nearer than ${LEAST} m`, least >= LEAST, `${least.toFixed(2)} m`); ok(title + 'nobody has moved while one looked', !bad.length, bad.length ? `${bad.length} times: ${bad.slice(0, 3).join('; ')}` : '')
+  const least = Math.min(w.least, fast.least, v.least), bad = [...w.bad, ...fast.bad, ...v.bad, ...f.bad, ...d.bad]; ok(title + `he never comes nearer than ${LEAST} m`, least >= LEAST, `${least.toFixed(2)} m`); ok(title + 'nobody has moved while one looked', !bad.length, bad.length ? `${bad.length} times: ${bad.slice(0, 3).join('; ')}` : '')
 }
 console.log(failed ? `${failed} failed` : 'all fine'); process.exitCode = failed ? 1 : 0

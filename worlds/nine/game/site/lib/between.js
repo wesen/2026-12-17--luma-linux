@@ -17,8 +17,8 @@ const hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v) 
 export const STAGES = [null, { far: 25, n: 0 }, { far: 19, n: 0 }, { far: 14, n: 5, wall: 5.4 }, { far: 10.5, n: 12, wall: 4.9 }, { far: 7, n: 20, wall: 4.5 }]
 // TALL: how high he is. LEAST: nobody ever comes closer to him than that. SHOULDER: from the middle of one of them to the middle of the next.
 export const TALL = 5.3, LEAST = 4, SHOULDER = .205
-// CLIMBED: so far one has to be among them before he comes. SEEN, UNSEEN: so long somebody has to have looked at him, and so long to have looked away, before he is nearer. PATIENT: if nobody looks at all, he does not wait longer than that. WALKS: so far one has to go on in between, or he stays where he is. TWICE: so often they stand anew, if one has gone on and they do not stand between the two any more. FOLLOWS: if one goes on, he comes along when one is so many meters farther away than he wants it. TOP: from the last row on he is gone. GOES: whoever has seen him, and is so much nearer to him than before, has gone towards him. FEET, REACH: then they stand so far in front of the visitor, as far as they can without being seen. DOOR: half as wide as the room is that they make for him. HEAP: how wide the Heap is at its foot, for whoever is black and does not want to stand before something black. ALONG: how far behind him the late one stands. LOOKS: in a photograph of the slope without him, one has gone on so far since they stood there.
-const CLIMBED = 14, SEEN = .4, UNSEEN = .45, PATIENT = 17, WALKS = 5, TWICE = 1.4, FOLLOWS = 4.5, TOP = 178, GOES = 2, FEET = 1.2, REACH = 2.6, DOOR = .66, HEAP = 58, REST = 90, ALONG = 8, LOOKS = 7
+// CLIMBED: so far one has to be among them before he comes. SEEN, UNSEEN: so long somebody has to have looked at him, and so long to have looked away, before he is nearer. DUE: whoever hardly ever looks round is not spared either. From so many meters from the Heap on he stands there at the latest, so that somebody who turns round for the first time in the last third of the slope sees him bend over all twenty of them. DOWN: for whoever comes from above it is counted from the other end. WALKS: so far one has to go on in between, or he stays where he is. TWICE: so often they stand anew, if one has gone on and they do not stand between the two any more. Where the way bends, that is soon. FOLLOWS: if one goes on, he comes along when one is so many meters farther away than he wants it. TOP: from the last row on he is gone. GOES: whoever has seen him, and is so much nearer to him than before, has gone towards him. FEET, REACH: then they stand so far in front of the visitor, as far as they can without being seen. BENDS: over so many meters one can tell where somebody has just come from. DOOR: half as wide as the room is that they make for him. HEAP: how wide the Heap is at its foot, for whoever is black and does not want to stand before something black. ALONG: how far behind him the late one stands. LOOKS: in a photograph of the slope without him, one has gone on so far since they stood there.
+const CLIMBED = 14, SEEN = .4, UNSEEN = .45, DUE = [0, 0, 130, 140, 150, 160], DOWN = 290, WALKS = 5, TWICE = .25, FOLLOWS = 4.5, TOP = 178, GOES = 2, FEET = 1.2, REACH = 2.6, BENDS = 10, DOOR = .66, HEAP = 58, REST = 90, ALONG = 8, LOOKS = 7
 // #endregion
 
 // #region him
@@ -29,12 +29,15 @@ let him_ = null; const persons = () => him_ ??= POSES.map(pose => personOf(MEASU
 
 export function between(place, world, who, { kind = () => 1 } = {}) {
   const H = world.tables.height, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rOf = (x, z) => { const [u, v] = place.local(x, z); return Math.hypot(u, v + 155) }
-  const him = { x: NaN, y: 0, z: NaN, turn: 0, size: 0, nod: 0, yaw: 0, bends: false }, S = { stage: 0, seen: 0, hid: 9, since: 0, calm: 0, inside: 0, from: null, trail: [], side: 0, late: null, wall: null, mid: null, door: false, stood: 0, said: 0, lost: 0, out: 0, last: null, forced: null }
+  const him = { x: NaN, y: 0, z: NaN, turn: 0, size: 0, nod: 0, yaw: 0, bends: false }, S = { stage: 0, seen: 0, hid: 9, calm: 0, inside: 0, from: null, trail: [], side: 0, late: null, wall: null, mid: null, door: false, stood: 0, said: 0, lost: 0, out: 0, last: null, forced: null }
   const sees = (x, y, z) => Math.max(seenAt(x, y + .3, z, .4), seenAt(x, y + 2, z, .4), seenAt(x, y + 3.6, z, .5), seenAt(x, y + TALL - .3, z, .5)) >= .02, shown = (x, y, z) => [.05, 1.4, 2.8, 4.1, TALL].some(h => inPicture(x, y + h, z))
 
   // #region come
   // Where has one come from? The direction to the place on one's own trail that is so many meters away. If the trail is not as long as that, it goes on like its beginning, and without any trail it goes down to the foot.
-  const back = (g, d) => { for (let i = S.trail.length - 1; i >= 0; i--) if (far(S.trail[i], g) >= d) return Math.atan2(S.trail[i].x - g.x, S.trail[i].z - g.z); const a = S.trail[0]; return a && far(a, g) > 5 ? Math.atan2(a.x - g.x, a.z - g.z) : Math.atan2(-g.x, -g.z) }
+  const ago = (g, d) => { for (let i = S.trail.length - 1; i >= 0; i--) if (far(S.trail[i], g) >= d) return S.trail[i]; return null }
+  const along = (g, d) => { const q = ago(g, d), a = S.trail[0]; if (q) return Math.atan2(q.x - g.x, q.z - g.z); return a && far(a, g) > 5 ? Math.atan2(a.x - g.x, a.z - g.z) : Math.atan2(-g.x, -g.z) }
+  // If the way has turned back in between, only its last meters count: he always stands behind one's back.
+  const back = (g, d) => { const a = along(g, d), last = along(g, Math.min(d, BENDS)); return Math.abs(turned(a - last)) < 1 ? a : last }
   // A place for him, d meters from the visitor. He is black, so he never stands before the Heap: then he is a little to the side of the way on which one has come. free: nobody else stands there.
   function place_(g, d, foot = false) {
     const heap = Math.atan2(-g.x, -g.z), least = Math.asin(hold(HEAP / Math.max(1, Math.hypot(g.x, g.z)), 0, .95)) + .10, a = back(g, d), off = turned(a - heap), side = S.side ||= Math.abs(off) > .06 ? Math.sign(off) : sideOf(g, heap), from = Math.abs(off) < least ? heap + side * least : a, turns = Math.abs(off) < least ? side : 0
@@ -57,7 +60,7 @@ export function between(place, world, who, { kind = () => 1 } = {}) {
     const across = q => (q.home.x - mx) * fz - (q.home.z - mz) * fx; list.sort((p, q) => across(p) - across(q)).forEach((q, i) => { const s = (i - (n - 1) / 2) * SHOULDER + .014 * Math.sin(5.1 * q.i), t = .022 * Math.sin(3.7 * q.i), x = mx + s * fz + t * fx, z = mz - s * fx + t * fz; q.to = { x, y: H.at(x, z), z, turn: a + .65 * turned(Math.atan2(him.x - x, him.z - z) - a) + .05 * Math.sin(2.3 * q.i), s } }); Object.assign(S, { wall: list, mid: { x: mx, z: mz, f: [fx, fz] }, door: false, stood: 0 })
   }
   // Do they still stand between the two? And how far in front of the visitor can they stand now, without his seeing them?
-  const guards = g => { if (!S.wall?.length) return false; const m = S.mid, d = far(him, g) || 1, fx = (him.x - g.x) / d, fz = (him.z - g.z) / d; return (m.x - g.x) * fx + (m.z - g.z) * fz > .2 && Math.abs((m.x - g.x) * fz - (m.z - g.z) * fx) < Math.max(.32, S.wall.length * SHOULDER / 2 - .3) }
+  const guards = g => { if (!S.wall?.length) return false; const m = S.mid, d = far(him, g) || 1, fx = (him.x - g.x) / d, fz = (him.z - g.z) / d; return (m.x - g.x) * fx + (m.z - g.z) * fz > .2 && Math.abs((m.x - g.x) * fz - (m.z - g.z) * fx) < Math.max(.15, S.wall.length * SHOULDER / 2 - .36) }
   const feet = g => { const d = far(him, g) || 1, most = Math.min(REACH, d - LEAST - 1); for (let w = most; w > FEET; w -= .1) { const x = g.x + w * (him.x - g.x) / d, z = g.z + w * (him.z - g.z) / d; if (!inPicture(x, H.at(x, z) + .55, z)) return w } return FEET }
   // They make room: those in the middle step aside and stand along both sides of it, and look at whoever comes.
   function opens(g) {
@@ -74,9 +77,10 @@ export function between(place, world, who, { kind = () => 1 } = {}) {
   // #endregion
 
   // #region think
+  // If he only comes along with somebody who goes on, he does not forget that he has been seen: otherwise he would never get nearer to anybody who walks fast.
   const stands_ = (g, stage) => {
     const p = place_(g, STAGES[stage].far, stage === 1); if (!p) return false; if (!S.forced && (sees(p.x, p.y, p.z) || him.size && sees(him.x, him.y, him.z))) return false
-    Object.assign(him, p, { size: 1, bends: stage === 5, turn: Math.atan2(g.x - p.x, g.z - p.z) }); him.nod = hold(Math.atan2(p.y + TALL - .2 - g.y, far(p, g)), .20, .7); Object.assign(S, { stage, seen: 0, hid: 0, since: 0, from: { x: g.x, z: g.z }, placed: far(p, g) }); const { n, wall } = STAGES[stage]; S.lost = 0; if (n) gather(g, n, wall); else home(false); return true
+    Object.assign(him, p, { size: 1, bends: stage === 5, turn: Math.atan2(g.x - p.x, g.z - p.z) }); him.nod = hold(Math.atan2(p.y + TALL - .2 - g.y, far(p, g)), .20, .7); Object.assign(S, { ...stage !== S.stage && { seen: 0, from: { x: g.x, z: g.z } }, stage, hid: 0, placed: far(p, g) }); const { n, wall } = STAGES[stage]; S.lost = 0; if (n) gather(g, n, wall); else home(false); return true
   }, leaves = (g, comes = false) => { if (S.stage && S.stage < 6) comes && S.wall?.length ? opens(g) : home(true, g); him.size = 0; S.stage = 6; S.out = 0 }
   function think(now) {
     if (S.last === now.t) return; S.last = now.t; const { guest: g, dt } = now, asked = world.now?.between; S.forced = asked !== undefined && asked !== null
@@ -84,18 +88,19 @@ export function between(place, world, who, { kind = () => 1 } = {}) {
     // For a photograph everything stands at once where it belongs, seen from wherever the visitor is.
     if (S.forced) { const at = `${asked} ${g.x.toFixed(1)} ${g.z.toFixed(1)}`; if (S.shown !== at) { S.shown = at; S.side = 0; S.trail.length = 0; if (asked >= 6 || asked < 1) { if (asked >= 6) { const k = asked < 7 ? 1 - LOOKS / Math.hypot(g.x, g.z) : 1; stands_({ x: g.x * k, y: H.at(g.x * k, g.z * k) + 1.6, z: g.z * k }, 5); if (asked < 7) leaves(g); else { gather(g, 20, asked < 8 ? 2.4 : FEET); if (asked < 8) leaves(g, true) } } else { home(false); him.size = 0; S.stage = 0 } } else stands_(g, Math.floor(asked)) } return }
     const r = rOf(g.x, g.z), among = kind(g.x, g.z) > .4; S.inside = among ? S.inside + dt : 0
-    if (him.size) { if (sees(him.x, him.y, him.z)) { S.seen += dt; S.hid = 0 } else S.hid += dt; S.lost = shown(him.x, him.y, him.z) ? 0 : S.lost + dt; S.since += dt; S.stood += dt; looms(now.dark, .8 * soft(30, 8, far(him, g))) }
+    if (him.size) { if (sees(him.x, him.y, him.z)) { S.seen += dt; S.hid = 0 } else S.hid += dt; S.lost = shown(him.x, him.y, him.z) ? 0 : S.lost + dt; S.stood += dt; looms(now.dark, .8 * soft(30, 8, far(him, g))) }
     const { stage } = S, d = him.size ? far(him, g) : 0
     // Nobody is there. He comes when one has gone in among them, and does not look back.
     if (!stage) { const first = S.trail[0]; if (among && S.inside > 5 && first && far(first, g) > CLIMBED && r < TOP - 12) { S.side = 0; stands_(g, 1) } return }
     // He has gone. He only comes back when one has been away for a long time.
     if (stage === 6) { if (S.door && far(S.mid, g) > 6) home(true); const away = !S.late || far(S.late, g) > 55; if (away && S.late) { S.late.to = null; S.late = null } S.out = among || r < 200 && r > 100 ? 0 : S.out + dt; if (S.out > REST && !S.late) S.stage = 0; return }
-    // Whoever goes towards him has them before his feet, as soon as he does not look down. They do not let him go on while somebody stands there. But when he looks around for a way past them, nobody is there any more.
-    if (S.seen > SEEN && d < S.placed - GOES) { if (S.lost > .1) leaves(g, true); else if (d < 13 && d > LEAST + 1 && !guards(g)) gather(g, 20, feet(g)); return }
+    // Whoever goes towards him while he is still alone sees nobody, as soon as he has looked away. But that may only have been a bend of the way, so he is back after a moment, behind one's back.
+    // Later one has them before his feet, as soon as he does not look down. They do not let him go on while somebody stands there. But when he looks around for a way past them, nobody is there any more.
+    if (S.seen > SEEN && d < S.placed - GOES) { if (S.lost > .1) { if (S.wall) leaves(g, true); else { him.size = 0; S.stage = S.inside = 0 } } else if (d < 13 && d > LEAST + 1 && !guards(g)) gather(g, 20, feet(g)); return }
     if (S.hid < UNSEEN) return
     // And whoever has come to the last row, or is far away from him, sees nobody either.
     if (r > TOP || d > 34 && stage > 1 || !among && far(S.from, g) > 12) { leaves(g); return }
-    const { far: least, n, wall } = STAGES[stage]; if (stage < 5 && (S.seen > SEEN || S.since > PATIENT && stage < 3) && far(S.from, g) > WALKS) { if (stands_(g, stage + 1)) now.says.push(['sole', him.x, him.y + .1, him.z]) } else if (stage < 5 && (d > S.placed + FOLLOWS || d < least - GOES)) stands_(g, stage); else if (n && S.stood > TWICE && !guards(g)) gather(g, n, d * wall / least)
+    const { far: least, n, wall } = STAGES[stage], was = ago(g, BENDS) ?? S.trail[0], high = rOf(was.x, was.z) > r ? DOWN - r : r; if (stage < 5 && (S.seen > SEEN || high > DUE[stage + 1]) && far(S.from, g) > WALKS) { if (stands_(g, stage + 1)) now.says.push(['sole', him.x, him.y + .1, him.z]) } else if (stage < 5 && (d > S.placed + FOLLOWS || d < least - GOES)) stands_(g, stage); else if (n && S.stood > TWICE && !guards(g)) gather(g, n, d * wall / least)
   }
   // #endregion
 

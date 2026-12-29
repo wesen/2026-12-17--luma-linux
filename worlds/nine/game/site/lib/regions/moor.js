@@ -24,9 +24,9 @@ export const moor = {
   ],
   // Along the foot of the slope, up through all rows, and down again beside the last of them.
   route: [...BEFORE, ...Array.from({ length: 24 }, (_, i) => up(115 + 3.1 * i)), ...AFTER],
-  // No small place stands on the slope. And nobody has built a stair in the gap: one goes up over the bare ground. Beside the slope it is the same, unless the land of a night is so steep there that one needs a stair.
+  // No small place stands on the slope. And nobody has built a stair in the gap or beside the slope: one goes up over the bare ground. Only where the land of a night is so steep that one needs a stair, there is one, in this piece of the way and in no other: on some nights the mountain reaches into the last rows.
   keeps: [[0, -34, 34], [0, 8, 47]],
-  bare: [...[123, 132, 141, 150, 159, 168, 177, 184].map(r => [...up(r), 6.5]), ...[...BEFORE, up(113), ...AFTER].map((p, i) => [...p, 9, i + 1])],
+  bare: [...[123, 132, 141, 150, 159, 168, 177, 184].map((r, i) => [...up(r), 6.5, i + 20]), ...[...BEFORE, up(113), ...AFTER].map((p, i) => [...p, 9, i + 1])],
   rhythm: [.4],
   // Nothing grows here: the ground is bare, and what stands on it stands alone.
   grow: () => biotope('Thousand'),
