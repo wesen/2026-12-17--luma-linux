@@ -2,7 +2,7 @@
 
 This page is for everybody who draws in the horror world. The first part says what a drawing has to look like. The second part lists the words that you can write. All examples have been tried out, so you can copy them.
 
-If you want to change something in the finished valley, read [`VALLEY.md`](VALLEY.md).
+Why a drawing has to look like that, with a picture for every rule, is in [the art guidebook](../../docs/ninety-nine-guidebook.md). If you want to change something in the finished valley, read [`VALLEY.md`](VALLEY.md).
 
 ![Eight drawings: somebody in a coat, somebody under an umbrella, somebody in a kimono on a bench, two who fish with legs and arms as high as a house, one who looks into an upper window from the street, an arm with six elbows, somebody in a suitcase, and somebody flat around the corner of a wardrobe](pictures/favourites.jpg)
 

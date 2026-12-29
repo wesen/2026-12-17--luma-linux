@@ -1,6 +1,6 @@
 # Ninety-Nine: how to build in the valley
 
-This page is for whoever changes something in the finished valley: a district, somebody who lives there, a sound, the ending. [`README.md`](README.md) says how to draw for it, and [`plan.md`](plan.md) says what every district is about. This page says how to look at the valley, which rules one breaks without noticing, and what to run before you say "done".
+This page is for whoever changes something in the finished valley: a district, somebody who lives there, a sound, the ending. [`README.md`](README.md) says how to draw for it, [the art guidebook](../../docs/ninety-nine-guidebook.md) says what looks right and why, and [`plan.md`](plan.md) says what every district is about. This page says how to look at the valley, which rules one breaks without noticing, and what to run before you say "done".
 
 All commands are run from `worlds/`. What needs a browser runs on another computer: `studio/far.sh` mirrors this folder there, runs the tool, and brings the pictures back when it is finished. Its first argument is the tool, and the second one is a new folder below `../tmp`.
 
