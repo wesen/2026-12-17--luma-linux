@@ -37,4 +37,5 @@ export declare class Vast extends TwoEyes {
   step(x:number, z:number, now:number):void
   wade(x:number, z:number, now:number, strong?:number):void
   grow(ms:number, x:number, z:number):boolean
+  readonly waiting:number
 }

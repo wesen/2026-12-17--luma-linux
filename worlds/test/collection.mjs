@@ -91,7 +91,7 @@ try {
           console.log('map opened and closed')
         }
         if (path.includes('mouse')) {
-          await page.locator('#gate button').first().click()
+          await page.locator('#gate button.go').click()
           assert.ok(await page.evaluate(()=>!document.pointerLockElement && getComputedStyle(document.querySelector('canvas')).cursor !== 'none'))
           await page.keyboard.press('p')
           await page.waitForFunction(()=>worlds.mode==='camera')

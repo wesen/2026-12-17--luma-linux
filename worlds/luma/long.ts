@@ -39,12 +39,15 @@ export interface LongLand extends Land {
 /** Where one stands after so many meters, looking along the way. */
 export function spotAt(meters:number):Spot { const w = wayAt(meters), ahead = wayAt(Math.min(LENGTH, meters + 14)); return {x: w.x, z: w.z, turn: Math.hypot(ahead.x - w.x, ahead.z - w.z) > 1 ? Math.atan2(w.x - ahead.x, w.z - ahead.z) : w.turn} }
 
+/** Places worth arriving at, in metres along the way. All of them lie on the trail, and one sees something from each of them at once. Whoever jumps gets one after the other in a random order, and none comes back before all have been there. */
+export const SIGHTS = [3, 28, 142, 178, 210, 398, 452, 560, 700, 760, 838, 1060, 1108, 1172, 1240, 1450, 1500, 1552, 1638, 1932, 2200, 2275, 2340, 2664, 2742, 2810, 2866, 2938, 3010, 3280, 3330, 3500, 3524, 3655]
+
 export function long(front:T.Scene):Realm {
   const where = place('Spore Reach').water(0, ({aslant}:{aslant:{power(n:number):{mix(a:string, b:string):unknown}}}) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({hills: .55})
   const stage = new Vast(where, {kinds: KINDS, table: TABLE, fixed: FIXED, clear, growth}), {scenery} = stage, high = (x:number, z:number) => stage.heights.at(x, z); stage.front = front
   const story = new Story(), told:Told = {pins: []}, homes:Home[] = [], byName = new Map<string, Home>()
   let hill:Hill, swarm:Swarm, wick:Copy | undefined, small:Copy | undefined, tall:Copy | undefined, lure:Copy | undefined, watcher:Copy | undefined, walker:Copy | undefined, follower:Copy | undefined
-  let notes:Thing[] = [], happened:Happening[] = [], still = 0, seen = 0, lately = 0, here = toWay(0, 0), sky = skyAt(0), was:Vec = [0, 0, 0], speed = 0, hopped = 0, everything:Thing[] = []
+  let around = {x: 0, z: 0, all: 1}, notes:Thing[] = [], happened:Happening[] = [], still = 0, seen = 0, lately = 0, here = toWay(0, 0), sky = skyAt(0), was:Vec = [0, 0, 0], speed = 0, hopped = 0, everything:Thing[] = []
 
   // ---------------------------------------------------------------- putting it together, a piece at a time
   function home(name:string, thing:unknown, more:{at:number[], radius?:number, palette:string, seed?:number, always?:boolean, see?:number, title?:string, tells?:Record<string, Partial<Page>>}) {
@@ -121,8 +124,9 @@ export function long(front:T.Scene):Realm {
       here = toWay(x, z); sky = skyAt(here.part); stage.sky = sky as never; still = 0; seen = 0; was = [x, high(x, z), z]; happened = []
       story.place(here.meters); swarm.reset(); hill.step(x, high(x, z) + 1.6, z)
       const p = PLACES.find(p => p.walks); if (walker?.self && p?.walks) { const w = wayAt(p.walks.from); Object.assign(walker.self.at, {x: w.x + p.walks.side * Math.cos(w.turn), z: w.z - p.walks.side * Math.sin(w.turn)}) }
-      while (!stage.grow(50, x, z));
+      around = {x, z, all: 1}
     },
+    grow(ms) { if (stage.grow(ms, around.x, around.z)) return 1; around.all = Math.max(around.all, stage.waiting); return Math.min(.99, 1 - stage.waiting / around.all) },
     spare(ms, x, z) { stage.grow(ms, x, z) },
 
     // ---------------------------------------------------------------- one step of time

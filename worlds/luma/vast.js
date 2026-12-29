@@ -573,6 +573,8 @@ export class Vast extends TwoEyes {
     list.unshift({ x, z, at: now, strong }); if (list.length > 10) list.pop()
   }
   /** Ground and plants around the wearer, for at most so many milliseconds. true: all is there. */
+  /** How many pieces of land and squares of plants are still missing around the wearer. */
+  get waiting() { return this.soil.queue.length + 2 * this.scenery.queue.length + 3 * (this.dry?.queue.length ?? 0) }
   grow(ms, x, z) {
     if (!(Math.hypot(x - this.spot[0], z - this.spot[1]) < 4)) { this.spot = [x, z]; this.soil.look(x, z); this.scenery.look(x, z); this.dry?.look(x, z) }
     const start = performance.now(); if (!this.dry?.built) { const done = this.soil.grow(ms); return this.scenery.grow(Math.max(.2, ms - (performance.now() - start))) && done }
