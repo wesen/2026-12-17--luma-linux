@@ -28,20 +28,22 @@ const placeOf = (world, key) => { const k = orderOf(world).indexOf(key); return 
 
 // #region things
 let sheet = null, tube = null; const plain = () => sheet ??= (() => { const h = new Joinery(), a = 420; h.face('bone', [[-a, 0, -a], [a, 0, -a], [a, 0, a], [-a, 0, a]], [0, 1, 0]); return h.made('white plain') })()
-const tunnel = () => tube ??= (() => { const h = new Joinery(), l = TUNNEL.long, z = 2.1, a = -.6, b = 4.6; for (const s of [1, -1]) h.face('black', [[0, a, s * z], [l, a, s * z], [l, b, s * z], [0, b, s * z]], [0, 0, -s]); for (const y of [a, b]) h.face('black', [[0, y, -z], [l, y, -z], [l, y, z], [0, y, z]], [0, y > 0 ? -1 : 1, 0]); return h.made('tunnel') })()
+const tunnel = () => tube ??= (() => { const h = new Joinery(), l = TUNNEL, z = 2.1, a = -.6, b = 4.6; for (const s of [1, -1]) h.face('black', [[0, a, s * z], [l, a, s * z], [l, b, s * z], [0, b, s * z]], [0, 0, -s]); for (const y of [a, b]) h.face('black', [[0, y, -z], [l, y, -z], [l, y, z], [0, y, z]], [0, y > 0 ? -1 : 1, 0]); return h.made('tunnel') })()
+// Whoever stands before the opening sees that it is dark in there, and no more. The tunnel itself is there only while somebody rides through it: on the other side of a small hill it would come out into the air.
+let dark = null; const night = () => dark ??= (() => { const h = new Joinery(), l = 12, z = 2.1, a = -.6, b = 4.6; for (const s of [1, -1]) h.face('black', [[0, a, s * z], [l, a, s * z], [l, b, s * z], [0, b, s * z]], [0, 0, -s]); for (const y of [a, b]) h.face('black', [[0, y, -z], [l, y, -z], [l, y, z], [0, y, z]], [0, y > 0 ? -1 : 1, 0]); h.face('black', [[l, a, z], [l, a, -z], [l, b, -z], [l, b, z]], [-1, 0, 0]); return h.made('dark in there') })()
 // Where the rails go into the mountain, a plain white box looks out of the slope, with a black opening. It is always there.
 let gate = null; const portal = () => gate ??= (() => {
-  const h = new Joinery(), a = -.4, l = 13, w = 2.95, i = 2.1, top = 5.5, high = 4.6, low = -3.2
+  const h = new Joinery(), a = -.4, l = 17, w = 2.95, i = 2.1, top = 5.5, high = 4.6, low = -3.2
   h.face('bone', [[a, low, w], [a, low, -w], [a, 0, -w], [a, 0, w]], [-1, 0, 0]); h.face('bone', [[a, high, w], [a, high, -w], [a, top, -w], [a, top, w]], [-1, 0, 0])
   for (const s of [1, -1]) { h.face('bone', [[a, 0, s * w], [a, 0, s * i], [a, high, s * i], [a, high, s * w]], [-1, 0, 0]); h.face('bone', [[a, low, s * w], [l, low, s * w], [l, top, s * w], [a, top, s * w]], [0, 0, s]); h.beam('black', [a, low, s * w], [a, top, s * w], .07, .07); h.beam('black', [a, top, s * w], [l, top, s * w], .07, .07) }
   h.face('bone', [[a, top, w], [l, top, w], [l, top, -w], [a, top, -w]], [0, 1, 0]); h.beam('black', [a, top, w], [a, top, -w], .07, .07); for (const s of [1, -1]) h.face('black', [[a, -.6, s * i], [.1, -.6, s * i], [.1, high, s * i], [a, high, s * i]], [0, 0, -s]); h.face('black', [[a, high, i], [.1, high, i], [.1, high, -i], [a, high, -i]], [0, -1, 0]); return h.made('the mountain, open')
 })()
 // The slope would go through the car like a sheet of paper, so in the opening the land is left out of the picture (charted.js). Feet still feel it.
-export const openedFor = world => { const { on } = carOf(world), [a, b, c] = on(TUNNEL.from, -.5, 0), [d, e, f] = on(TUNNEL.from + 16, -.5, 0); return [[a, b, c, 2, d, e, f, 4.9]] }
+export const openedFor = world => { const { on, mouth } = carOf(world), [a, b, c] = on(mouth, -.5, 0), [d, e, f] = on(mouth + 16, -.5, 0); return [[a, b, c, 2, d, e, f, 4.9]] }
 const shown = is => live(() => is() ? 1 : .0001)
 export function plainOf(world, rise) {
-  let all = part('behind the mountain').emit(part('the mountain from inside').emit(tunnel(), here).emit(portal(), here), aloft([[TUNNEL.from, 0, 0]]))
-    .emit(part('the end of the tunnel').emit(tunnel(), here).size(shown(() => there(world) && rides(world).glide < 60)).follow(live(() => [EXIT - TUNNEL.long - (rides(world)?.glide ?? 0), PLAIN, 0])), here)
+  let all = part('behind the mountain').emit(part('the mountain from inside').emit(tunnel().size(shown(() => !!world.now.ride)), here).emit(night().size(shown(() => !world.now.ride)), here).emit(portal(), here), aloft([[carOf(world).mouth, 0, 0]]))
+    .emit(part('the end of the tunnel').emit(tunnel(), here).size(shown(() => there(world) && rides(world).glide < 60)).follow(live(() => [EXIT - TUNNEL - (rides(world)?.glide ?? 0), PLAIN, 0])), here)
     .emit(part('the plain').emit(plain(), here).size(shown(() => there(world))), aloft([[0, PLAIN + rise - .02, 0]]))
   // Whatever somebody sits on has come with him.
   for (const [key, { thing }] of kindsOf(world)) if (thing) all = all.emit(part(`with him, ${key}`).emit(thing(), aloft([[0, 0, 0, 180]])).size(shown(() => { const x = placeOf(world, key); return x !== null && x > -60 && x < 60 })).follow(live(() => [placeOf(world, key) ?? 0, PLAIN + rise, BESIDE])), here)

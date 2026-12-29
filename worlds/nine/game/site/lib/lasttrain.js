@@ -13,7 +13,7 @@ import { letter } from './lettering.js'
 import { boards, carOf } from './ride.js'
 import { keeper } from './tenants.js'
 import { stands } from './wake.js'
-import { FIELD, field } from './footways.js'
+import { FIELD, field, SPAN, span } from './footways.js'
 import { clockOf } from './giants.js'
 import { source } from './sound.js'
 import * as voices from './voices.js'
@@ -62,13 +62,18 @@ const turned = ({ at, turn = 0 }, x, z) => { const t = turn / 180 * Math.PI, s =
 // #endregion
 
 // #region train
-const WAITS_ = 4.4, STAYS = 40, BACK = 120, BEYOND = 146, held = (sound, fast) => sound.loud(({ t }) => Math.exp(-fast * t))
+const WAITS_ = 4.4, STAYS = 40, BACK = 120, held = (sound, fast) => sound.loud(({ t }) => Math.exp(-fast * t))
 // What is played at a station before a train leaves: a small tune on soft bars of iron. [seconds, hertz, how loud]. One of its notes is much too long, as if it had thought of something. Then it goes on.
 // The whole valley hears it when the train is there again, and again every CALLS seconds, so whoever is far away knows where to go. On the platform it is only as loud as such a small horn is.
 const CALLS = 70, TUNE = [[0, 440, .8], [.31, 587.33, .9], [.62, 659.26, .9], [.93, 739.99, 1], [1.24, 880, 1], [3.75, 987.77, .9], [4.06, 880, .9], [4.37, 739.99, .8], [4.68, 659.26, .8], [5.14, 587.33, 1], [5.14, 440, .5]]
 let tune_ = null; export const tune = () => tune_ ??= TUNE.reduce((all, [t, hertz, loud]) => { const bar = voices.struck({ size: 411.2 / hertz, of: 'iron', hard: .16, lasts: 3.4 }).with(voices.struck({ size: 822.4 / hertz, of: 'iron', hard: .1, lasts: 2.2 }), .3); return all.with(silence.followed(bar, t), loud) }, silence)
 const silence = source('given', { data: new Float32Array(1) })
 const VOICES = { calls: () => tune().far(420), plays: () => tune().far(46), joint: () => held(voices.struck({ size: .9, of: 'iron', hard: .22 }), 13).far(160), door: () => held(voices.struck({ size: 1.2, of: 'wood', hard: .25 }), 9).far(60), brake: () => held(voices.plate({ size: 1.4, of: 'iron', hard: .2 }), .8).far(90) }
+// The rails of all other nights: from a little behind the car as far as into the mountain, and on piers where the land falls away. If a way passes below them there, so low that one would walk against them, they begin behind it: it is the last stop.
+function lineTo(world, { on, off, mouth, base }) {
+  let from = -31; for (const { points } of world.trails.all) for (const p of points) { const [u, v] = off(p.x, p.z), over = base - p.y; if (u < -11 && u > from - 1.5 && Math.abs(v) < 2 && over > .2 && over < 2.4) from = u + 1.8 }
+  const low = u => { const [x, , z] = on(u, 0, 0); return world.tables.height.at(x, z) - base }, row = (step, to) => Array.from({ length: Math.max(0, Math.ceil((to - from) / step)) }, (_, i) => from + step * (i + .5)); return { rails: row(FIELD, mouth + 14), piers: row(SPAN, mouth).filter(u => low(u) < -.6 || low(u - SPAN / 2) < -.6) }
+}
 export function lasttrain(world) {
   const train = world.wonders.find(w => w.key === 'train'); if (!train) return part('train'); const base = world.tables?.height?.at?.(...train.at) ?? train.y ?? 2.4, rise = PLATFORM.y - base, S = world.now.train = { here: true, back: false, x: 0, y: 0, v: 0, since: 0, away: 0, joints: 0, shut: false, last: null, rise }, valley = carOf(world), placed = i => FIRST + PITCH * i + PANE / 2
   // Only as long as somebody walks here does time pass for it, and it leaves only while he is near enough to see it.
@@ -79,7 +84,7 @@ export function lasttrain(world) {
     const R = world.now.ride; if (R) { if (R.phase !== S.phase) { if (R.phase === 'leaves') says('brake', -5); if (R.phase === 'stands') says('brake', 5); S.phase = R.phase } if (R.t > WAITS_ && !S.closed) { S.closed = true; says('door', -6.4); says('door', 6.4) } const n = Math.floor((R.far ?? 0) / 9.24); if (n !== S.joints) { S.joints = n; says('joint', 5); setTimeout(() => says('joint', 3.3), 150 / Math.max(1, S.v / 4)) } if (R.out !== S.out) { if (R.out) says('door', 1.2 * (5 - R.out)); S.out = R.out } }
     else if (S.here && !S.back) {
       S.since += dt; if (S.since > STAYS - 2.2 && !S.shut) { S.shut = true; says('door', -6.4); says('door', 6.4) } if (S.since > STAYS) { if (!S.v) says('brake', -5); S.v = Math.min(13, S.v + .5 * dt); S.x += S.v * dt; const n = Math.floor(S.x / 9.24); if (n !== S.joints) { S.joints = n; says('joint', 5); setTimeout(() => says('joint', 3.3), 150 / Math.max(1, S.v / 4)) } }
-      if (S.x > (world.chart ? BEYOND : 151)) { S.here = false; S.away = 0 }
+      if (S.x > valley.mouth + 15) { S.here = false; S.away = 0 }
     } else if (!S.here) { S.away += dt; if (S.away > 45 && far > BACK) Object.assign(S, { here: true, back: true, x: 0, v: 0 }) }
     else { S.calls = (S.calls ?? 2.5) - dt; if (S.calls < 0) { S.calls = CALLS; says(far > 60 ? 'calls' : 'plays') } }
     if (S.here && far < 24) for (let i = -3; i <= 3; i++) { const [a, b] = turned(train, S.x + 2.35 * i, 0); stands(dark, a, b, 1.62, base, base + 3.6) }
@@ -93,7 +98,7 @@ export function lasttrain(world) {
   } }
   const people = keeper('last ride', stage => [gate, ...ridersIn(stage, world, valley), ...himself(world, valley, rise)(stage), ...whoStayed(world, valley, rise)(stage)], world)
   S.put = [train.at[0], base, train.at[1], train.turn ?? 0]; let all = part('halt').state({}); for (const [word, make] of Object.entries(VOICES)) all = all.voice(word, make()); const [x, z] = train.at, put = aloft([[x, base, z, train.turn ?? 0]]); all = part('halt and train').emit(all.act(act), here).emit(roars, here).emit(edge(rise), put).emit(people, here)
-  if (world.chart) all = all.emit(field(), aloft(Array.from({ length: 9 }, (_, i) => { const [a, b] = turned(train, -27 + FIELD * i, 0); return [a, base, b, train.turn ?? 0] })))          // on the first night the railway is there already (footways.js)
+  if (world.chart) { const { rails, piers } = lineTo(world, valley), stand = list => aloft(list.map(u => { const [a, b] = turned(train, u, 0); return [a, base, b, train.turn ?? 0] })); all = all.emit(field(), stand(rails)); if (piers.length) all = all.emit(span({ deep: 8 }), stand(piers)) }          // on the first night the railway is there already (footways.js)
   return all.emit(part('on rails').emit(car.follow(glides), here), put)
 }
 // What lies behind the mountain (farewell.js). It is made last, when all districts have said who can stay in them.

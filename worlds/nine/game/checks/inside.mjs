@@ -8,9 +8,9 @@ import { blocksOf, poured, still } from '../site/lib/blocks.js'
 import { posed } from '../site/lib/cast.js'
 import { sceneOf } from '../site/lib/world-scene.js'
 import { pile, places } from '../site/lib/midden.js'
+import { valleyOf } from '../site/lib/valleys.js'
 
-const floorOf = seed => ({ seed, ...seed !== 1 && { shape: 'any' } })          // as in floorcode.js, which needs a page
-const [from = 1, to = 12] = process.argv.slice(2).map(Number).filter(n => n > 0), more = process.argv.includes('more'), EYES = 1.6, NEAR = .16; let bad = 0, all = 0
+const [from = 1, to = 12] = process.argv.slice(2).map(Number).filter(n => n > 0), more = process.argv.includes('more'), EYES = 1.6, NEAR = .16
 // The triangles of each kind of cluster, around its middle.
 const once = aloft([[0, 0, 0]]), kinds = Array.from({ length: 10 }, (_, i) => surfacesOf(part('all').emit(pile({ seed: i + 1, steep: i < 5 ? 56 : 68 }), once), 1).flatMap(({ mesh: { position: P, index } }) => { const T = []; for (let j = 0; j < index.length; j += 3) T.push([0, 1, 2].map(k => [0, 1, 2].map(a => P[3 * index[j + k] + a]))); return T }))
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], hold = v => Math.min(1, Math.max(0, v))
@@ -32,8 +32,9 @@ function builtIn(world) {
   }
   return p => cells.get(`${Math.floor(p[0])},${Math.floor(p[2])}`)?.find(({ T }) => away(p, T) < NEAR)?.name
 }
-for (let n = from; n <= to; n++) {
-  const world = atlas(floorOf(n)), high = world.tables.height.at, built = builtIn(world), piles = places(world).filter(q => q[0].startsWith('pile ')), found = []
+// Every place in this valley at which somebody walks through something, and how many meters of ways there are.
+export function faultsOf(world) {
+  let all = 0; const high = world.tables.height.at, built = builtIn(world), piles = places(world).filter(q => q[0].startsWith('pile ')), found = []
   for (const w of world.trails.all) {
     const P = w.points; let run = null; const end = () => { if (run) found.push(run); run = null }
     for (let i = 1; i < P.length; i++) {
@@ -43,6 +44,9 @@ for (let n = from; n <= to; n++) {
       if (what) { run ??= { way: w.key, what, x: p.x, y: p.y, z: p.z, long: 0 }; run.long += d } else end()
     } end()
   }
-  found.sort((a, b) => b.long - a.long); bad += found.length; console.log(`night ${n}: ${found.length ? found.length + (found.length > 1 ? ' places' : ' place') : 'free'}, ${piles.length} clusters`); for (const q of more ? found : found.slice(0, 3)) console.log(`     ${q.what}, ${q.long.toFixed(1)} m long, on '${q.way}' at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}, ${q.y.toFixed(0)} m high, in ${world.region(q.x, q.z)}`)
+  found.sort((a, b) => b.long - a.long); return { found, all, clusters: piles.length }
 }
-console.log(bad ? `FAIL ${bad} places in ${to - from + 1} nights, on ${Math.round(all / 1000)} km of ways` : `ok   nobody walks through anything black, in ${to - from + 1} nights and on ${Math.round(all / 1000)} km of ways`); process.exit(bad ? 1 : 0)
+if (import.meta.filename === process.argv[1]) {
+  let bad = 0, all = 0; for (let n = from; n <= to; n++) { const world = atlas(valleyOf(n)), { found, all: long, clusters } = faultsOf(world); bad += found.length; all += long; console.log(`night ${n}: ${found.length ? found.length + (found.length > 1 ? ' places' : ' place') : 'free'}, ${clusters} clusters`); for (const q of more ? found : found.slice(0, 3)) console.log(`     ${q.what}, ${q.long.toFixed(1)} m long, on '${q.way}' at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}, ${q.y.toFixed(0)} m high, in ${world.region(q.x, q.z)}`) }
+  console.log(bad ? `FAIL ${bad} places in ${to - from + 1} nights, on ${Math.round(all / 1000)} km of ways` : `ok   nobody walks through anything black, in ${to - from + 1} nights and on ${Math.round(all / 1000)} km of ways`); process.exit(bad ? 1 : 0)
+}
