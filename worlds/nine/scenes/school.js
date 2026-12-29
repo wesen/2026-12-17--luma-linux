@@ -1,69 +1,28 @@
-// The corridor of the school. One place, six rounds of the eye.
-// Thirty metres: the side door at z = 2, the clock at the end at z = -28.
-// The watchman walks it every night at ten past two, and counts the satchels.
+// The corridor of the School, and one night in it. Every drawing is one round of the watchman, through the same twenty-two metres.
+// The corridor has no end. Whoever has walked 22 metres stands at the side door again. So one sees the same doors and the same hooks again, farther away, and again.
+// corridor(round) builds it. Everything is always the same, except for what hangs on the fourth hook.
+const LONG = 22, HALF = 1.3, HIGH = 2.55, DOORS = [-3.4, -17.2], HOOKS = [-8, -8.9, -9.8, -10.7, -11.6, -12.5], PEG = 1.42
 
-// ---- The place, built once. ----
-// Walls at x = -1.4 and x = 1.4, ceiling at 2.7. Four classroom doors on the left.
-// Seven hooks on the right wall, from z = -19.5 to -24.3. Six satchels.
-// On the hook in the middle hangs what the watchman counts as a satchel from the door.
+// A satchel on its hook: a peg, a strap, a black body with a flap.
+const satchel = p => (x, y, z) => { p.rod('black', [[x, y, z], [x - .07, y, z]], .009); p.rod('black', [[x - .06, y - .24, z - .09], [x - .06, y - .01, z], [x - .06, y - .24, z + .09]], .006); p.box('black', [x - .15, x - .02], [y - .58, y - .22], [z - .15, z + .15]); p.rod('white', [[x - .155, y - .40, z - .15], [x - .155, y - .40, z + .15]], .005) }
 
-const HOOK = 1.0            // the hooks are one metre high, child height
-const HOOKZ = [-19.5, -20.3, -21.1, -21.9, -22.7, -23.5, -24.3]
+// What hangs on the fourth hook, round by round. Round 1 is an ordinary night.
+const fourth = (round, { head, put }) => round < 4 ? null : put(head({ hair: 'long', open: 1 }), [HALF - .1, PEG - .42, HOOKS[3]], 180)
 
-const corridor = ({ floor, box, rod, pen, put, clock, head }) => {
-  const things = [
-    floor(40),
-    // The two walls, the end wall, the ceiling. Two lines and a lid.
-    box('wall', [-1.55, -1.4], [0, 2.7], [-28.15, 3]),
-    box('wall', [1.4, 1.55], [0, 2.7], [-28.15, 3]),
-    box('wall', [-1.55, 1.55], [0, 2.7], [-28.15, -28]),
-    box('wall', [-1.55, 1.55], [2.7, 2.8], [-28.15, 3]),
-    // The skirting boards: the walls stand on something.
-    box('black', [-1.4, -1.37], [0, .1], [-28.15, 3]),
-    box('black', [1.37, 1.4], [0, .1], [-28.15, 3]),
-    // Four classroom doors, shut. Left wall.
-    box('wall', [-1.42, -1.4], [0, 2.05], [-4.4, -3.5]),
-    box('wall', [-1.42, -1.4], [0, 2.05], [-10.4, -9.5]),
-    box('wall', [-1.42, -1.4], [0, 2.05], [-16.4, -15.5]),
-    box('wall', [-1.42, -1.4], [0, 2.05], [-26.4, -25.5]),
-    // The side door where the watchman comes in. Open, and dark behind it.
-    box('black', [1.4, 1.41], [0, 2.05], [1.3, 2.2]),
-    // The clock at the end. It is right once a night.
-    put(clock({ hour: 2.1 }), [-.9, 0, -27.5], 12),
-  ]
-  // The hooks, the straps and six satchels, all made by hand.
-  things.push(pen(p => {
-    for (let i = 0; i < HOOKZ.length; i++) {
-      const z = HOOKZ[i]
-      p.rod('black', [[1.4, HOOK, z], [1.31, HOOK, z]], .008)
-      if (i === 3) continue                 // on this hook hangs something else
-      p.rod('black', [[1.31, .96, z - .05], [1.345, HOOK + .005, z], [1.31, .96, z + .05]], .005)
-      p.box('black', [1.29, 1.39], [.62, .92], [z - .12, z + .12])
-      p.box('black', [1.28, 1.40], [.84, .93], [z - .12, z + .12])
-      p.rod('white', [[1.27, .84, z - .12], [1.27, .84, z + .12]], .008)
-    }
-  }))
-  // The seventh hanging. Hair, and a face that looks towards the clock.
-  things.push(put(head({ hair: 'long', open: 1 }), [1.33, .72, HOOKZ[3]], 180))
-  return things
+const corridor = round => args => {
+  const { floor, box, rod, pen } = args, out = [floor(80)]
+  for (const s of [-1, 1]) out.push(box('wall', [s < 0 ? -HALF - .15 : HALF, s < 0 ? -HALF : HALF + .15], [0, HIGH], [-3 * LONG, 4]), box('black', [s < 0 ? -HALF : HALF - .03, s < 0 ? -HALF + .03 : HALF], [0, .1], [-3 * LONG, 4]))
+  out.push(box('wall', [-HALF - .15, HALF + .15], [HIGH, HIGH + .1], [-3 * LONG, 4]))
+  for (let k = 0; k < 3; k++) {
+    const far = -k * LONG
+    // A door in a wall is a line around it. Two walls that nearly touch would only be noise.
+    for (const z of DOORS) out.push(rod('black', [[-HALF + .01, 0, z + far], [-HALF + .01, 2.05, z + far], [-HALF + .01, 2.05, z + far - 1], [-HALF + .01, 0, z + far - 1]], .012))
+    out.push(pen(p => HOOKS.forEach((z, i) => { if (i !== 3 || round < 4) satchel(p)(HALF, PEG, z + far) })))
+  }
+  out.push(fourth(round, args)); return out.filter(Boolean)
 }
 
 export const scenes = [
-  { name: 'door', says: 'In at the side door. Thirty metres, and at the end the clock that is right once a night.',
-    from: [.75, 1.5, 3], look: [.1, 1.35, -14], lens: 30, make: corridor },
-
-  { name: 'class', says: 'Past four doors that stay shut. On the hooks to the right there is one more satchel than yesterday.',
-    from: [.4, 1.5, -6], look: [.55, 1.1, -19], lens: 36, make: corridor },
-
-  { name: 'hooks', says: 'Five satchels. The sixth thing is not a satchel.',
-    from: [-.55, 1.5, -21.9], look: [1.4, .9, -21.9], lens: 38, make: corridor },
-
-  { name: 'clock', says: 'Ten past two. I stand at the clock for as long as it takes.',
-    from: [.6, 1.5, -25.2], look: [-.85, 1.35, -27.7], lens: 32, make: corridor },
-
-  { name: 'back', says: 'When I turn around, the hooks stand at the other end of the quiet.',
-    from: [-.4, 1.5, -26.6], look: [1.3, 1.0, -22.5], lens: 40, make: corridor },
-
-  { name: 'face', says: 'On the way back I pass it. It has been looking towards the clock all along. Its eyes are open.',
-    from: [-.05, 1.5, -23.5], look: [1.33, .82, -21.9], lens: 32, make: corridor },
+  { name: 'one', says: 'The first round, from the side door. Six satchels on the right, and they come again, farther away.', from: [-.35, 1.55, 2.6], look: [.12, 1.25, -14], lens: 38, make: corridor(1) },
+  { name: 'four', says: 'The fourth round. One of the six is not a satchel.', from: [-.75, 1.5, -8.4], look: [1.3, 1.05, -10.9], lens: 42, make: corridor(4) },
 ]

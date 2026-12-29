@@ -12,7 +12,7 @@ import * as T from '../vendor/three.module.min.js'
 
 const uni = value => ({ value }), hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 // Everything there is to print with: ink, paper, a few plain grays for whatever lies in the fog, and one of two colors, red or yellow, never both in one view. dim: what stands far away in the red hour.
-export const INKS = { ink: '#0b0a0a', night: '#2b2b2b', fog: '#595959', far: '#b0b0b0', near: '#d8d8d7', paper: '#ffffff', red: '#d8231a', dim: '#7a140f', yellow: '#d9a92e' }
+export const INKS = { ink: '#0b0a0a', night: '#2b2b2b', fog: '#595959', far: '#8a8a8a', near: '#b4b4b3', paper: '#ffffff', red: '#d8231a', dim: '#7a140f', yellow: '#d9a92e' }
 const glsl = hex => `vec3(${[1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4)).join(',')})`
 // This world is empty first. A surface is solid black or blank paper, with a clean edge between the two, and only at some places does this edge fray into lines. A thing can say that it matters: then the lines gather on it. It can also say that nobody shall draw a line on it.
 export const matters = (thing, how = 1) => thing.printed({ darker: how }), quiet = thing => thing.printed({ darker: -1 })

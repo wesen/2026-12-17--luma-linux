@@ -140,3 +140,5 @@ A drawing takes less than a second, so draw often. The tool says how much of the
 - **Somebody sinks into the ground.** Hands and feet are measured from the ground between the feet, not from the shoulders.
 - **An arm goes through the coat.** Give the hand a place farther to the side: x at least .3.
 - **There is a grey wall of lines.** Too many small things overlap. Take most of them away.
+- **A door in a wall is a strip of noise.** Two walls that nearly touch cannot be drawn. A door, a window or a picture on a wall is a line around it: `rod('black', [[-1.29, 0, -3], [-1.29, 2, -3], [-1.29, 2, -4], [-1.29, 0, -4]], .012)`, one centimetre in front of the wall.
+- **Somebody stands in water.** Put them lower, `{ at: [0, -.3, 0] }`, and the blank floor hides their feet. A ring around the legs says that it is water. `scenes/field.js` does it.

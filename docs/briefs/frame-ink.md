@@ -1,7 +1,7 @@
 
 ## How we work
 
-You have your own copy of this world, and nobody can break anything in it. All commands run in the folder `worlds/`. You write in **one file only**: `worlds/{{ink}}`. It is not there yet.
+You have your own copy of this world, and nobody can break anything in it. All commands run in the folder `worlds/`. You write in **one file only**: `worlds/{{ink}}`. If it is there already, somebody has made a beginning for you, and your brief says what is good about it. If not, you begin it.
 
 **First look, then read.** Look at `nine/pictures/favourites.jpg` for a minute. This is what we want. Then read `nine/README.md` from top to bottom. It has all the words that you need, and you can copy every example. The inside of the game is not your business. If you find yourself reading files in `nine/game/`, stop: a word is missing, and that is our fault. Write it down for the report, take the nearest thing that works, and go on.
 
