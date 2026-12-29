@@ -130,6 +130,8 @@ const rows = m => [m[0], m[4], m[8], m[12], m[1], m[5], m[9], m[13], m[2], m[6],
 //   sides    12 for each triangle: a corner and two sides once more, in steps of the grid
 // s is the place at this moment, and graph the compiled part. The boxes of each shape are kept, because shapes do not change.
 const kept = new WeakMap()
+// The boxes of one shape. Whoever has to share his time makes them beforehand, one shape after the other (walls.js).
+export function inBoxes(data) { const known = !data.version && kept.get(data); if (known) return known; const { position: P, index: I } = data, made = boxes(boundsOf(P, I), { open: 1.2 }); made.list = jumps(made.nodes); made.grid = gridAround(made.nodes); made.lines = linesOf(made.list, made.nodes, made.grid); data.pace ??= paces(data); kept.set(data, made); return made }
 // others: the throngs of the stage. grown: what has grown in the place (a Thicket). Its near() gives whatever the drawn picture shows from the eye, in the same forms. regions: the palette of each region, and a function that says which one holds at a point.
 export function lists(graph, s, { made = MADE, lamps: strength = 1, boxed = true, coarse = false, grown = null, others = null, eye = [0, 0, 0], regions = null } = {}) {
   const palette = typeof s.palette === 'string' ? palettes[s.palette] ?? palettes['Spore Reach'] : s.palette, table = { ...MADE, ...made }
@@ -159,7 +161,7 @@ export function lists(graph, s, { made = MADE, lamps: strength = 1, boxed = true
       if (own) { corners[j + 8] = own[3 * i]; corners[j + 9] = own[3 * i + 1]; corners[j + 10] = own[3 * i + 2] }
     }
     let made = boxed && !q.data.version ? kept.get(q.data) : null
-    if (boxed && !made) { made = boxes(boundsOf(P, I), { open: 1.2 }); made.list = jumps(made.nodes); made.grid = gridAround(made.nodes); made.lines = linesOf(made.list, made.nodes, made.grid); kept.set(q.data, made) }
+    if (boxed && !made) made = inBoxes(q.data)
     const order = made?.order; q.made = made
     for (let t = 0; t < I.length / 3; t++) {
       const o = 3 * (order ? order[t] : t), j = 12 * (q.tri + t), a = 3 * I[o]

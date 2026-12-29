@@ -94,18 +94,19 @@ export class Listening {
   // host has a stage, a graph and a session, and it calls begin() for a new scene and step() for every picture.
   constructor(host) { Object.assign(this, { host, on: false, id: `scene ${count++}` }) }
   start() { if (Listening.current !== this) Listening.current?.stop(); Listening.current = this; this.on = true; wake().then(ok => { if (!ok) this.stop() }); this.begin(); this.host.heard?.(true) }
-  // To find out what the walls are, and to work out what the nearest voices need, takes half a second and more. Whoever knows that somebody will listen soon asks for it earlier, while nobody waits: as long as the lift still goes down. It is done piece by piece.
-  async soon() {
+  // To find out what the walls are, and to work out what the nearest voices need, takes half a second and more. Whoever knows that somebody will listen soon asks for it earlier, while nobody waits: as long as the lift still goes down. It is done piece by piece, and after the helpers have brought what stands there.
+  soon() { const { graph } = this.host; if (this.soon_?.graph !== graph) this.soon_ = { graph, done: this.soon__() }; return this.soon_.done }
+  async soon__() {
     const { graph, stage } = this.host, s = stage?.settings, rest = () => new Promise(done => setTimeout(done, 20)), idle = () => !this.on && this.host.graph === graph; if (!graph || this.on) return
     try {
-      if (s.echo !== false && this.known?.graph !== graph) { await rest(); if (idle()) this.known = { graph, walls: new Walls(graph, s) } }
+      if (s.echo !== false && this.known?.graph !== graph) { await rest(); for (let k = 0; k < 500 && stage.late_?.size && idle(); k++) await rest(); const work = Walls.slowly(graph, s); for (let since = performance.now(); idle();) { const { done, value: walls } = work.next(); if (done) { this.known = { graph, walls }; break } if (performance.now() - since > 25) { await rest(); since = performance.now() } } }
       const { at } = this.head, list = []; graph.each(n => { const v = n.part.voices?.always, sound = kindOf(v) === 'object' ? v.sound : v; if (kindOf(sound) !== 'sound') return; const m = this.middle(n), d = Math.hypot(...at.map((q, k) => q - m[k])); if (d < 1.4 * stateOf(sound).far) list.push([d, steady(sound)]) })
       for (const [, sound] of list.sort((a, b) => a[0] - b[0]).slice(0, 18)) { await rest(); if (!idle()) return; shelved(sound, 1) }
     } catch (e) { console.warn('the sound was not ready:', e.message) }
   }
   stop() { if (!this.on) return; this.on = false; if (Listening.current === this) Listening.current = null; say(...[...this.active?.keys() ?? []].map(id => ['stop', id]), ['tail', null]); this.active = null; if (this.host.session) this.host.session.ear = null; this.host.heard?.(false) }
   // The scene is let go, and nobody has to know any more who had a voice in it.
-  leave() { this.stop(); for (const k of ['active', 'voices', 'words', 'todo', 'walls', 'news', 'runs', 'about', 'wholes', 'trod', 'known']) this[k] = null }
+  leave() { this.stop(); for (const k of ['active', 'voices', 'words', 'todo', 'walls', 'news', 'runs', 'about', 'wholes', 'trod', 'known', 'soon_']) this[k] = null }
 
   // Who has a voice in this scene?
   // walls: what is known of this scene already, so that nobody has to look for it again.

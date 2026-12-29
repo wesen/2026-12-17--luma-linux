@@ -6,7 +6,7 @@
 import * as T from '../vendor/three.module.min.js'
 import { bonesOf } from './figure.js'
 import { filmOf } from './films.js'
-import { headed } from './slide.js'
+import { ahead, headed } from './slide.js'
 import { Throng } from './throng.js'
 
 const RAD = Math.PI / 180, hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l) }
@@ -18,7 +18,7 @@ export const zigzag = ({ i }) => i % 2 ? 1 : -1
 // The head is made as if it looked straight ahead, and the program turns it around the end of the neck: rowB.xyz is where the face looks, rowC.xyz where the crown is, both in the measures of the body.
 const people = new Map()
 export function posed(key, m, pose, { frames = 1, more = null } = {}) {
-  if (!people.has(key)) { const how = { plain: false, ...m }, one = typeof pose === 'function' ? pose : () => pose, { at, look, up } = bonesOf(how, one(0)).head, face = headed(m.face), film = filmOf(u => [how, one(u)], { frames, forms: [.9, .45, .25], more: (b, fine, f) => [...face({ ...b, head: { ...b.head, look: [0, 0, 1], up: [0, 1, 0] } }, fine, f), ...more?.(f / frames, fine) ?? []], tag: name => name === '' ? 1 : 0 }); people.set(key, { ...film, at, look: unit(look), up: unit(up), uniforms: { ...film.uniforms, pivot_: new T.Vector3(...at) } }) }
+  if (!people.has(key)) { const how = { plain: false, ...m }, one = typeof pose === 'function' ? pose : () => pose, { at, look, up } = bonesOf(how, one(0)).head, film = filmOf(u => [how, one(u)], { frames, forms: [.9, .45, .25], more: ahead(headed(m.face), [], more && ((f, fine) => more(f / frames, fine))), tag: name => name === '' ? 1 : 0 }); people.set(key, { ...film, at, look: unit(look), up: unit(up), uniforms: { ...film.uniforms, pivot_: new T.Vector3(...at) } }) }
   return people.get(key)
 }
 // rowA: x, z, which way he faces, y. rowB.w: how large he is (0: nobody). rowC.w: how steep the ground falls below him.

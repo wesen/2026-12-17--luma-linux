@@ -1,6 +1,8 @@
 // Tiles: a world without an edge. Its copies are made near somebody who moves, and forgotten far away.
 // tiles() is an arrangement like the others, except that its spots come and go while the world runs.
 import { arrangement, asks, field, flat, fail, hash, reader, kindOf, tileOf, walk } from './core.js'
+import { isMade } from './cast.js'
+import { helpers } from './helpers.js'
 
 // ---------------------------------------------------------------- squares of the plane
 
@@ -8,6 +10,8 @@ import { arrangement, asks, field, flat, fail, hash, reader, kindOf, tileOf, wal
 // The tile that holds x. The plane is cut at every multiple of side, and Math.floor rounds down, also below zero.
 // One thing that cannot be made is left out, and named once. The tile around it comes all the same.
 const lost = new Set(), sound_ = (n, run) => { if (globalThis.process?.versions?.node) return run(); try { return run() } catch (e) { n.shape = null; const who = `${n.name}: ${String(e.message).split('\n')[0]}`; if (!lost.has(who)) { lost.add(who); console.warn(`left out: ${who}`) } } }
+// A cast that helpers can make is not made here. The stage asks them for it, and shows it as soon as it has come (stage.js, later).
+const later = shape => shape.label === 'cast' && helpers.many > 0 && !helpers.broken && !isMade(shape)
 export const tileAt = (x, side) => Math.floor(x / side)
 
 // How far is x from the stretch that tile i covers? 0 if it lies inside.
@@ -114,7 +118,7 @@ export class Tiler {
     if (!todo.length && !this.work.ready) { this.work.ready = true; for (const kid of kids) walk(kid, n => n.shape && sound_(n, () => todo.push(...n.shape.ahead.map(run => ({ run: () => { sound_(n, run) } }))))) }
     if (todo.length) return
     this.work = null
-    for (const kid of kids) walk(kid, n => n.shape && sound_(n, () => n.shape.mesh()))
+    for (const kid of kids) walk(kid, n => n.shape && !later(n.shape) && sound_(n, () => n.shape.mesh()))
     this.enter(line, key, tile, kids)
   }
   // #endregion

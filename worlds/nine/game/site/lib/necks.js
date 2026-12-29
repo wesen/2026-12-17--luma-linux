@@ -6,7 +6,7 @@ import * as T from '../vendor/three.module.min.js'
 import { luck } from './earth.js'
 import { filmOf } from './films.js'
 import { bonesOf } from './figure.js'
-import { headed } from './slide.js'
+import { ahead, headed } from './slide.js'
 import { keeper } from './tenants.js'
 import { Throng } from './throng.js'
 import { stands } from './wake.js'
@@ -22,7 +22,7 @@ const RINGS = 84, SIDES = 8, THICK = .050, ABOVE = 10, SKIN = { tint: 'foam', ma
 const tube = (() => { let made = null; return () => made ??= (() => { const P = [], N = [], along = [], across = [], index = []; for (let i = 0; i <= RINGS; i++) for (let j = 0; j <= SIDES; j++) { const u = i / RINGS, a = j / SIDES * TAU, r = THICK * (1 + .30 * Math.exp(-28 * u) + .10 * Math.exp(-28 * (1 - u))); P.push(r * Math.sin(a), ABOVE + u, r * Math.cos(a)); N.push(Math.sin(a), 0, Math.cos(a)); along.push(u); across.push(j / SIDES) } for (let i = 0; i < RINGS; i++) for (let j = 0; j < SIDES; j++) { const a = i * (SIDES + 1) + j, b = a + SIDES + 1; index.push(a, a + 1, b, b, a + 1, b + 1) } return { position: Float32Array.from(P), normal: Float32Array.from(N), along: Float32Array.from(along), across: Float32Array.from(across), index: Uint32Array.from(index) } })() })()
 // 2: his head and what he wears on it. Between 0 and 1: the long neck. -1: the neck that an ordinary person would have. 0: all the rest.
 // pose: as for figure(). The head is made as if it looked straight ahead, whatever the body does, because the program turns it.
-export const personWith = (m, k, pose = {}) => { const how = { plain: false, seed: 31 + k, ...m }, B = bonesOf(how, pose), base = B.neck[0], pivot = B.head.at, face = headed(m.face), film = filmOf(() => [how, pose], { frames: 1, forms: [.9, .45, .25], more: (b, ...a) => [...face({ ...b, head: { ...b.head, look: [0, 0, 1], up: [0, 1, 0] } }, ...a), { name: 'long neck', paint: SKIN, shape: tube() }], tag: (name, x, y) => name === 'long neck' ? Math.max(.001, y - ABOVE) : ['skin', 'line'].includes(name) && y > base[1] - .03 && Math.abs(x) < .11 ? -1 : name === '' || y > pivot[1] + .01 ? 2 : 0 }); return { ...film, base, uniforms: { ...film.uniforms, base_: new T.Vector3(...base), pivot_: new T.Vector3(...pivot) } } }
+export const personWith = (m, k, pose = {}) => { const how = { plain: false, seed: 31 + k, ...m }, B = bonesOf(how, pose), base = B.neck[0], pivot = B.head.at, film = filmOf(() => [how, pose], { frames: 1, forms: [.9, .45, .25], more: ahead(headed(m.face), [{ name: 'long neck', paint: SKIN, shape: tube() }]), tag: (name, x, y) => name === 'long neck' ? Math.max(.001, y - ABOVE) : ['skin', 'line'].includes(name) && y > base[1] - .03 && Math.abs(x) < .11 ? -1 : name === '' || y > pivot[1] + .01 ? 2 : 0 }); return { ...film, base, uniforms: { ...film.uniforms, base_: new T.Vector3(...base), pivot_: new T.Vector3(...pivot) } } }
 let made = null; export const necked = () => made ??= WHO.map((m, k) => personWith(m, k))
 // #endregion
 

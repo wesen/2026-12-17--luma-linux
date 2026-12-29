@@ -39,7 +39,7 @@ def browser_input(path, data):
         lock, = [line for line in data.splitlines(keepends=True) if b'this.canvas.requestPointerLock()' in line]
         data = data.replace(lock, b'')
     if path in ('ready/ninety-nine/index.html', 'ninety-nine/lib/ninelook.js'):
-        data = change(data, ';cursor:none}', '}')
+        data = data.replace(b'{cursor:none}', b'{}').replace(b';cursor:none}', b'}')
     return data
 
 def stage(data):

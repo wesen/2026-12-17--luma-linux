@@ -6,8 +6,11 @@
 //   walkers([{ way, … }], { film, … })                                                                                a crowd that walks along lines
 import * as T from '../vendor/three.module.min.js'
 import { clamp, mix, random } from './core.js'
-import { bonesOf, figurePieces, USUAL } from './figure.js'
-import { bodyOf, Throng } from './throng.js'
+import { USUAL } from './figure.js'
+import { shoot, toldOf } from './filmwork.js'
+import { filming } from './filming.js'
+import { help } from './helpers.js'
+import { Throng } from './throng.js'
 import { keeper } from './tenants.js'
 import { lineOf } from './lampfolk.js'
 import { watches } from './rows.js'
@@ -47,25 +50,20 @@ export const GAITS = {
 // #region film
 // make(u, f, fine) gives [measures, pose] for a place in the round, or for pose number f. forms: how fine each of the bodies is (figure.js, fine), the finest first. Every pose of a form has the same corners in the same order, so only their places are stored.
 // The table is a picture on the card with four numbers in each point: where a corner is, and which way it faces, folded into the fourth. One film for all forms: limb_ says to the program where its own part begins.
-const WIDE = 2048, folded = ([x, y, z]) => { const s = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= s; y /= s; if (z < 0) [x, y] = [(1 - Math.abs(y)) * (x >= 0 ? 1 : -1), (1 - Math.abs(x)) * (y >= 0 ? 1 : -1)]; return Math.round((x * .5 + .5) * 4095) * 4096 + Math.round((y * .5 + .5) * 4095) }
-// more(body, fine, f): pieces that belong to pose number f as well, each with its own paint, for example a head with a real face (headed, in slide.js). pen: what the pen does with a piece (PENNED, in throng.js), or 1 for an ordinary one.
+// more(body, fine, f): pieces that belong to pose number f as well, each with its own paint, for example a head with a real face (headed). pen: what the pen does with a piece (PENNED, in throng.js), or 1 for an ordinary one.
 // tag(name, x, y, z): a number for a corner, worked out in the first pose, for whoever wants to move some of them by himself: name is the piece (coat, trousers, skin), and the number stands in hip.z of bend().
-// partsOf(mesh): of which separate parts a surface consists. One number for each corner, 0 for the part that comes first.
-export function partsOf({ along, index }) {
-  const root = Uint32Array.from({ length: along.length }, (_, i) => i), find = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i }; for (let i = 0; i < index.length; i += 3) for (const k of [1, 2]) { const a = find(index[i]), b = find(index[i + k]); root[Math.max(a, b)] = Math.min(a, b) }
-  const names = new Map(); return Uint16Array.from(root, (_, i) => { const r = find(i); if (!names.has(r)) names.set(r, names.size); return names.get(r) })
-}
-// What the pen does with the skin of a figure (PENNED, in throng.js). It stays blank, like a face. Of two fingers side by side each has a number of its own, so there is one line between them and nothing else. The small lines at joints and nails are there for whoever is near enough to count them.
-const NAILS = 2 + 10 * .0013, skinned = (p, neck) => { if (p.name === 'line') return NAILS; if (p.name !== 'skin') return 1; const mesh = p.shape.mesh?.() ?? p.shape, part = partsOf(mesh), P = mesh.position; let x = 0, y = 0, n = 0; part.forEach((k, i) => { if (!k) { x += P[3 * i]; y += P[3 * i + 1]; n++ } }); const first = neck && Math.abs(x / n - neck[0]) < .06 && y / n > neck[1] - .06 ? 1 : 0; return (_x, _y, _z, i) => part[i] < first ? 5 : (part[i] - first) % 2 ? 4 : 5 }
+export { partsOf } from './filmwork.js'
+const WIDE = 2048, NONE = new Float32Array(0), NOBODY = { position: NONE, normal: NONE, raw: NONE, pace: NONE, limb: NONE, dye: NONE, index: [], paints: [], triangles: 0 }
 export function filmOf(make, { frames = 14, forms = [.45, .2], more = null, tag = null } = {}) {
-  const parts = [], bodies = forms.map(fine => {
-    let first = null; const at = parts.reduce((n, p) => n + p.length / 4, 0)
-    for (let f = 0; f < frames; f++) { const [m, pose] = make(f / frames, f, fine), neck = first ? null : bonesOf(m, pose).neck?.[0], { pieces, paints, body: b } = figurePieces({ plain: true, steady: true, ...m, fine }, pose); for (const { paint, ...p } of more?.(b, fine, f) ?? []) { let k = paints.findIndex(q => JSON.stringify(q) === JSON.stringify(paint)); if (k < 0) k = paints.push(paint) - 1; pieces.push({ ...p, dye: k }) } const body = bodyOf(pieces.map(p => ({ ...p, limb: p.pen ?? (first ? 1 : skinned(p, neck)) })), paints), n = body.position.length / 3; if (tag && !first) { const own = body.tags = new Float32Array(n); let i = 0; for (const p of pieces) { const m = p.shape.mesh?.() ?? p.shape, N = m.along.length; for (let k = 0; k < N; k++, i++) own[i] = tag(p.name ?? '', body.position[3 * i], body.position[3 * i + 1], body.position[3 * i + 2]) } } first ??= Object.assign(body, { corners: n }); if (n !== first.corners) throw new Error(`pose ${f} of a film has ${n} corners, and the first one has ${first.corners}`); const out = new Float32Array(4 * n); for (let i = 0; i < n; i++) { out.set(body.position.subarray(3 * i, 3 * i + 3), 4 * i); out[4 * i + 3] = folded(body.normal.subarray(3 * i, 3 * i + 3)) } parts.push(out) }
-    for (let i = 0; i < first.corners; i++) first.limb.set([at, first.corners, first.tags?.[i] ?? 0, first.limb[4 * i + 3]], 4 * i); return first
-  })
-  const cells = parts.reduce((n, p) => n + p.length / 4, 0), high = Math.ceil(cells / WIDE), table = new Float32Array(4 * WIDE * high); let o = 0; for (const p of parts) { table.set(p, o); o += p.length }
-  const film = new T.DataTexture(table, WIDE, high, T.RGBAFormat, T.FloatType); film.minFilter = film.magFilter = T.NearestFilter; film.needsUpdate = true
-  return { bodies, frames, table, uniforms: { film_: film, frames_: frames }, glsl: FILM, bytes: table.byteLength }
+  const film = new T.DataTexture(new Float32Array(4), 1, 1, T.RGBAFormat, T.FloatType), bodies = [], out = { bodies, frames, table: null, uniforms: { film_: film, frames_: frames }, glsl: FILM, bytes: 0 }; film.minFilter = film.magFilter = T.NearestFilter
+  const comes = made => {
+    const cells = made.reduce((n, m) => n + m.table.length / 4, 0), high = Math.ceil(cells / WIDE), table = new Float32Array(4 * WIDE * high); let at = 0
+    made.forEach(({ body: b, names, table: own }, k) => { const { limb: L, position: P, corners: n } = b, tags = tag && new Float32Array(n); if (tag) { let i = 0; for (const [name, many] of names) for (let j = 0; j < many; j++, i++) tags[i] = tag(name, P[3 * i], P[3 * i + 1], P[3 * i + 2]) } for (let i = 0; i < n; i++) { L[4 * i] = at; L[4 * i + 1] = n; L[4 * i + 2] = tags?.[i] ?? 0 } table.set(own, 4 * at); at += own.length / 4; bodies[k] = b })
+    film.image = { data: table, width: WIDE, height: high }; film.needsUpdate = true; out.table = table; out.bytes = table.byteLength
+  }
+  const told = filming.on ? toldOf(make, { frames, forms, more }) : null; if (!told) { comes(shoot(make, { frames, forms, more })); return out }
+  const { at } = filming, far = () => at ? Math.hypot(at.x - filming.eye[0], at.z - filming.eye[1]) : 0; filming.late.add(far); bodies.push(...forms.map(() => NOBODY)); bodies.late = []
+  help(() => told, made => { filming.late.delete(far); comes(made ?? shoot(make, { frames, forms, more })); const who = bodies.late; bodies.late = null; for (const f of who) f() }, null, true, far, 'film'); return out
 }
 // filmed(p, n, u) puts a corner where it is at the place u of the round. drawn: so many pictures in a round, if it shall look as if somebody had drawn each of them, or 0.
 export const FILM = `

@@ -14,7 +14,7 @@ const DEEP = 2                                                // so many jobs li
 // key: what is to be made. If two pictures ask for the same thing, the second one waits until the first one has got it, and then asks again.
 const asked = new Map()
 // far(): how far away is it now? Whatever is nearest is made first, so that nobody who has just come to a place sees half of it hang in the air.
-// what: what kind of work it is, a 'cast' (cast.js), a map of a 'page' (melt.js), or a 'line' of a page that a helper has as well (elsewhere.js).
+// what: what kind of work it is, a 'cast' (cast.js), a map of a 'page' (melt.js), a 'line' of a page that a helper has as well (elsewhere.js), or a 'film' (films.js).
 export function help(pack, done, key = null, soon = true, far = null, what = 'cast') {
   if (key && asked.has(key)) { asked.get(key).push([pack, done, key, soon, far, what]); return }
   if (key) asked.set(key, []); (soon === 'first' ? { push: job => waiting.unshift(job) } : soon ? waiting : later).push({ pack, far, what, done: key ? made => { const others = asked.get(key); asked.delete(key); try { done(made) } finally { for (const o of others) help(...o) } } : done }); go()

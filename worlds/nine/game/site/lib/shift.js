@@ -16,6 +16,8 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v)
 // #region shift
 // A night has the 24 hours of the engine, and takes twelve minutes: an hour is half a minute. One arrives in the last light, a little after two in the afternoon. It is dark after a minute, the paper turns red after six and a half, and after ten a cock crows.
 export const SHIFT = { pace: 30, from: 14.2, passing: [10.5, 13.5], sings: 1.35 }
+// Every night is white: flat black on white paper, as bright as day. So one arrives with a lantern that does not burn, because by its light everybody here is only a thing. If this is false, the nights are black again, and it burns from the beginning.
+export const WHITE = true
 // The great lamp runs on a rail below the ceiling, from the north wall to the south wall. Gives what a place calls its sun: the turn, the height, and how strong it is.
 const own = hour => {
   const [a, b] = SHIFT.passing, u = 2 * (((hour % 24) + 24) % 24 - a) / (b - a) - 1; if (u < -1 || u > 1) return [-38, 40, 0]
@@ -41,14 +43,14 @@ const smallLight = world => { const w = world.wonders?.find(w => w.key === 'smal
 // The look of a night: ink on paper, in a valley whose ridges belong to its number (ninetynine.js). What the visitor carries is a lantern of paper. It shines to all sides, but not far.
 export function darkened(world, where) {
   world.now.dark ??= darkness(); world.now.dark.leads ??= leadsOf(world); Object.assign(world.now.dark.lamp, { reach: 5, cone: -9 }); const g = ninetynine({ seed: world.seed ?? world.options?.seed ?? 1, dark: () => world.now.dark, ways: () => world.trails?.all ?? [], heap: world.options?.water ?? 0, beacon: () => smallLight(world) })          // the look reads the state itself, once for every picture
-  world.now.dark.print = PRINT; world.gloom = g; return where.gloom(g).day(() => world.now.hour, { sun: hour => { const [turn, high] = passing(hour); return [turn, high, 1] } }).motes(0).quiet()          // quiet: a place has a little wind and small waves by itself, and this valley has neither
+  world.now.dark.print = PRINT; world.gloom = g; return where.gloom(g).day(() => world.now.hour, { sun: hour => { const [turn, high, much] = passing(hour); return [turn, high, WHITE ? 1 : much] } }).motes(0).quiet()          // quiet: a place has a little wind and small waves by itself, and this valley has neither
 }
 // #endregion
 
 // #region lamp
 // The hand lamp. It hangs from the hand: a little to the right, below the eyes, it sways with the steps, and it comes a moment after the eyes when one turns.
 export class HandLamp {
-  constructor(walk) { Object.assign(this, { walk, on: true, power: 0, phase: 0, pace: 0, swing: 0, since: 0, last: null, turn: null, tilt: 0, run: 0 }) }
+  constructor(walk) { Object.assign(this, { walk, on: !WHITE, power: 0, phase: 0, pace: 0, swing: 0, since: 0, last: null, turn: null, tilt: 0, run: 0 }) }
   get dark() { return this.walk.world.now?.dark ?? null }
   toggle(on = !this.on) { if (on === this.on) return; this.on = on; this.since = 0; this.walk.actor.touch() }
   step(dt) {

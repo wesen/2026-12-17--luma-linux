@@ -6,8 +6,9 @@
 // Both are films (films.js): poses that have been worked out once with all their folds, and the processor only says which two of them are mixed now.
 // By lantern she is a robe that somebody has hung on a pole to dry, and they are two poles in the water. Without it they mind their own business. Whoever stands below her is looked at for a while, and then she goes on looking in upstairs.
 import { aloft, part } from './core.js'
-import { bodyFor, figurePieces, USUAL } from './figure.js'
+import { bodyFor, USUAL } from './figure.js'
 import { filmOf, walking } from './films.js'
+import { besides } from './filmwork.js'
 import { headed } from './slide.js'
 import { glares, keeper } from './tenants.js'
 import { Throng } from './throng.js'
@@ -82,9 +83,9 @@ const fishing = u => { const s = Math.sin(TAU * u), up = soft(.38, .56, u) * sof
 const wading = u => { const q = walking(u, { ...STEP, leg: LOWER.leg, lift: .62, wide: .62, turn: 6, toe: 24, heel: 6, sway: .13, lean: [8, 0], stoop: 12, look: [0, 16, 0], ease: .975, hands: () => null }), paw = (phase, side) => { const f = ((phase % 1) + 1) % 1, go = f >= STEP.duty, t = go ? (f - STEP.duty) / (1 - STEP.duty) : 0; return [side * 1.05, (go ? .8 * Math.sin(Math.PI * t) : 0) + .06, 2.5 + STEP.step * (go ? soft(0, 1, t) - .5 : .5 - f / STEP.duty)] }; return { lower: { ...q, hands: 'holds' }, left: paw(u + .28, 1), right: paw(u + .78, -1), lean: 24, look: [0, 34, 0], holds: 0, feels: .3 } }
 const poseOf = f => f < FISH ? fishing(f / FISH) : wading((f - FISH) / WADE)
 // Both of them for one pose. The upper one sits on the shoulders of the lower one, wherever those are.
-function pair(f, fine) {
+function pair(f) {
   const q = poseOf(f), hips = bodyFor({ ...LOWER, fine: .2 }, { ...q.lower, hands: undefined }).B.hips, low = { ...q.lower, hands: holds(hips[1]) }, B = bodyFor({ ...LOWER, fine: .2 }, low), [, y, z] = B.shoulders[0], x = (B.shoulders[0][0] + B.shoulders[1][0]) / 2
-  return { low, up: { hips: [x, y + .16, z - .02], feet: [[x + .15, y - .66, z + .28, 5, 25], [x - .15, y - .66, z + .28, -5, 25]], hands: [hand(1, q.left, q.holds > .4 ? [-.35, -.35, .8] : [-.1, -.42, .9], q.feels), hand(-1, q.right, [.12, -.42, .9], .22)], lean: [q.lean, 0], stoop: 22, look: q.look }, thing: q.left, sways: q.sways, fine, holds: q.holds }
+  return { low, up: { hips: [x, y + .16, z - .02], feet: [[x + .15, y - .66, z + .28, 5, 25], [x - .15, y - .66, z + .28, -5, 25]], hands: [hand(1, q.left, q.holds > .4 ? [-.35, -.35, .8] : [-.1, -.42, .9], q.feels), hand(-1, q.right, [.12, -.42, .9], .22)], lean: [q.lean, 0], stoop: 22, look: q.look }, thing: q.left, sways: q.sways, holds: q.holds }
 }
 // What he has found: a shadow, as long as somebody, black and wet. He holds it by its head, and it hangs down from there. OUTLINE: its pieces from above to below, each a list of [how far down, how far to the side, half of its width]. It comes out of the ground, for as long as his hand lies there it is below it.
 export const OUTLINE = [[[0, 0, .015], [.03, 0, .070], [.09, 0, .098], [.15, 0, .094], [.20, 0, .068], [.235, 0, .042], [.28, 0, .044], [.31, 0, .13], [.345, 0, .205], [.42, 0, .20], [.60, 0, .160], [.78, 0, .150], [.92, 0, .172], [.97, 0, .165]],
@@ -96,7 +97,10 @@ function shadow([x, y, z], [vx, , vz] = [0, 0, 0], paint, fine = .45) {
   const P = [], N = [], along_ = [], across = [], index = [], c = .75, s = .66; for (const piece of roundly(fine > .6 ? .02 : .08)) { const o = along_.length; piece.forEach(([down, side, half], j) => { const far = down / 1.7, back = .020 * far * far; for (let i = 0; i < 3; i++) { const a = side + half * (i - 1), wave = .055 * far * Math.sin(3.4 * down + 5 * side) + .02 * Math.sin(7 * a); P.push(x + a * c - wave * s - back * vx, y - .03 - down, z + a * s + wave * c - back * vz); N.push(-s, 0, c); along_.push(far); across.push(i / 2) } }); for (let j = 0; j < piece.length - 1; j++) for (let i = 0; i < 2; i++) { const q = o + 3 * j + i; index.push(q, q + 3, q + 1, q + 1, q + 3, q + 4) } }
   return { paint, name: 'shadow', shape: { position: Float32Array.from(P), normal: Float32Array.from(N), along: Float32Array.from(along_), across: Float32Array.from(across), index: Uint32Array.from(index) } }
 }
-let both = null; const pairFilm = () => both ??= filmOf((_, f) => [{ ...LOWER, eyes: true }, pair(f, .3).low], { frames: FISH + WADE, forms: [.8, .45, .25], tag: (name, x, y) => name === 'shadow' ? 4 : y < 4.05 && ['robe', 'trousers', 'skin', 'line', 'shoe', 'sock', 'fold', 'wood', 'band', 'dark'].includes(name) && Math.abs(x) < 1 ? 3 : 0, more: (body, fine, f) => { const q = pair(f, fine), { pieces, paints } = figurePieces({ plain: true, steady: true, ...UPPER, fine }, q.up); return [...pieces.map(({ dye, name, ...p }) => ({ ...p, name: 'upper ' + name, paint: paints[dye] })), shadow(q.thing, q.sways, paints[pieces.find(p => p.name === 'robe').dye], fine)] } })          // black like his robe: a body has room for eight colors
+// What stands on the shoulders of the lower one in pose number f, and the shadow in his hand, black like his robe: a body has room for eight colors. told: the same for a helper (filmwork.js).
+const pairs = new Map(), both_ = f => { if (!pairs.has(f)) pairs.set(f, pair(f)); return pairs.get(f) }; let black = null; const found = (f, fine) => { const q = both_(f); return shadow(q.thing, q.sways, black ??= besides('', [UPPER, both_(0).up], .2).find(p => p.name === 'robe').paint, fine) }
+const above = Object.assign((_, fine, f) => [...besides('upper ', [UPPER, both_(f).up], fine), found(f, fine)], { told: (frames, forms) => { const all = Array.from({ length: frames }, (_, f) => f); return { second: ['upper ', forms.map(() => all.map(f => [UPPER, both_(f).up]))], extra: forms.map(fine => all.map(f => [found(f, fine)])) } } })
+let both = null; const pairFilm = () => both ??= filmOf((_, f) => [{ ...LOWER, eyes: true }, both_(f).low], { frames: FISH + WADE, forms: [.8, .45, .25], tag: (name, x, y) => name === 'shadow' ? 4 : y < 4.05 && ['robe', 'trousers', 'skin', 'line', 'shoe', 'sock', 'fold', 'wood', 'band', 'dark'].includes(name) && Math.abs(x) < 1 ? 3 : 0, more: above })
 // By lantern: two poles in the water, and nothing on top of them. rowA.w: how high the ground is on which he stands, b.pose: how much of them is only poles.
 const POLES = `${MIXED}void bend(inout vec3 p,inout vec3 n,vec3 hip,float limb,Body b){mixed_(p,n,rowB.x,rowB.y,rowB.z);float s=smoothstep(0.,1.,b.pose);if(s>0.&&hip.z<2.5)p=mix(p,vec3(p.x*.03,4.05,p.z*.03),s);if(hip.z>3.5&&s>.02)p=vec3(0.,4.,0.);}`
 // #endregion
