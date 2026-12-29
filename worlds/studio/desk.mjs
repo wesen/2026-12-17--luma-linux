@@ -2,7 +2,7 @@
 //   node studio/desk.mjs serve [port] [--plan <plan.md>] http://localhost:8299. --plan: the chapters of another world than the long walk
 //   node studio/desk.mjs import <file.json>                                personas, projects and tasks for a new studio, such as nine/studio.json. What is there already stays as it is
 //   node studio/desk.mjs export <file.json>                                the personas of this studio, for another one
-//   node studio/desk.mjs show <name> <picture> "what it shows, and why it was taken" --verdict "how good it is, and why" --next "what follows from it" [--about <person>] [--who "..."] [--model "..."]
+//   node studio/desk.mjs show <name> <picture> "what it shows, and why it was taken" --verdict "how good it is, and why" --next "what follows from it" [--about <person>] [--who "..."] [--model "..."] [--sound <file.wav> "what one hears"] ...
 //   node studio/desk.mjs say <person> <round> [--note "what it shows"] [--verdict "how good it is, and why"] [--next "what follows from it"]        the art director about a round of somebody else
 //   node studio/desk.mjs decide <person> taken|aside "what becomes of the work, and why"
 //   node studio/desk.mjs person <id> [--title ..] [--who ..] [--why ..] [--model ..] [--thinking ..] [--chapter ..]            somebody who does not come from crew.sh, such as visitors. [--persona-id <id>[,<id>]] links it to personas
@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS person(id TEXT PRIMARY KEY, title TEXT, who TEXT, per
 CREATE TABLE IF NOT EXISTS paper(person TEXT, kind TEXT, n INTEGER, title TEXT, body TEXT, pictures TEXT DEFAULT '[]', at INTEGER, PRIMARY KEY(person, kind, n));
 CREATE TABLE IF NOT EXISTS round(person TEXT, key TEXT, n INTEGER, at INTEGER, note TEXT, next TEXT, said_note TEXT, said_next TEXT, about TEXT, PRIMARY KEY(person, key));
 CREATE TABLE IF NOT EXISTS picture(id INTEGER PRIMARY KEY, person TEXT, key TEXT, name TEXT, sheet INTEGER, file TEXT, w INTEGER, h INTEGER, at INTEGER, UNIQUE(person, name, at));
+CREATE TABLE IF NOT EXISTS sound(id INTEGER PRIMARY KEY, person TEXT, key TEXT, file TEXT, label TEXT);
 CREATE TABLE IF NOT EXISTS decision(id INTEGER PRIMARY KEY, person TEXT, at INTEGER, what TEXT, text TEXT);
 CREATE TABLE IF NOT EXISTS chapter(id TEXT PRIMARY KEY, n INTEGER, name TEXT, hour TEXT, meters TEXT, sentence TEXT, stays TEXT, land TEXT, state TEXT, picture TEXT);
 `)
@@ -106,11 +107,11 @@ function state() {
   const people = all('SELECT id, title, who, persona, model, chapter, why, works, seconds, steps, started, ended, persona_id, thinking FROM person'), decisions = new Map(all('SELECT person, at, what, text FROM decision ORDER BY at').map(d => [d.person, d])), papers = Map.groupBy(all('SELECT person, kind, n, title, at FROM paper ORDER BY at'), p => p.person), titles = new Map()
   for (const p of people) { const d = decisions.get(p.id); p.decision = d ?? null; p.papers = (papers.get(p.id) ?? []).map(({kind, n, title, at}) => ({kind, n, title, at})); p.state = stateOf(p, d); p.personas = desk.personas(p); titles.set(p.title, (titles.get(p.title) ?? 0) + 1) }
   for (const p of people) if (titles.get(p.title) > 1) p.title += ` (${p.id})`
-  const pictures = Map.groupBy(all('SELECT id, person, key, name, sheet, w, h, max(at) at FROM picture GROUP BY person, name'), p => p.person + '\n' + p.key), byId = new Map(people.map(p => [p.id, p])), rounds = all('SELECT * FROM round ORDER BY at DESC'), noteOf = new Map(rounds.map(r => [r.person + '\n' + r.key, r.note ?? r.said_note])), own = new Map(rounds.map(r => [r.person + '\n' + r.key, r.note])), items = []
+  const pictures = Map.groupBy(all('SELECT id, person, key, name, sheet, w, h, max(at) at FROM picture GROUP BY person, name'), p => p.person + '\n' + p.key), byId = new Map(people.map(p => [p.id, p])), rounds = all('SELECT * FROM round ORDER BY at DESC'), noteOf = new Map(rounds.map(r => [r.person + '\n' + r.key, r.note ?? r.said_note])), own = new Map(rounds.map(r => [r.person + '\n' + r.key, r.note])), sounds = Map.groupBy(all('SELECT id, person, key, label FROM sound ORDER BY id'), s => s.person + '\n' + s.key), items = []
   for (const r of rounds) {
     const p = byId.get(r.person), mine = (pictures.get(r.person + '\n' + r.key) ?? []).sort((a, b) => a.name.localeCompare(b.name, 'en', {numeric: true})), sheets = mine.filter(q => q.sheet), shown = sheets.length ? [sheets.sort((a, b) => b.at - a.at)[0]] : mine.slice(0, 9); if (!p || !shown.length) continue
     const then = r.n ? noteOf.get(r.person + '\n' + (r.n + 1)) : null; p.round = Math.max(p.round ?? 0, r.n ?? 0)
-    items.push({id: `${r.person}/${r.key}`, who: r.person, round: r.n, at: r.at, about: r.about, own: !!r.note, what: (r.note ?? r.said_note ?? `This shows ${places(mine.map(q => q.name))}.`) + (sheets.length && r.n > 1 && r.person !== 'director' ? ' The round before is always above the new one.' : ''), follows: r.said_next ?? r.next ?? (then ? `Then this was changed: ${then}` : ''), ...words(r, r.n ? own.get(r.person + '\n' + (r.n + 1)) : null, mine), above: !!(sheets.length && r.n > 1 && r.person !== 'director'), verdict: r.verdict ?? '', images: shown.map(q => ({url: `/picture/${q.id}`, w: q.w, h: q.h}))})
+    items.push({id: `${r.person}/${r.key}`, who: r.person, round: r.n, at: r.at, about: r.about, own: !!r.note, what: (r.note ?? r.said_note ?? `This shows ${places(mine.map(q => q.name))}.`) + (sheets.length && r.n > 1 && r.person !== 'director' ? ' The round before is always above the new one.' : ''), follows: r.said_next ?? r.next ?? (then ? `Then this was changed: ${then}` : ''), ...words(r, r.n ? own.get(r.person + '\n' + (r.n + 1)) : null, mine), above: !!(sheets.length && r.n > 1 && r.person !== 'director'), verdict: r.verdict ?? '', images: shown.map(q => ({url: `/picture/${q.id}`, w: q.w, h: q.h})), sounds: (sounds.get(r.person + '\n' + r.key) ?? []).map(s => ({url: `/sound/${s.id}`, label: s.label}))})
   }
   return {people, items, ...desk.state(t => html(t, links(root))), chapters: all('SELECT * FROM chapter ORDER BY n'), lead, composed: !ours() ? null : list(join(root, 'worlds/luma/places')).filter(f => f.endsWith('.js') && /^  land: \{/m.test(text(join(root, 'worlds/luma/places', f)))).map(f => basename(f, '.js'))}
 }
@@ -150,6 +151,7 @@ function serve(port) {
       if (u.pathname === '/paper') return json(paper(u.searchParams))
       if (u.pathname === '/changes') return json({text: changes(u.searchParams.get('who') ?? '')})
       if (u.pathname.startsWith('/picture/')) { const p = one('SELECT file FROM picture WHERE id = ?', +u.pathname.slice(9)); return p ? send(200, type(p.file), readFileSync(join(S, p.file)), {'cache-control': 'max-age=604800'}) : send(404, 'text/plain', '') }
+      if (u.pathname.startsWith('/sound/')) { const s = one('SELECT file FROM sound WHERE id = ?', +u.pathname.slice(7)); if (!s) return send(404, 'text/plain', ''); const b = readFileSync(join(S, s.file)), m = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range ?? ''), from = m ? +m[1] : 0, to = m && m[2] ? Math.min(+m[2], b.length - 1) : b.length - 1; return send(m ? 206 : 200, 'audio/mpeg', b.subarray(from, to + 1), {'accept-ranges': 'bytes', ...(m ? {'content-range': `bytes ${from}-${to}/${b.length}`} : {})}) }
       if (u.pathname === '/file') { const f = openFile(u.searchParams.get('p') ?? ''); return f && isPicture(f) ? send(200, type(f), readFileSync(f)) : send(404, 'text/plain', '') }
       send(404, 'text/plain', '')
     } catch (e) { send(500, 'text/plain', String(e.message)) }
@@ -157,7 +159,7 @@ function serve(port) {
 }
 
 // ---------------------------------------------------------------- what the art director says
-const [what, ...rest] = process.argv.slice(2), args = [], opt = {}; for (let i = 0; i < rest.length; i++) rest[i] === '--peek' ? opt.peek = true : rest[i].startsWith('--') ? opt[rest[i].slice(2)] = rest[++i] : args.push(rest[i])
+const [what, ...rest] = process.argv.slice(2), args = [], opt = {}, heard_ = []; for (let i = 0; i < rest.length; i++) rest[i] === '--peek' ? opt.peek = true : rest[i] === '--sound' ? heard_.push([rest[++i], rest[++i]]) : rest[i].startsWith('--') ? opt[rest[i].slice(2)] = rest[++i] : args.push(rest[i])
 const sentence = (s, n, ask) => { if ((s ?? '').trim().split(/\s+/).filter(Boolean).length < n) { console.error(ask); process.exit(1) } return s.trim() }, person = id => { if (!one('SELECT 1 FROM person WHERE id = ?', id)) { console.error(`There is nobody called '${id}'. There are: ${all('SELECT id FROM person').map(p => p.id).join(', ')}`); process.exit(1) } return id }
 const usage = () => { console.log(text(import.meta.filename).split(/\n(?!\/\/)/)[0].split('\n').map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(1) }
 try { if (what === 'serve') { if (opt.plan) { PLAN = resolve(opt.plan); if (!existsSync(PLAN)) usage() } serve(+(args[0] ?? 8299)) }
@@ -165,7 +167,11 @@ else if (what === 'show') {
   const [name, file, shows] = args, follows = opt.next; if (!existsSync(file ?? '')) usage()
   sentence(shows, 15, 'Write a little paragraph: what does this picture show, in which context was it taken, and what is it for?'); sentence(opt.verdict, 5, 'And what is your verdict? Say how good it is, and why: --verdict "..."'); sentence(follows, 5, 'And what follows from it? Say what will be done because of it: --next "..."'); if (opt.about) person(opt.about)
   const by = opt.who ? `Made by ${opt.who}${opt.model ? `, ${opt.model}` : ''}. ` : ''; run('DELETE FROM picture WHERE person = ? AND key = ?', 'director', name); putPicture('director', name, `${name}${extname(file)}`, 0, file)
-  run('INSERT INTO round(person, key, at, note, verdict, next, about) VALUES(?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET at = excluded.at, note = excluded.note, verdict = excluded.verdict, next = excluded.next, about = excluded.about', 'director', name, when(file), by + shows.trim(), opt.verdict.trim(), follows.trim(), opt.about ?? null); console.log(`'${name}' hangs on the wall`)
+  run('INSERT INTO round(person, key, at, note, verdict, next, about) VALUES(?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET at = excluded.at, note = excluded.note, verdict = excluded.verdict, next = excluded.next, about = excluded.about', 'director', name, when(file), by + shows.trim(), opt.verdict.trim(), follows.trim(), opt.about ?? null)
+  // Sounds below a picture: everybody who has ears can judge them there
+  for (const [f, label] of heard_) { if (!existsSync(f ?? '')) usage(); sentence(label, 3, 'Say in a few words what one hears.') } run('DELETE FROM sound WHERE person = ? AND key = ?', 'director', name)
+  for (const [k, [f, label]] of heard_.entries()) { const to = join(GALLERY, 'director', `${Date.now()}-${name}-${k}.mp3`); mkdirSync(dirname(to), {recursive: true}); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', f, '-b:a', '160k', to]); run('INSERT INTO sound(person, key, file, label) VALUES(?, ?, ?, ?)', 'director', name, relative(S, to), label.trim()) }
+  console.log(`'${name}' hangs on the wall${heard_.length ? `, with ${heard_.length} sounds` : ''}`)
 } else if (what === 'say') {
   const [id, key] = args; person(id); if (!one('SELECT 1 FROM round WHERE person = ? AND key = ?', id, key ?? '')) { console.error(`'${id}' has no round '${key}'. There are: ${all('SELECT key FROM round WHERE person = ? ORDER BY at', id).map(r => r.key).join(', ')}`); process.exit(1) }
   if (opt.verdict) run('UPDATE round SET verdict = ? WHERE person = ? AND key = ?', sentence(opt.verdict, 5, 'Say it in a whole sentence.'), id, key)
