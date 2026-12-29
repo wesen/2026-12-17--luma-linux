@@ -6,12 +6,15 @@ import { SAYS } from '../landmarks.js'
 import { ground, living } from './built.js'
 import { hold, lerp, soft, wavy } from '../earth.js'
 import { course, RIVER } from '../valley.js'
+import { narrowIn, solidRock } from '../narrow.js'
 
 // high: the ground above it. half: how far its walls stand from the middle, at the waterfall, in the narrow part and at the mouth. ribs: one every so many meters, and so deep. bank: dry stones beside the water. steep: so many meters a wall goes up for each meter back.
 export const GORGE = { high: 31, half: [13, 7.4, 12], ribs: 4.6, deep: 1.7, bank: 1.4, steep: 3.7, long: 96 }
 const river = course(RIVER)
 // Half of the width at the bottom, so many meters after the waterfall.
 export const halfAt = gone => { const [a, b, c] = GORGE.half; return lerp(lerp(a, b, soft(12, 34, gone)), c, soft(74, 96, gone)) - GORGE.deep * Math.abs(Math.sin(Math.PI * gone / GORGE.ribs)) ** .7 + GORGE.deep / 2 }
+// On the western side somebody has cut back the rock a little, in two places. Flat faces of rock stand there, with cracks in them, and with a door (narrow.js).
+const back = gone => 1.75 * soft(62.4, 63.8, gone) * (1 - soft(71.6, 73.2, gone)) + 1.5 * soft(78, 79.6, gone) * (1 - soft(92.8, 94.4, gone))
 // A point in it: so many meters after the waterfall, and so many to the east of the middle. [x, z]
 export function inGorge(gone, side) { const [x, z] = river.at(gone), [a, b] = river.at(gone + 1), l = Math.hypot(a - x, b - z) || 1; return [x + side * (b - z) / l, z - side * (a - x) / l] }
 // The bridge hangs between two places on the high ground, and the way down lies in the western wall, in three flights: [x, z, y]. Along the river it goes on over dry stones.
@@ -39,12 +42,14 @@ export const throat = {
   // Hardly anything grows here: the ground is bare, and what stands on it stands alone.
   grow: () => biotope('Throat'),
   stands: [],
+  // Whoever lives in the rock, and across the way.
+  moves: narrowIn, solid: solidRock,
   land({ seed }) { return (x, z) => GORGE.high + 1.2 * wavy(x, z, 40, seed + 30) },
   // At most so high is it here: dry stones beside the river, and then the walls.
   carve() {
     return (x, z) => {
       if (z > -92 || x < -36 || x > 36) return 999; const { far, gone } = river(x, z, 40); if (gone > GORGE.long + 8) return 999
-      const a = far - halfAt(gone); if (a < 0) return GORGE.bank
+      const a = far - halfAt(gone) - (x < river.at(gone)[0] ? back(gone) : 0); if (a < 0) return GORGE.bank
       // The walls hang over a little here and there, and every rib has a shadow line of its own.
       return GORGE.bank + GORGE.steep * a
     }

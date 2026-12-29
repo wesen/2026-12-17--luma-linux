@@ -19,7 +19,8 @@ const hold = (v, a, b) => Math.min(b, Math.max(a, v)), DEG = 180 / Math.PI, EYES
 const INK = { robe: 'ink', fold: 'ink', collar: 'ink', belt: 'ink' }, face = (how = {}) => ({ ...FACE, ...how })
 const KINDS = [{ wear: 'coat', face: face() }, { wear: 'uniform', hat: 'cap', face: face({ seed: 4 }) }, { wear: 'kimono', dye: INK, face: face({ hair: 'knot', nose: .7, old: .04, smile: .1, seed: 8 }) }, { wear: 'work', dye: INK, face: face({ old: .34, brows: .5, seed: 21 }) }, { wear: 'coat', face: face({ hair: 'knot', nose: .7, seed: 12 }) }, { wear: 'uniform', face: face({ open: .9, seed: 34 }) }, { wear: 'kimono', dye: INK, face: face({ old: .3, seed: 17 }) }, { wear: 'work', dye: INK, face: face({ hair: 'knot', nose: .75, seed: 25 }) }]
 const ORDER = [0, 1, 2, 4, 3, 5, 7, 0, 6, 1, 4, 5, 2, 3, 0, 7, 1, 6, 5, 4, 2, 0, 3, 5, 4, 1], SIDE = [.10, -.22, .20, -.14, .24, -.20, .12, -.26, .16, -.10, .22, -.18, .26, -.12, .18, -.24, .14, -.20, .10, -.16, .22, -.12, .20, -.18, .14, -.08], TURN = [3, -5, 6, -3, 2, -7, 4, 7, -4, 3, -6, 5, -2, 6, -5, 2, 4, -6, 3, -3, 5, -4, 6, -2, 3, -5]
-let made = null; const people = () => made ??= KINDS.map((m, k) => personOf({ high: 1.75, seed: 40 + k, ...m, plain: false }, { more: headed(m.face) })), oneself = (m => () => m ??= personOf({ wear: 'coat', seed: 5 }))(null)
+// Eight of them, in black. Others borrow them (narrow.js).
+let made = null; export const people = () => made ??= KINDS.map((m, k) => personOf({ high: 1.75, seed: 40 + k, ...m, plain: false }, { more: headed(m.face) })), oneself = (m => () => m ??= personOf({ wear: 'coat', seed: 5 }))(null)
 // #endregion
 
 // #region line
