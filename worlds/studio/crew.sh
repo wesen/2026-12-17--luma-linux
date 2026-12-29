@@ -78,7 +78,7 @@ The art director says: $3}";;
   tell)
     [ -d "$C/persona" ] && [ -n "$3" ] || { echo "usage: studio/crew.sh tell <name> \"...\" [picture]"; exit 1; }; [ -z "$4" ] || [ -f "$4" ] || { echo "there is no picture '$4'"; exit 1; }
     at=$(date +%H%M%S); mkdir -p "$C/persona/messages"; { echo "$3"; [ -n "$4" ] && echo && echo "See tmp/brief/$(basename "$4")."; } > "$C/tmp/message"; [ -n "$4" ] && mkdir -p "$C/tmp/brief" && cp "$4" "$C/tmp/brief/"
-    cp "$C/tmp/message" "$C/persona/message-$at.md"; mv "$C/tmp/message" "$C/persona/messages/$at.txt"; (cd "$W" && node --no-warnings studio/desk.mjs paper "$n" notes "$C/persona/message-$at.md" "A message at $(date +%H:%M), while they were at work" > /dev/null 2>&1); echo "$n reads it with the next round";;
+    cp "$C/tmp/message" "$C/persona/message-$at.md"; mv "$C/tmp/message" "$C/persona/messages/$at.txt"; (cd "$W" && node --no-warnings studio/desk.mjs paper "$n" notes "$C/persona/message-$at.md" "A message at $(date +%H:%M), while they were at work" > /dev/null 2>&1); echo "$n cannot take another round before they have answered. The answer stands below your message: persona/message-$at.md";;
   mend)
     shift 2
     # Without names: everything that is newer here, except for what they have changed themselves. Single files often need others that are missing in the copy, and then their tools fail.

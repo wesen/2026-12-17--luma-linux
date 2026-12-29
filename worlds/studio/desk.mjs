@@ -122,7 +122,9 @@ const links = dir => ({picture: u => /^https?:/.test(u) ? u : `/file?p=${encodeU
 function paper(q) {
   const f = q.get('file'); if (f) { const r = openFile(f); return r && {title: PAPERS.find(p => resolve(root, p[0]) === r)?.[1] ?? basename(r, '.md'), html: html(text(r), links(dirname(r))), at: when(r)} }
   const p = one('SELECT * FROM paper WHERE person = ? AND kind = ? AND n = ?', q.get('who'), q.get('kind'), +(q.get('n') ?? 1)); if (!p) return null
-  return {title: p.title, at: p.at, html: html(p.body, links(root)), pictures: JSON.parse(p.pictures).map(d => ({url: `/file?p=${encodeURIComponent(join('.studio', d.file))}`, w: d.w, h: d.h, text: d.text}))}
+  // A message from the art director, which the artist has answered in the meantime (round.sh --heard writes below it)
+  const home = join(CREW, basename(p.person), 'persona'), answered = p.kind === 'notes' && list(home).filter(f => /^message-\d+\.md$/.test(f)).map(f => text(join(home, f))).find(s => s.includes('**The answer, at') && s.startsWith(p.body.trim()))
+  return {title: p.title, at: p.at, html: html(answered || p.body, links(root)), pictures: JSON.parse(p.pictures).map(d => ({url: `/file?p=${encodeURIComponent(join('.studio', d.file))}`, w: d.w, h: d.h, text: d.text}))}
 }
 function changes(id) { const c = join(CREW, basename(id)); if (!existsSync(join(c, '.git'))) return ''; const git = (...a) => execFileSync('git', ['-C', c, ...a], {encoding: 'utf8', maxBuffer: 2e7}); return git('diff', 'HEAD', '--', 'worlds', 'docs') + git('ls-files', '--others', '--exclude-standard', '--', 'worlds', 'docs').split('\n').filter(Boolean).map(f => `\nnew file: ${f}\n`).join('') }
 /** Only the page itself may write: from this computer, from its own address, and as JSON, which no other page can send without being asked first. */

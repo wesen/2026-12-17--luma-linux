@@ -292,9 +292,24 @@ Our notes have five parts. These are the ones for the mist ([the whole text](bri
 
 *On the left are their pictures. On the right we have painted mist on them.*
 
-**Say it while they are still at work.** Look at their pictures after the first three rounds. If you see something then, do not wait for the report: `studio/crew.sh tell <name> "…" picture.jpg` shows them your message with their next round, and `studio/crew.sh mend <name>` gives them everything that you have repaired in the meantime. The photographer of the Long White got one message in the middle of the work: the river is repaired, the strings throw shadows, and what if one came through a short piece of your second idea first? Two rounds later the chapter was finished. As notes after the report, this would have been a second session.
+**Say it while they are still at work.** Look at their pictures after the first three rounds. If you see something then, do not wait for the report: `studio/crew.sh tell <name> "…" picture.jpg` stops their next round until they have read and answered your message, and `studio/crew.sh mend <name>` gives them everything that you have repaired in the meantime. The photographer of the Long White got one message in the middle of the work: the river is repaired, the strings throw shadows, and what if one came through a short piece of your second idea first? Two rounds later the chapter was finished. As notes after the report, this would have been a second session.
 
 But only interrupt somebody for something that they cannot see themselves, and say it once.
+
+**A message has only arrived when somebody has answered it.** A potter had made nineteen cups, and four times we had written to them. "Stop asking the strangers now." They asked the strangers again. "Go back to the cup with one handle." The next one had two. We were about to write down that this model does not listen. Then we searched their record for our words, and not one of the four messages was in it.
+
+This is what had happened. `round.sh` printed our message in the middle of its other output, and marked it as read. But hardly anybody reads all of that output. In 171 of 224 rounds, the artist had put `| tail -3` or something like it behind the command, to save themselves the reading, and had cut our words away before they saw them. Of 22 messages in one day, six never arrived, and of one only a part did. We had not noticed, because the other fifteen worked so well.
+
+Now a message stops the next round. It stands in one single line, it is the last one, and nothing goes on until the artist has said what they make of it:
+
+```
+THE ART DIRECTOR HAS WRITTEN TO YOU, and this command was not carried out. At 22:38: "Stop asking the strangers now. ..."
+-> First answer: studio/round.sh --heard "what I make of it, and what I will do now". Then go on.
+```
+
+The answer appears below our message on the desk. If it says something else than what we meant, we know it after a minute, and not after the report.
+
+So if somebody does not do what you have said, first look whether they have heard it. This is true for every channel between you and them: a note, a picture, a file that you have repaired. `sessions/` holds everything that an artist has ever seen. Search it for your own words before you judge.
 
 **Whatever you hand over in the middle of the work has to work there.** We gave two artists a better camera while they were working. It needed a function that was missing in their copies, so it failed. One of them helped themselves. The other one believed that a drop of water was to blame, which they had just built, and searched for ten minutes. Now `crew.sh mend <name>` brings everything that belongs together, and tries out the camera before it says that it is done.
 
@@ -338,7 +353,7 @@ studio/crew.sh take evening                                 # their changes come
 ![The wall](pictures/playbook/wall.jpg)
 
 - **Commit first.** They get the last commit, and not what you are working on.
-- **Look after two rounds, and say what they cannot see.** `studio/crew.sh tell evening "…" picture.jpg` puts a message under their next round. A good message says what is right and has to stay, names one or two things, and shows them in a picture. It takes us three minutes, and it has replaced a whole second session.
+- **Look after two rounds, and say what they cannot see.** `studio/crew.sh tell evening "…" picture.jpg` puts a message in front of their next round. A good message says what is right and has to stay, names one or two things, and shows them in a picture. It takes us three minutes, and it has replaced a whole second session.
 - **If the ground under them changes, bring it to them.** `studio/crew.sh mend evening <file>` puts our newest version of a file into their copy. A tower has to be built where it will stand.
 - **Read the frame and the brief as one text, as they do.** Our brief said "after three rounds you are done", and the frame around it said "at least eight rounds". The artist noticed it, and did both. We had already begun to write down that this model does not listen.
 - Everybody can write only into their own copy, and sees neither this project nor the others. For an honest experiment this is important. The copies of the second pass could still read the old reports. They did not do it. We looked at all of their steps to be sure.
@@ -362,7 +377,7 @@ studio/crew.sh take evening                                 # their changes come
 | 8 | Three visitors look at twelve pictures without any explanation | They found all that we had found, and three things that we had missed. |
 | 9 | The same brief for a stage designer on deepseek-4.1-flash, once with little and once with much thinking | 28 minutes and 10 million tokens, against 63 minutes and 45 million. With little thinking it was *clear*: a gate of two trunks, a bright path, the hat where the eye arrives. With much thinking it was *deep*: an old, dark, overgrown forest. But fifteen rounds of details had cost the light. We took the deep one, and its light from the clear one. |
 | 10 | The same brief for a programmer on deepseek-4.1-flash and on glm-5.3-flash | deepseek built walls that are in the world now, in 54 minutes. glm took the natural rock for its own walls, and described courses and joints that nobody else could see. After 56 minutes we sent a message with two pictures side by side: there is no wall in any of them. It found that its stones had never been drawn, repaired that, and went on calculating how rows begin and end. We had told it to colour the stones red. It never did. After 100 minutes there was still no wall in any picture, and we stopped it. |
-| 11 | Two photographers, deepseek-4.1-flash and glm-5.3-flash, both with much thinking, show three ideas first | The ideas of glm were farther apart, and one of them is the boldest of all six. The finished work of deepseek is much stronger: it threw nearly everything away, and found the cup of tea. deepseek also found a fault of the engine by reading it. 33 and 40 minutes. |
+| 11 | Two photographers, deepseek-4.1-flash and glm-5.3-flash, both with much thinking, show three ideas first | The ideas of glm were farther apart, and one of them is the boldest of all six. The finished work of deepseek is much stronger: it threw nearly everything away, and found the cup of tea. deepseek also found a fault of the engine by reading it. 33 and 40 minutes. *Added later: this comparison was not fair. Both got a message from us in the middle of the work, and only the one for deepseek arrived. The other one had been cut away, with the idea about the shadows of the harp in it.* |
 | 12 | A message in the middle of the work | It was read, understood and used within two rounds. It has replaced a second session. |
 | 13 | Five visitors with better questions, one of them on glm-5.3-flash | Four of five agree on the best picture. Two remarks about odd things led to two old faults of the engine. |
 | 14 | An illustrator on glm-5.3-flash sketches three nights, we choose, and deepseek builds | Three sketches in ten minutes. They showed us that the land was wrong. The best small ideas of the place are also from them: a tall one that has put out a lamp and still stands over it, and a cup that is still full. Somebody has yet to build it. |
