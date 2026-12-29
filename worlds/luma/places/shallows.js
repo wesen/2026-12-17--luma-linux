@@ -40,9 +40,9 @@ export default {
             [1640, 'ahead',   19.5, 1, .7],
             [1664, 'ahead',   20,   1, .74],
             [1702, 48.6,      20.8, .95, .8],          // as in the Long White
-            [1716, 'usual']],
+            [1716, 50.4, 20.8, .93, .81]],          // from here on the Long White has the light (white.js)
     mirror: [[1362, 0], [1374, 1], [1646, 1], [1656, 0]],
-    moods: [[1326, 'usual'], [1334, 'beach'], [1384, 'beach'], [1394, 'opal'], [1636, 'opal'], [1650, 'pale'], [1695, 'pale'], [1716, 'usual']],
+    moods: [[1326, 'usual'], [1334, 'beach'], [1384, 'beach'], [1394, 'opal'], [1636, 'opal'], [1650, 'pale'], [1695, 'pale'], [1716, 'white/line']],
   },
   moods: {
     // The shore is pale sand, not meadow: the ground and its patches are painted lawn and turf.

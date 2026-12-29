@@ -26,8 +26,8 @@ export default {
   },
   light: {
     //      m    turn high power mist
-    sky:   [[800, 'usual'], [900, 'usual']],
-    moods: [[800, 'usual'], [802, 'beneath'], [832, 'beneath'], [838, 'glade'], [860, 'glade'], [866, 'beneath'], [894, 'beneath'], [900, 'usual']],
+    sky:   [[778, 'usual'], [920, 'usual']],
+    moods: [[778, 'usual'], [806, 'beneath'], [830, 'beneath'], [840, 'glade'], [858, 'glade'], [868, 'beneath'], [890, 'beneath'], [920, 'usual']],          // the crowns close over twenty-five meters, and not between two steps
   },
   moods: {
     // The crowns close over the path. The shade is dark green; only flecks and the clearing let the sun through.

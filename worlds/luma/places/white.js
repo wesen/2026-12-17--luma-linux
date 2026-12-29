@@ -42,13 +42,13 @@ export default {
   },
   light: {
     //        m   turn high power mist
-    sky:   [[1702, 'usual'],
+    sky:   [[1716, 50.4, 20.8, .93, .81],
             [1740, 51, 15, .95, .80],
             [1775, 56, 9,  1,   .68],
             [1954, 58, 8,  1,   .60],
             [2050, 60, 8.5, .98, .66],
             [2090, 61, 8.5, .98, .66]],          // from here on the next chapter has the light (basin.js)
-    moods: [[1702, 'usual'], [1730, 'line'], [2090, 'line']],
+    moods: [[1716, 'line'], [2090, 'line']],
   },
   moods: {
     line: {
