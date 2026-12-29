@@ -6,6 +6,7 @@ import { ground, living } from './built.js'
 import { hold, lerp, luck, soft, wavy } from '../earth.js'
 import { housed, housesOf, lastlight, villageOf } from '../village.js'
 import { nearly } from '../nearly.js'
+import { necksIn } from '../necks.js'
 
 // On night 1 u is west and v is north, both from [95, -115]. The ledges lie around a point near the river (EYE), like the seats of a theater, and look to the Heap. deep: from one wall to the next, high: how high a wall is.
 // LANES: two alleys with steps go straight up through all of them, so many degrees to the east of north.
@@ -56,8 +57,8 @@ export const terraces = {
   rhythm: [.5],
   // Hardly anything grows here: the ground is bare, and what stands on it stands alone.
   grow: () => biotope('Village'),
-  // Which houses stand there, a light that goes out, and those that are nearly somebody.
-  stands: housed(plots), moves: (place, world) => [...lastlight(plots)(place, world), ...nearly(w => housesOf(plots, w))(place, world)],
+  // Which houses stand there, those who look over the roofs, a light that goes out, and those that are nearly somebody.
+  stands: housed(plots), moves: (place, world) => [...necksIn(w => housesOf(plots, w))(place, world), ...lastlight(plots)(place, world), ...nearly(w => housesOf(plots, w))(place, world)],
   // On other nights ways keep away from the houses: [u, v, how far].
   posts: seed => villageOf(plots, seed).flatMap(q => { const t = q.turn / 57.29578, [w, d] = q.solid, n = Math.max(0, Math.ceil((w - d) / 2)); return Array.from({ length: 2 * n + 1 }, (_, i) => { const o = n ? (w - d) * (i - n) / n : 0; return [q.u + o * Math.cos(t), q.v - o * Math.sin(t), d + 1.5] }) }),
   solid: (place, world) => { const facing = Math.atan2(...place.out); return housesOf(plots, world).flatMap(q => walled(place.place(q.u, q.v), facing + q.turn / 57.29578, q.solid)) },
