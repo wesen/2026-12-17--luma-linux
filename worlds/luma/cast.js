@@ -4,6 +4,7 @@ import { cablegate, cablelog } from '../lib/cablewood.js'
 import { CHAPTERS, LENGTH, MIDDLES, composedAt, paintOf, planned, spotOf, toWay, wayAt } from './valley.js'
 import { PLANTINGS } from './planting.js'
 import { places } from './places/index.js'
+import { doors } from './doors.js'
 import { BIOTOPES, Growth, kinds as growing } from './ecology.js'
 
 const fine = (thing, d) => thing.detail ? thing.detail(d) : thing
@@ -224,7 +225,7 @@ export const PLACES = (() => {
   // The bloom.
   wonder('flower', M.bloom + 34, wonders.flower(), beside(M.bloom + 34, 16, 10), { see: 280 })          // one sees it from the sill at the end of the Dark
   // The doors, and two who lie there.
-  wonder('doors', M.ladder + 8, wonders.doors(), beside(M.ladder + 8, -15, 0)); wonder('two', M.ladder + 84, wonders.two(), beside(M.ladder + 84, 22, 0))
+  wonder('doors', M.ladder + 8, doors(), beside(M.ladder + 8, -15, 0)); wonder('two', M.ladder + 84, wonders.two(), beside(M.ladder + 84, 22, 0))
   // The shore: the sea, the others, and the hill that wakes.
   add('sleeper', LENGTH - 30, giant, 16, () => part('sleeper place').emit(sleepy(kit.drowser({ trees: 5 }), .5).size(1.5), points([giant])).emit(WATCHER, points([[0, 0]])), { room: [[giant[0], giant[1], 14.5]], see: 130 })
   live_('hearth', LENGTH - 50, HEARTH, 6, () => part('hearth place').emit(sleepy(kit.camp(), .8), points([HEARTH])).emit(kit.blankets(), points([FIRE])), { room: [[HEARTH[0], HEARTH[1], 4.4]], see: 170, tells: { camp: { title: 'The camp by the sea', group: 'By the sea', lives: 'Never on a round hill.', text: 'Four blankets lie around the fire. Three of them have been slept in.' } } })

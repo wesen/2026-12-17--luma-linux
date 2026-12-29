@@ -1224,13 +1224,13 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       if (mesh.forms && mesh.nodes[0]?.block?.off) { this.poured.leave(mesh, this.groupOf(name)); continue }          // a large square stands for its small ones, or the other way round
       if ((!Stage.sieves || bends(shape)) && !mesh.forms) { this.sent += n * Math.min(g.index.count, g.drawRange.count) / 3; this.orders++; continue }
       if (mesh.frustumCulled) { const { center: q, radius: r } = g.boundingSphere; if (sides.every(p => p[0] * q.x + p[1] * q.y + p[2] * q.z + p[3] >= -r)) { this.sent += each; this.orders++ } continue }          // a tile of land knows where it lies, and three.js leaves it out
-      const a = g.attributes, A = a.iA.array, B = a.iB.array, C = a.iC.array, W = a.iSway.array, { center: { x, y, z }, radius } = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere)
+      const a = g.attributes, A = a.iA.array, B = a.iB.array, C = a.iC.array, W = a.iSway.array, G = a.iData.array, { center: { x, y, z }, radius } = g.boundingSphere ?? (g.computeBoundingSphere(), g.boundingSphere)
       const { tiny, held_ } = this, spot = tiny && held_?.position          // for a visitor, what looks very small is left out as well
       const seen = i => {
         const o = 4 * i, X = A[o] * x + A[o + 1] * y + A[o + 2] * z + A[o + 3], Y = B[o] * x + B[o + 1] * y + B[o + 2] * z + B[o + 3], Z = C[o] * x + C[o + 1] * y + C[o + 2] * z + C[o + 3]
         const large = Math.sqrt(Math.max(A[o] ** 2 + B[o] ** 2 + C[o] ** 2, A[o + 1] ** 2 + B[o + 1] ** 2 + C[o + 1] ** 2, A[o + 2] ** 2 + B[o + 2] ** 2 + C[o + 2] ** 2)), r = radius * large + .3 + W[2 * i] + W[2 * i + 1]          // the wind moves it a little
-        // Every copy has a limit of its own, so that a meadow grows thinner with the distance and has no edge.
-        if (spot) { const u = X - spot.x, v = Y - spot.y, w = Z - spot.z, k = tiny * (.6 + .8 * (i * .618034 % 1)); if ((radius * large) ** 2 < k * k * (u * u + v * v + w * w)) return false }
+        // Every copy has a limit of its own, so that a meadow grows thinner with the distance and has no edge. A light stays much longer: at night it is the last thing that one sees of a house.
+        if (spot) { const u = X - spot.x, v = Y - spot.y, w = Z - spot.z, k = tiny * (.6 + .8 * (i * .618034 % 1)) * (G[o + 2] > .3 ? .2 : 1); if ((radius * large) ** 2 < k * k * (u * u + v * v + w * w)) return false }
         for (let s = 0; s < 6; s++) { const q = sides[s]; if (q[0] * X + q[1] * Y + q[2] * Z + q[3] < -r) return false }
         return true
       }
