@@ -121,7 +121,7 @@ export default {
     .cover(kit.shingle(), { apart: 1.4, size: [.6, .9], dense: ({ way }) => .5 * by(way, 3), name: 'pebbles', triangles: 420 })
     .rocks(...finds(kit.skull({ size: 1.2 }), kit.jug(), kit.monolith({ height: 1.8 }), kit.shell())),
   models: {
-    bedrolls: ({ kit }) => kit.blankets({ slept: ['rolled', 'rolled', 'rolled', false], wide: 40 }),
+    bedrolls: ({ kit }) => kit.blankets({ slept: ['rolled', 'rolled', 'rolled', false], wide: 40, handle: 90 }),
     cart: ({ kit }) => kit.cart(),
     theirhat: ({ kit, part, points }) => part('theirhat').emit(kit.boulder({ size: .5 })).emit(kit.hat({ ribbon: 'red' }).lift(.4), points([[0, 0, 0]])),
   },

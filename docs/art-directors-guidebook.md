@@ -17,7 +17,7 @@ This book explains how to compose a place in this world. Everything in it was tr
 **Contents**
 
 1. [The world in ten minutes](#1-the-world-in-ten-minutes)
-2. [Twenty-six rules](#2-twenty-six-rules)
+2. [Twenty-seven rules](#2-twenty-seven-rules)
 3. [Recipes](#3-recipes)
 4. [When something looks wrong](#4-when-something-looks-wrong)
 5. [All words and their numbers](#5-all-words-and-their-numbers)
@@ -152,6 +152,7 @@ Everything after the metres can be left out.
 | `node studio/sky.mjs <metres> …` | The light at a place, as lines that you can copy, and on which side of the visitor the sun stands. |
 | `node studio/names.mjs <metres> [x,y]` | By which names the colours in this view are painted, or at one point of it. With `--sheet out.jpg` you see what each name paints. |
 | `node studio/what.mjs <pose> [<from the left> <from the top>]` | What is this in my picture? For any point, in per cent, it names the layer and its file, and says where the plant stands and how close it comes to your eyes. Without a point it lists everything that covers the picture, the largest first. |
+| `studio/ask.sh [--crop 40x40+20+30] <picture> "<question>" [how many]` | What strangers see in your picture. Each of them looks at it once and answers one question. `--crop` cuts out a part first, in per cent: width, height, from the left, from the top. ([Rule 27](#rule-27-a-thing-is-what-a-stranger-sees-in-it)) |
 | `node studio/catalogue.mjs --names [text]` | The names of all 238 models, with their options. |
 | `node studio/catalogue.mjs --colors <name> …` | Which colours a model uses. |
 | `node studio/catalogue.mjs <folder> 'First Light' <name> …` | A picture of each model. Instead of `'First Light'` you can write any palette, such as `'Moss Cathedral'`. |
@@ -197,7 +198,7 @@ studio/pair.sh /tmp/three.jpg "now" /tmp/a/142.jpg "darker" /tmp/b/142.jpg "ligh
 
 ---
 
-## 2. Twenty-six rules
+## 2. Twenty-seven rules
 
 ### Space
 
@@ -851,6 +852,31 @@ The word for it is `hush: 13`, thirteen metres before and after the tall one ([r
 **And what somebody always does can end.** The whole way, the small one has looked back at the visitor. Those who went ahead had written about it: "as if somebody was missing". At the end it stands in a row with them, looks at the sun, and does not turn around any more. Its lamp is out. If you want to end a story, look for what has been there all the time, and let it stop.
 
 **Check.** `studio/round.sh` puts the small one into every picture, because no visitor ever sees a place without it. Does it stand in front of what one should see? Is its lamp brighter than yours?
+
+#### Rule 27. A thing is what a stranger sees in it
+
+![Three hats and three cups, and what strangers said about them](pictures/guidebook/what-strangers-see.jpg)
+
+*838 and 1938 metres. Below each picture stands what somebody said who knew nothing about this world. The hat in the middle was our second try, and we liked it better than the first.*
+
+**Why.** In this world the story is told by things: a hat in a clearing, a cup of tea in the snow. We had built both, and we saw a hat and a cup whenever we looked. Then five visitors walked through all of it. None of them saw a cup, and only one saw a hat that somebody had lost. For the others, the cup was a spinning top, a spool or a bowl with something growing out of it. We had never noticed, because we knew what it was. Nobody can forget what they know.
+
+**How.** Ask somebody who does not know it. It takes less than a minute.
+
+```sh
+studio/ask.sh ../persona/pictures/r3-1938_-12_-6.jpg "What is the small object that stands in the snow, left of the middle? At most five words." 5
+```
+
+- **Say where it is, and ask what it is.** Never ask "Do you see the cup?" Then everybody sees one.
+- **Take the picture from where the visitor first sees it,** and not from close up. That is where they decide whether they walk over to it.
+- **Build the most ordinary one there is.** For the hat, we had taken a flat cone with coloured rings, because it was beautiful. A straw hat with a round crown and a red ribbon was recognised by all eight. The place where something stands may be strange. The thing itself may not be.
+- **One part says what it is.** For a cup, it is the handle, and it has to stand out against what is behind it. Turn it so that the visitor sees it from the side: in `['cupwarm', [1944, -1.1, -90], { faces: 'way' }]`, the third number does that.
+- **Its size is part of its name.** A cup as wide as a bucket is a bucket, and it helps nothing to paint it differently. If it is too small to be seen at its real size, do not make it larger. Put something under it: a folded blanket, a flat stone, a patch of light.
+- **What stands around it says what it is as well.** On bare snow, a cup is an object. On a blanket, it is a cup of tea that somebody has put there.
+
+**When most of them know it, stop asking.** One potter wanted to win over the last stranger too, and gave the cup a second handle. Then it was a pot. Strangers can tell you whether something is recognised. Whether it is beautiful, you have to see yourself.
+
+**Check.** Five strangers, one question, from the place where the visitor stands. At least four of them name it.
 
 ---
 

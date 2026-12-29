@@ -298,7 +298,7 @@ But only interrupt somebody for something that they cannot see themselves, and s
 
 **A message has only arrived when somebody has answered it.** A potter had made nineteen cups, and four times we had written to them. "Stop asking the strangers now." They asked the strangers again. "Go back to the cup with one handle." The next one had two. We were about to write down that this model does not listen. Then we searched their record for our words, and not one of the four messages was in it.
 
-This is what had happened. `round.sh` printed our message in the middle of its other output, and marked it as read. But hardly anybody reads all of that output. In 171 of 224 rounds, the artist had put `| tail -3` or something like it behind the command, to save themselves the reading, and had cut our words away before they saw them. Of 22 messages in one day, six never arrived, and of one only a part did. We had not noticed, because the other fifteen worked so well.
+This is what had happened. `round.sh` printed our message in the middle of its other output, and marked it as read. But hardly anybody reads all of that output. In 171 of 224 rounds, the artist had put `| tail -3` or something like it behind the command, to save themselves the reading, and had cut our words away before they saw them. Of 23 messages, six never arrived, and of one only a part did. We had not noticed, because the other sixteen worked so well.
 
 Now a message stops the next round. It stands in one single line, it is the last one, and nothing goes on until the artist has said what they make of it:
 

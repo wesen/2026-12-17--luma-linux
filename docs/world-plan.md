@@ -25,7 +25,9 @@ Nobody can win, lose or miss anything.
 
 ![What they have left for you](pictures/world/left-for-you.jpg)
 
-*838, 1938, 3337 and 3625 metres. Do not put a second cup anywhere, and no second hat.*
+*838, 1938, 3337 and 3625 metres. Do not put a second striped cup anywhere, and no second straw hat.*
+
+- **The three have cups of their own** (`kit.teacup()`), matte cream with a brown lip, and one sees them only at the last fire. One has left a sip at the bottom, the smallest one has knocked theirs over, and one has rinsed it and turned it over to dry. Beside the fourth blanket stands yours, full and warm. Under the ribs, their cups are packed already, like their blankets.
 
 **Rules that follow from this.** They walk barefoot after the Opal Shallows, because their shoes stand on its shore. All notes are from them, and all of them are for you. What they leave behind is warm, and what others have left behind is cold. The lamp of the small one has the same colour everywhere, and it is the warmest thing in every night.
 
