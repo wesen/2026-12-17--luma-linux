@@ -52,7 +52,7 @@ export function kinds() {
   for (const l of RULES) for (const f of formsFor(l.who, l.variants)) {
     const known = nameOf(f.part, f.seed); if (known) { if (!all[known].lands.includes(IDS[l.region])) all[known].lands.push(IDS[l.region]); continue }
     const s = stateOf(f.part), called = s.alias ?? s.name, name = `${called} ${Object.keys(all).length}`; if (!NAMED.has(f.part)) NAMED.set(f.part, new Map()); NAMED.get(f.part).set(f.seed, name)
-    all[name] = { called, ...DRESS[called], lands: [IDS[l.region]], layer: drawn(l.reach), variants: 1, seeds: [f.seed], most: l.triangles ? [l.triangles, l.triangles / 3, l.triangles / 9].map((n, i) => Math.round(Math.max(n, FORMS[l.size][i] * .6))) : FORMS[l.size], shadow: l.shadow ?? !['cover', 'herb'].includes(l.size), make: (i, d) => f.part.detail ? f.part.detail(d >= 1 ? 1 : d >= .3 ? .6 : .3) : f.part }
+    all[name] = { called, ...DRESS[called], lands: [IDS[l.region]], layer: drawn(l.reach), variants: 1, seeds: [f.seed], most: l.triangles ? [l.triangles, l.triangles / 3, l.triangles / 9].map((n, i) => Math.round(Math.max(n, FORMS[l.size][i] * .6))) : FORMS[l.size], shadow: l.shadow ?? !['cover', 'herb'].includes(l.size), make: (i, d, less = { d, q: 1 }) => f.part.detail ? f.part.detail((less.d >= 1 ? 1 : less.d >= .3 ? .6 : .3) * less.q) : f.part }
   }
   return all
 }

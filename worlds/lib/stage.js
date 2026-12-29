@@ -1119,9 +1119,9 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       const g = new T.InstancedBufferGeometry()
       if (shape.label === 'cast') { this.poured ??= new Copied(this, ROWS); g.setIndex(cornersFor(shape.levels[0].form).index); g.boundingSphere = new T.Sphere(new T.Vector3(0, (shape.high + shape.low) / 2, 0), Math.hypot(shape.wide, (shape.high - shape.low) / 2)) } else
       if (bends(shape)) this.mold(shape, { geometry: g }); else {
-        const was = lap('surface of ' + nodes[0].name), data = shape.mesh(); lap(was)
+        const was = lap('surface of ' + nodes[0].name), data = shape.mesh(), rough = this.roughly?.(data, nodes); lap(was)
         g.setAttribute('position', new T.BufferAttribute(data.position, 3)); g.setAttribute('normal', new T.BufferAttribute(data.normal, 3))
-        g.setAttribute('along', new T.BufferAttribute(data.along, 1)); g.setAttribute('across', new T.BufferAttribute(data.across, 1)); g.setIndex(new T.BufferAttribute(data.index, 1))
+        g.setAttribute('along', new T.BufferAttribute(data.along, 1)); g.setAttribute('across', new T.BufferAttribute(data.across, 1)); g.setIndex(new T.BufferAttribute(rough?.index ?? data.index, 1)); if (rough) { g.setDrawRange(0, data.index.length); g.rough = rough.levels }          // for far away: the same corners, and fewer triangles between them (../luma/vast.js)
         if (shape.label !== 'patch') g.setAttribute('pace', new T.BufferAttribute(paces(data), 2))
       }
       mesh = sheer(new T.Mesh(g, this.surface)); mesh.frustumCulled = false; this.meshes.set(shape, mesh); this.copies.add(mesh); if (shape.label === 'cast') { mesh.visible = false; mesh.forms = {} }
@@ -1251,7 +1251,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     this.sent = this.orders = 0
     if (this.blocks) { const { position: e } = this.stand; this.blocks.choose(e.x, e.z, this.pixelAt(this.high) / FINE) }
     for (const [shape, mesh] of this.meshes) {
-      const n = mesh.nodes.length, g = mesh.geometry, each = g.index.count / 3
+      const n = mesh.nodes.length, g = mesh.geometry, each = (g.rough?.[0].count ?? g.index.count) / 3, eyes = g.rough && this.held_?.position
       if (!mesh.visible && !mesh.forms) continue
       if (mesh.forms && mesh.nodes[0]?.block?.off) { this.poured.leave(mesh, this.groupOf(name)); continue }          // a large square stands for its small ones, or the other way round
       if ((!Stage.sieves || bends(shape)) && !mesh.forms) { this.sent += n * Math.min(g.index.count, g.drawRange.count) / 3; this.orders++; continue }
@@ -1273,12 +1273,14 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       if (set.of !== g || set.room !== mesh.room) { set.g.setIndex(g.index); this.instance(set.g, [], mesh.room); set.look = null; set.of = g; set.room = mesh.room }
       for (const k in a) if (set.g.attributes[k] !== a[k] && !ROWS.some(([row]) => row === k)) set.g.setAttribute(k, a[k])          // the surface itself is the same, and it is on the card only once
       if (set.look !== look || set.news !== mesh.news || set.n !== n) {
-        let k = 0
-        for (let i = 0; i < n; i++) if (seen(i)) { for (const [row, size] of ROWS) { const from = a[row].array, to = set.g.attributes[row].array; for (let c = 0; c < size; c++) to[k * size + c] = from[i * size + c] } k++ }
+        let k = 0; set.near = Infinity
+        for (let i = 0; i < n; i++) if (seen(i)) { if (eyes) { const o = 4 * i, X = A[o] * x + A[o + 1] * y + A[o + 2] * z + A[o + 3], Y = B[o] * x + B[o + 1] * y + B[o + 2] * z + B[o + 3], Z = C[o] * x + C[o + 1] * y + C[o + 2] * z + C[o + 3]; set.near = Math.min(set.near, Math.hypot(X - eyes.x, Y - eyes.y, Z - eyes.z) - radius * Math.hypot(A[o], B[o], C[o])) } for (const [row, size] of ROWS) { const from = a[row].array, to = set.g.attributes[row].array; for (let c = 0; c < size; c++) to[k * size + c] = from[i * size + c] } k++ }
         for (const [row, size] of ROWS) { const q = set.g.attributes[row]; q.clearUpdateRanges(); q.addUpdateRange(0, k * size); q.needsUpdate = true }
         set.g.instanceCount = k; set.look = look; set.news = mesh.news; set.n = n
       }
-      this.sent += set.g.instanceCount * each; this.orders += set.g.instanceCount > 0; mesh.whole = g; mesh.geometry = set.g; mesh.visible = set.g.instanceCount > 0
+      // From afar, two corners may become one if they are closer together than three thousandths of the distance to the nearest copy (roughly() in ../luma/vast.js).
+      let part = null; if (g.rough) { let l = 0; if (eyes) while (g.rough[l + 1]?.cell <= .003 * set.near) l++; part = g.rough[l]; if (set.g.drawRange.start !== part.from || set.g.drawRange.count !== part.count) set.g.setDrawRange(part.from, part.count) } else if (set.g.drawRange.count !== Infinity) set.g.setDrawRange(0, Infinity)
+      this.sent += set.g.instanceCount * (part ? part.count / 3 : each); this.orders += set.g.instanceCount > 0; mesh.whole = g; mesh.geometry = set.g; mesh.visible = set.g.instanceCount > 0
     }
     for (const g of [this.charted, this.planted]) if (g) { const q = g.choose(g === this.charted && name === 'eye' && this.settings.through ? this.camera : camera, this.groupOf(name), this.high);          // whoever looks at what another camera sees still wants to see the land
       this.sent += q.triangles; this.orders += q.orders }

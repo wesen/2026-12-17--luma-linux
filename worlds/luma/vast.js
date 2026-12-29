@@ -31,6 +31,7 @@ const sizeOf = m => Math.sqrt(Math.max(m[0] ** 2 + m[1] ** 2 + m[2] ** 2, m[4] *
  * cell: corners of one piece that lie this close together, in meters, become one, because they would fall into the same dot of the display.
  * most: so many triangles at most, if that can be done without breaking the plant: its stem and branches always stay.
  */
+const trianglesOf = form => form.bodies.reduce((n, b) => n + b.triangles, 0)
 const SOFT = .033                                             // the number that tells the pen so (INK in ../lib/stage.js)
 function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false, cell = 0, swap = null, soft = false } = {}) {
   const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), lights = [], roll = dice(seed, 77); let all = []
@@ -66,6 +67,8 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = 
     const some = all.filter(o => !o.frame && groups.get(o.node.name).length > 3), much = count(some), share = Math.max(.35, (most - count(all) + much) / Math.max(1, much))
     if (share < 1) { for (const o of some) fewer(o, o.shines ? Math.max(.5, share) : share); tidy() }
     if (cell && least) coarser(4 * Math.SQRT2, 11)
+    // What is thin keeps too many corners in this way. So at last every piece gets a few rows of them, as many as it needs to keep its shape.
+    if (cell && least) for (const [rows, columns] of [[8, 4], [5, 3], [4, 2], [3, 2]]) { if (count(all) <= Math.max(LIGHT, 1.3 * most)) break; for (const o of all) { const less = gridded(cut.get(o), rows, columns); if (less.index.length < .8 * o.data.index.length) o.data = less } }
   }
   const bodies = new Map(); for (const o of all) { if (!o.data.index.length) continue; if (!bodies.has(o.kind)) bodies.set(o.kind, []); bodies.get(o.kind).push(o) }
   return { lights, bodies: [...bodies].map(([kind, list]) => {
@@ -123,6 +126,34 @@ function clustered(data, e) {
   const pick = (from, s) => { const all = new Float32Array(take.length * s); take.forEach((i, k) => { for (let c = 0; c < s; c++) all[s * k + c] = from[s * i + c] }); return all }
   return { position: pick(p, 3), normal: pick(n, 3), along: pick(along, 1), across: pick(across, 1), pace_: pick(pace, 2), index: out, ...data.hue && { hue: { list: data.hue.list, share: pick(data.hue.share, data.hue.list.length) } } }
 }
+const ROUGH = [.03, .08, .2], LIGHT = 400
+const grids = new WeakMap()
+/** The same surface with a few rows of corners. Every corner knows where it lies on it, along and across, so a leaf stays a leaf, however thin it is. Pieces that do not hang together, such as the petals of a flower, are treated one by one. */
+function gridded(data, rows, columns) {
+  const known = grids.get(data) ?? new Map(), name = rows + 'x' + columns; if (!grids.has(data)) grids.set(data, known); if (known.has(name)) return known.get(name)
+  const { position: p, normal: n, along, across, index } = data, count = along.length, root = new Uint32Array(count).map((_, i) => i), of = i => { while (root[i] !== i) i = root[i] = root[root[i]]; return i }
+  for (let i = 0; i < index.length; i += 3) { const a = of(index[i]), b = of(index[i + 1]), c = of(index[i + 2]), l = Math.min(a, b, c); root[a] = root[b] = root[c] = l }
+  const range = new Map(); for (let i = 0; i < count; i++) { const k = of(i), r = range.get(k); if (!r) range.set(k, [along[i], along[i], across[i], across[i]]); else { r[0] = Math.min(r[0], along[i]); r[1] = Math.max(r[1], along[i]); r[2] = Math.min(r[2], across[i]); r[3] = Math.max(r[3], across[i]) } }
+  const best = new Map(), cells = new Array(count); for (let i = 0; i < count; i++) {          // of all corners in a cell, the one nearest to its middle stays. So the ends stay ends
+    const k = of(i), [a, b, c, d] = range.get(k), u = b > a ? (along[i] - a) / (b - a) * rows : 0, v = d > c ? (across[i] - c) / (d - c) * columns : 0, q = Math.hypot(u - Math.round(u), v - Math.round(v)), key = cells[i] = `${k},${Math.round(u)},${Math.round(v)}`, was = best.get(key); if (!was || q < was[1]) best.set(key, [i, q])
+  }
+  const take = [], first = new Map(), to = new Uint32Array(count); for (let i = 0; i < count; i++) { const [b] = best.get(cells[i]); if (!first.has(b)) { first.set(b, take.length); take.push(b) } to[i] = first.get(b) }
+  const out = [], seen = new Set(); for (let i = 0; i < index.length; i += 3) { const a = to[index[i]], b = to[index[i + 1]], c = to[index[i + 2]]; if (a === b || b === c || a === c) continue; const l = Math.min(a, b, c), h = Math.max(a, b, c), id = (l * take.length + (a + b + c - l - h)) * take.length + h; if (seen.has(id)) continue; seen.add(id); out.push(a, b, c) }
+  const pick = (from, s) => { const all = new Float32Array(take.length * s); take.forEach((i, k) => { for (let c = 0; c < s; c++) all[s * k + c] = from[s * i + c] }); return all }, pace = data.pace_ ??= paces(data)
+  let less = { position: pick(p, 3), normal: pick(n, 3), along: pick(along, 1), across: pick(across, 1), pace_: pick(pace, 2), index: out, ...data.hue && { hue: { list: data.hue.list, share: pick(data.hue.share, data.hue.list.length) } } }
+  if (areaOf(less) < .55 * areaOf(data)) less = data; known.set(name, less); return less
+}
+/** The triangles that are left if corners which share a cell of a grid become one. All of them stand between corners that are there already. */
+function coarse(data, e) {
+  const { position: p, normal: n, index } = data, count = p.length / 3, all = areaOf(data)
+  for (let k = 0; k < 6; k++, e /= Math.SQRT2) {
+    const first = new Map(), to = new Uint32Array(count), out = [], seen = new Set()
+    for (let i = 0; i < count; i++) { const where = (((Math.round(p[3 * i] / e) + 8192) * 16384 + Math.round(p[3 * i + 1] / e) + 8192) * 16384 + Math.round(p[3 * i + 2] / e) + 8192) * 8 + (n[3 * i] > 0 ? 1 : 0) + (n[3 * i + 1] > 0 ? 2 : 0) + (n[3 * i + 2] > 0 ? 4 : 0); let at = first.get(where); if (at === undefined) first.set(where, at = i); to[i] = at }
+    for (let i = 0; i < index.length; i += 3) { const a = to[index[i]], b = to[index[i + 1]], c = to[index[i + 2]]; if (a === b || b === c || a === c) continue; const l = Math.min(a, b, c), h = Math.max(a, b, c), id = (l * count + (a + b + c - l - h)) * count + h; if (seen.has(id)) continue; seen.add(id); out.push(a, b, c) }
+    if (areaOf({ position: p, index: out }) > .6 * all) return out          // what is thin, such as a leaf or a twig, would vanish between large cells
+  }
+  return index
+}
 /** The colors of a welded body in one of the palettes. */
 function inksOf(stage, body, name) {
   let inks = body.inks.get(name); if (inks) return inks
@@ -162,10 +193,13 @@ export class Scenery {
   *make(name, colors = true) {
       if (this.prepared.has(name)) return; const k = this.kinds[name], variants = []
       for (let i = 0; i < (k.variants ?? 2); i++) {
-        const seed = k.seeds?.[i] ?? (k.seed ?? 11) + 7 * i, { swap, soft, most } = k, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = weld(this.stage, k.make(i, 1), seed, { ground, asleep, swap, soft, most: most?.[0] ?? (big ? 34000 : 45000), cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
+        const seed = k.seeds?.[i] ?? (k.seed ?? 11) + 7 * i
+        // Some stay too heavy, whatever is joined in them, because they carry thousands of leaves. They are made again with fewer and larger ones, until they have at most `slack` times as many triangles as they may have. Below `light` triangles nothing happens: a small plant that loses leaves gets bare, and that saves nothing.
+        const fit = (d, slack, light, how) => { let best = weld(this.stage, k.make(i, d), seed, how); for (const q of [.5, .25, .12, .06]) { if (trianglesOf(best) <= Math.max(light, slack * how.most)) break; const next = weld(this.stage, k.make(i, d * q, { d, q }), seed, how); if (next.bodies.length && trianglesOf(next) < .85 * trianglesOf(best)) best = next } return best }
+        const { swap, soft, most } = k, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = fit(1, 2, 16000, { ground, asleep, swap, soft, most: most?.[0] ?? (big ? 34000 : 45000), cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
         const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 90, large = k.layer === 'large' || k.layer === 'fixed'
-        const far = simple ? near : weld(this.stage, k.make(i, .3), seed, { ground, asleep, swap, soft, least: radius * .03, most: most?.[1] ?? (large ? 9000 : 2600), cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : weld(this.stage, k.make(i, .12), seed, { ground, asleep, swap, soft, least: radius * .07, most: most?.[2] ?? (large ? 2600 : 700), cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
+        const far = simple ? near : fit(.3, 1.4, 3500, { ground, asleep, swap, soft, least: radius * .03, most: most?.[1] ?? (large ? 9000 : 2600), cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : fit(.12, 1.4, 1000, { ground, asleep, swap, soft, least: radius * .07, most: most?.[2] ?? (large ? 2600 : 700), cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
         variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
@@ -440,6 +474,16 @@ export class Vast extends TwoEyes {
   }
   /** 1 while still water is in view, less if it is more than 20 meters away, and 0 from 30 meters on. There one hardly sees what it mirrors. */
   poolInView() { const c = this.both; let most = 0; m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); seen.setFromProjectionMatrix(m4); for (const [x, z, r] of POOLS) { const near = 1 - T.MathUtils.smoothstep(Math.hypot(x - c.position.x, z - c.position.z) - r, 20, 30); if (near <= most) continue; ball.center.set(x, 0, z); ball.radius = r; if (seen.intersectsSphere(ball)) most = near } return most }
+  /**
+   * Large built things are made as if one touched every part of them, and most of the time one sees them from afar. So each surface gets three more lists of triangles, coarser and coarser, between the same corners.
+   * All lists stand in one row, and sift() in ../lib/stage.js says which part of it is drawn. That costs nothing while somebody walks.
+   */
+  roughly(data, nodes) {
+    if (!this.adding || data.index.length < 600) return null
+    const size = Math.max(...nodes.map(n => sizeOf(n.matrix))), levels = [{ from: 0, count: data.index.length, cell: 0 }], lists = [data.index]; let end = data.index.length
+    for (const cell of ROUGH) { const less = coarse(data, cell / size); if (less.length > .75 * lists.at(-1).length) continue; levels.push({ from: end, count: less.length, cell }); lists.push(less); end += less.length }
+    if (levels.length < 2) return null; const index = new Uint32Array(end); let at = 0; for (const l of lists) { index.set(l, at); at += l.length } return { index, levels }
+  }
   /** Compiles a place and puts it to sleep. at: its middle. radius: how far it reaches. always: it never sleeps. */
   add(name, thing, { at, radius = 20, palette, seed = 1, always = false, see = SEE }) {
     const graph = compile(thing, { seed, ground: this.floor }), kept = this.open({ graph, meshes: new Map(), moving: [], acting: [], bright: new Set(), running: null, growing: false, fresh: true }), colors = this.palette; this.adding = this.palette = palettes[palette]

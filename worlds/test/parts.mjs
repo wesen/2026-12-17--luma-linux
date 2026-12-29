@@ -18,6 +18,11 @@ export const PIECES = {
   hills_: [/if\(in_<=0\.&&e>1\.3\*steep\+\.014\)continue;/, ''],
   sky_: [/if\(!sky\)for\(/, 'for('],
   steps: [/if\(tread>\.01&&far_<26\.\)/, 'if(tread>99.)'],                                                                           // the footprints of the wearer
+  edge: [/\{ float side_=2\.[\s\S]*?-\.42\); \}/, ''],                                                                               // tufts of grass over the edge of the trail
+  stones: [/if\(r>\.80\)\{/, 'if(r>9.){'],                                                                                           // small stones that lie on it
+  slabs: [/if\(vPace\.y<-\.01&&abs\(off\)<2\.4\)/, 'if(vPace.y<-99.)'],                                                               // the path of flat stones
+  boards: [/if\(planks&&abs\(off\)<1\.4\)/, 'if(false)'],                                                                              // the walk of boards
+  rings: [/float ring_=0\.;for\(int i=0;i<10;i\+\+\)/, 'float ring_=0.;for(int i=0;i<0;i++)'],                                          // rings on the water
   noise: [/float noise\(vec2 p\)\{[^}]*\}/g, 'float noise(vec2 p){return .5+.1*p.x*0.;}'],
   hashes: [/uniform sampler2D numbers;float noise\(vec2 p\)\{[^}]*\}/g, 'float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}'],      // random numbers worked out as in the library, and not read from the table
   hills: [/for\(int i=0;i<3;i\+\+\)\{float k=float\(i\);\n      float some/, 'for(int i=0;i<0;i++){float k=float(i);\n      float some'],     // the rows of hills at the horizon
