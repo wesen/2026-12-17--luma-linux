@@ -216,6 +216,6 @@ shows: [{ from: 1356, to: 1377, at: [1376.6, 3.3], looks: [1377.2, 1.75] }],    
 | Word | What it means |
 | --- | --- |
 | `notes` | What those who went ahead have left behind: `[meters, aside, text]` |
-| `chapter` | `horizon: [hills, plants]`, what stands on the horizon, each from 0 to 1. `trail`: half the width of the trail, or `false`: there is none, only the footprints. `prints`: how well the ground keeps footprints. |
+| `chapter` | `horizon: [hills, plants]`, what stands on the horizon, each from 0 to 1. `trail`: half the width of the trail, or `false`: there is none, only the footprints. `prints`: how well the ground keeps footprints. `paved: .92`: somebody has laid a path of flat stones here, and 92 of 100 are still there. It keeps no footprints. |
 | `dress` | For a model, by its own name: `feathergrass: { soft: true }`. The ink of many thin blades then fades from ten meters on. |
 | `colors` | Palettes of your own, each with a name and all 29 colors: `colors: { 'My valley': { sky: '7fb0e2', … } }`. A mood begins with it if you write `of: 'My valley'`. To change only a few colors, use the `colors` of a mood. |

@@ -17,7 +17,7 @@ for (const [name, given] of Object.entries(MOODS)) { const m = { sunlight: [1, 1
  * The twelve parts of the way. at: the middle, in meters. wide: how far the open land reaches to each side, before the walls of the valley rise. wall: their height.
  * rough: height and size of the hills. low: how the floor lies above the water, which is at 0 everywhere. hour: the time of the day. sun: [turn, height, strength].
  * trail: half the width of the trail, or false.
- * horizon: the height of the far hills, and the size of what grows on them. prints: how well the ground keeps the steps of those who have walked here, from 0 to 1.
+ * horizon: the height of the far hills, and the size of what grows on them. prints: how well the ground keeps the steps of those who have walked here, from 0 to 1. paved: a path of flat stones instead, and how many of them are still there. Inside, that is a number of prints below 0.
  * loud: how much is going on, from 0 to 1. The music and the animals read it. Quiet places are as important as loud ones.
  */
 export const CHAPTERS = [
@@ -34,7 +34,7 @@ export const CHAPTERS = [
   { id: 'ladder', horizon: [0.5, 0.35], prints: 0.2, trail: 0.7, title: 'Thirty Doors', palette: 'Lantern Marsh', at: [190, -1945], wide: 50, wall: 16, rough: [3.4, 26], low: 4, hour: 27, sun: [24, 22, .3], mist: .8, loud: .3, says: 'All of them are open.' },
   { id: 'shore', horizon: [0.1, 0], prints: 0.8, trail: 0.45, title: 'The Shore', palette: 'Coral Sky', at: [70, -2250], wide: 170, wall: 0, rough: [1.6, 24], low: 1.5, hour: 30.2, sun: [-8, 7, 1], mist: .5, loud: .95, says: 'The way ends where the day begins.' },
 ]
-for (const c of CHAPTERS) { Object.assign(c, places[c.id].chapter); if (c.trail === false) c.trail = -.6 }          // what an artist wants otherwise. Without a trail the number lies below 0, so that the trail of the chapter before gets narrower and ends
+for (const c of CHAPTERS) { Object.assign(c, places[c.id].chapter); if (c.paved) c.prints = -c.paved; if (c.trail === false) c.trail = -.6 }          // what an artist wants otherwise. Without a trail the number lies below 0, so that the trail of the chapter before gets narrower and ends
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 export const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k) }
 

@@ -3,6 +3,7 @@
 //
 // Everything that an artist says about this chapter stands here. README.md explains the words. Places are [meters along the way, meters to the right of it], so the left side is below 0.
 export default {
+  chapter: { paved: .92 },          // somebody has laid a path of flat stones here. Since they let go, a few of them are missing
   land: {
     from: 1050, to: 1318, fade: 25, ledges: 4, terraces: .64, walls: true, thick: .9,
     //        m    left right rise wall  low  rough
