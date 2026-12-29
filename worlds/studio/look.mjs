@@ -1,6 +1,7 @@
-// Photographs the walk at eye height. From worlds/:  node studio/look.mjs <folder> [--glasses] [--time <seconds>] [--try <file> <old text> <new text>] [--find <name>] ... pose ...
+// Photographs the walk at eye height. From worlds/:  node studio/look.mjs <folder> [--glasses] [--time <seconds>] [--try <file> <old text> <new text>] [--find <name>] [--friend] ... pose ...
 // --try: what if this text of a program were another one? The browser gets the changed text, and the file stays as it is. So one can try several values at the same time.
 // --find: how well does one see this thing from each pose? <name> is a kind of FIXED or a name of PLACES. It takes the picture again without it, and says how large it is, where it lies, how bright and what color it is beside what is around it.
+// --friend: the small one with the lamp is there as well, where the story has it: it runs ahead, stops beside the trail five meters before you, and looks back. In the dark it is gone (story.ts). A visitor never sees a place without it.
 // --time: what the world looks like so many seconds later. For everything that moves: clouds, mist, animals. 3 if you do not say it.
 // pose: meters[:turn[:tilt[:aside[:up]]]]   turn: degrees to the right of the way, as for the sun and for rooms. Below 0 is to the left. tilt: degrees up. aside: meters to the right. up: meters above the eyes.
 // 85 degrees is the picture of the window, 52 the one of the glasses. One browser for all poses, so that a walk of 12 pictures takes some seconds.
@@ -10,12 +11,15 @@ import {resolve} from 'node:path'
 const args = process.argv.slice(2), tries = []; for (let i; (i = args.indexOf('--try')) >= 0;) tries.push(args.splice(i, 4).slice(1))
 const take = n => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true }
 const fi = args.indexOf('--find'), find = fi < 0 ? null : args.splice(fi, 2)[1]
-const time = args.includes('--time') ? +args.splice(args.indexOf('--time'), 2)[1] : 3, glasses = take('--glasses'), [out, ...poses] = args, {open} = await import(resolve('test/browser.mjs')), b = await open({width: 1280, height: 800})
+const time = args.includes('--time') ? +args.splice(args.indexOf('--time'), 2)[1] : 3, glasses = take('--glasses'), friend = take('--friend'), [out, ...poses] = args, {open} = await import(resolve('test/browser.mjs')), b = await open({width: 1280, height: 800})
 for (const file of new Set(tries.map(q => q[0]))) await b.page.route('**/' + file, async r => { let text = await readFile(file, 'utf8'); for (const [f, was, now] of tries) if (f === file) { const often = text.split(was).length - 1; if (often !== 1) throw new Error(`this text stands ${often} times in ${f}, and not once: ${was}`); text = text.replace(was, () => now) } await r.fulfill({contentType: 'text/javascript', body: text}) })
 await mkdir(out, {recursive: true}); const t0 = Date.now(); let ready = 0, grown = 0
 try {
   const stops = [...new Set(poses.map(p => +p.split(':')[0]))]
   await b.page.evaluate(async stops => { window.S = await (await import('/test/spot.js')).spot('', stops, 'ink', { quick: true }) }, stops)
+  if (friend) await b.page.evaluate(async () => {
+    const [{ part, points }, kit] = await Promise.all(['/lib/core.js', '/lib/kit.js'].map(p => import(p))), place = window.S.stage.add('companion', part('companion place').emit(kit.wick({ size: 1.5 }).act(() => null), points([[0, 0]])), { at: [0, 0], radius: 5, palette: 'Lantern Marsh', always: true }); window.friend = place.graph.find('wick')[0]
+  })
   ready = Date.now() - t0
   for (const pose of poses) {
     const [m, turn = 0, tilt = -3, aside = 0, up = 0] = pose.split(':').map(Number)
@@ -23,6 +27,10 @@ try {
       const s = window.S, {stage, R} = s, view = {width: 1280, height: 800, ipd: 0, x: 0, y: 0, diagonal}; stage.single = true
       const began = performance.now(); if (window.at !== m) { s.go(m, view, 1); window.at = m } const grown = performance.now() - began
       const head = s.head(m, {turn: -turn * Math.PI / 180, tilt: tilt * Math.PI / 180, aside, up})
+      if (window.friend) {
+        const { V } = s, middle = id => V.MIDDLES[V.CHAPTERS.findIndex(c => c.id === id)], gone = m > middle('dark') - 38 && m < middle('bloom') - 74, asleep = m < 6, [x, z] = asleep ? V.spotOf(8, 2.6) : gone ? V.spotOf(middle('dark') - 35, 1.1) : V.spotOf(Math.min(V.LENGTH, m + 5.5), 1.35), p = head.position
+        Object.assign(window.friend.self, { heading: Math.atan2(p.x - x, p.z - z), light: asleep || gone ? 0 : .77, ready: asleep || gone ? 0 : 1 }); Object.assign(window.friend.self.at, { x, y: Math.max(stage.heights.at(x, z), -.05), z })
+      }
       for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.tick(time + k / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
       const grab = () => {
         const {w, h} = stage.held_, d = new Uint8Array(4 * w * h), c = document.createElement('canvas'); c.width = w; c.height = h
