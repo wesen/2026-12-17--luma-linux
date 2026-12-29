@@ -100,6 +100,8 @@ So glm draws, and deepseek builds. For building, medium thinking has been enough
 
 **Search for a thing before you order it.** In a [brief](briefs/sounds.md) we wrote about "six sounds that do not exist yet", a fire, falling water, drops. An hour later we stumbled over them. The library had a file with a fire, a brook, drops, a shore and rain, built like the real things, with bubbles that close under water. By then the artist had made all six of them anew, out of noise, in eight rounds. Nobody who builds asks whether it exists already. They believe the brief. So before a brief goes out, search the project for each noun in it. It takes a minute.
 
+**Somebody has to order the places in between.** Every artist gets a chapter, and thinks about its middle. Nobody gets the hundred metres between two of them, so they stay bare, and the artists cannot know it, because it is not theirs. Take a picture every 75 metres through the whole walk, and look at all of them at once. We found three bare places like that. One was good as it was, one we could mend ourselves, and one got an artist of its own (experiment 28).
+
 ## 4. The persona
 
 A persona is five or six sentences. It says what somebody has done for years, how they look at things, and what they do not know.
@@ -276,6 +278,16 @@ Three rules for the question:
 
 **Look out for your own questions.** At first we asked "what disturbs you?", and got something disturbing in nearly every picture. And "where would you like to stay?" measures comfort and not quality. Now we ask "if you could change one thing in this picture, what would it be?", and "which picture would you hang on your wall?" With these, we get wishes instead of complaints, and four of five put the same picture first.
 
+**If several of them ask for the same thing without knowing of each other, build it.** Four of six called the still water in the Dark unfinished, the picture that its artist had put first. "I'd hang a lantern on that bridge so it doesn't look so empty", wrote one. "I would add one point of warm light", wrote another, and a third one: "I'd put a light on that bridge so it looks used." We hung one up. Afterwards two of six called it unfinished, and two hung it first on their wall.
+
+![The still water before and after](pictures/playbook/one-light.jpg)
+
+What they want to have *changed* is usually not worth much, since everybody wants something else. What three of them want is.
+
+**Write down what you expect before you read them.** In our last visit, four of six bets were wrong. We had bet that the garden is among everybody's favourites (it was nobody's), and that people find the beach unfinished (nobody did). Without the bets we would have read the answers and thought that we had known it all along.
+
+**Pictures stand still, and visitors walk.** All our tools take a picture from a place where somebody stands. The first visitor online walked, and saw at once that the trees tore apart between two pictures. Neither an artist nor a stranger nor we had seen it before, because nobody had moved. So somebody has to walk through it, in the real page, before you call anything done.
+
 **A picture has no before.** We had bet that at least half of the visitors would take the misty pond for a morning. One of five did. Whoever walks there comes out of the night, and then it is a morning. So show them the place that comes before as well.
 
 ## 9. Notes
@@ -398,6 +410,9 @@ studio/crew.sh take evening                                 # their changes come
 | 23 | The Night Bloom for a retired postman who counts fireflies: how does one come out of the light into the dark? deepseek, little thinking, no camera in the brief | Five rounds in 20 minutes. The most difficult part was right after two of them: within twenty metres one walks out of a sea of light into real darkness. In round 4 they hung small lights everywhere, and in round 5 they took them away again, because they would have given away what comes next. The thicket itself was not good: leaves in one's face, and everything in one pink. The report said both before we did. Then the second part, with notes, two pictures of a try, and medium thinking: five more rounds in ten minutes. They made three rooms of it, gold, pink and mint, which was only a sentence in our notes. Three short messages reached them between the rounds. Two of them were about mistakes of ours. It is in the world, and we have moved a single bush. |
 | 24 | A second world with opposite laws, black figures on empty white paper. A camera that draws in two seconds without a browser, one page with all words, and three artists at once for a few minutes: deepseek with little and with medium thinking, glm with much | We stopped them after eight minutes, because only the instructions had to be tested. deepseek with little thinking had a whole round by then, and it was good. glm had written a corridor with a very good idea ("Five satchels. The sixth thing is not a satchel.") and had not looked at it once. deepseek with medium thinking was still reading. A fast camera and a page of examples that have all been tried out are worth more than thinking. |
 | 25 | One thing instead of a place: a cup, for a potter who has made nothing else for forty years. The same brief for deepseek and for glm, both with medium thinking. Not the artist and not the director decides whether it is good, but strangers after each round | deepseek thought for twenty minutes, and then its first cup was right. Six rounds, and in the end all thirteen strangers saw a mug. glm made twenty-six cups in the same time, and wrote after each of them what the strangers had taught it. From close, its cup is the more beautiful one. Our four messages had not reached it, and it circled around the last stranger for ten rounds. Both cups are in the world: one is for the visitor, and the three who go ahead drink from the other. |
+| 26 | Sounds that stand somewhere, for somebody who has recorded forests at night for thirty years and has learned to program for it. deepseek, much thinking | 17 rounds in 66 minutes. Eight places have a sound of their own now. The artist cannot hear, and neither can we. So a tool drew each walk as a picture, time to the right and high tones at the top, and they measured where a sound rises above the others. Six of the sounds existed already in the library. That was our fault. |
+| 27 | The Dark for somebody who has led people through a cave for forty years, and switches off the light at its deepest point. glm, medium thinking | 16 rounds in 53 minutes. "One walks between two nights" is their sentence, and it is what one sees. Fourteen rounds went into a gap in the wall, because our handbook did not say what the turn of a room is measured from. |
+| 28 | Between the water and the snow, for somebody who has measured the ice on a lake for twenty-six winters. deepseek, medium thinking | 11 rounds in 30 minutes. The ice is the best water that an artist has built here. On land it stayed a painting, because there was no word for snow that lies somewhere. All six strangers saw ice. |
 
 ## 13. What we do not know
 

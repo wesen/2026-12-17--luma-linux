@@ -761,6 +761,19 @@ Put two of them close together, and then nothing for ten metres. Put one of them
 
 **How.** Put something over the joint: ivy, moss, stones, a fern or foam. Lines in `things` are enough ([recipe 8](#recipe-8-a-single-thing)). `node studio/cut.mjs 107` tells you at which height the rock begins on each side. At the waterfall, two stones hide where the water begins, and foam hides where it ends.
 
+**For something heavy, ivy is not enough.** We had hung roots and ivy over this tree and over another one, and two strangers still wrote that the one above the water was "floating". What carries a weight has to be seen. Now all three fallen trees lie on ledges:
+
+![A fallen tree in First Light and the one above the still water, before and after](pictures/guidebook/ledges.jpg)
+
+*On the left before, on the right after. In the lower pair somebody has also hung up a lamp, because three of six strangers had asked for a light at this place.*
+
+```js
+['crossing', [2694, .4, -14], { seen: 130, up: 9.5, lean: 8 }],
+['ledges', [2694, .4, -14], { seen: 130, up: 9.5, lean: 8 }],          // the same place, turn and lean as the tree
+...
+models: { ledges: ({ kit }) => kit.ledgepair({ left: 7.2, right: 7.7 }) },          // so many metres from the middle of the tree, a little less than where the rock begins
+```
+
 **The longest joint of the world is the edge of the trail,** and we overlooked it for a long time. Everything beside it was drawn with a pen, and the trail itself was a pale band with a blurred edge.
 
 ![The trail before and after: in the garden, in First Light, and in the Night Bloom](pictures/guidebook/trail-edge.jpg)
@@ -779,7 +792,15 @@ chapter: { trail: .7, paved: .92 },          // somebody has laid flat stones, a
 - **There is a dark rim only where the trail has another colour than the ground.** On the beach, the rim was all that one saw of the trail, and it looked like the tracks of a cart.
 - **A trail can tell who has been here.** "Somebody planted this, and then let go" is the sentence of the Hanging Gardens. So whoever built the walls has also laid a path, and since then nobody has put back a stone.
 
-**Check.** Follow the outline of each large thing with your eyes. Wherever it meets the ground or the rock, there should be something small.
+**Two chapters touch as well.** Every artist thinks about the middle of their own chapter, and the places in between belong to nobody. We noticed it only when we took a picture every 75 metres and put all 49 next to each other.
+
+![The whole walk, a picture every 75 metres](pictures/guidebook/whole-way.jpg)
+
+*Before we worked on it. The bare pictures are where one chapter ends and the next one begins.*
+
+Do not mix two places evenly. Let the visitor see how one becomes the other, step by step: between the warm water and the snow, the leaves become ice floes, then the reeds get a collar of ice, then there is frost, then single heaps of snow (`kit.snowpatch`), and then they touch each other. At the other end of the snow, three patches are left, each smaller than the one before, and a flower comes up through the third.
+
+**Check.** Follow the outline of each large thing with your eyes. Wherever it meets the ground or the rock, there should be something small. Then take pictures of the last hundred metres of your chapter, and of the first hundred of the next one.
 
 ### Craft
 
@@ -1309,11 +1330,14 @@ The places of the pools are in `POOLS` in `valley.js`.
 
 `Growth` in `ecology.js` cuts the land into squares of 64 metres. `squareOf()` in `lib/biotope.js` lets one of them grow, with a margin of 18 metres around it. The dice of a plant belong to its place and to the name of its layer, so two neighbours find the same plants in their common margin. It is a `function*` that pauses often, and the large layers come first. The scenery asks for the giants of a square from 190 metres away, and for its moss only from 44.
 
+A kind of plant is made when the first square needs it (`need()` in `vast.js`). Whatever nobody has needed so far is made while somebody walks, in the order in which they will come to it (`rest()`). So everything that makes a plant is a `function*` too, and each of its steps should take less than 8 milliseconds. `node test/pieces.mjs` measures that. If you write something that takes longer, let it pause.
+
 ### What must stay true
 
 - **A new word is neutral if nobody uses it.** All other chapters must look exactly as before. A number is 0 then, and a switch is off. Prove it: take the same five pictures before and after your change, and let `studio/same.sh` compare them.
 - **Nothing sticks to the display.** Grain, paper, dots and strokes must be fixed to things in the world. If they are fixed to the screen, both eyes see them at the same place, and they float like dirt on the glasses.
 - **Nothing is worked out for what nobody sees.** The mirror asks whether water is in view. Plants on top of the rock end 14 metres behind its edge.
+- **What is reserved gets painted.** Before anything is painted, a first round notes how far away everything is (`depths()` in `stage.js`). If the second round leaves out a point (`discard`), nobody paints it. It stays black, and it counts as one metre away. Trees had gaps between their leaves, and because of them their crowns were torn apart whenever somebody walked. Paint a gap dark. If you need a real hole, leave the whole surface out of the first round, as `torn()` does.
 - **Chance is always the same.** The same numbers give the same world, today and on another computer. Never use `Math.random()`.
 
 ### When it looks good: making it fast
@@ -1330,6 +1354,30 @@ What we found in First Light, and what helped:
 | Water that mirrors draws the whole world a second time. A pond that was hardly visible once took 40 ms. | From 20 to 30 metres away the reflection fades out (`poolInView()` in `vast.js`). Small plants are left out of it, and the others take a simpler form (`sift()` in `vast.js`). |
 | 1,663 plants stood on top of the rock, where nobody sees them. | Plants up there end 14 metres behind the edge. |
 | The coarse ground was also drawn below the fine one. | It is cut away there (`Ground.show()` in `vast.js`). |
+
+And in the whole walk, when all chapters were built:
+
+| What was slow | What helped |
+| --- | --- |
+| Trees with thousands of leaves stayed far above their limit, whatever was joined in them. The Moss Cathedral had 5.3 million triangles in one picture. | They are made again with fewer and larger leaves until they fit (`fit` in `vast.js`). There is a lower end: ivy that lost its leaves was noticed at once. 1.8 million are left, and we see no difference. |
+| A thin leaf vanishes if one joins corners that are close together. | From afar it gets a few rows of corners instead (`gridded()`), so it stays a leaf. |
+| Large built things were as detailed from 200 metres as from two. | Three coarser lists of triangles between the same corners (`roughly()`). |
+| The dry walls of the gardens stayed when one had left, and were drawn behind the horizon for the rest of the walk. | They are taken away, and only drawn where one looks. The beach went from 1.6 million triangles to 400,000. |
+| The processor asked every plant several times for each picture whether it is visible. It was busy for 91 of 100 milliseconds. | Only what one sees is in the list, and whole squares are left out first (`present()`, `ballOver()`). Now it is busy for 51. |
+| Before one could enter, all 550 kinds were made, and one tree was made five times for each of its three forms because it does not know what less detail means. | See [above](#how-plants-grow-while-somebody-walks). 17 seconds instead of 26. |
+
+| Command | What it tells you |
+| --- | --- |
+| `node studio/heavy.mjs 838 1108` | What is drawn at a place, by name, the heaviest first |
+| `node test/weights.mjs 30` | The heaviest plants, and how far they are above their limit |
+| `PROFILE=1 node test/visit.mjs web <folder> 142:3,w6` | Which functions take the time of the processor while somebody walks. `PROFILE=start`: until one may enter |
+| `node studio/moved.mjs ../tmp/moved 300:-10:4` | What one sees between two new pictures while walking |
+
+**Test it in motion.** The last row is the newest one, and we should have had it from the beginning. All our other tools stand still when they take a picture. So nobody in the workshop had ever seen this:
+
+![Crowns at 300 and 398 metres, as one sees them between two new pictures](pictures/guidebook/torn-crowns.jpg)
+
+*On the left before, on the right after. The first visitor online saw it at once.*
 
 ### Tests
 
@@ -1358,6 +1406,8 @@ What we found in First Light, and what helped:
 - [ ] There is a place where nothing happens.
 - [ ] I have walked to everything that looks as if one could walk to it (`stroll.mjs`).
 - [ ] No view stutters. What seemed slow to me is in the log.
+- [ ] I have walked through it, in the browser or with the glasses, and nothing jumps while I walk (`moved.mjs` shows it).
+- [ ] I have looked at the last hundred metres before my chapter, and at the first hundred after it.
 - [ ] `pnpm test` passes.
 - [ ] The chapters before and after mine look as they did.
 - [ ] I have written down what I tried, also what did not work.

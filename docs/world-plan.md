@@ -110,7 +110,7 @@ The metres are the middle between two chapters. They go over into each other for
 
 **What stays with you:** the sun between the arches, twice, above and in the water.
 
-**Land and light.** One wades through the sky for 270 metres. It has a rhythm, and that has to stay: a pale beach, nothing, a garden with leaves as large as rafts, the silent choir, nothing, and a shore that is nearly snow. On the beach stand three pairs of shoes. The sun hangs above the arches from 1400 metres on, and leads there.
+**Land and light.** One wades through the sky for 270 metres. It has a rhythm, and that has to stay: a pale beach, nothing, a garden with leaves as large as rafts, the silent choir, nothing, and then it gets cold: the leaves become ice floes, the reeds wear collars of ice, and bare footprints lead over a frozen shore into the first snow. On the beach stand three pairs of shoes. The sun hangs above the arches from 1400 metres on, and leads there.
 
 ### 7. The Long White
 
@@ -140,7 +140,7 @@ This chapter has no sentence.
 
 **What stays with you:** the tall one bends over the lamp.
 
-**Land and light.** A gorge that gets narrower and narrower. Nothing shines, and one reads everything from its outline. Then single flowers, and at the end a gap.
+**Land and light.** A gorge that gets narrower and narrower. One reads everything from its outline: what is near is black, and what is far is pale. At 2612 metres there is a gap in the left wall, and the small one looks into it. At 2648 the tall one puts out the lamp. From 2664 on one wades through still water, with the stars above and below. Only here somebody has hung up a light: a lamp on the fallen tree, for whoever comes after. It is the only warm thing in the gorge. Then the first white flowers, and at the end the narrowest place.
 
 ### 10. The Night Bloom
 
