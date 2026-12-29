@@ -635,6 +635,17 @@ mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
 - In a mirror one looks at everything from *below*. A thing that has no lower side, because nobody has ever seen it, has a hole there now.
 - It costs a second drawing of everything that one sees. That is fine for a chapter that is about it, and not for a puddle.
 
+**In the dark, water is what one sees first.** The sky is the only light thing in a night, so its reflection is the second one. Where a dark floor looks like a cloth, water a finger deep turns it into a second sky.
+
+![Black water with foam and without, and rings around one's own steps](pictures/guidebook/still-water.jpg)
+
+*Above: 2664 metres in the Dark. On the left there are pale spots on the water, on the right the mood says `still: 1`. Below: looking back at one's own steps, at 1560 and 2690 metres.*
+
+- `still: 1` in a mood means water that nobody has ever touched. There is no ripple and no foam, and one sees the stars in it right below one's feet. Use it once in the whole walk, where it matters.
+- Without `still`, the engine draws fine lines of foam wherever water is about 5, 17 or 33 centimetres deep. Along a shore that is right. On a floor that is flooded a finger deep, it is everywhere.
+- Let the visitor see the water one step before they stand in it. A tree that lies across the gorge, and once more in the floor, says it better than any shore.
+- **Rings run outwards from every step,** and what is mirrored there trembles. You do not have to do anything for it. `look.mjs --walked` shows them, and footprints as well. Look back once in every place that is wet, sandy or white. Visitors do that.
+
 **Check.** Do heights agree? A reflection shows at once if something does not stand where it seems to stand (see [fault 5](#4-when-something-looks-wrong)).
 
 ### Plants and things
