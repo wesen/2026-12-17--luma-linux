@@ -96,7 +96,7 @@ export const landsAt = part => { const [i, t] = share(part); return { a: CHAPTER
 /** Light, air and time. They follow the way, and not the clock: nobody has to hurry. */
 export function skyAt(part) {
   const sky = usualSky(part); sky.air = PLAIN
-  for (const c of LIT) if (part > c.from && part <= c.to) {
+  for (const c of LIT) if (part >= c.from && part <= c.to) {
     const k = n => keyed(c.sky, part, n), i = Math.max(0, c.moods.findIndex(([p]) => p >= part) - 1), [from, a] = c.moods[i], [to, b] = c.moods[i + 1], t = smooth(from, to, part), A = AIRS[a] ?? PLAIN, B = AIRS[b] ?? PLAIN
     sky.sun = [k(1), k(2), k(3)]; sky.mist = k(4); Object.assign(sky, { a, b, t, air: Object.fromEntries(Object.keys(PLAIN).map(n => [n, Array.isArray(A[n]) ? A[n].map((v, q) => mix(v, B[n][q], t)) : mix(A[n], B[n], t)])) }); sky.air.mirror = c.mirror?.length ? keyed(c.mirror, part, 1) : 0; sky.air.lowmist = c.lowmist?.length ? keyed(c.lowmist, part, 1) : 0
   }
@@ -106,7 +106,7 @@ export function skyAt(part) {
 const AIRY = ['sky', 'haze', 'sun'], PAINT = Object.fromEntries(Object.entries(MOODS).map(([name, m]) => [name, Object.keys(m.colors ?? {}).every(c => AIRY.includes(c)) ? m.of : name]))
 /** In which colors the ground, the plants and the things are painted: a goes over into b by the share t. It follows the moods where somebody has composed the light, and elsewhere the palettes of the chapters. */
 export function paintAt(part) {
-  for (const c of LIT) if (part > c.from && part <= c.to) { const i = Math.max(0, c.moods.findIndex(([p]) => p >= part) - 1), [from, a] = c.moods[i], [to, b] = c.moods[i + 1]; return { a: PAINT[a] ?? a, b: PAINT[b] ?? b, t: smooth(from, to, part) } }
+  for (const c of LIT) if (part >= c.from && part <= c.to) { const i = Math.max(0, c.moods.findIndex(([p]) => p >= part) - 1), [from, a] = c.moods[i], [to, b] = c.moods[i + 1]; return { a: PAINT[a] ?? a, b: PAINT[b] ?? b, t: smooth(from, to, part) } }
   const { a, b, t } = landsAt(part); return { a: a.palette, b: b.palette, t }
 }
 /** All palettes that one part of the way can be painted in. */

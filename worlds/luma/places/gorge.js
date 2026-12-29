@@ -50,7 +50,7 @@ export default {
     lowmist: [[165, 0], [171, .6], [209, .6], [215, 0]],                          // it is twelve minutes past six, and one should see that
     /** The light. turn: from where the sun shines, in degrees, 0 is straight ahead on the map. high: how high it stands. power: how strong it is. */
     //        m   turn high power mist
-    sky:   [[  20, -60,  12, .22, 1.5],
+    sky:   [[  70,  11,   5, .16, 1],            // the Hollow ends as it began, blue. Its light is in hollow.js
             [  96,  11,   5, .7,  1.0],
             [ 164,  11,   5, .95,  .9],
             [ 184, -14,  10, 1,    .9],
@@ -58,7 +58,7 @@ export default {
             [ 264, -39,  19, 1,    .35],          // behind the arch the air is clear, and one sees the wheel of the next chapter
             [ 302, -40,  19.5, 1,  .38]],
     /** The colors of light and air. From one line to the next, one mood goes over into the other one. A name that is not below is a palette, with white light. */
-    moods: [[20, 'Lantern Marsh'], [56, 'Lantern Marsh'], [94, 'cold'], [128, 'cold'], [150, 'gate'], [168, 'gate'], [190, 'basin'], [302, 'basin']],
+    moods: [[70, 'hollow/blue'], [94, 'cold'], [128, 'cold'], [150, 'gate'], [168, 'gate'], [190, 'basin'], [302, 'basin']],
   },
   moods: {
     cold: { of: 'First Light', colors: { sky: '5a78b4', haze: 'c7a4b8', sun: 'ffd9a0', cliff: '6f6aa6', far: '9a8fc0' }, sunlight: [1.12, .82, .55], shade: [.66, .76, 1], dusk: ['6f7fb6', .8], halo: [-.06, -.12], leafy: 1, hills: 1 },
