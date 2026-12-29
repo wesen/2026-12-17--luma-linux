@@ -110,10 +110,10 @@ const known = new Map(); export const personOfRider = (i, m, pose) => { if (!kno
 // The two who sit beside the free window look at whoever stands before it. The others do it only in the tunnel, and then all of them: they bend forward, because they cannot see past each other. leans: how far.
 function looks(world, car, { i, most = 1.25, leans = 0 }) {
   let yaw = 0, nod = 0, lean = 0; return (q, now) => {
-    const { guest: g, dt } = now, R = world.now.ride, dark = R?.phase === 'tunnel', near = !R && Math.abs(i - FREE) === 1 && Math.hypot(g.x - q.x, g.z - q.z) < 3.3, s = .78 * q.size * Math.sin(lean), x = q.x + s * Math.sin(q.turn), z = q.z + s * Math.cos(q.turn); let to = .10 * Math.sin(2.3 * i + .23 * now.t), down = .03 * Math.sin(1.7 * i + .31 * now.t), far = 0
+    const { guest: g, dt } = now, R = world.now.ride, dark = !!R?.inside, near = !R && Math.abs(i - FREE) === 1 && Math.hypot(g.x - q.x, g.z - q.z) < 3.3, s = .78 * q.size * Math.sin(lean), x = q.x + s * Math.sin(q.turn), z = q.z + s * Math.cos(q.turn); let to = .10 * Math.sin(2.3 * i + .23 * now.t), down = .03 * Math.sin(1.7 * i + .31 * now.t), far = 0
     if (dark || near) { to = hold(turned(Math.atan2(g.x - x, g.z - z) - q.turn), -most, most); down = hold(-Math.atan2(g.y - q.y - 1.25 * q.size, Math.max(.4, Math.hypot(g.x - x, g.z - z))), -.7, .5); if (dark) far = leans } else if (most < .3) to *= .5
     // One after the other: whoever sits nearer notices it first.
-    const late = .5 + .34 * Math.abs(i - FREE); if (dark && R.since < late) { to = 0; down = 0 } if (dark && R.since < late + .5) far = 0; const k = (now.fresh ? 1e3 : dt); yaw += (to - yaw) * (1 - Math.exp(-2.3 * k)); nod += (down - nod) * (1 - Math.exp(-2.3 * k)); lean += (far - lean) * (1 - Math.exp(-1.9 * k)); Object.assign(q, { yaw, nod, lean, tilt: .55 * lean * Math.sin(yaw) })
+    const late = .5 + .34 * Math.abs(i - FREE); if (dark && R.phase === 'tunnel') { if (R.since < late) { to = 0; down = 0 } if (R.since < late + .5) far = 0 } const k = (now.fresh ? 1e3 : dt); yaw += (to - yaw) * (1 - Math.exp(-2.3 * k)); nod += (down - nod) * (1 - Math.exp(-2.3 * k)); lean += (far - lean) * (1 - Math.exp(-1.9 * k)); Object.assign(q, { yaw, nod, lean, tilt: .55 * lean * Math.sin(yaw) })
   }
 }
 // The seven who need no room bend forward like a hand of cards that somebody opens.

@@ -14,6 +14,7 @@ What seems to be expensive, one line each. Nothing here has been worked on yet: 
 - **The line under the gates** draws 26 people with real faces in their finest form for whoever stands beside it.
 - **Around somebody the print looks at up to 16 more points** for every point of his outline, to see whether it is dark behind him (`behind_` in ninetynine.js).
 - **In the last train sit thirteen people with real faces**, all of them within five metres, in their finest form. And everybody who has stayed is made while one rides through the tunnel, one in every third picture: about 0.2 seconds each. Nobody has looked yet whether one notices that in the glasses.
+- **In the tunnel twelve more of them are drawn in the pane** (pane.js), also with real faces, about a metre in front of one. They are the same people once more, so nothing new has to be made for them. At the same time those for the white plain are made.
 - **The hair in the corridor of the School** grows with every round, up to the floor, and all of it is drawn anew when it has grown.
 - **The land has holes** in two places: on the slope behind the School, on every fourth night (`holes.js`), and where the last train goes into the mountain (`openedFor` in `farewell.js`). For the second one the picture of the land is asked anew while one rides.
 - **Two hundred hairs in the Combed Wood** are bent by the program in ten steps each, for every one of their points: those on the slope, and those that close over the trail above it (`RISES` in hairs.js).
