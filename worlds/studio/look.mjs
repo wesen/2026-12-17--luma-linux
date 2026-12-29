@@ -22,6 +22,15 @@ try {
   if (friend) await b.page.evaluate(async () => {
     const [{ part, points }, { friend }] = await Promise.all(['/lib/core.js', '/luma/cast.js'].map(p => import(p))), place = window.S.stage.add('companion', part('companion place').emit(friend(), points([[0, 0]])), { at: [0, 0], radius: 5, palette: 'Lantern Marsh', always: true }); window.friend = place.graph.find('wick')[0]
   })
+  // The nine hundred who rise when the small one comes back. In the walk they wake up when somebody comes near, so whoever stands here has woken all of them on the way.
+  if (friend) await b.page.evaluate(async stops => {
+    const { V, stage } = window.S, from = V.MIDDLES[V.CHAPTERS.findIndex(c => c.id === 'bloom')] - 66; if (!stops.some(m => m > from - 24)) return
+    const [{ Swarm, lampsOf }, { clear }] = await Promise.all(['/luma/vast.js', '/luma/cast.js'].map(p => import(p))); stage.scenery.formsOf('spark')
+    const swarm = new Swarm(stage.scenery, 'spark', lampsOf(from, clear)); window.crowd = (m, time) => {
+      swarm.reset(); for (let q = from - 8; q <= m; q += 6) { const w = V.wayAt(q); for (const s of swarm.all) if (Math.hypot(s.x - w.x, s.z - w.z) < 24) { s.called = true; s.late = 0; s.up = 1 } }
+      const w = V.wayAt(m); swarm.step(time, 0, w.x, w.z, m > from - 8, V.LENGTH - m < 52 ? .5 : 0)
+    }
+  }, stops)
   ready = Date.now() - t0
   for (const pose of poses) {
     const [m, turn = 0, tilt = -3, aside = 0, up = 0] = pose.split(':').map(Number)
@@ -33,6 +42,7 @@ try {
         const { V } = s, middle = id => V.MIDDLES[V.CHAPTERS.findIndex(c => c.id === id)], gone = m > middle('dark') - 38 && m < middle('bloom') - 74, asleep = m < 6, shows = asleep || gone ? null : V.showsAt(m), quiet = Math.min(V.quietAt(m + 5.5), shows?.light ?? 1), [x, z] = shows ? [shows.x, shows.z] : asleep ? V.spotOf(8, 2.6) : gone ? V.spotOf(middle('dark') - 35, 1.1) : V.spotOf(Math.min(V.LENGTH, m + 5.5), 1.35), p = head.position
         Object.assign(window.friend.self, { heading: shows ? shows.heading : Math.atan2(p.x - x, p.z - z), light: asleep || gone ? 0 : .77 * quiet, ready: asleep || gone ? 0 : .3 + .7 * quiet }); Object.assign(window.friend.self.at, { x, y: Math.max(stage.heights.at(x, z), -.05), z })
       }
+      window.crowd?.(m, time + 60)
       for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.tick(time + k / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
       const grab = () => {
         const {w, h} = stage.held_, d = new Uint8Array(4 * w * h), c = document.createElement('canvas'); c.width = w; c.height = h

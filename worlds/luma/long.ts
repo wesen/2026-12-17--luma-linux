@@ -10,7 +10,7 @@ import {PINS, pinned, solids, type Graph, type Told} from './regions.js'
 import {ballOf, cornersOf} from './six.ts'
 import {MARKS, Story, type Happening} from './story.ts'
 import {CHAPTERS, LENGTH, MIDDLES, beyond, chapterAt, composedAt, skyAt, smooth, toWay, wayAt, wideAt, type Sky} from './valley.js'
-import {Hill, Swarm, Vast, type Copied, type Placed} from './vast.js'
+import {Hill, Swarm, Vast, lampsOf, type Copied, type Placed} from './vast.js'
 import type {Page, Thing} from './wander.ts'
 
 const WAY = 'way/', M = Object.fromEntries(CHAPTERS.map((c, i) => [c.id, MIDDLES[i]])) as Record<string, number>
@@ -62,13 +62,7 @@ export function long(front:T.Scene):Realm {
     tall = byName.get('tall')?.graph.find('snuffer')[0]; lure = byName.get('tall')?.graph.find('wick')[0]; watcher = byName.get('sleeper')?.guests[0]; walker = byName.get('porter')?.graph.find('porter')[0]; follower = byName.get('porter')?.graph.find('small porter')[0]
     hill = new Hill(scenery, 'hill', GIANT, {palette: 'Coral Sky'})
     // The thousand: some at the place where they wake up, and the others along the way to the sea.
-    const homesOf:{x:number, z:number, palette:string}[] = []; let k = 7
-    const roll = () => { k = Math.imul(k ^ k >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; const v = Math.imul(k ^ k >>> 12, 0x297a2d39); return ((v ^ v >>> 15) >>> 0) / 4294967296 }
-    for (let i = 0; i < 900; i++) {
-      const close = i < 330, m = close ? MARKS.crowd - 4 + 46 * roll() : MARKS.crowd + 30 + (LENGTH - 40 - MARKS.crowd - 30) * roll() ** 1.25, w = wayAt(m), off = (roll() < .5 ? -1 : 1) * (2.4 + (close ? 15 : 24) * roll() ** 1.4), x = w.x + off * Math.cos(w.turn), z = w.z - off * Math.sin(w.turn)
-      if (clear(x, z) > 0) homesOf.push({x, z, palette: skyAt(w.part).t < .5 ? skyAt(w.part).a : skyAt(w.part).b})
-    }
-    swarm = new Swarm(scenery, 'spark', homesOf.map(h => ({...h, palette: ['Night Bloom', 'Lantern Marsh', 'Coral Sky'].includes(h.palette) ? h.palette : 'Night Bloom'}))); yield
+    swarm = new Swarm(scenery, 'spark', lampsOf(MARKS.crowd, clear)); yield
   }
   const work = build(), all = Object.values(KINDS).reduce((n:number, k) => n + 2 * ((k as {variants?:number}).variants ?? 2), 0) + PLACES.length; let done = 0, ready = false
 

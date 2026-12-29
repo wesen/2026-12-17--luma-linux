@@ -12,6 +12,7 @@ export declare class Scenery {
   count:number
   queue:unknown[]
 }
+export declare function lampsOf(from:number, clear:(x:number, z:number) => number):{x:number, z:number, palette:string}[]
 export declare class Swarm {
   constructor(scenery:Scenery, kind:string, homes:{x:number, z:number, palette:string}[])
   awake:number

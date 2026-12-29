@@ -11,7 +11,7 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, CLEARINGS, Heights, LENGTH, PONDS, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, toWay, trailAt, smooth } from './valley.js'
+import { CHAPTERS, CLEARINGS, Heights, LENGTH, PONDS, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, skyAt, toWay, trailAt, smooth, wayAt } from './valley.js'
 import { Ridge } from './ridge.js'
 import { DryWalls } from './drywall.js'
 import { COMPOSED } from './compose.js'
@@ -291,8 +291,19 @@ export class Scenery {
 
 // ---------------------------------------------------------------- the thousand, and the hill
 
+/** Where the nine hundred small ones live: a good third of them around the place where they rise, `from` meters along the way, and the others from there to the sea. clear: how much room there is. */
+export function lampsOf(from, clear) {
+  const homes = []; let k = 7
+  const roll = () => { k = Math.imul(k ^ k >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; const v = Math.imul(k ^ k >>> 12, 0x297a2d39); return ((v ^ v >>> 15) >>> 0) / 4294967296 }
+  for (let i = 0; i < 900; i++) {
+    const close = i < 330, m = close ? from - 4 + 46 * roll() : from + 30 + (LENGTH - 40 - from - 30) * roll() ** 1.25, w = wayAt(m), off = (roll() < .5 ? -1 : 1) * (2.4 + (close ? 15 : 24) * roll() ** 1.4), x = w.x + off * Math.cos(w.turn), z = w.z - off * Math.sin(w.turn), { a, b, t } = skyAt(w.part), palette = t < .5 ? a : b
+    if (clear(x, z) > 0) homes.push({ x, z, palette: ['Night Bloom', 'Lantern Marsh', 'Coral Sky'].includes(palette) ? palette : 'Night Bloom' })
+  }
+  return homes
+}
+
 /** Many small lights in the air. Each sleeps in the grass until the wearer comes, then rises, and drifts around its place. */
-export class Swarm {
+export class Swarm {          // where they live: lampsOf()
   /** homes: [{ x, z, palette }]. */
   constructor(scenery, kind, homes) {
     this.scenery = scenery; const v = scenery.prepared.get(kind)[0]
