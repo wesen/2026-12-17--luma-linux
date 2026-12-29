@@ -48,9 +48,23 @@ export default {
             [1954, 58, 8,  1,   .60],
             [2050, 60, 8.5, .98, .66],
             [2090, 61, 8.5, .98, .66]],          // from here on the next chapter has the light (basin.js)
-    moods: [[1716, 'line'], [2090, 'line']],
+    moods: [[1716, 'arrival'], [1724, 'arrival'], [1740, 'line'], [2090, 'line']],
   },
   moods: {
+    // A paler, greyer snow at the threshold, so the cold arrives from the shallows before the blue of the Long White takes over.
+    arrival: {
+      of: 'Glass Tundra',
+      colors: {
+        sky: '9bb8d2', haze: 'eee7e4', sun: 'fff4e0',
+        far: 'b9b7d0', cliff: 'a1a3c1', range: '8086a9', ridge: '5e648d', dark: '343a61', ink: '21264a',
+        lawn: 'd6dce8', turf: 'b8c0d6', under: '7884a6',
+        stone: 'eef1f6', foam: 'f8fafc', slate: '9fa9c0', wood: 'cfd4de',
+        moss: 'd3dbe4', mint: 'eef3f8', petal: 'e6cfd7', flower: 'd49aa8', straw: 'e9e0c9', light: 'fbf8ef',
+      },
+      sunlight: [1.08, .98, .90], shade: [.72, .78, 1.0],
+      dusk: ['929bc2', .58], halo: [-.04, -.08],
+      leafy: 1, hills: 0, clouds: 0,
+    },
     line: {
       of: 'Glass Tundra',
       colors: {
@@ -86,6 +100,10 @@ export default {
   // One sees the harp from the way in, tiny, in the gap at the end of the fold.
   landmarks: { note: { see: 260 } },
   things: [
+    // The last bare footprints come up from the shallows and end at the edge of the white plain.
+    ['barewalk', [1702, .95], { size: 1.0, seen: 60, room: 0, up: .012 }],
+    ['barewalk', [1710, .95], { size: 1.0, seen: 60, room: 0, up: .012 }],
+    ['barewalk', [1718, .85], { size: 1.0, seen: 60, room: 0, up: .012 }],
     // Half-buried dark stones just right of the footprints, a broken seam in the snow.
     ['darkrock', [1754, 3.0], { size: 1.0, seen: 130, room: 1.0 }],
     ['darkrock', [1794, 4.0], { size: 1.3, seen: 150, room: 1.2 }],
