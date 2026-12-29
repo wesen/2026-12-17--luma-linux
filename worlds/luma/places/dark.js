@@ -6,6 +6,8 @@
 // It gets narrower until 2790, where the way turns. The turn hides what comes. Behind it there is a sill, and from there one sees everything at once.
 //
 // Everything that an artist says about this chapter stands here. README.md explains the words. Places are [meters along the way, meters to the right of it], so the left side is below 0.
+import { tube, turned } from '../../lib/shapes.js'
+
 export default {
   land: {
     from: 2548, to: 2850, fade: 24, ledges: 3,
@@ -43,7 +45,7 @@ export default {
     // The last of the sky hangs in the mist. The haze is much lighter than anything that stands here, so whatever is near becomes an outline.
     gloom: { of: 'The Dark', colors: { sky: '23214e', haze: '918cc9', sun: 'a29dd8', wood: '3f3968', moss: '2e2a5c', mint: '3a3670' }, sunlight: [.8, .86, 1.15], shade: [.6, .66, 1.05], dusk: ['3a3672', .4], halo: [0, 0], leafy: 0, hills: 0 },
     // The lamp is out, and one sees for the first time how many stars there are. The walls go black, the sky holds them, and the water carries them twice.
-    starlit: { of: 'The Dark', colors: { sky: '1c1a50', haze: '5c58a4', sun: '8f8ad0', wood: '2a2650', stone: '1e1b4a', slate: '191648', moss: '302c60', mint: '3c3878', deep: '070718', water: '0b0a26', petal: 'd8d4f0', flower: 'eceafb' }, sunlight: [.7, .76, 1.08], shade: [.58, .62, .98], dusk: ['191552', .3], halo: [0, 0], leafy: 0, hills: 0, starry: 1, still: 1 },
+    starlit: { of: 'The Dark', colors: { sky: '1c1a50', haze: '5c58a4', sun: 'c6c2f8', wood: '2a2650', stone: '1e1b4a', slate: '191648', moss: '302c60', mint: '3c3878', deep: '070718', water: '0b0a26', petal: 'd8d4f0', flower: 'eceafb' }, sunlight: [.7, .76, 1.08], shade: [.58, .62, .98], dusk: ['191552', .3], halo: [0, 0], leafy: 0, hills: 0, starry: 1, still: 1 },
   },
   // The gorge once more, without a sun. Only what needs no light, and nothing that shines.
   plants: ({ biotope, kit, by, front }) => biotope('The Dark')
@@ -62,6 +64,8 @@ export default {
     ['gapfern', [2613.5, -3.2], { seen: 60, room: .6 }],
     // Fallen trees. Here they are only black beams across the last of the sky.
     ['crossing', [2694, .4, -14], { seen: 130, up: 9.5, lean: 8 }],
+    // Somebody who went ahead has hung a lamp on it. It is the only warm thing in this gorge, and one sees it when one's own light has gone out: once above the water, and once in it.
+    ['waylamp', [2693.4, -.5], { up: 9.2, seen: 48, size: 1.55 }],
     ['crossing', [2742, -.6, 11], { seen: 130, up: 8, lean: -7, size: .9 }],
   ],
   shows: [{ from: 2560, to: 2578, at: [2574.4, 2.6], looks: [2572, 1.7] },   // beside the stones, until one has read what lies under them
@@ -70,5 +74,12 @@ export default {
   notes: [
     [2572, 1.7, 'It is dark from here on. If your light goes out, keep walking. Do not look for it. That is all we know, and it was enough.'],
   ],
-  models: { gapfern: ({ kit }) => kit.fernlet({ height: 1.1 }) },
+  models: {
+    gapfern: ({ kit }) => kit.fernlet({ height: 1.1 }),
+    // It hangs down from the point where it is put: a cord, a hood, and a small flame behind glass.
+    waylamp: ({ part, points }) => part('waylamp')
+      .shape(tube([[0, .3, 0], [.05, -1.6, .03], [0, -3.3, 0]], .018).sides(5).steps(9)).marks('plain').tint('#14122c').shade('#0c0a1c')
+      .emit(part('hood').shape(turned([[.02, .3], [.1, .24], [.26, .06], [.3, -.02], [.27, -.03]]).sides(10)).marks('plain').tint('#1c1a3a').shade('#0c0a1c').lift(-3.56), points([[0, 0]]))
+      .emit(part('flame').shape(turned([[.02, .02], [.15, -.04], [.2, -.2], [.17, -.36], [.06, -.46], [.01, -.47]]).sides(12)).marks('plain').tint('#ffc65a').fade('#fff0b8').shade('#ff9c3c').glow(1.2).reach(2).lift(-3.56), points([[0, 0]])),
+  },
 }
