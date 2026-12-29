@@ -80,7 +80,7 @@ export default {
   },
   models: {
     darkrock: { make: ({ kit }) => kit.mossrock({ size: 1 }), swap: { stone: 'ink' } },
-    cupwarm: { make: ({ kit }) => kit.cup({ size: 1.9, full: true, tint: 'straw' }), swap: { flower: 'straw' } },
+    cupwarm: ({ kit }) => kit.warmcup({ size: 1.9 }),          // it stands again at the camp under the ribs, on the bench of Thirty Doors, and beside the fourth blanket
   },
   // One sees the harp from the way in, tiny, in the gap at the end of the fold.
   landmarks: { note: { see: 260 } },

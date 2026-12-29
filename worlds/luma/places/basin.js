@@ -118,12 +118,13 @@ export default {
     .cover(kit.shingle(), { apart: 1.4, size: [.6, .9], dense: ({ way }) => .5 * by(way, 3), name: 'pebbles', triangles: 420 })
     .rocks(...finds(kit.skull({ size: 1.2 }), kit.jug(), kit.monolith({ height: 1.8 }), kit.shell())),
   models: {
+    bedrolls: ({ kit }) => kit.blankets({ slept: ['rolled', 'rolled', 'rolled', false], wide: 40 }),
     cart: ({ kit }) => kit.cart(),
     theirhat: ({ kit, part, points }) => part('theirhat').emit(kit.boulder({ size: .5 })).emit(kit.hat({ ribbon: 'red' }).lift(.4), points([[0, 0, 0]])),
   },
   things: [
     // The three who are always one step ahead have stopped here. Their fire still burns (cast.js), and one should see from the trail that they cannot be far.
-    ['cart', [2293.5, -16.9, 215], { seen: 130, room: 1.2 }], ['theirhat', [2290.7, -15.4, 30], { seen: 70, room: .6 }],
+    ['cart', [2293.5, -16.9, 215], { seen: 130, room: 1.2 }], ['theirhat', [2290.7, -15.4, 30], { seen: 70, room: .6 }], ['bedrolls', [2287.6, -16.4, 40], { seen: 100, room: 1.6 }],          // three are rolled up. The fourth one lies there, and beside it stands the cup from the snow
     ['hull', [2208, -27, 60], { seen: 220, room: 8 }],
     ['ribs', [2290, -18, 28], { size: .9, seen: 240, room: 5 }],
     ['fewribs', [2368, 21, 110], { seen: 180, room: 4 }],

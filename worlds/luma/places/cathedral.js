@@ -75,6 +75,7 @@ export default {
   shows: [{ from: 833, to: 848, at: [844.4, 2.5], looks: [846, 4] }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
+    [841, 1.9, 'You forgot your hat. We have put it where the sun finds it.'],
     [934, -2, 'The youngest asked who has built this. For a while nobody said anything. Then the oldest said: rain.'],
   ],
 }

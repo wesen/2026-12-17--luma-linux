@@ -106,16 +106,18 @@ const strip = rows => shape.from({ ...stateOf(shape('strip', () => {
 // #endregion
 // #region cup
 // full: whether something warm is in it. A cup that somebody left long ago is empty.
-export const cup = asks('kit.cup', { size: 1, full: false, tint: 'petal' }, ({ size, full, tint }) => {
+export const cup = asks('kit.cup', { size: 1, full: false, tint: 'petal', shade: 'stain', fade: null, tea: 'flower' }, ({ size, full, tint, shade, fade, tea }) => {
   const steam = part('steam').where(() => full).marks('veil').tint('foam').shade('foam').glow(.3).sway(2).lift(.16)
     .shape(tube([[0, 0, 0], [.03, .12, 0], [-.03, .26, .01], [.02, .42, 0]], u => .012 * (1 - u) + .002).sides(5).steps(12))
     .size(live(({ t, i }) => [1, .7 + .3 * Math.sin(1.3 * t + 2 * i), 1])).turn(({ i }) => 140 * i)
-  return part('cup').size(size).marks('agate').grain(.8).tint(tint).shade('stain')
+  return part('cup').size(size).marks('agate').grain(.8).tint(tint).shade(shade).fade(fade ?? tint)
     .shape(turned([[.05, 0], [.11, .02], [.15, .1], [.13, .17], [.11, .16], [.12, .1], [.05, .05], [0, .05]]).sides(22))
     .emit(part('tea').where(() => full).shape(orb({ size: .21, squash: .1, detail: 2 }))
-      .tint('flower').fade('straw').glow(.25).lift(.13))
+      .tint(tea).fade('straw').glow(.25).lift(.13))
     .emit(steam, times(2))
 })
+// Somebody has made tea for one who has not come yet. Its colors are its own and do not follow the place, so that one recognizes it: it is the same cup each time.
+export const warmcup = asks('kit.warmcup', { size: 1 }, ({ size }) => cup({ size, full: true, tint: '#f2e3c6', shade: '#c8452a', fade: '#ee9a45', tea: '#ff9b42' }))
 // #endregion
 // #region shoes
 // The shoes of people who have gone on barefoot: one pair for each size. Whoever is small has not put them down properly.
@@ -136,10 +138,14 @@ export const blankets = asks('kit.blankets', { slept: [true, true, true, false],
   const used = i => sheet((u, v) => { const far = 1.42 - .62 * v, z = .02 + u * far, out = .2 * u * u * (1 - v), fold = .05 + .11 * Math.abs(Math.sin(5.2 * u + 3.1 * v + 2 * i)) * (.35 + .65 * u) + .05 * noise(4 * u + 9 * i, 5 * v)
     return [.86 * (v - .5) - out + .05 * Math.sin(7 * u + i), .05 + fold * (1 - .7 * Math.abs(2 * v - 1) ** 6), z] }, { rows: 16, columns: 12 })
   const neat = sheet((u, v) => [.9 * (v - .5), .085 - .035 * Math.abs(2 * v - 1) ** 8, .02 + 1.28 * u], { rows: 6, columns: 10 }), turned_ = sheet((u, v) => [.9 * (v - .5), .1 - .035 * Math.abs(2 * v - 1) ** 8, 1.3 - .26 * u], { rows: 3, columns: 10 })
+  // Rolled up and tied, ready to go on.
+  const rolled = i => part('rolled').size(sizes[i % sizes.length]).marks('agate').grain(.4).tint(tints[i % tints.length]).shade('wine').fade('straw').shape(turned([[0, -.44], [.12, -.44], [.17, -.4], [.18, 0], [.17, .4], [.12, .44], [0, .44]]).sides(20)).lift(.18).tilt(90)
+    .emit(part('strap').tint('stain').shade('dark').shape(turned([[.175, -.03], [.195, -.03], [.195, .03], [.175, .03]]).sides(20)), points([[0, 0], [0, 0]]), s => s.lift(({ i }) => [-.22, .22][i]))
   return slept.reduce((all, was, i) => { const a = (slept.length > 1 ? i / (slept.length - 1) - .5 : 0) * wide, s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180)
+    if (was === 'rolled') return all.emit(rolled(i), points([[-.62 + .1 * (i % 2), .3 + .46 * i, 84 + 9 * (i % 3)]]))
     const bed = part('bed').size(sizes[i % sizes.length]).emit(part('mat').marks('agate').grain(.5).tint('straw').shade('stain').shape(mat).push(.95))
       .emit(part('roll').marks('agate').tint('foam').shade('stone').shape(roll)).emit(part('blanket').marks('agate').grain(.3).tint(tints[i % tints.length]).shade('wine').fade('straw').shape(was ? used(i) : neat))
-    return all.emit(was ? bed : bed.emit(part('edge').tint('foam').shade('stone').shape(turned_)).emit(cup({ full: true }), points([[.62, 1.3]])), points([[.85 * s, .85 * c, a]])) }, part('blankets'))
+    return all.emit(was ? bed : bed.emit(part('edge').tint('foam').shade('stone').shape(turned_)).emit(warmcup({ size: 1.25 }), points([[.66, 1.3]])), points([[.85 * s, .85 * c, a]])) }, part('blankets'))
 })
 // #endregion
 // #region bench
