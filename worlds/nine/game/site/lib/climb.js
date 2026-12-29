@@ -11,7 +11,7 @@ import { bonesOf } from './figure.js'
 import { FACE, personWith } from './necks.js'
 import { glow, lookout, ROOM, toWorld } from './lookout.js'
 import { gazeFrom, turned } from './standing.js'
-import { stays, staysOf } from './stays.js'
+import { knows, stays, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 import { Throng } from './throng.js'
 import { stands, unseen } from './wake.js'
@@ -34,13 +34,16 @@ vec3 round_(vec3 p,vec3 a){vec3 s=sin(a),c=cos(a);p.xy=vec2(p.x*c.z+p.y*s.z,p.y*
 void bend(inout vec3 p,inout vec3 n,vec3 hip,float limb,Body b){filmed(p,n,0.,0.);float w=hip.z;if(w==0.)return;if(w<0.){p=base_;return;}
   if(w>1.5){p=round_(p-pivot_,rowB.yzw)+head_;n=round_(n,rowB.yzw);return;}
   float s=min(w,.9999)*${POINTS - 1}.;int i=int(s);float f=s-float(i),f2=f*f,f3=f2*f;vec3 P=way_[i],Q=way_[i+1],a=.5*(Q-way_[max(i-1,0)]),c=.5*(way_[min(i+2,${POINTS - 1})]-P),m=(2.*f3-3.*f2+1.)*P+(f3-2.*f2+f)*a+(3.*f2-2.*f3)*Q+(f3-f2)*c,t=normalize((6.*f2-6.*f)*(P-Q)+(3.*f2-4.*f+1.)*a+(3.*f2-2.*f)*c+vec3(1e-6,1e-5,0.));
-  vec3 e=normalize(vec3(1.,0.,0.)-t*t.x),r=cross(e,t),W=b.at+b.x*m.x+b.y*m.y+b.z*m.z;p*=max(1.,distance(W,eye)*perPixel*.8/.05);p=m+e*p.x+r*p.z;n=normalize(e*n.x+r*n.z);}`
+  vec3 q=normalize(mix(vec3(1.,0.,0.),vec3(0.,0.,1.),smoothstep(.45,.62,w))),e=normalize(q-t*dot(q,t)),r=cross(e,t),W=b.at+b.x*m.x+b.y*m.y+b.z*m.z;p*=max(1.,distance(W,eye)*perPixel*.8/.05);p=m+e*p.x+r*p.z;n=normalize(e*n.x+r*n.z);}`
 const turnedBy = ([x, y, z], [yaw, nod, tilt]) => { let c = Math.cos(tilt), s = Math.sin(tilt); [x, y] = [x * c + y * s, y * c - x * s]; c = Math.cos(nod); s = Math.sin(nod); [y, z] = [y * c - z * s, z * c + y * s]; c = Math.cos(yaw); s = Math.sin(yaw); return [x * c + z * s, y, z * c - x * s] }
+// q: which way is sideways, for what is round about the neck. It must never point along it. So it is x as long as the neck goes up, over and down, and z in the loop below the head. (Where it did, the neck had a crease.)
 // Where the neck ends in the head, and where it is shortly before that.
 const JOINT = [0, -.062, -.012], BELOW = [0, -.20, -.045]
+// Somebody whose neck can take any way. way: POINTS places along it, and head: where the head is, all of them seen from his feet. A: where he stands, B: his size, and how far the head is turned, looks down and is tilted.
+const wayOn = (stage, name, p) => { const way = Array.from({ length: POINTS }, () => new T.Vector3()), head = new T.Vector3(), [A, B] = [new Float32Array(4), new Float32Array(4)], t = new Throng(stage, { name, bodies: p.bodies, uniforms: { ...p.uniforms, way_: way, head_: head }, many: 1, motion: p.glsl + NECKED, rows: 2 }); return { t, way, head, A, B, put(form) { t.put([A, B], i => i || !B[0] ? -1 : form) } } }
 let lean = null; const leaner = () => lean ??= personWith({ wear: 'coat', face: { ...FACE, seed: 12, open: .8 } }, 9, LEAN)
 export function leanerOn(stage, name) {
-  const p = leaner(), way = Array.from({ length: POINTS }, () => new T.Vector3()), head = new T.Vector3(), [A, B] = [new Float32Array(4), new Float32Array(4)], t = new Throng(stage, { name, bodies: p.bodies, uniforms: { ...p.uniforms, way_: way, head_: head }, many: 1, motion: p.glsl + NECKED, rows: 2 })
+  const p = leaner(), { t, way, head, A, B, put } = wayOn(stage, name, p)
   const base = p.base, home = [base[0], base[1] + .30, base[2] + .16], lines = [DOWN, OVER].map(l => lineOf([base, ...l]))
   // out: how much of the way the head has gone, from 0, where the head of an ordinary person is, to 1. over: it takes the way over the roof. sway: how far it moves by itself.
   return { t, home, way, head, reach: over => lines[+!!over].long, set({ x, y, z, turn, size = 1, out = 1, over = false, look = [0, 0, 0], sway = [0, 0] }) {
@@ -51,7 +54,7 @@ export function leanerOn(stage, name) {
     for (let j = 1; j < 4; j++) { const w = j / 4, f = Math.PI * w, k = (1 - Math.cos(f)) / 2, straight = on(last + (s - last) * .6 * w).map((v, q) => mix(v, below[q], w * w)), round = [mix(a[0], below[0], k), mix(a[1], below[1], w * w) - DEEP_ * Math.sin(f), mix(a[2], below[2], k)]; way[ALONG - 1 + j].set(...straight.map((v, q) => mix(v, round[q], bow))) }
     way[POINTS - 2].set(...below); way[POINTS - 1].set(...turnedBy(JOINT, look).map((v, k) => end[k] + v)); head.set(...end)
     A.set([x, z, turn, y]); B.set([size, ...look]); const c = Math.cos(turn), n = Math.sin(turn); return { x: x + size * (end[0] * c + end[2] * n), y: y + size * end[1], z: z + size * (end[2] * c - end[0] * n) }
-  }, put(form) { t.put([A, B], i => i || !B[0] ? -1 : form) } }
+  }, put }
 }
 // #endregion
 
@@ -133,8 +136,24 @@ export function livingOn(stage, world, stand, steps) {
   ]
 }
 let made = null; const built = () => made ??= { house: lookout(), light: glow() }
+// On the plain behind the mountain (farewell.js) there is no roof over which his neck could go, so it goes straight up. From the train one sees a coat, and above it a neck that leaves the window at the top.
+// When he is nearly there, the head comes down from above to the window, looks who it is, as they do in the lanes, and goes along with the train for as long as the neck reaches. UP: how high his head is. DOWN_: so many meters before the window it begins to come down, and there it has arrived. NEAR: so far from one's eyes it stays. FOLLOWS: so far it goes along, and in LAST meters more it comes to rest.
+const UP = 6.6, DOWN_ = [7.5, .9], NEAR = 1.25, FOLLOWS = 3.6, LAST = 1.7
+// The neck comes down beside the head and goes up into it, in a loop that one can see. One that bends right below the chin looks as if it ended there. So the loop opens long before the head has arrived, and the places by which the program knows its way lie closer together there: CLOSE, in meters.
+const CLOSE = .2
+const bows = (stage, face) => {
+  const p = personWith({ wear: 'coat', seed: 5, face }, 0), [bx, by, bz] = p.base, { t, way, head, A, B, put } = wayOn(stage, 'stayed, terraces', p)
+  return { t, tend(_, { guest: g, eye }, { x, y, z, turn, ahead, high }) {
+    const size = high / EYES, s = Math.sin(turn), c = Math.cos(turn), dx = g.x - x, dz = g.z - z, at = [(dx * c - dz * s) / size, (g.y - y) / size, (dx * s + dz * c) / size], k = soft(...DOWN_, ahead), goes = at[0] > -FOLLOWS ? at[0] : -FOLLOWS - LAST * (1 - Math.exp((at[0] + FOLLOWS) / LAST))
+    // It comes down beside the middle of the window, so one sees past it how far away the coat is.
+    const end = [mix(0, goes - .12, k), mix(UP, at[1] + .04, k), mix(-.35, at[2] - NEAR / size, k)], [u, v, w] = at.map((q, i) => q - end[i]), to = soft(.12, .72, k), look = [mix(-.96 * Math.PI, Math.atan2(u, w), to), mix(.04, hold(Math.atan2(-v, Math.hypot(u, w)), -.6, 1.15), to), .16 * soft(.82, 1, k)], [ex, ey, ez] = end, below = turnedBy(BELOW, look).map((q, i) => end[i] + q)
+    const opens = soft(.02, .45, k), far = i => [bx, mix(by, UP - .3, i / 7), mix(bz, -.36, (i / 7) ** 2)], near = [[.03 * goes, at[1] + .80, .03], [.20 * goes, at[1] + 1.75, .32], [.62 * goes + .2, at[1] + 2.1, 1.02], [ex + .50, ey + 1.0, ez - .16], [ex + .49, ey + .02, ez - .10], [ex + .27, ey - .43, ez - .07]]
+    const line = lineOf([p.base, ...near.map((q, i) => far(i + 1).map((o, j) => mix(o, q[j], i < 3 ? k : opens))), below, turnedBy(JOINT, look).map((q, i) => end[i] + q)]), last = Math.min(1, CLOSE * (POINTS - 1) / line.long); way.forEach((q, i) => { const e = i / (POINTS - 1); q.set(...line.at(line.long * (last * e + (1 - last) * (1 - (1 - e) * (1 - e))))) }); head.set(...end)
+    A.set([x, z, turn, y]); B.set([size, ...look]); const away = Math.hypot(eye[0] - x, eye[2] - z); put(away < 12 ? 0 : away < 30 ? 1 : 2); return { near: away < 24 }
+  } }
+}
 export const lookoutIn = (housesOf, ...steps) => (place, world) => {
-  const q = housesOf(world).find(h => h.own === 'window'); if (!q) return []; const stand = standOf(q, place, world.options.water), [x, , z] = stand.at, { house, light } = built()
+  const q = housesOf(world).find(h => h.own === 'window'); if (!q) return []; const stand = standOf(q, place, world.options.water), [x, , z] = stand.at; knows(world, KEY, { own: bows, at: toWorld(stand)(ROOM.free).filter((_, i) => i !== 1), facing: stand.turn }); const { house, light } = built()
   return [{ key: 'lookout', at: [x, z], y: q.y, turn: stand.turn / RAD, part: part('lookout').emit(house, here).emit(part('window').size(live(() => world.now.lookout?.inside ? .0002 : 1)).emit(light, here), here) }, { key: 'whoever looks out', at: [x, z], y: q.y, turn: 0, part: keeper('lookout', stage => livingOn(stage, world, stand, steps.map(p => place.place(...p))), world) }]
 }
 // #endregion

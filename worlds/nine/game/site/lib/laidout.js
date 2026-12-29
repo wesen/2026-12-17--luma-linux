@@ -3,13 +3,13 @@
 //   fish()                                     a big one
 //   roomhouse()                                a house with two floors and everything that is in it, so that one can look into every room
 //   rowsFrom(15)                               what lies in which row, for the furnishing of regions/sands.js
-//   taken()                                    a shadow in the free place, cut like everything else
+//   taken({ air: .3, coat: true })             a shadow in the free place, cut like everything else. air: how far one slice is from the next. coat: of somebody whose arms lie close to his coat, so that one knows it from far away as well
 //   pinwheel()                                 of red paper. It turns although there is no wind
 import { part, live } from './core.js'
 import { ware, LOOKS, umbrella, lantern, jar, cup, kettle, clock, chest, doll, sandals } from './wares.js'
 import { bicycle, cart, sewing, radio, stove, piano, drum, bucket, bedding, suitcase, paperdoor, desk, mask, mirror, abacus } from './household.js'
 import { sliced, partOf, recordOf } from './wrongs.js'
-import { shadowed } from './longones.js'
+import { shadowed, smoothed } from './longones.js'
 import { Draft, woven, gathered, warped, boxOf, lerp, hold, soft, sin, cos, TAU, once } from './solids.js'
 
 const kept = new Map(), made = (key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key) }
@@ -52,8 +52,9 @@ export const empty = () => made('empty', () => { const h = new Draft('empty'), w
 
 // #region taken
 // The same place, as soon as somebody lies in it: a shadow, cut into five slices like everything else here. Its head lies to the north.
-export const taken = () => made('taken', () => { const h = new Draft('taken'), long = 1.71, n = 5, air = .034, y = .024, z0 = -(long + (n - 1) * air) / 2, at = (piece, d) => { let i = 1; while (i < piece.length - 1 && piece[i][0] < d) i++; const [a, b] = [piece[i - 1], piece[i]], t = hold((d - a[0]) / (b[0] - a[0])); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t)] }
-  for (let k = 0; k < n; k++) for (const piece of shadowed(.02)) { const from = Math.max(piece[0][0], k * long / n), to = Math.min(piece.at(-1)[0], (k + 1) * long / n); if (to - from < .004) continue; const cuts = [from, ...piece.map(q => q[0]).filter(d => d > from + .002 && d < to - .002), to]; for (let i = 1; i < cuts.length; i++) { const [a, b] = [cuts[i - 1], cuts[i]], [x0, w0] = at(piece, a), [x1, w1] = at(piece, b), z = d => z0 + d + k * air; h.quad('black', [x0 - w0, y, z(a)], [x1 - w1, y, z(b)], [x1 + w1, y, z(b)], [x0 + w0, y, z(a)]) } } return h.made('taken', LOOKS) })
+const COAT = [[[0, 0, .012], [.02, 0, .055], [.05, 0, .083], [.09, 0, .098], [.14, 0, .096], [.19, 0, .074], [.225, 0, .048], [.26, 0, .046], [.29, 0, .080], [.315, 0, .155], [.345, 0, .215], [.40, 0, .245], [.55, 0, .262], [.75, 0, .268], [.95, 0, .260], [1.05, 0, .262], [1.25, 0, .285], [1.43, 0, .300]], ...[1, -1].map(s => [[1.43, .105 * s, .078], [1.60, .105 * s, .062], [1.66, .118 * s, .072], [1.71, .125 * s, .040]])]
+export const TALL = 1.71, taken = ({ air = .034, coat = false } = {}) => made(`taken ${air} ${coat}`, () => { const h = new Draft('taken'), long = TALL, n = 5, y = .024, z0 = -(long + (n - 1) * air) / 2, at = (piece, d) => { let i = 1; while (i < piece.length - 1 && piece[i][0] < d) i++; const [a, b] = [piece[i - 1], piece[i]], t = hold((d - a[0]) / (b[0] - a[0])); return [lerp(a[1], b[1], t), lerp(a[2], b[2], t)] }
+  for (let k = 0; k < n; k++) for (const piece of coat ? smoothed(COAT, .02) : shadowed(.02)) { const from = Math.max(piece[0][0], k * long / n), to = Math.min(piece.at(-1)[0], (k + 1) * long / n); if (to - from < .004) continue; const cuts = [from, ...piece.map(q => q[0]).filter(d => d > from + .002 && d < to - .002), to]; for (let i = 1; i < cuts.length; i++) { const [a, b] = [cuts[i - 1], cuts[i]], [x0, w0] = at(piece, a), [x1, w1] = at(piece, b), z = d => z0 + d + k * air; h.quad('black', [x0 - w0, y, z(a)], [x1 - w1, y, z(b)], [x1 + w1, y, z(b)], [x0 + w0, y, z(a)]) } } return h.made('taken', LOOKS) })
 // #endregion
 
 // #region pinwheel

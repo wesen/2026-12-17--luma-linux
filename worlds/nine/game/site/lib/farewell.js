@@ -1,4 +1,5 @@
 // The white plain behind the mountain. There stands everybody who has stayed in this night, in the order in which he has stayed, each with the one measure that is wrong about him, and with whatever he sits on. The train goes past them slowly.
+// Nobody is missing: whoever has left somebody in all ten districts goes past ten of them. In the Dry River it was his shadow that he has left, so there he has it with him, as it lies there.
 // The whole night one has never seen more of them than the back of a head. Here they look away over the plain, too, until the train is nearly there. Then they turn round. It is the same face each time, and it is a friendly one.
 // The last of them is the one from the platform. The train stops before him, so it is the same picture as at the beginning, but now he has a face. He lifts an arm, and keeps it up until one does not see him any more.
 //   plainOf(world, car)      what stands there, counted from the rails: the plain, the tunnel on this side and on the other one, and their things
@@ -57,16 +58,21 @@ const MINE = { ...FACE, hair: 'cap', open: .86, smile: .17, old: 0, brows: .30, 
 const people = new Map(), personOf_ = (key, how = {}) => { if (!people.has(key)) { const { measure = {}, pose = {}, mane = null } = how, own = mane ? hairDown(mane) : () => [], face = { ...MINE, ...measure.face?.hair && { hair: measure.face.hair, hang: measure.face.hang } }; people.set(key, personOf({ wear: 'coat', seed: 5, ...measure, face, plain: false }, { pose, lifts: key === 'rails' ? LIFTS : 0, more: (() => { const head = headed(face); return (...of) => [...head(...of), ...own(...of)] })() })) } return people.get(key) }
 const standsThere = (stage, world, car, rise, key) => {
   const how = kindsOf(world).get(key) ?? {}, S = { yaw: Math.PI * .94, nod: 0, arm: 0 }
-  return standingOn(stage, [[0, 0, 0, 0, 0]], { person: personOf_(key, how), name: `stayed, ${key}`, solid: false, near: 12, middle: 30, does(q, now) {
-    const x = placeOf(world, key), { guest: g, dt } = now; if (x === null || x > 60 || x < -60) { q.size = 0; return } [q.x, q.y, q.z] = car.at(x, rise, BESIDE); q.turn = car.turn + Math.PI; q.size = how.size?.(staysOf(world)[key]?.high ?? 1.6) ?? (staysOf(world)[key]?.high ?? 1.6) / 1.6; q.thin = how.thin ?? 0
+  return standingOn(stage, [[0, 0, 0, 0, 0]], { person: personOf_(key, how), name: `stayed, ${key}`, solid: false, near: how.near ?? 12, middle: 30, does(q, now) {
+    const x = placeOf(world, key), { guest: g, dt } = now; if (x === null || x > 60 || x < -60) { q.size = 0; return } [q.x, q.y, q.z] = car.at(x, rise, BESIDE); q.turn = car.turn + Math.PI; q.size = how.size?.(staysOf(world)[key]?.high ?? 1.6, staysOf(world)[key]) ?? (staysOf(world)[key]?.high ?? 1.6) / 1.6; q.thin = how.thin ?? 0; q.far /= Math.min(1, Math.max(.3, q.size))
     const near = x < NEAR, side = turned(Math.atan2(g.x - q.x, g.z - q.z) - q.turn), to = near ? hold(side, -2.2, 2.2) : S.yaw > 0 ? Math.PI * .94 : -Math.PI * .94, down = near ? hold(-Math.atan2(g.y - q.y - 1.5 * q.size, Math.hypot(g.x - q.x, g.z - q.z)), -.5, .5) : .02
     S.yaw += hold((to - S.yaw) * (1 - Math.exp(-2.6 * dt)), -2.4 * dt, 2.4 * dt); S.nod += (down - S.nod) * (1 - Math.exp(-2 * dt)); q.yaw = S.yaw; q.nod = S.nod; if (key === 'rails') { S.arm = hold(S.arm + (x < .9 ? dt / 2.3 : 0)); q.left = soft(0, 1, S.arm) * .92 }
   } })
 }
+// Whoever has a measure for which no standing person is enough comes from his own district, and does here what they do there: a neck comes down, a stone turns only while nobody looks.
+const comes = (stage, world, car, rise, key) => {
+  const own = kindsOf(world).get(key)?.own; if (!own) return standsThere(stage, world, car, rise, key); const me = own(stage, MINE)
+  return { t: me.t, who: [], tend(_, now) { const ahead = placeOf(world, key); if (ahead === null || ahead > 60 || ahead < -60) return { on: false }; const [x, y, z] = car.at(ahead, rise, BESIDE); return me.tend(me.t, now, { x, y, z, turn: car.turn + Math.PI, ahead, high: staysOf(world)[key]?.high ?? 1.6 }) } }
+}
 // They are made one after the other, while one rides through the dark. Nobody notices then that it takes a moment.
 export const whoStayed = (world, car, rise) => stage => {
   const made = new Map(); let n = 0; return [{ t: { tend() {}, dispose() { for (const m of made.values()) m.t.dispose?.() } }, who: [], tend(_, now) {
-    const R = rides(world); if (!R) return {}; if ((R.phase === 'tunnel' || R.y) && !(n++ % 3)) { const key = orderOf(world).find(k => !made.has(k)); if (key) made.set(key, standsThere(stage, world, car, rise, key)) }
+    const R = rides(world); if (!R) return {}; if ((R.phase === 'tunnel' || R.y) && !(n++ % 3)) { const key = orderOf(world).find(k => !made.has(k)); if (key) made.set(key, comes(stage, world, car, rise, key)) }
     const [x, y, z] = now.eye; for (const m of made.values()) m.t.tend({ hour: now.hour, guest: [x, y - 1.6, z], ...m.tend(m.t, now) }); return {}
   } }]
 }

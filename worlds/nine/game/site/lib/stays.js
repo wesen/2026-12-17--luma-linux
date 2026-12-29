@@ -11,8 +11,9 @@ const KEY = 'ninety-nine-stays', hold = (v, a, b) => Math.min(b, Math.max(a, v))
 // Who has stayed in this night: { fen: { high: 1.62, yaw: .3 }, … }. world.now.stays is the same list, for whoever wants to know.
 export const staysOf = world => world.now.stays ??= { ...read()[world.seed ?? 1] }
 // How those look who stay in this night, for whoever wants to meet them once more (farewell.js): { measure, pose, size, thin, thing: what they sit on, mane: { far } their hair reaches the floor (hairdown.js) }.
+// Every district in which somebody can stay has to say it, or he is missing on the plain at the end. size(high, his entry in staysOf). near: up to so many meters he has his finest form, for somebody of usual size. at, facing: where the free place is and where one looks there, for the check that tries out all of them (checks/everyplace.mjs). own(stage, face): for whoever is no standing person with one other measure (climb.js, freestone.js). It gives { t, tend(t, now, p) }, and p says where he stands: { x, y, z, turn, ahead: so many meters until he is in front of the window, high }.
 export const kindsOf = world => world.now.kinds ??= new Map()
-export const knows = (world, key, how = {}) => kindsOf(world).set(key, { measure: {}, pose: {}, size: high => high / EYES, thin: 0, thing: null, mane: null, ...how })
+export const knows = (world, key, how = {}) => kindsOf(world).set(key, { measure: {}, pose: {}, size: high => high / EYES, thin: 0, thing: null, mane: null, own: null, at: null, facing: 0, ...how })
 // Everybody who has stayed, in this order, and not the one on the platform. world.now.stayed: for photographs somebody is in every place that is free.
 export const everybody = world => world.now.stayed ? [...kindsOf(world).keys()] : Object.keys(staysOf(world)).filter(k => kindsOf(world).has(k))
 export function stays(world, key, how = {}) { staysOf(world)[key] = how; try { const all = read(); (all[world.seed ?? 1] ??= {})[key] = how; localStorage.setItem(KEY, JSON.stringify(all)) } catch {} }
@@ -22,7 +23,7 @@ export function stays(world, key, how = {}) { staysOf(world)[key] = how; try { c
 // wait: so long one has to stand still. away: so far one has to go before he is there. late: so much later he does what one does. EYES: how high the eyes of somebody of 1.7 meters are.
 const EYES = 1.6, once = new Map(), made = (key, m, pose) => { if (!once.has(key)) once.set(key, personOf(m, { pose })); return once.get(key) }
 export function staysAt(world, { key, at: [x, z], y, facing = 0, measure = {}, pose = {}, size = high => high / EYES, wide = .62, wait = 3, away = 8, late = 1.2, wrong = 0, thin = 0, thing = null, mane = null }) {
-  knows(world, key, { measure, pose, size, thin, thing, mane }); const stage_ = stage => {
+  knows(world, key, { measure, pose, size, thin, thing, mane, at: [x, z], facing }); const stage_ = stage => {
     const S = { since: 0, high: EYES, yaw: 0, done: false }, look = gazeFrom({ at: [x, z], wide: 1e6 }, 0)          // where one looks, wherever one is
     return [standingOn(stage, [[x, y, z, facing * 180 / Math.PI, 0]], { person: made(key, { wear: 'coat', seed: 5, ...measure }, pose), name: `stays ${key}`, does(q, now) {
       const list = staysOf(world), g = now.guest, d = Math.hypot(g.x - x, g.z - z), yaw = look(now, late); if (!list[key] && !world.now.stayed) {
