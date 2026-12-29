@@ -6,7 +6,7 @@ import { FACE } from './necks.js'
 import { LINE, layOf } from './regions/hollow.js'
 import { headed } from './slide.js'
 import { personOf, standingOn, turned } from './standing.js'
-import { knows, stays, staysOf } from './stays.js'
+import { knows, looksLike, stays, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 import { unseen } from './wake.js'
 
@@ -45,6 +45,7 @@ export function lineOn(stage, world, lay) {
 function placeOf(world, me) { const S = lineIn(world); if (S.from === undefined) { S.from = S.moved; const p = (me.place ?? 0) + 1; if (p < LINE.n && staysOf(world).hollow) stays(world, 'hollow', { ...me, place: p }); return S.at = p } return (S.at ?? me.place) + S.moved - S.from }
 
 const LATER = 8, later = me => Math.max(.12, LINE.shrinks ** ((me?.place ?? 2) + LATER)), ownGate = world => () => part('his gate').emit(redgate({ black: true, seed: 2 }).size(live(() => .94 * later(staysOf(world).hollow))), aloft([[0, 0, 0]]))
+const LOOKS = looksLike('hollow', () => ({ size: (high, me) => high / EYES * later(me) }))
 
 const MEASURED = [{ wear: 'coat', high: 1.75, seed: 6, face: face({ hair: 'cap', open: .85, brows: .5, old: .16, seed: 6 }) }, { weight: .65, feet: [[.11, 0, .03, 6], [-.11, 0, 0, -5]], hands: [{ at: [-.14, 1.82, .03], points: [-1, 0, .12], back: [0, 1, .1], curl: 0, spread: .12, elbow: [1, .5, .3] }, null] }]
 const marks = (r = .128) => { const h = new Joinery(); for (const [i, y] of [1.80, 2.0].entries()) { h.lathe('black', [0, y - .006, 0], [0, 1, 0], [[0, r], [0, r + .004], [.012, r + .004], [.012, r]], 16); const z = r + .006; h.box('bone', [-.055, y + .02, z - .004], [.055, y + .085, z]); for (const [a, b, v] of [[-.035, .03, .060], [-.035, .012, .042]]) h.box('black', [a, y + v - .003, z], [b, y + v + .003, z + .002]); void i } return h.made('marks') }
@@ -52,7 +53,7 @@ const bowl = () => { const h = new Joinery(); h.lathe('bone', [0, 0, 0], [0, 1, 
 
 export function queueIn(place, world) {
   const water = world.options.water, H = world.tables.height, lay = layOf(place, (x, z) => H.at(x, z)), c = lay.at(8), post = lay.beside(0, -1.12), him = lay.beside(0, -1.12 - .37), cup = lay.beside(25, -.17, .10), t = lay.turn * DEG, free = lay.at(0)
-  knows(world, 'hollow', { size: (high, me) => high / EYES * later(me), thing: ownGate(world), near: 7, at: [free.x, free.z], facing: lay.turn })
+  knows(world, 'hollow', { ...LOOKS(), thing: ownGate(world), near: 7, at: [free.x, free.z], facing: lay.turn })
   return [
     { key: 'the line', at: [c.x, c.z], y: c.y + water, turn: 0, part: keeper('the line', stage => lineOn(stage, world, lay), world) },
     { key: 'who measures himself', at: [him.x, him.z], y: him.y + water, turn: 0, part: keeper('who measures himself', stage => [watching(stage, posed('measured', ...MEASURED), { at: [him.x, him.y, him.z], turn: lay.turn + Math.PI, near: 12, most: 62, name: 'who measures himself' })], world) },

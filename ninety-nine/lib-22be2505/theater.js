@@ -334,7 +334,7 @@ export class Visit {
         fingers.set(e.pointerId, [e.clientX, e.clientY])
         if (fingers.size === 2) { e.stopPropagation(); const [a, b] = [...fingers.values()], now = Math.hypot(a[0] - b[0], a[1] - b[1]); this.zoom(wide / Math.max(20, now)); wide = now; return }
       }
-      if (this.mode === 'turn') return
+      if (this.mode === 'turn' || this.ring.contains(e.target)) return          // the ring for the thumb hears its own finger. Once it was kept here, and on a phone nobody could push the ring, and nobody walked
       e.stopPropagation(); if (!drag || drag.id !== e.pointerId) return
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.hypot(dx, dy); look(dx, dy, .0042)
     }, { capture: true })

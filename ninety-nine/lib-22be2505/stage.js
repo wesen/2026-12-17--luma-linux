@@ -541,7 +541,9 @@ void main(){
 }`
 
 export const WORDS = { NOISE, SHARED, SURFACE, SKY, WATER, get INK() { return INK } }         // paths.js takes the marks and the sky from here
-const SCREEN = `out vec2 xy;void main(){xy=uv;gl_Position=vec4(position.xy,0.,1.);}`
+// A step over the whole picture is one large triangle, and the card counts its three corners itself. They were once kept in the memory of the card. In WebKit for Linux, a relative of Safari, this memory broke after a minute without any message: the last step landed beside the canvas, and one saw noise, or nothing at all.
+const SCREEN = `out vec2 xy;void main(){xy=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(xy*2.-1.,0.,1.);}`
+const threeCorners = () => { const g = new T.BufferGeometry(); g.setDrawRange(0, 3); g.boundingSphere = new T.Sphere(); return g }
 // Bright things only: what glows, and the sun.
 const BRIGHT = `precision highp float;in vec2 xy;out vec4 o;uniform highp sampler2D colors;uniform vec2 texel;uniform float amount;
 void main(){vec4 s=vec4(0.);for(int i=0;i<4;i++){vec4 c=textureLod(colors,xy+texel*(vec2(i&1,i>>1)*2.-1.),0.);if(!(c.r>=0.&&c.g>=0.&&c.b>=0.&&c.a>=0.))continue;c=min(c,vec4(8.));s+=vec4(c.rgb*c.a,c.a);}o=s*.2*amount;}`
@@ -631,7 +633,7 @@ function renderer() {
   gl.outputColorSpace = T.LinearSRGBColorSpace
   gl.autoClear = false
   flatCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  quad = new T.Mesh(new T.PlaneGeometry(2, 2))
+  quad = new T.Mesh(threeCorners())
   quad.frustumCulled = false
   sunMap = new T.WebGLRenderTarget(2048, 2048, { format: T.RedFormat, depthTexture: new T.DepthTexture(2048, 2048, T.UnsignedIntType) })
   return gl
@@ -670,7 +672,7 @@ const strange = new Set(), odd = (n, i, at) => { const who = String(n.path ?? n.
 const sheets = new Map()                                      // the programs that presses have written
 const screenPass = (fragmentShader, uniforms) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SCREEN, fragmentShader, uniforms, depthTest: false, depthWrite: false })
 
-export { renderer, buffers, pass, screenPass, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
+export { renderer, buffers, pass, screenPass, threeCorners, tallOf }                 // for lightbox.js, which develops pictures of true light in the same buffers
 
 // #region programs
 // The programs of these materials, ready to be used. Many browsers make several of them side by side, and the page goes on. The others make one after the other, and the page stands still as soon as it wants to know something from the card. There it gets a turn after every program.

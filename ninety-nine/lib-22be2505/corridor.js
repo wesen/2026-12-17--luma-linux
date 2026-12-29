@@ -3,7 +3,7 @@ import { Heap } from './heap.js'
 import { random } from './core.js'
 import { finish } from './shapes.js'
 import { personOf, standingOn } from './standing.js'
-import { knows, stays, staysOf } from './stays.js'
+import { knows, lookOf, looksLike, stays, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 import { seenAt } from './wake.js'
 import { CEILING, DOOR, END, endless, EVERY, FLOOR, HALF, HALL, rounds } from './school.js'
@@ -128,8 +128,9 @@ export function corridorOn(stage, world, { at: [X, Z], y: Y, turn }) {
     } }),
   ]
 }
+looksLike('yard', () => ({ mane: { far: 1 } }))
 export function corridorIn(place, world) {
   const w = world.wonders?.find(q => q.key === 'tenpasttwo'); if (!w) return []; const [x, z] = w.at, y = w.y + world.options.water + FLOOR + THICK, sn = Math.sin(w.turn * RAD), cs = Math.cos(w.turn * RAD), before = ROOMS + .75
-  knows(world, 'yard', { mane: { far: 1 }, at: [x + FREE * cs + before * sn, z - FREE * sn + before * cs], facing: w.turn * RAD + Math.PI })
+  knows(world, 'yard', { ...lookOf('yard'), at: [x + FREE * cs + before * sn, z - FREE * sn + before * cs], facing: w.turn * RAD + Math.PI })
   return [{ key: 'corridor', at: [x, z], y, turn: 0, part: keeper('corridor', stage => corridorOn(stage, world, { at: [x, z], y, turn: w.turn * RAD }), world) }]
 }

@@ -17,7 +17,7 @@ const rides = world => typeof world.now.ride === 'object' && world.now.ride ? wo
 export const orderOf = world => [...everybody(world), 'rails']
 const placeOf = (world, key) => { const k = orderOf(world).indexOf(key); return k < 0 || !there(world) ? null : FIRST + EVERY * k - rides(world).glide }
 
-let sheet = null, tube = null; const plain = () => sheet ??= (() => { const h = new Joinery(), a = 420; h.face('bone', [[-a, 0, -a], [a, 0, -a], [a, 0, a], [-a, 0, a]], [0, 1, 0]); return h.made('white plain') })()
+let sheet = null, tube = null; const plain = () => sheet ??= (() => { const h = new Joinery(), a = 420; h.face('bone', [[-a, 0, -a], [a, 0, -a], [a, 0, a], [-a, 0, a]], [0, 1, 0], 1, 1); return h.made('white plain') })()
 const tunnel = () => tube ??= (() => { const h = new Joinery(), l = TUNNEL, z = 2.1, a = -.6, b = 4.6; for (const s of [1, -1]) h.face('black', [[0, a, s * z], [l, a, s * z], [l, b, s * z], [0, b, s * z]], [0, 0, -s]); for (const y of [a, b]) h.face('black', [[0, y, -z], [l, y, -z], [l, y, z], [0, y, z]], [0, y > 0 ? -1 : 1, 0]); return h.made('tunnel') })()
 let dark = null; const night = () => dark ??= (() => { const h = new Joinery(), l = 12, z = 2.1, a = -.6, b = 4.6; for (const s of [1, -1]) h.face('black', [[0, a, s * z], [l, a, s * z], [l, b, s * z], [0, b, s * z]], [0, 0, -s]); for (const y of [a, b]) h.face('black', [[0, y, -z], [l, y, -z], [l, y, z], [0, y, z]], [0, y > 0 ? -1 : 1, 0]); h.face('black', [[l, a, z], [l, a, -z], [l, b, -z], [l, b, z]], [-1, 0, 0]); return h.made('dark in there') })()
 let gate = null; const portal = () => gate ??= (() => {

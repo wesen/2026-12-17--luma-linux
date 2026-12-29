@@ -3,7 +3,7 @@
 // a filter takes the last noise away, a curve brings the light to paper, and a press of chapter 17 puts ink on it.
 // This file is loaded only when somebody asks for true light.
 import * as T from '../vendor/three.module.min.js'
-import { Stage, renderer, buffers, pass, screenPass, tallOf, strokesOf, WORDS } from './stage.js'
+import { Stage, renderer, buffers, pass, screenPass, threeCorners, tallOf, strokesOf, WORDS } from './stage.js'
 import { listOf, BASE, engrave } from './press.js'
 import { follower } from './paths.js'
 import { DIRECTIONS } from './light.js'
@@ -272,7 +272,7 @@ async function make(words, known) {
 const materialsFor = async (made, U, sky) => {
   const gl = renderer(), all = [made.shape, made.looks, made.add], own = once => ({ ...Object.fromEntries(Object.entries(U).map(([k, u]) => [k, uni(u.value?.clone && !u.value.isTexture ? u.value.clone() : Array.isArray(u.value) ? [...u.value] : u.value)])), ...Object.fromEntries(['trisMap', 'cornersMap', 'copiesMap', 'lampsMap', 'sidesMap', 'doorsMap', 'linesMap', 'was0', 'was1'].map(n => [n, uni(null)])), ...Object.fromEntries(['across_', 'up_', 'sunLight', 'camX', 'camY', 'camZ', 'gridFrom', 'gridTo'].map(n => [n, uni(new T.Vector3())])), ...Object.fromEntries(['airing', 'airTint', 'wetting'].map(n => [n, uni(new T.Vector4())])), ...Object.fromEntries(['tanHalf', 'size', 'lensing'].map(n => [n, uni(new T.Vector2())])), ...Object.fromEntries(['sunWide', 'skyLight', 'cut', 'lampCount', 'turnsMost', 'number', 'several', 'gridLines', 'rivers'].map(n => [n, uni(0)])), ...sky ? { ofSky: uni([]) } : {}, ...Object.fromEntries(once.map(o => [o.n, uni({ vec2: () => new T.Vector2(), vec3: () => new T.Vector3(), vec4: () => new T.Vector4() }[o.t]?.() ?? 0)])) })
   const fresh = [...new Set(all.map(m => m.text))].filter(t => !translated.has(t)); if (fresh.length) {
-    const scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), materials = fresh.map(t => screenPass(t, own(all.find(m => m.text === t).once))); blank ??= new T.PlaneGeometry(2, 2); for (const m of materials) scene.add(new T.Mesh(blank, m))
+    const scene = new T.Scene(), camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), materials = fresh.map(t => screenPass(t, own(all.find(m => m.text === t).once))); blank ??= threeCorners(); for (const m of materials) scene.add(new T.Mesh(blank, m))
     const ready = gl.compileAsync(scene, camera); fresh.forEach((t, i) => translated.set(t, ready.then(() => materials[i])))
   }
   const [add, looks, shape] = await Promise.all([made.add, made.looks, made.shape].map(m => translated.get(m.text))); return { add, looks, shape }

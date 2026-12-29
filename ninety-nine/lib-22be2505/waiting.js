@@ -6,7 +6,7 @@ import { openUmbrella } from './onething.js'
 import { waits } from './regions/landing.js'
 import { headed } from './slide.js'
 import { personOf, standingOn, turned } from './standing.js'
-import { staysAt } from './stays.js'
+import { looksLike, staysAt } from './stays.js'
 import { keeper } from './tenants.js'
 import { axisOf } from './valley.js'
 import { lastStop, placeAt, ROOM, waitingRoom } from './waitroom.js'
@@ -40,6 +40,8 @@ const roofed = (world, { at, facing: turn, y }) => { const { wide: W, back: B, f
 
 let place_ = null; const ownPlace = () => place_ ??= (() => { const h = new Joinery(), S = ROOM.seat, w = .34, z0 = -.27, z1 = .13, line = (a, b, t = .012) => h.beam('black', a, b, t); h.box('bone', [-w, S - .04, z0], [w, S, z1]); for (const v of [S - .04, S]) { for (const z of [z0, z1]) line([-w, v, z], [w, v, z]); for (const x of [-w, w]) line([x, v, z0], [x, v, z1]) } for (const x of [-w + .05, w - .05]) for (const z of [z0 + .05, z1 - .05]) line([x, 0, z], [x, S - .04, z], .024); return h.made('his own place') })()
 
+const LOOKS = looksLike('landing', () => ({ pose: sits(), size: high => hold(high / 1.6, .88, 1.12), measure: { cut: SEAM }, thing: ownPlace }))
+
 export function layOf(place, world) {
   const H = world.tables.height, [u, v] = ROOM.at, facing = Math.atan2(...place.out), at = (x, z) => place.place(u + x, v + z), y = H.at(...at(0, ROOM.front + 1.6)), [c, d] = axisOf(place).from, [p, q] = waits(place)
   return { facing, turn: facing + Math.PI, y, at: at(0, 0), seat: i => { const [x, z] = at(placeAt(i), 0); return [x, y, z] }, sign: place.place(-11.5, -4.75), under: [p, H.at(p, q), q], away: Math.atan2(-c, -d) }
@@ -54,7 +56,7 @@ export function waitingIn(place, world) {
     { key: 'who sits there', at: lay.at, y: lay.y + sea, turn: 0, part: keeper('who sits there', stage => [roofed(world, lay), ...whoSits(stage, world, lay)], world) },
     { key: 'who waits', at: [p, q], y: up + sea, turn: 0, part: keeper('who waits', stage => whoWaits(stage, world, lay), world) },
     { key: 'his umbrella', at: [p, q], y: up + sea, turn: lay.away * DEG, part: part('his umbrella').emit(openUmbrella(), here) },
-    { ...staysAt(world, { key: 'landing', at: [x, z], y: lay.y, facing: lay.turn, pose: sits(), wrong: Math.PI, size: high => hold(high / 1.6, .88, 1.12), measure: { cut: SEAM }, wide: .56, thing: ownPlace }), y: lay.y + sea },
+    { ...staysAt(world, { key: 'landing', at: [x, z], y: lay.y, facing: lay.turn, wrong: Math.PI, wide: .56, ...LOOKS() }), y: lay.y + sea },
   ]
 }
 export function solidRoom(place) {

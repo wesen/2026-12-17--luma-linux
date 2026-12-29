@@ -5,7 +5,7 @@ import { bonesOf } from './figure.js'
 import { FACE, personWith } from './necks.js'
 import { glow, lookout, ROOM, toWorld } from './lookout.js'
 import { gazeFrom, turned } from './standing.js'
-import { knows, stays, staysOf } from './stays.js'
+import { knows, lookOf, looksLike, stays, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 import { Throng } from './throng.js'
 import { stands, unseen } from './wake.js'
@@ -123,7 +123,8 @@ const bows = (stage, face) => {
     A.set([x, z, turn, y]); B.set([size, ...look]); const away = Math.hypot(eye[0] - x, eye[2] - z); put(away < 12 ? 0 : away < 30 ? 1 : 2); return { near: away < 24 }
   } }
 }
+looksLike(KEY, () => ({ own: bows, up: UP }))
 export const lookoutIn = (housesOf, ...steps) => (place, world) => {
-  const q = housesOf(world).find(h => h.own === 'window'); if (!q) return []; const stand = standOf(q, place, world.options.water), [x, , z] = stand.at; knows(world, KEY, { own: bows, at: toWorld(stand)(ROOM.free).filter((_, i) => i !== 1), facing: stand.turn }); const { house, light } = built()
+  const q = housesOf(world).find(h => h.own === 'window'); if (!q) return []; const stand = standOf(q, place, world.options.water), [x, , z] = stand.at; knows(world, KEY, { ...lookOf(KEY), at: toWorld(stand)(ROOM.free).filter((_, i) => i !== 1), facing: stand.turn }); const { house, light } = built()
   return [{ key: 'lookout', at: [x, z], y: q.y, turn: stand.turn / RAD, part: part('lookout').emit(house, here).emit(part('window').size(live(() => world.now.lookout?.inside ? .0002 : 1)).emit(light, here), here) }, { key: 'whoever looks out', at: [x, z], y: q.y, turn: 0, part: keeper('lookout', stage => livingOn(stage, world, stand, q.steps ?? steps.map(p => place.place(...p))), world) }]
 }

@@ -1,5 +1,6 @@
 import { aloft, live, part } from './core.js'
 import { MANY, ridersIn, roomOf, thingsOf } from './carriage.js'
+import { fromOtherNights } from './earlier.js'
 import { himself, plainOf, whoStayed } from './farewell.js'
 import { here } from './heap.js'
 import { cast } from './cast.js'
@@ -76,7 +77,7 @@ export function lasttrain(world) {
   const dry = { at: [0, 0], turn: valley.turn, half: [LONG, WIDE], y: [0, 0] }, gate = { t: { tend() {} }, who: [], tend(_, now) {
     if (boards(world, now)) return {}; const R = world.now.ride, dark = world.now.dark; if (!R || !dark) return {}; dark.gilded = 1; if (S.y || R.phase === 'tunnel') { dark.clear = 1; dark.dry = null; return {} } const [a, b, c] = valley.at(0, 0, 0); dry.at = [a, c]; dry.y = [b, b + 4]; dark.dry = dry; return {}
   } }
-  const people = keeper('last ride', stage => [gate, ...ridersIn(stage, world, valley), ...inThePane(world, valley)(stage), ...himself(world, valley, rise)(stage), ...whoStayed(world, valley, rise)(stage)], world)
+  const people = keeper('last ride', stage => [gate, ...ridersIn(stage, world, valley), ...inThePane(world, valley)(stage), ...himself(world, valley, rise)(stage), ...whoStayed(world, valley, rise)(stage), ...fromOtherNights(world, valley, rise)(stage)], world)
   S.put = [train.at[0], base, train.at[1], train.turn ?? 0]; let all = part('halt').state({}); for (const [word, make] of Object.entries(VOICES)) all = all.voice(word, make()); const [x, z] = train.at, put = aloft([[x, base, z, train.turn ?? 0]]); all = part('halt and train').emit(all.act(act), here).emit(roars, here).emit(edge(rise), put).emit(people, here)
   if (world.chart) { const { rails, piers } = lineTo(world, valley), stand = list => aloft(list.map(u => { const [a, b] = turned(train, u, 0); return [a, base, b, train.turn ?? 0] })); all = all.emit(field(), stand(rails)); const kind = p => [p.open, p.pier, p.rests].join(); for (const one of new Set(piers.map(kind))) { const some = piers.filter(p => kind(p) === one), { open, pier, rests } = some[0]; all = all.emit(span({ deep: 8, open, pier, rests }), stand(some.map(p => p.u))) } }          // on the first night the railway is there already (footways.js)
   return all.emit(part('on rails').emit(car.follow(glides), here), put)

@@ -2,9 +2,13 @@ import { keeper } from './tenants.js'
 import { gazeFrom, personOf, standingOn, turned } from './standing.js'
 import { unseen } from './wake.js'
 
-const KEY = 'ninety-nine-stays', hold = (v, a, b) => Math.min(b, Math.max(a, v)), read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
+const KEY = 'ninety-nine-stays', hold = (v, a, b) => Math.min(b, Math.max(a, v))
+const isList = v => !!v && typeof v === 'object' && !Array.isArray(v), only = (list, is) => Object.fromEntries(Object.entries(list).filter(([, v]) => is(v)))
+export const sound = all => isList(all) ? Object.fromEntries(Object.entries(only(all, isList)).map(([night, list]) => [night, only(list, me => isList(me) && Number.isFinite(me.high))])) : {}
+export const read = () => { try { return sound(JSON.parse(localStorage.getItem(KEY))) } catch { return {} } }
 export const staysOf = world => world.now.stays ??= { ...read()[world.seed ?? 1] }
 export const kindsOf = world => world.now.kinds ??= new Map()
+const looks = new Map(); export const looksLike = (key, how) => { looks.set(key, how); return how }, lookOf = key => looks.get(key)?.() ?? {}
 export const knows = (world, key, how = {}) => kindsOf(world).set(key, { measure: {}, pose: {}, size: high => high / EYES, thin: 0, thing: null, mane: null, own: null, at: null, facing: 0, ...how })
 export const everybody = world => world.now.stayed ? [...kindsOf(world).keys()] : Object.keys(staysOf(world)).filter(k => kindsOf(world).has(k))
 export function stays(world, key, how = {}) { staysOf(world)[key] = how; try { const all = read(); (all[world.seed ?? 1] ??= {})[key] = how; localStorage.setItem(KEY, JSON.stringify(all)) } catch {} }

@@ -4,7 +4,7 @@ import { FACE as SEEN } from './hillface.js'
 import { Joinery } from './joinery.js'
 import { kept } from './midden.js'
 import { FACE } from './necks.js'
-import { staysAt } from './stays.js'
+import { looksLike, staysAt } from './stays.js'
 import { here, keeper } from './tenants.js'
 import { seenAt } from './wake.js'
 import { axis, onLedge, SPIRAL } from './whorl.js'
@@ -75,6 +75,7 @@ function roomIn(world) {
 const lies = (world, key) => roomIn(world)[key] > WIDE[key] + .05
 const thingFor = { suitcase: [slope => openCase(slope, false), shutCase], drawer: [() => chest(C.out), () => chest(0)], tub: [() => staves(false), () => staves(true)] }
 const SITS = { hips: [0, .14, -.10], chest: [0, .60, -.02], crown: [0, 1.02, .02], belly: [0, 0, 1], feet: [[.20, .05, .02, 20], [-.20, .05, .02, -20]], knees: [[.5, .3, .6], [-.5, .3, .6]], hands: [1, -1].map(q => ({ at: [q * .40, .22, .26], points: [q * .3, 0, 1], back: [0, 1, 0], curl: .3 })) }
+const LOOKS = looksLike('whorl', () => ({ pose: SITS, measure: { ...FOLDED, knees: 5, leg: 1.1 }, size: () => 1, thing: thing('the free case', () => openCase(0, true)) }))
 export function foldedHere(place, world) {
   const is = (key, shut) => live(() => (putAway(world) === 'shut' || !!putAway(world)[key]) === shut ? 1 : .0002), out = []
   for (const key of ['suitcase', 'drawer', 'tub']) {
@@ -83,6 +84,6 @@ export function foldedHere(place, world) {
     out.push({ key: `folded in the ${key}`, at: [x, z], y, turn: 0, part: keeper(`folded in the ${key}`, stage => [livesIn(stage, world, key, spot)], world) })
   }
   const { light, free } = SPOTS; out.push({ key: 'the light', at: [light.at[0], light.at[2]], y: light.at[1], turn: light.turn / RAD, part: thing('the house with the light', lit)() }, { key: 'the free case', at: [free.at[0], free.at[2]], y: free.at[1], turn: free.turn / RAD, part: thing('the free case', () => openCase(0, true))() })
-  const mine = staysAt(world, { key: 'whorl', at: [free.at[0], free.at[2]], y: free.at[1] - world.options.water, facing: free.turn, pose: SITS, measure: { ...FOLDED, knees: 5, leg: 1.1 }, size: () => 1, wide: .60, thing: thing('the free case', () => openCase(0, true)) }); out.push({ ...mine, y: free.at[1] }); return out
+  const mine = staysAt(world, { key: 'whorl', at: [free.at[0], free.at[2]], y: free.at[1] - world.options.water, facing: free.turn, wide: .60, ...LOOKS() }); out.push({ ...mine, y: free.at[1] }); return out
 }
 export const solidHere = (place, world) => Object.entries(WIDE).filter(([key]) => key === 'light' || lies(world, key)).map(([key, r]) => [SPOTS[key].at[0], SPOTS[key].at[2], key === 'light' ? Math.max(.1, Math.min(r, roomIn(world).light - .42)) : r])

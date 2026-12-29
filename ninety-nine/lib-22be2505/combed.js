@@ -7,7 +7,7 @@ import { FACE } from './necks.js'
 import { metered } from './regions/forest.js'
 import { headed } from './slide.js'
 import { personOf, standingOn, turned } from './standing.js'
-import { staysAt, staysOf } from './stays.js'
+import { looksLike, staysAt, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 
 const STOOL = { r: 1.15, high: .44 }, TAU = 2 * Math.PI, DEG = 180 / Math.PI, hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a)); return t * t * (3 - 2 * t) }
@@ -62,6 +62,7 @@ const stoolAt = lay => [lay.end - 1.2, lay.side * STOOL.r]
 const stoolWork = () => { const h = new Joinery(), H = STOOL.high, a = .21, b = .15, line = (p, q, w = .011) => h.beam('black', p, q, w); h.box('bone', [-a, H - .035, -b], [a, H, b]); for (const y of [H - .035, H]) { for (const z of [-b, b]) line([-a, y, z], [a, y, z]); for (const x of [-a, a]) line([x, y, -b], [x, y, b]) } for (const x of [-a, a]) for (const z of [-b, b]) { line([x, H - .035, z], [x, H, z]); line([x * .88, 0, z * .86], [x * .88, H - .03, z * .86], .024) } h.box('black', [-.095, H, .012], [.095, H + .009, .036]); for (let i = 0; i <= 20; i++) line([-.09 + .009 * i, H + .005, .012], [-.09 + .009 * i, H + .005, -.052], .0034); return h }
 let stool = null; const stoolPart = () => stool ??= stoolWork().made('a stool with a comb')
 const SITS = { hips: [0, STOOL.high + .13, -.05], lean: [5, 0], feet: [[.09, 0, .34, 5], [-.09, 0, .32, -5]], hands: [[.14, .66, .24], [-.14, .66, .24]] }
+const LOOKS = looksLike('forest', () => ({ pose: SITS, size: high => hold(high / 1.6, .86, 1.12), measure: { face: face({ hair: 'long', hang: 1.0, seed: 5 }) }, thing: stoolPart, mane: { far: 2.4 } }))
 
 const silent = (world, lay) => { const [x, , z] = lay.at(0); return { t: { tend() {} }, who: [], tend(_, now) { const { guest: g } = now, dark = world.now?.dark; if (dark && !world.now.ride) dark.clear = soft(72, 46, Math.hypot(g.x - x, g.z - z)); return {} } } }
 export function combedIn(place, world) {
@@ -72,7 +73,7 @@ export function combedIn(place, world) {
     ...earsOf(lay, sea),
     { key: 'who tells her', at: [mx, mz], y: my + sea, turn: 0, part: keeper('who tells her', hers, world) },
     { key: 'stool', at: [x, z], y: y + sea, turn: away * DEG, part: stoolPart() },
-    { ...staysAt(world, { key: 'forest', at: [x, z], y, facing: away, pose: SITS, size: high => hold(high / 1.6, .86, 1.12), measure: { face: face({ hair: 'long', hang: 1.0, seed: 5 }) }, wide: .75, thing: stoolPart, mane: { far: 2.4 } }), y: y + sea },
+    { ...staysAt(world, { key: 'forest', at: [x, z], y, facing: away, wide: .75, ...LOOKS() }), y: y + sea },
     { key: 'whose hair it is', at: [x, z], y: y + sea, turn: 0, part: keeper('whose hair it is', stage => [lineOfHair(stage, P, { seed: 9, wide: [.17, 1.2], many: 19, shows: () => !!(staysOf(world).forest || world.now.stayed) })], world) },
   ]
 }
