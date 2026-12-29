@@ -1,0 +1,386 @@
+import { part, asks, ring, points, aloft, tip, live, variety, mix, ease, clamp, resolve, reader, noise, stateOf } from './core.js'
+import { stone, tube, turned, blade, orb, curve, shape, Sheet } from './shapes.js'
+import { times, polar, sheet, rope, melt } from './forms.js'
+import { bars, box, band, weld } from './forge.js'
+import * as voices from './voices.js'
+import { FLOOR } from './realm.js'
+import * as kit from './kit.js'
+
+const spots = (...list) => aloft(list)
+const there = (thing, when) => typeof when === 'function' ? thing.size(live(c => .001 + clamp(when(c)))) : thing
+const wooden = p => p.marks('bark').tint('wood').shade('stain')
+const stony = p => p.marks('stone').tint('stone').shade('ridge')
+
+
+export const hat = asks('kit.hat', { size: 1, ribbon: null }, ({ size, ribbon }) => {
+  const color = ribbon ?? 'red', tied = p => p.where(() => ribbon !== null).tint(color).shade('wine')
+  const end = part('streamer').shape(blade({ length: .34, width: .05, curl: .4, belly: .5 })).sway(1.6)
+  return part('hat').size(size)
+    .shape(turned([[.42, 0], [.40, .03], [.2, .12], [.06, .25], [0, .3]]).ridges(9, .03).sides(27))
+    .marks('agate').tint('straw').shade('stain').fade('light')
+    .emit(tied(part('ribbon').shape(band(.205, .022))).lift(.115))
+    .emit(tied(end).follow(({ i }) => [.03 - .06 * i, .11, -.2]).tilt(212), times(2))
+})
+export const furrow = asks('kit.furrow', { from: 0, to: null, lane: .55, wide: .48, stone: [], grass: [], gone: [], ring: null }, (way, land, how) => {
+  const { from, to, lane, wide, ring } = how, high = reader(land), room = s => typeof lane === 'number' ? lane : lane[way.where(s)] ?? .55, second = v => !Array.isArray(v) ? v : typeof v[0] === 'string' ? way.when(v[0]) + v[1] : way.when(v)
+  const taut = pulled(way, [from, to ?? way.seconds], second, room), line = evenly(ring ? ringed(taut, way, [second(ring.slice(0, 2)), ...ring.slice(2)]) : taut, .5)
+  const inside = (s, list) => [list].flat().includes(way.where(s)), lost = how.gone.map(([name, a, b]) => [way.when(name) + a, way.when(name) + b])
+  const deep = line.map(([, , s], k) => lost.some(([a, b]) => s > a && s < b) || line.length > 40 && noise(k * .09, 4.2) < .27 ? 0 : clamp(Math.min(k + .5, line.length - .5 - k) / Math.min(3, line.length / 8)) * mix(.75, 1.15, noise(k * .4, 9)))
+  const soft = deep.map((v, k) => (v + (deep[k - 1] ?? 0) + (deep[k + 1] ?? 0)) / 3)
+  const E = .5, cuts = line.map(([x, z], k) => {
+    const [a, b] = [line[Math.max(0, k - 1)], line[Math.min(line.length - 1, k + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, rx = -(b[1] - a[1]) / l, rz = (b[0] - a[0]) / l
+    const h = high(x, z), left = high(x - E * rx, z - E * rz), right = high(x + E * rx, z + E * rz), net = (left + right) / 2 - h
+    return { x, z, rx, rz, h, slope: (right - left) / (2 * E), bow: net / E / E, hollow: Math.max(0, net * .18) }
+  })
+  const at = (k, right, up) => { const c = cuts[k]; return [c.x + right * c.rx, c.h + right * c.slope + right * right * c.bow + (up < 0 ? up : up * Math.max(1, wide / .5) + c.hollow), c.z + right * c.rz] }
+  const bend = k => { const [a, b, c] = [line[Math.max(0, k - 3)], line[k], line[Math.min(line.length - 1, k + 3)]], turn = Math.atan2(c[0] - b[0], c[1] - b[1]) - Math.atan2(b[0] - a[0], b[1] - a[1]); return clamp(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) * 1.6) }
+  const PROFILE = [[-1, -.03], [-.72, .07], [-.44, .03], [0, .008], [.44, .03], [.72, .07], [1, -.03]]
+  const broad = k => wide / 2 * (1 + .8 * bend(k)) * Math.min(1, 1.5 * soft[k])
+  const bed = line.map(([, , s], k) => inside(s, how.stone) || soft[k] < .05 ? null : [-1, 0, 1].map(q => at(k, q * broad(k) * clamp(soft[k]) * mix(.3, .6, noise(k * .8, 13 + 5 * q)) + .06 * (noise(k * .35, 50) - .5), .02 + .012 * q * q)))
+  const feet = [-1, 1].flatMap(q => Array.from({ length: Math.max(0, Math.floor((line.length - 5) * .5 / .4)) }, (_, n) => {
+    const u = 1.4 + n * .8 + (q > 0 ? .3 : 0), k = Math.floor(u), s = line[k][2], off = q * (.18 + .58 * wide + .05 * Math.sin(.31 * n)) + (n % 2 ? .075 : -.075)
+    if (inside(s, [how.stone, how.grass].flat()) || line.length > 40 && noise(n * .13, 60 + 9 * q) < .42 || deep[k] === 0 || way.far([cuts[k].x + off * cuts[k].rx, cuts[k].z + off * cuts[k].rz]) > .7 && cuts[k].h > 1.6) return []
+    const on = d => { const v = u + 2 * d, i = Math.floor(v); return w => at(i, off + w, .018).map((a, j) => mix(a, at(i + 1, off + w, .018)[j], v - i)) }
+    return [...[[-.13, .03], [-.05, .05], [.05, .058], [.13, .035]].map(([d, w]) => [-1, 1].map(e => on(d)(e * w))), null]
+  }).flat())
+  const grassy = cuts.map(c => c.h > 1.6 && way.far([c.x, c.z]) > .8)          // beside the trodden way, there is pressed grass in place of dust
+  const groove = line.map(([, , s], k) => inside(s, how.stone) || soft[k] < .02 ? null : Object.assign(PROFILE.map(([q, up]) => at(k, q * broad(k), up * soft[k] * (up > .05 ? mix(.5, 1.3, noise(k * .5, 30 + 9 * q)) : 1))), { worn: grassy[k] ? .3 : 1 }))
+  const scratches = [-.13, .02, .11].flatMap((off, j) => [...line.map(([, , s], k) => !inside(s, how.stone) || noise(k * .45, 20 + 7 * j) < .45 ? null : [-.009, .009].map(q => at(k, off + q + .02 * Math.sin(.9 * k + 2 * j), .012))), null])
+  const laid = line.flatMap(([x, z, s], k) => !inside(s, how.grass) || !(soft[k] > .3) ? [] : [-1, 1].flatMap(q => [0, 1].map(j => { const [X, , Z] = at(k, q * (wide * .55 + .3 * noise(k * 3, j)), 0), [a, b] = [line[Math.max(0, k - 1)], line[Math.min(line.length - 1, k + 1)]]; return [X, Z, Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI + 24 * (noise(k * 5, q + 3 * j) - .5)] })))
+  return part('furrow')
+    .emit(part('groove').shape(strip(groove)).marks('land').tint('lawn').shade('under').fade('stone'))
+    .emit(part('bed').shape(strip([...bed, null, ...feet])).marks('land').tint('bark').shade('ink').fade('ink').darker(.35))
+    .emit(part('scratches').where(() => how.stone.length > 0).shape(strip(scratches)).tint('ridge').shade('ink').tone('black'))
+    .emit(part('laid').shape(blade({ length: .85, width: .07, curl: .1, belly: .4 }).steps(2)).marks('leaf').tint('straw').fade('light').shade('stain').tilt(({ i }) => 84 + 3 * (i % 3)).lift(.05).size(({ rng }) => rng(.7, 1.2)), points(laid))
+})
+const pulled = (way, ends, second, lane) => {
+  const [a, b] = ends.map(second), n = Math.max(2, Math.round((b - a) * way.speed / .5))
+  const mid = Array.from({ length: n + 1 }, (_, k) => { const s = mix(a, b, k / n), [x, z, turn] = way.at(s), q = turn * Math.PI / 180; return { s, x, z, right: [-Math.cos(q), Math.sin(q)], off: 0 } })
+  const beside = ([x, z], m) => (x - m.x) * m.right[0] + (z - m.z) * m.right[1], where = m => [m.x + m.off * m.right[0], m.z + m.off * m.right[1]]
+  ends.forEach((p, k) => { const m = mid[k * n]; if (typeof p[0] === 'number') m.off = beside(p, m) })
+  const wides = mid.map(m => lane(m.s)), room = k => Math.max(wides[k], Math.abs(mid[0].off) - .16 * k, Math.abs(mid[n].off) - .16 * (n - k))          // it may begin or end farther away
+  for (let round = 0; round < 300; round++) for (let k = 1; k < n; k++) { const [p, q] = [where(mid[k - 1]), where(mid[k + 1])]; mid[k].off = clamp(beside([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], mid[k]), -room(k), room(k)) }
+  return mid.map(m => [...where(m), m.s])
+}
+const ringed = (line, way, [s, side, radius]) => {
+  const [x, z, turn] = way.at(s), q = turn * Math.PI / 180, right = [-Math.cos(q), Math.sin(q)], on = [Math.sin(q), Math.cos(q)], half = (radius + .6) / way.speed
+  const loop = Array.from({ length: 41 }, (_, k) => { const t = k / 40 * 2.12 * Math.PI, r = radius - .34 * k / 40; return [0, 1].map(d => [x, z][d] + side * right[d] - Math.sign(side) * r * Math.cos(t) * right[d] + r * Math.sin(t) * on[d]).concat(s) })
+  return [...line.filter(p => p[2] < s - half), ...loop, ...line.filter(p => p[2] > s + half)]
+}
+const evenly = (line, step) => {
+  const out = [line[0]]; let rest = step
+  for (let k = 1; k < line.length; k++) { const [a, b] = [line[k - 1], line[k]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; rest <= l; rest += step) out.push(a.map((v, d) => mix(v, b[d], rest / l))); rest -= l }
+  for (let round = 0; round < 5; round++) for (let k = 1; k < out.length - 1; k++) for (const d of [0, 1]) out[k][d] = mix(out[k][d], (out[k - 1][d] + out[k + 1][d]) / 2, .5)
+  return out
+}
+const strip = rows => shape.from({ ...stateOf(shape('strip', () => {
+  const s = new Sheet(); let run = []
+  const close = () => { if (run.length > 1) { const first = s.along.length; for (const row of run) for (const p of row.toReversed()) s.vertex(p, 1 + (row.worn ?? 1), 0); s.weave(first, run.length, run[0].length, false) } run = [] }
+  for (const row of rows) row ? run.push(row) : close()
+  close(); return s
+})), plain: true })
+export const cup = asks('kit.cup', { size: 1, full: false, tint: 'petal' }, ({ size, full, tint }) => {
+  const steam = part('steam').where(() => full).marks('veil').tint('foam').shade('foam').glow(.3).sway(2).lift(.16)
+    .shape(tube([[0, 0, 0], [.03, .12, 0], [-.03, .26, .01], [.02, .42, 0]], u => .012 * (1 - u) + .002).sides(5).steps(12))
+    .size(live(({ t, i }) => [1, .7 + .3 * Math.sin(1.3 * t + 2 * i), 1])).turn(({ i }) => 140 * i)
+  return part('cup').size(size).marks('agate').grain(.8).tint(tint).shade('stain')
+    .shape(turned([[.05, 0], [.11, .02], [.15, .1], [.13, .17], [.11, .16], [.12, .1], [.05, .05], [0, .05]]).sides(22))
+    .emit(part('tea').where(() => full).shape(orb({ size: .21, squash: .1, detail: 2 }))
+      .tint('flower').fade('straw').glow(.25).lift(.13))
+    .emit(steam, times(2))
+})
+export const bench = asks('kit.bench', { seats: 2 }, ({ seats }) => {
+  const long = .35 + .62 * seats
+  const plank = stone({ width: long, height: .11, depth: .42, cuts: 7, block: 7, soft: .03, seed: 5 }).steps(4)
+  const foot = stone({ width: .34, height: .34, depth: .38, cuts: 10, block: 4, seed: 8 }).steps(3)
+  return part('bench')
+    .emit(wooden(part('plank')).shape(plank).lift(.3).roll(-1.5))
+    .emit(stony(part('foot')).shape(foot), points([[-long * .34, 0, 20], [long * .34, .02, 80]]))
+})
+export const fireplace = asks('kit.fireplace', { lit: true, size: 1 }, ({ lit, size }) => {
+  const flame = part('flame').where(() => lit).shape(blade({ length: .62, width: .24, curl: .3, belly: .3, fold: .1 }))
+    .tint('flower').fade('light').glow(1).lift(.08).tilt(({ i }) => 6 + 5 * i)
+    .size(live(({ t, i }) => [.8, .8 + .3 * Math.sin(9 * t + 2 * i) + .15 * Math.sin(23 * t + i), .8]))
+  const ash = part('ash').shape(orb({ size: .72, squash: .12, bumps: .2, detail: 2 }))
+    .tint(lit ? 'red' : 'slate').fade(lit ? 'flower' : 'stone').shade(lit ? 'wine' : 'ridge').glow(lit ? .9 : 0)
+  const log = part('log').shape(tube([[0, .02, .36], [0, lit ? .3 : .14, 0]], .05).sides(6))
+    .marks('bark').tint(lit ? 'dark' : 'ink').shade('ink')
+  const it = part('fireplace').size(size)
+    .emit(kit.boulder({ size: .24 }).detail(.1).size(({ rng }) => rng(.8, 1.1)), ring(9, { radius: .44 }))
+    .emit(ash).emit(log, ring(lit ? 5 : 3, { radius: .02 }))
+    .emit(flame, ring(5, { radius: .07 }))
+  return lit ? it.voice(voices.fire()) : it
+})
+export const ropecoil = asks('kit.ropecoil', { turns: 4, size: 1 }, ({ turns, size }) => {
+  const wound = u => {
+    const a = u * turns * 2 * Math.PI, r = .3 + .05 * Math.sin(3 * a) - .02 * u, [x, z] = [r * Math.sin(a), r * Math.cos(a)]
+    return u > .97 ? [x + (u - .97) * 9, .04, z] : [x, .05 + .055 * turns * u + .02 * Math.sin(2.3 * a), z]
+  }
+  return part('ropecoil').size(size).marks('bark').grain(2).tint('straw').shade('stain')
+    .shape(tube(wound, .032).sides(6).steps(26 * turns))
+})
+export const ladder = asks('kit.ladder', { high: 3, lean: 16 }, ({ high, lean }) => {
+  const n = Math.max(2, Math.round(high / .34)), side = s => [[s * .24, -.1, 0], [s * .2, high, 0], .032]
+  const rungs = Array.from({ length: n }, (_, i) => {
+    const y = (i + .7) * high / n, w = mix(.24, .2, y / high) + .04
+    return [[-w, y, 0], [w, y + .015, 0], .022]
+  })
+  return wooden(part('ladder')).tilt(-lean).shape(bars([side(-1), side(1), ...rungs], { sides: 6 }))
+})
+export const pegs = asks('kit.pegs', { hats: [true, false], high: 1.15 }, ({ hats, high }) => {
+  const long = .55 * hats.length + .12, at = i => (i - (hats.length - 1) / 2) * .55
+  const pole = (x, over) => [[x, -.15, 0], [x, high + over, 0], .035]
+  const peg = wooden(part('peg')).shape(tube([[0, 0, 0], [0, .03, .1], [0, .09, .14]], .018).sides(6)).tint('straw')
+  const board = part('pegs')
+    .emit(wooden(part('pole')).shape(bars([pole(-long * .42, .16), pole(long * .42, .1)], { sides: 7 })))
+    .emit(wooden(part('board')).shape(box({ width: long, height: .15, depth: .05, edge: .015 })).lift(high - .06))
+    .emit(peg.follow(({ i }) => [at(i), high + .02, .02]), times(hats.length))
+  const hung = (is, i) => there(hat({ ribbon: i ? 'red' : null }), is).follow([at(i), high - .22, .16]).tilt(62)
+  return hats.reduce((all, is, i) => is ? all.emit(hung(is, i)) : all, board)
+})
+export const boat = asks('kit.boat', { long: 3.2 }, ({ long }) => {
+  const at = (u, v) => {
+    const x = 2 * u - 1, side = 2 * v - 1, end = Math.abs(x)
+    const wide = .62 * (1 - end ** 2.6) + .02, deep = .46 * (1 - end ** 4), up = .34 * end ** 2.4
+    return [wide * Math.sin(side * 1.35) / Math.sin(1.35), .5 + up - deep * Math.cos(side * 1.45) ** .8, x * long / 2]
+  }
+  const rail = ({ i }) => tube(u => { const p = at(u, i); return [p[0], p[1] + .01, p[2]] }, .035).sides(6).steps(26)
+  const paddle = { at: [0, 0, 1], tilt: 90 }, oar = weld(tube([[0, 0, -1.2], [0, 0, 1.1]], .024).sides(6),
+    [blade({ length: .55, width: .17, curl: 0, belly: .6 }), paddle])
+  return part('boat').tilt(-3).roll(8)
+    .emit(part('hull').shape(sheet((u, v) => at(u, v), { rows: 26, columns: 14 }))
+      .marks('bark').grain(1.4).tint('flower').fade('straw').shade('wine'))
+    .emit(wooden(part('rail')).shape(rail), times(2))
+    .emit(wooden(part('seat')).shape(box({ width: 1.02, height: .05, depth: .24, edge: .015 }))
+      .follow(({ i }) => [0, .4, [-.62, .5][i]]), times(2))
+    .emit(wooden(part('oar')).shape(oar).follow([.2, .56, .1]).turn(7).tilt(3))
+})
+
+export const ropecorner = asks('kit.ropecorner', { high: 1.9, notches: 3 }, ({ high, notches }) => {
+  const at = i => .5 + .3 * i + .06 * Math.sin(3 * i + 1), wide = u => .66 - .14 * u - .5 * Math.max(0, u - .8) ** 1.6
+  const side = v => ease(.3, .8, Math.cos(2 * Math.PI * (v - .11))), cut = y => Array.from({ length: notches }, (_, i) => .13 * Math.exp(-(((y - at(i)) / .055) ** 2))).reduce((a, b) => a + b, 0)
+  const nose = tube([[-.12, -.5, 0], [.02, high * .4, .02], [-.1, high, 0]], wide).sides(30).steps(64).swell((u, v) => (1 + .09 * Math.sin(6 * Math.PI * v + 1.2) + .05 * Math.sin(9 * u + 4 * Math.PI * v)) * (1 - 1.7 * cut(u * (high + .5) - .5) * side(v)))
+  const shine = ({ i }) => tube(Array.from({ length: 7 }, (_, k) => { const a = .69 + (k - 3) * .2, r = wide((at(i) + .5) / (high + .5)) - .062; return [r * Math.cos(a) - .01, at(i), r * Math.sin(a)] }), u => .034 * Math.sin(Math.PI * u) ** .5).sides(6)
+  const log = tube([[0, -.3, 0], [.015, .8, 0], [0, 1.66, .02]], u => .115 - .012 * u - .03 * Math.exp(-(((u - .52) / .12) ** 2))).sides(16).steps(22)
+  return part('ropecorner')
+    .emit(stony(part('nose')).shape(nose))
+    .emit(part('shine').shape(shine).tint('foam').fade('light').shade('stone').glow(.3), times(notches))
+    .emit(wooden(part('roller')).shape(log).follow([.68, 0, -.34]).roll(-2)
+      .emit(part('worn').shape(band(.1, .02)).tint('straw').fade('light').shade('wood').lift(({ i }) => .62 + .11 * i), times(3)))
+    .emit(kit.boulder({ size: .24 }).detail(.1), spots([.5, 0, -.08], [.47, 0, -.58], [.76, 0, -.62]))
+})
+
+export const nightcamp = asks('kit.nightcamp', { cup: 'mint' }, ({ cup: tint }) => {
+  const seat = wooden(part('seat')).shape(tube([[0, -.1, 0], [0, .36, 0]], u => .25 - .02 * u).sides(13).steps(3).rough(.05, .5))
+    .emit(part('cutface').marks('agate').grain(1.2).tint('straw').fade('wood').shade('stain').shape(turned([[.235, 0], [.12, .012], [0, .014]]).sides(13)).lift(.355))
+  return part('nightcamp').emit(fireplace({ lit: false, size: 1.25 }))
+    .emit(seat, points([[-1.05, .7, 20], [.55, -1.1, 80]]))
+    .emit(cup({ tint, size: 1.25 }).tilt(82).lift(.12), points([[1.15, -.5, 20]]))
+})
+
+export const lamptail = asks('kit.lamptail', { tint: 'wood', shade: 'stain' }, ({ tint, shade }) => {
+  const calm = c => { let who = c.up; while (who && who.self?.trust === undefined) who = who.up; return clamp(who?.self.trust ?? 0) }, furry = p => p.marks('skin').tint(tint).shade(shade)
+  const hop = ({ up, t }) => { const { x = 0, z = 0 } = up.self?.velocity ?? {}; return .2 * clamp(Math.hypot(x, z) / 1.6) * Math.abs(Math.sin(6.5 * t)) }
+  const ear = part('ear').shape(blade({ length: .5, width: .15, curl: .7, belly: .5 }).steps(4)).tint('petal').fade('flower').shade('wine').tilt(live(c => 104 - 78 * calm(c)))
+  const gaze = ({ self, near, dt, send }) => {
+    const [you] = near('traveler', 40), a = you ? Math.atan2(you.to.x, you.to.z) - (self.heading ?? 0) : 0, wants = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.3, 1.3)
+    self.gaze = mix(wants, self.gaze ?? 0, Math.exp(-5 * dt))
+    const said = (self.trust > .4) + (self.trust > .9); if (said > (self.said ?? 0)) { self.said = said; send(['asks', 'purrs'][said - 1]) }
+  }
+  const head = furry(part('head')).shape(orb({ size: .42, detail: 2 })).follow(live(c => [0, .2 + .3 * calm(c), .32])).turn(live(c => (c.up.up?.self?.gaze ?? 0) * 180 / Math.PI))
+    .emit(part('look').shape(orb({ size: .085, detail: 1 })).tint('ink').tone('black'), spots([-.1, .22, .16], [.1, .22, .16]))
+    .emit(ear, spots([-.12, .33, -.04, -150], [.12, .33, -.04, 150]))
+  return part('lamptail').state({ trust: 0 }).act(gaze)
+    .voice('asks', voices.call({ long: .09, says: 'ask' }).far(9)).voice('purrs', voices.call({ long: .2, says: 'purr' }).far(8))
+    .emit(part('hop').lift(live(hop))
+    .emit(furry(part('body')).shape(orb({ size: .68, squash: .8, bumps: .05, detail: 2 })).lift(live(c => .05 + .07 * calm(c) + .015 * Math.sin(3 * c.t)))).emit(head)
+    .emit(furry(part('paw')).shape(orb({ size: .19, squash: .7, detail: 1 })), spots([-.17, 0, .22], [.17, 0, .22], [-.19, 0, -.16], [.19, 0, -.16]))
+    .emit(part('tail').shape(tube([[0, .2, -.26], [0, .34, -.58], [0, .86, -.68]], u => .06 - .04 * u).sides(6).steps(8)).tint(shade))
+    .emit(part('spark').shape(orb({ size: .2, detail: 2 })).tint('flower').fade('light').glow(live(c => .2 + .8 * calm(c))).follow([0, .84, -.68])))
+})
+
+export const seedflower = asks('kit.seedflower', { height: .5 }, ({ height }) => {
+  const stem = tube([[0, -.05, 0], [.02, height * .5, .01], [0, height, .03]], u => .018 - .006 * u).sides(5).steps(6)
+  const corolla = part('corolla').shape(blade({ length: .2, width: .1, curl: .7, belly: .55 }).steps(3)).marks('leaf')
+    .tint('flower').fade('petal').shade('wine').lift(height - .01).tilt(62)
+  return part('seedflower').size(({ rng }) => rng(.75, 1.25)).turn(({ rng }) => rng(360))
+    .shape(stem).tint('under').shade('deep').sway(.5)
+    .emit(corolla, ring(5, { radius: .02 }))
+    .emit(part('heart').shape(orb({ size: .1, detail: 1 })).tint('flower').fade('light').glow(.95).lift(height + .04))
+})
+
+export const feathergrass = asks('kit.feathergrass', { height: 1.1, stalks: 6 }, ({ height, stalks }) => {
+  const feather = part('feather').shape(blade({ length: .5, width: .13, curl: .5, belly: .4 }).steps(3))
+    .tint('straw').fade('light').shade('stain')
+  const stalk = part('stalk').shape(blade({ length: 1, width: .035, curl: .35, belly: .3 }).steps(3))
+    .size(({ rng }) => height * rng(.7, 1.1)).tilt(({ rng }) => rng(4, 20)).tint('stain').fade('straw').shade('stain')
+    .emit(feather, tip())
+  const tuft = part('tuft').emit(stalk, ring(stalks, { radius: .09 }))
+  return part('feathergrass').shape(variety(4, seed => melt(tuft, { seed })))
+    .marks('leaf').tint('straw').fade('light').shade('stain').sway(2.2).size(({ rng }) => rng(.8, 1.25))
+})
+export const glowthread = asks('kit.glowthread', { long: [.6, 2.4], drops: 5 }, ({ long, drops }) => {
+  const [least, most] = long, thread = tube([[0, 0, 0], [.004, -.5, 0], [0, -1, 0]], .006).sides(3).steps(4)
+  const round = ({ up }) => { const [, y] = up.paint?.size ?? [1, 1, 1]; return [1, 1 / y, 1] }
+  const drop = part('drop').shape(orb({ size: .055, detail: 0 })).tint('light').fade('foam')
+    .glow(live(({ t, i, up }) => .75 + .25 * Math.sin(.7 * t + 1.7 * i + 3 * (up.i ?? 0))))
+    .follow(({ i }) => [0, -(i + 1) / drops, 0]).size(round)
+  return part('glowthread').size(({ rng }) => [1, least + (most - least) * rng() ** 1.5, 1])
+    .shape(thread).tint('foam').shade('water').sway(1.2).emit(drop, times(drops))
+})
+export const waymark = asks('kit.waymark', { high: 5 }, ({ high }) => {
+  const pier = stone({ width: .95, height: high * 1.05, depth: .75, taper: .3, cuts: 13, block: 5, seed: 61 }).steps(3)
+  const basin = turned([[0, -.3], [.3, -.26], [.52, -.02], [.86, .3], [.8, .33], [.5, .17], [0, .1]]).ridges(7, .03).sides(28)
+  return part('waymark')
+    .emit(stony(part('pier')).shape(pier))
+    .emit(part('collar').shape(turned([[.4, -.09], [.47, -.05], [.47, .05], [.4, .09]]).sides(16))
+      .marks('stone').tint('slate').shade('ridge').lift(high * .74))
+    .emit(stony(part('basin')).shape(basin).lift(high - .08))
+    .emit(part('rainwater').shape(orb({ size: 1.24, squash: .05, detail: 2 }))
+      .marks('agate').grain(.4).tint('water').fade('foam').lift(high + .14))
+})
+
+
+export const neighbor = asks('kit.neighbor', { tint: 'mint', shade: 'deep', wears: true, lamp: false }, ({ tint, shade, wears, lamp }) => {
+  const low = ({ up }) => -.24 * clamp(up.self?.sits ?? 0), raised = ({ up }) => clamp(up.self?.looks ?? 0)
+  const head = part('neck').lift(live(c => .7 + low(c))).tilt(live(c => -27 * raised(c)))
+    .emit(part('head').shape(orb({ size: .2 })).tint('ink').tone('black').lift(.05))
+    .emit(hat().as('worn').where(() => wears).lift(.15).tilt(-4))
+  return part('neighbor').state({ sits: 0, looks: 0, holds: 0, greets: 0 })
+    .emit(part('cloak').shape(turned([[.05, 0], [.27, .02], [.25, .2], [.17, .52], [.13, .68], [.09, .76]]).ridges(7, .07).sides(28)).marks('skin').tone('strokes').tint(tint).shade(shade).fade('foam').sway(.1)
+      .size(live(c => { const s = clamp(c.up.self?.sits ?? 0); return [1 + .16 * s, 1 - .3 * s, 1 + .2 * s] })))
+    .emit(part('scarf').shape(tube([[-.13, 0, .05], [0, -.02, .13], [.13, 0, .05], [.1, 0, -.09], [-.1, 0, -.09], [-.13, 0, .05]], .045).sides(7)).marks('bark').tint('flower').shade('wine').lift(live(c => .66 + low(c))))
+    .emit(head)
+    .emit(part('handlamp').where(() => lamp).shape(turned([[.05, 0], [.1, .04], [.12, .12], [.09, .2], [.03, .23]]).sides(14)).tint('flower').fade('light').follow(live(({ up, t }) => { const g = up.self?.greets ?? 0; return [.3 + .26 * g, .34 + .92 * g * (.5 - .5 * Math.cos(2.4 * t)), .12] })).size(live(({ up }) => 1 + .5 * (up.self?.greets ?? 0))).glow(live(({ up }) => up.self?.lamp ?? 1)))
+    .emit(there(hat({ ribbon: 'red' }).as('held'), ({ up }) => up.self?.holds ?? 0).follow([0, .43, .2]).tilt(66))
+})
+
+
+export const terraces = asks('kit.terraces', { base: -4, tint: 'stone' }, (r, { base, tint }) => {
+  const names = Object.keys(r.at), spots_ = Object.values(r.at), all = r.flights, long = f => Math.hypot(f.to[0] - f.from[0], f.to[1] - f.from[1], f.to[2] - f.from[2]), turn = (a, b) => Math.atan2(b[0] - a[0], b[2] - a[2]) * 180 / Math.PI
+  const rock = part('rock').marks('stone').tint(tint).shade('ridge').shape(({ i }) => { const y = spots_[i][1] - base; return turned([[FLOOR * 1.25, -y], [FLOOR * (.86 + .1 * Math.sin(3 * i)), -y * .62], [FLOOR * .8, -y * .3 - .6], [FLOOR * 1.02, -.7], [FLOOR * 1.08, -.18], [FLOOR * .98, 0], [0, .02]]).ridges(9, .05, 3 + i).rough(.12, 1.1).sides(36) })
+    .emit(part('top').shape(turned([[FLOOR * .97, -.02], [FLOOR * .8, .05], [0, .07]]).rough(.04, .8).sides(30)).marks('skin').tone('specks').tint('lawn').shade('under').fade('turf'))
+  const dry = ([x, y, z]) => [x, y + .13, z], walks = all.flatMap(f => f.foot ? [{ from: dry(f.foot), to: dry(f.to) }, { from: f.from, to: f.over }] : [f])
+  const steps = walks.flatMap(f => Array.from({ length: Math.max(3, Math.round(long(f) / .5)) }, (_, k, n = Math.max(3, Math.round(long(f) / .5))) => { const u = (k + .5) / n; return [mix(f.from[0], f.to[0], u), mix(f.from[1], f.to[1], u) - .1, mix(f.from[2], f.to[2], u), turn(f.from, f.to)] }))
+  const stairs = walks, cuts = all.filter(f => f.foot), beam = f => bars([-.62, .62].map(q => { const a = turn(f.from, f.to) * Math.PI / 180, x = q * Math.cos(a), z = -q * Math.sin(a); return [[f.from[0] + x, f.from[1] - .16, f.from[2] + z], [f.to[0] + x, f.to[1] - .16, f.to[2] + z], .07] }), { sides: 6 })
+  return part('terraces')
+    .emit(rock, aloft(spots_.map(([x, y, z], i) => [x, y, z, 37 * i])))
+    .emit(wooden(part('stair')).shape(({ i }) => box({ width: 1.45 + .1 * Math.sin(7 * i), height: .09, depth: .4, edge: .02 })).turn(({ rng }) => rng(-2, 2)), aloft(steps))
+    .emit(wooden(part('stringer')).shape(({ i }) => beam(stairs[i])), times(stairs.length))
+    .emit(wooden(part('ladder')).shape(({ i }) => { const f = cuts[i], a = turn(f.foot, f.from) * Math.PI / 180, s = [Math.cos(a), -Math.sin(a)], y0 = f.foot[1], y1 = f.over[1] + .9, n = Math.round((y1 - y0) / .36); return bars([...[-.34, .34].map(q => [[f.foot[0] + q * s[0], y0 - .5, f.foot[2] + q * s[1]], [f.over[0] + q * s[0], y1, f.over[2] + q * s[1]], .075]), ...Array.from({ length: n }, (_, k) => { const y = y0 + (k + .6) * (y1 - y0) / n; return [[f.foot[0] - .38 * s[0], y, f.foot[2] - .38 * s[1]], [f.foot[0] + .38 * s[0], y, f.foot[2] + .38 * s[1]], .045] })], { sides: 5 }) }).tint('red').shade('wine'), times(cuts.length))
+    .emit(part('gateway').emit(wooden(part('gatepost')).shape(tube([[0, -.4, 0], [0, 1.9, 0]], .1).sides(7)), points([[-.8, 0], [.8, 0]])).emit(wooden(part('gatebeam')).shape(tube([[-1.05, 1.85, 0], [1.05, 1.85, 0]], .09).sides(7))).emit(part('grille').marks('iron').tint('slate').shade('ridge').shape(bars(Array.from({ length: 7 }, (_, i) => [[-.7 + .233 * i, .05, 0], [-.7 + .233 * i, 1.75, 0], .03]), { sides: 5 }))),
+      aloft(all.filter(f => f.kind === 'gate').map(f => [mix(f.from[0], f.to[0], .5), mix(f.from[1], f.to[1], .5), mix(f.from[2], f.to[2], .5), turn(f.from, f.to)])))
+    .emit(kit.lamp({}), aloft(names.filter(n => all.some(f => f.needs === n)).map(n => [r.at[n][0] + .8, r.at[n][1], r.at[n][2], 0]))) })
+
+
+const HORN = curve([[8.6, -1.5, 0], [9.2, 5, 0], [7.2, 11.4, 0], [2, 15.2, 0], [-4.4, 14.6, 0], [-9, 10.4, 0], [-11, 5, 0]])
+const upper = k => HORN(.24 + .7 * k), lower = k => [6.4 - 12 * k, 0, 0]
+const windOf = world => world.gusts ??= { began: world.now - 1e6, next: world.now + 3, round: 0 }
+export const harp = asks('kit.harp', { tones: null, without: [11], every: 24, step: .42, reach: 1, far: 70 }, how => {
+  const { tones, without, every, step, reach, far } = how
+  const tone = i => { const [x, y] = upper(i / 18); return tones ? tones[i] : 5200 / (2 * Math.hypot(x - lower(i / 18)[0], y)) }
+  const passing = ({ self, k, near, up: { m } }) => {
+    const [who] = near('traveler', 30), x = who?.self ? who.self.at.x - m[12] : 0, z = who?.self ? who.self.at.z - m[14] : 0
+    const by = who?.self && Math.abs(x * m[8] + z * m[10]) < 4 ? x * m[0] + z * m[2] - lower(k)[0] : null, was = self.by
+    self.by = by; return by !== null && was !== null && by * was <= 0 && Math.abs(by) < 1.5
+  }
+  const lean = k => { const [x, y] = upper(k), [foot] = lower(k); return { long: Math.hypot(x - foot, y), roll: Math.atan2(foot - x, y) * 180 / Math.PI } }
+  const wire = part('wire').tint('light').shade('water').shape(tube([[0, 0, 0], [0, 1, 0]], .045).sides(6).steps(4))
+    .follow(({ up }) => lower(up.k)).roll(({ up }) => lean(up.k).roll).size(({ up }) => [1, lean(up.k).long, 1])
+    .glow(live(({ up }) => .08 + .8 * (up.self?.shines ?? 0)))
+  const string = part('string').where(({ i }) => !without.includes(i)).emit(wire).state({ rung: -99, round: 0, by: null })
+    .act(c => {
+      const { self, t, i, k, world, walked, send } = c, wind = windOf(world), passed = passing(c)
+      const blown = self.round !== wind.round && t >= wind.began + step * i; if (blown) self.round = wind.round
+      if (passed) wind.next = Math.max(wind.next, t + 8)          // the wind waits while somebody plays
+      const sings = passed || blown && k <= resolve(reach, { walked, t, world })
+      if (sings && t - self.rung > .8) { self.rung = t; self.brushed = passed; send('sings') }
+      self.shines = Math.exp(1.5 * (self.rung - t))          // kept here, because the clock of the picture may be behind the clock of the world
+    })
+    .voice('sings', c => sung(tone(c.i), 5).far((c.self?.brushed ? .4 : 1) * resolve(far, c)))
+  const gusts = part('gusts').act(({ world, t, heard }) => {
+    const wind = windOf(world); if (heard('wakes')) wind.next = t + 2.4
+    if (t >= wind.next) { wind.began = t; wind.round++; wind.next = t + every }
+  })
+  const cut = part('cut').shape(orb({ size: .19, squash: .34, detail: 2 })).tint('light').glow(1)
+  const above = ({ i }) => { const [x, y] = upper(without[i] / 18); return tube([[x, y, 0], [x + .05, y - .5, .02], [x + .2, y - .95, .1], [x + .12, y - 1.3, .22]], .04).sides(6).steps(10) }
+  const below = ({ i }) => { const k = without[i] / 18, [x] = lower(k), a = lean(k).roll * Math.PI / 180, on = s => [x - s * Math.sin(a), s * Math.cos(a), 0]; return tube([on(0), on(.3), [on(.6)[0], .58, .05]], .06).sides(8).steps(6) }
+  const horn = tube(HORN, u => 1.5 * (1 - u) ** .8 + .1).ridges(3, .06, 16).rough(.08, 1.6).sides(24).steps(90)
+  return part('harp')
+    .emit(part('horn').marks('mossy').tint('stone').shade('ridge').shape(horn))
+    .emit(string, times(19)).emit(gusts)
+    .emit(part('stump').shape(above).tint('light').shade('water').sway(1).emit(cut, tip()), times(without.length))
+    .emit(part('stub').shape(below).tint('light').shade('water').emit(cut, tip()), times(without.length))
+    .emit(part('knot').shape(orb({ size: .24, detail: 1 })).marks('bark').tint('straw').shade('stain')
+      .follow(({ i }) => [lower(i / 18)[0], .1, 0]), times(19))
+})
+const sung = (tone, lasts) => voices.string({ long: 1, fast: 2 * tone, at: .45, bright: .3, lasts })
+  .with(voices.airs({ tone, lasts, gust: ({ k }) => .34 * Math.sin(Math.PI * Math.min(1, 1.15 * k) ** .5) }), .6)
+
+export const halfbridge = asks('kit.halfbridge', { span: 40, gap: 15, wide: 3.4, mended: true, tone: null, after: 11, step: .42, far: 170 }, ({ span, gap, wide, mended, tone, after, step, far }) => {
+  const end = gap / 2, wall = span / 2, long = wall - end, slabs = 4, each = long / slabs
+  const bow = curve([[wall + 1.2, -12.5, 0], [wall - 1.2, -8.2, 0], [mix(end, wall, .5), -3.6, 0], [mix(end, wall, .18), -1.95, 0], [end - .1, -1.45, 0]])
+  const half = part('half')
+    .emit(stony(part('bow')).shape(tube(bow, u => [1.35, 1.5 - .75 * u]).sides(14).steps(40).ridges(4, .05).rough(.1, .9)).fade('stone'))
+    .emit(stony(part('slab')).shape(({ i }) => box({ width: each * .985, height: .55, depth: wide * (1 + .05 * (i % 2)), edge: .09 })).follow(({ i }) => [wall - each * (i + .5), -.55 - .03 * (i % 2), 0]).roll(({ i }) => i === slabs - 1 ? -2.4 : 0).turn(({ i }) => [1, -1.5, .8, -2][i]), times(slabs))
+    .emit(stony(part('pillar')).shape(({ i }) => { const x = [wall - 2.2, wall - 5.2, wall - 8.2][i], y = [-6.8, -3.6, -2.2][i]; return tube([[x, y - 1, 0], [x, (y - .3) / 2, 0], [x, -.3, 0]], u => .52 + .22 * (2 * u - 1) ** 2).sides(10).steps(12) }), times(3))
+    .emit(stony(part('kerb')).shape(({ i }) => stone({ width: .5, height: .62, depth: .4, taper: .3, cuts: 12, seed: 40 + i }).steps(3)).follow(({ i }) => [wall - 1 - Math.floor(i / 2) * 3.4, -.05, (i % 2 ? 1 : -1) * (wide / 2 - .2)]).tilt(({ i }) => [2, -3, 0, 4, -6, 9, 0, 3][i] ?? 0), times(8))
+    .emit(kit.curtain({ length: [1, 4.5] }).tilt(180), spots([end + .6, -1.9, -.7], [end + 1.8, -2.2, .6], [mix(end, wall, .45), -4, -.8], [mix(end, wall, .7), -6.6, .8]))
+    .emit(kit.moss({ size: .7, detail: 2 }).lift(-.05), spots([end + .9, 0, 1.5], [mix(end, wall, .5), 0, -1.6], [wall - 2, 0, 1.4]))
+  const planks = Math.round(gap / .56), bridge = !mended || !tone ? part('halfbridge') : part('halfbridge').state({ rung: 0, round: 0 })
+    .act(({ self, t, dt, near, send, world, up }) => {
+      const wind = windOf(world), blown = self.round !== wind.round && t >= wind.began + step * after; if (blown) self.round = wind.round
+      const on = self.on = near('traveler', gap).some(({ to, far }) => Math.abs(to.y * far) < 2 && Math.hypot(to.x, to.z) * far < end), first = on && !world.called; if (first) { world.called = t; send('wakes') }
+      if (blown || first) { self.rung = 1; send('sings') } self.rung = Math.max(on ? .12 : 0, self.rung * Math.exp(-.55 * dt))
+    })
+    .voice('sings', ({ self }) => sung(tone, 7).far((self?.on ? .15 : 1) * far))          // under one's feet it need not reach far
+  return bridge
+    .emit(half, spots([0, 0, 0], [0, 0, 0, 180]))
+    .emit(part('span').where(() => mended)
+      .emit(part('longstring').shape(rope([-end - .5, .06, 0], [end + .5, .06, 0], { sag: 0, thick: .045 })).tint('light').shade('water').glow(live(c => .22 + 1.5 * (c.up.up.self?.rung ?? 0))))
+      .emit(wooden(part('plank')).shape(box({ width: .42, height: .07, depth: wide / 2 - .2, edge: .015 })).size(({ i }) => [1 + .17 * Math.sin(5 * i), 1, 1 + .07 * Math.sin(9 * i)]).tint(({ rng }) => rng.pick(['wood', 'stain', 'wood', 'barkHi'])).follow(({ i }) => [-end + (Math.floor(i / 2) + .5) * gap / planks, -.06, (i % 2 ? 1 : -1) * (wide / 4 + .04)]).turn(({ rng }) => rng(-3, 3))
+        .lift(live(({ t, i, up }) => (up.up.self?.rung ?? 0) * .03 * Math.sin(26 * t + i))), times(2 * planks))
+      .emit(part('side').shape(({ i }) => rope([-end - .3, .02, (i ? 1 : -1) * (wide / 2 - .05)], [end + .3, .02, (i ? 1 : -1) * (wide / 2 - .05)], { sag: .12, thick: .05 })).marks('bark').tint('stain').shade('bark'), times(2))
+      .emit(part('hand').shape(({ i }) => rope([-end - .3, 1.02, (i ? 1 : -1) * (wide / 2 + .05)], [end + .3, 1.02, (i ? 1 : -1) * (wide / 2 + .05)], { sag: .34, thick: .03 })).marks('bark').tint('stain').shade('bark'), times(2))
+      .emit(part('hanger').shape(({ i }) => { const u = (Math.floor(i / 2) + 1) / 10, x = mix(-end - .3, end + .3, u), y = 1.02 - .34 * 4 * u * (1 - u), z = (i % 2 ? 1 : -1) * (wide / 2); return bars([[[x, -.05, z - Math.sign(z) * .05], [x, y, z + Math.sign(z) * .05], .014]], { sides: 5 }) }).tint('stain').shade('bark'), times(18))
+      .emit(wooden(part('post')).shape(tube([[0, -.6, 0], [.03, .5, 0], [0, 1.25, 0]], u => .085 - .02 * u).sides(8)).follow(({ i }) => [(i < 2 ? -1 : 1) * (end + .35), 0, (i % 2 ? 1 : -1) * (wide / 2 + .05)]).roll(({ i }) => i < 2 ? 5 : -5)
+        .emit(part('strip').shape(blade({ length: .7, width: .07, curl: .6, belly: .6 })).tint('flower').fade('petal').shade('wine').sway(2.4).tilt(150).turn(({ i }) => 40 * i), times(2), q => q.follow([0, 1.2, 0])), times(4)))
+})
+
+export const lift = asks('kit.lift', { high: 30, seconds: 20, hat: true, wall: 3.6 }, ({ high, seconds, hat: hung, wall }) => {
+  const down = ({ find }) => { try { return find('cage')[0]?.self?.down ?? 0 } catch { return 0 } }
+  const rises = d => mix(high, .12, ease(0, 1, d)), lead = bars([[[-.86, 0, -.62], [-.86, high + 2.5, -.62], .018], [[-.86, 0, .62], [-.86, high + 2.5, .62], .018]], { sides: 5 })
+  const cage = part('cage').state({ down: 0, stood: 0 })
+    .act(({ self, dt, near, send }) => {
+      const [who] = near('traveler', 3), inside = who && Math.hypot(who.to.x, who.to.z) * who.far < .85 && Math.abs(who.to.y * who.far) < 1.4
+      if (self.down === 0) { self.stood = inside ? self.stood + dt : 0; if (self.stood > 1.6) { self.down = 1e-4; send('leaves') } } else if (self.down < 1) { self.down = Math.min(1, self.down + dt / seconds); if (self.down === 1) send('arrives') }
+    })
+    .keep(({ self, from }) => { self.foot ??= from.y - high; return { x: from.x, y: self.foot + rises(self.down), z: from.z } })
+    .emit(wooden(part('floor')).shape(box({ width: 1.5, height: .09, depth: 1.5, edge: .03 })).lift(-.09))
+    .emit(part('frame').marks('metal').tint('slate').shade('ridge').shape(bars([...[-1, 1].flatMap(a => [-1, 1].map(b => [[a * .7, 0, b * .7], [a * .62, 2.05, b * .62], .03])), ...[-1, 1].map(a => [[-.7, .95, a * .7], [.7, .95, a * .7], .022])], { sides: 6 })))
+    .emit(part('weave').marks('bark').grain(2).tint('straw').shade('stain').shape(bars(Array.from({ length: 18 }, (_, i) => { const r = i < 9 ? -.7 : .7, q = -.6 + 1.2 * (i % 9) / 8; return [[q, 0, r], [q, .95, r], .02] }), { sides: 5 })))
+    .emit(part('roof').shape(turned([[1.02, 0], [.98, .05], [.55, .3], [.16, .52], [.07, .62], [0, .64]]).ridges(8, .05).sides(32)).marks('agate').grain(.6).tint('flower').fade('straw').shade('wine').lift(2.02))
+    .emit(part('cagelamp').shape(orb({ size: .2, detail: 2 })).tint('flower').fade('light').glow(.9).lift(1.86))
+    .emit(there(hat({ ribbon: 'red' }), hung).as('secondhat').where(() => !!hung).follow([-.84, .66, .5]).roll(82))
+    .voice('leaves', voices.engine({ tone: 62, turns: .9, lasts: seconds }).fade(.6, 1.6).far(6)).voice('arrives', voices.struck({ size: 1.2, form: 'bar', of: 'wood', hard: .4 }).far(9))
+  const spokes = Array.from({ length: 6 }, (_, i) => { const [x, , z] = polar(60 * i, .72); return [[0, 0, 0], [x, 0, z], .035] })
+  const wheel = part('wheel').marks('iron').tint('slate').shade('ridge').shape(weld(band(.78, .06), bars(spokes, { sides: 6 }), [turned([[.16, -.1], [.18, 0], [.16, .1], [0, .12]]).sides(14), {}]))
+  const cable = (name, x, z, from, to) => part(name).shape(tube([[0, 0, 0], [0, .5, 0], [0, 1, 0]], .022).sides(5).steps(3)).marks('bark').tint('straw').shade('stain').follow([x, 0, z]).lift(live(from)).size(live(c => [1, Math.max(.01, to(c) - from(c)), 1]))
+  return part('lift')
+    .emit(cage, spots([0, high, 0]))
+    .emit(wooden(part('gatepost')).shape(tube([[0, -.6, 0], [.02, 1.3, 0], [0, 2.75, 0]], .09).sides(8)), spots([-.95, 0, -1.05], [-.95, 0, 1.05]))
+    .emit(wooden(part('gatebeam')).shape(tube([[0, 0, -1.4], [0, .05, 0], [0, 0, 1.4]], .08).sides(8)).follow([-.95, 2.7, 0]))
+    .emit(kit.oldbell({ size: .42 }).act(({ self, heard, t, send }) => { const comes = heard('arrives'); if (comes || heard('rings', 6)) { self.hit = t; self.comes = comes; send('hit') } })
+      .voice('hit', ({ self }) => voices.bell({ size: .42 }).far(self.comes ? 12 : 90)), spots([-.95, 2.5, 0, 90]))
+    .emit(stony(part('landing')).shape(stone({ width: 2.6, height: .34, depth: 2.8, cuts: 9, block: 6, soft: .05, seed: 33 })).detail(.25).lift(-.24))
+    .emit(part('lead').shape(lead).tint('straw').shade('stain'))
+    .emit(wooden(part('arm')).shape(bars([[[wall, high - .3, -.8], [-.2, high + 2.95, -.8], .1], [[wall, high - .3, .8], [-.2, high + 2.95, .8], .1], [[wall + .8, high + 2.6, -.8], [-.3, high + 2.95, -.8], .08], [[wall + .8, high + 2.6, .8], [-.3, high + 2.95, .8], .08], [[wall + .6, high - .4, -.8], [wall + .7, high + 2.7, -.8], .09], [[wall + .6, high - .4, .8], [wall + .7, high + 2.7, .8], .09], [[0, high + 2.93, -.95], [0, high + 2.93, .95], .06]], { sides: 7 })))
+    .emit(wheel.follow([.78, high + 3.0, 0]).tilt(90).roll(live(c => 57.3 * (high - rises(down(c))) / .78)))
+    .emit(wooden(part('sill')).shape(box({ width: wall - .7, height: .1, depth: 1.7, edge: .03 })).follow([(wall + .8) / 2, high - .1, 0]))
+    .emit(wooden(part('lever')).shape(tube([[0, 0, 0], [0, .6, .02], [0, 1.15, .1]], u => .04 - .015 * u).sides(7)).follow([wall + 1.1, high, -1.05]).roll(live(c => down(c) > 0 ? 34 : -28)).emit(part('knob').shape(orb({ size: .13, detail: 2 })).tint('red').fade('flower').shade('wine'), tip()))
+    .emit(cable('cagerope', 0, 0, c => rises(down(c)) + 2.6, () => high + 3))
+    .emit(cable('weightrope', 1.56, 0, c => high + .4 - rises(down(c)) + .9, () => high + 3))
+    .emit(part('weight').follow([1.56, 0, 0]).lift(live(c => high + .4 - rises(down(c)) - .25))
+      .emit(stony(part('counterstone')).shape(stone({ width: .72, height: 1.05, depth: .62, cuts: 16, seed: 12 })).detail(.25))
+      .emit(part('net').shape(bars(Array.from({ length: 6 }, (_, i) => { const [x, , z] = polar(60 * i, .42); return [[x, .1, z], [x * .25, 1.2, z * .25], .018] }), { sides: 5 })).tint('straw').shade('stain')))
+})

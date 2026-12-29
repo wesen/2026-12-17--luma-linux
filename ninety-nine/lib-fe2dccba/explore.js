@@ -1,0 +1,321 @@
+import './reverie.js'          // the whole library first, so that its files find each other in the order that they are used to
+import { el, icon, perform, calm, run, Editor } from './lab.js'
+import { palettes } from './palettes.js'
+import { random } from './core.js'
+import { atlas, island } from './atlas.js'
+import { Host, Wander, MapSheet, FONT, SIGN } from './wander.js'
+import { TROUBLE } from './underwords.js'
+import { KNOWN, Logbook, pageOf, signOf, markOf, shapeOf, thingOf, clockOf } from './logbook.js'
+import { play } from './listen.js'
+import { helpers, relieve } from './helpers.js'
+import { letGo } from './held.js'
+import { poured_ } from './cast.js'
+import { awake } from './elsewhere.js'
+import { planOn } from './plandraw.js'
+import { DeskGraph } from './deskgraph.js'
+import { DeskWhy } from './deskwhy.js'
+import { DeskPlan } from './deskplan.js'
+import { sheetOf } from './drawnmap.js'
+import { floorCode, floorOf, readFloor } from './floorcode.js'
+import { floorName } from './floornames.js'
+import { Train } from './train.js'
+import { Day } from './day.js'
+import { INK, PAPER, stroke, through } from './inkpen.js'
+import { dressed, WORN } from './ninelook.js'
+import { SHIFT } from './shift.js'
+import { asked, islandOf, markOf as textMark, withOption, withAll, withParam, programOf, PLANS } from './ownplan.js'
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t
+const kept = (name, usual) => { try { return JSON.parse(localStorage.getItem(name)) ?? usual } catch { return usual } }, keep = (name, value) => { try { localStorage.setItem(name, JSON.stringify(value)) } catch {} }
+const USUAL = atlas.options, RANGES = atlas.ranges, NAMES = Object.keys(RANGES)
+const KEYS = { sea: 'water', pillared: 'pillars', shape: 'shape', from: 'from', exchanged: 'regions', moved: 'wonders', planted: 'trees', wind: 'wind', growth: 'growth', rhythm: 'rhythm', giants: 'giants', swarms: 'swarms', years: 'years', hour: 'hour' }
+const HERE = { water: { title: 'Water', says: 'How high the water stands, compared with the usual height' }, wind: { title: 'Wind', says: 'How strongly it blows' }, years: { title: 'Years', says: 'How long nobody has lived here' }, hour: { title: 'Hour', says: 'When one arrives. After midnight one counts on: the hour of the ox is from 25 to 27' }, giants: { title: 'Large ones', says: 'How many of the large ones there are' }, swarms: { title: 'Small ones', says: 'How many of the small ones there are' }, rhythm: { title: 'Rhythm', says: 'How much thick and open places differ along the ways' } }
+const GROUPS = { land: 'Ground, water, air', grows: 'What grows', lives: 'Who lives here', time: 'Time' }
+
+
+const shorten = v => typeof v === 'number' ? String(+v.toFixed(3)) : Array.isArray(v) ? `[${v.map(shorten).join(', ')}]` : typeof v === 'string' ? `'${v}'` : String(v)
+export function written(given) {
+  const rows = [`  seed: ${given.seed ?? USUAL.seed},`]; if (given.shape) rows.push(`  shape: '${given.shape}',`); if (given.from !== undefined && given.from !== null) rows.push(`  from: ${given.from},`); for (const n of NAMES) if (given[n] !== undefined && Math.abs(given[n] - USUAL[n]) > 1e-9) rows.push(`  ${n}: ${shorten(given[n])},`)
+  for (const n of ['regions', 'wonders']) { const all = Object.entries(given[n] ?? {}); if (all.length) rows.push(`  ${n}: { ${all.map(([k, v]) => `${k}: ${shorten(v)}`).join(', ')} },`) }
+  if (given.trees?.length) rows.push(`  trees: ${shorten(given.trees)},`)
+  return `const world = night({\n${rows.join('\n')}\n})\n\nshow(...world.scene())`
+}
+const between = text => { const from = text.indexOf('night('); if (from < 0) return null; let deep = 0; for (let i = from + 5; i < text.length; i++) { if ('({['.includes(text[i])) deep++; else if (')}]'.includes(text[i]) && !--deep) return [from, i + 1] } return null }
+
+
+export const nameOf = seed => `Night ${seed}`
+const BEGIN = PLANS
+const stand = (name, k) => { const { min, max, step } = RANGES[name] ?? {}, u = USUAL[name]; if (min === undefined) return undefined; const v = k < 0 ? mix(u, min, -k) : mix(u, max, k); return +(Math.round(v / step) * step).toFixed(4) }
+const STARTS = [
+  ['As it is', 'As the number makes it.', {}, {}],
+  ['A week of rain', 'The fields and the lane are one. Everything that likes water is there.', { water: .8, growth: .5, swarms: .5 }, {}],
+  ['A dry year', 'One sees what lay below the fields.', { water: -1, growth: -.72, wind: .7, giants: -.5 }, {}],
+  ['Long after', 'Nobody has come for a long time, and everything else has.', { years: 1, growth: .9, giants: 1, rhythm: -.4 }, {}],
+  ['Lilies', 'Everything is open, and the air is full of paper wings.', { swarms: 1, growth: .4, wind: -.6 }, {}],
+]
+const startOf = ([, , moves, fixed]) => ({ ...Object.fromEntries(Object.entries(moves).map(([n, k]) => [n, stand(n, k)]).filter(([, v]) => v !== undefined)), ...Object.fromEntries(Object.entries(fixed).filter(([n]) => n in RANGES)) })
+
+
+const GROWS = { landing: 'reed', fen: 'fieldhair', forest: 'braidtree', terraces: 'persimmon', throat: 'ivy', hollow: 'lily', whorl: 'lidcap', yard: 'gourd', moor: 'lily', sands: 'bamboo' }
+export function vignette(canvas, world, region, knows = () => true) {
+  const W = canvas.width, H = canvas.height, g = canvas.getContext('2d'), rng = random(`vignette ${world.seed ?? 7} ${region.key}`), floor = .80 * H, wonder = world.wonders.find(w => w.region === region.key && knows(w)), side = rng() < .5 ? .30 : .70, low = Array.from({ length: 6 }, (_, i) => [W * (i / 5 * 1.04 - .02), floor + rng(-.016, .016) * H]), at = x => { const i = clamp(x / W * 5, 0, 4.999), k = Math.floor(i); return mix(low[k][1], low[k + 1][1], i - k) }
+  const stands = (d, x, high, flip) => { if (!d) return; const s = high / 48; g.save(); g.translate(x, at(x) + .012 * H); g.scale(flip ? -s : s, s); g.translate(-24, -47); g.fillStyle = INK; g.fill(new Path2D(d), 'evenodd'); g.restore() }
+  g.fillStyle = PAPER; g.fillRect(0, 0, W, H); stroke(g, through(low, 9), .020 * H, { ends: [1, 1], rough: .3, rng }); if (wonder) stands(markOf(wonder), W * side, .66 * H, side > .5)
+  const one = signOf(GROWS[region.key] ?? rng.pick(Object.values(GROWS))); for (const [x, high] of wonder ? [[1 - side - .05, .15], [1 - side + .04, .11]] : [[.34, .2], [.42, .26], [.66, .15]]) stands(one, W * (x + rng(-.02, .02)), high * H, rng() < .5); return canvas
+}
+
+
+const crossed = () => { const s = shapeOf('M24 11A13 13 0 1 0 24.01 11Z'); s.classList.add('x-crossed'); return s }, world_ = (world, key) => { const { title } = world.regions.find(r => r.key === key) ?? {}; return title ? title.replace(/^The /, 'the ') : 'the water' }
+const ALL = { on: (() => { try { return localStorage.getItem('ninety-nine-all') === 'yes' } catch { return false } })(), set(on) { this.on = on; try { on ? localStorage.setItem('ninety-nine-all', 'yes') : localStorage.removeItem('ninety-nine-all') } catch {} } }
+class Desk {
+  constructor(view) {
+    this.view = view; this.sheet = new MapSheet('The map of this night'); const push = (words, act, more = {}) => el('button', { type: 'button', class: 'x-push', onclick: act, ...more }, words)
+    this.name = el('h1', {}); this.about = el('p', { class: 'x-lead' }); this.seed = el('input', { type: 'number', min: 1, max: 999999999, 'aria-label': 'The number of this night', onchange: () => this.change({ seed: Math.max(1, Math.round(+this.seed.value) || 1) }) })
+    this.starts = el('div', { class: 'x-starts', role: 'group', 'aria-label': 'Other states of this night' }, ...STARTS.map((s, i) => { const c = el('canvas', { 'aria-hidden': 'true' }), b = el('button', { type: 'button', title: s[1], onclick: () => this.begin(i) }, c, el('span', {}, s[0])); b.face = c; return b }))
+    this.rows = Object.fromEntries(NAMES.map(n => [n, this.slider(n)])); const groups = Object.entries(GROUPS).map(([g, title]) => { const list = NAMES.filter(n => RANGES[n].group === g); return list.length ? el('fieldset', {}, el('legend', {}, title), ...list.map(n => this.rows[n].el)) : null }).filter(Boolean)
+    this.editor = new Editor('This night as a program. You can edit it.', (text, ms) => { clearTimeout(this.timer); this.timer = setTimeout(() => this.read(text), ms) }); this.fault = el('p', { class: 'problem', role: 'status', hidden: '' }); this.told = el('p', { class: 'x-told', role: 'status' })
+    this.program = el('details', { class: 'x-fold' }, el('summary', {}, 'As a program'), el('p', {}, 'These lines make this night. A slider changes a number, and a number moves its slider. Numbers can be dragged.'), ...'plan' in USUAL ? [el('p', {}, 'Programs to begin with:'), el('div', { class: 'x-texts' }, ...BEGIN.map(q => el('button', { type: 'button', class: 'x-push', title: q.says, onclick: () => this.begins(q) }, q.title)))] : [], el('div', { class: 'desk small' }, el('pre', {}, this.editor.code), this.fault))
+    this.paste = el('input', { type: 'text', class: 'field', placeholder: 'A code from somebody else', 'aria-label': 'A code from somebody else', spellcheck: 'false', oninput: () => { const given = readFloor(this.paste.value); this.told.textContent = !this.paste.value ? '' : given ? 'Here it is.' : 'This is no code of a night.'; if (given) this.change(given, true) } })
+    this.go = el('button', { type: 'button', class: 'x-go', onclick: () => view.goIn() }, el('span', {}, 'Take the last train'), icon('M3 9h11M10 4l5 5-5 5')); this.stages = el('ol', { class: 'x-stages', hidden: '', 'aria-label': 'What is ready' }, ...['land', 'water', 'plants', 'animals'].map(n => el('li', { 'data-of': n }, `The ${n}`)))
+    this.card = el('div', { class: 'x-region-card', hidden: '', role: 'region', 'aria-label': 'About this place' }); this.me = el('i', { class: 'x-start', 'aria-hidden': 'true' })
+    this.plan = 'shape' in USUAL ? new DeskPlan({ change: more => this.change(more), own: 'plan' in USUAL ? () => this.own() : null }) : null;
+    this.graph = new DeskGraph({ ask: name => this.rows[KEYS[name]]?.el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }) }); const side = (key, words) => el('button', { type: 'button', role: 'tab', 'aria-selected': String(key === 'map'), onclick: () => this.turn(key) }, words); this.tabs = { map: side('map', 'The map'), hangs: side('hangs', 'What hangs on what') }; this.sides = el('div', { class: 'x-sides', role: 'tablist', hidden: '' }, ...Object.values(this.tabs))
+    this.el = el('div', { class: 'x-desk' },
+      el('div', { class: 'x-left' }, el('div', { class: 'x-frame' }, this.sheet.el, this.graph.el, this.card, this.sides), this.under = el('p', { class: 'x-under' })),
+      el('div', { class: 'x-right' }, el('div', { class: 'x-board' },
+        el('header', {}, push('Back', () => view.leave(), { class: 'x-back' }), this.name, this.about, el('div', { class: 'x-seed' }, el('label', {}, 'Night ', this.seed), push('Any night', () => this.change({ seed: 1 + Math.floor(Math.random() * 9999), ...'shape' in USUAL && { shape: 'any', from: null } })))),
+        this.starts, el('div', { class: 'x-groups' }, this.plan?.el ?? '', this.page = el('fieldset', { hidden: '' }), ...groups), this.program,
+        el('details', { class: 'x-fold' }, el('summary', {}, 'Copy this night'), el('p', {}, 'A short code holds everything that you have changed. Whoever has it comes to the same night.'), el('div', { class: 'x-copy' }, this.code = el('code', {}), this.copies = push('Copy the code', () => this.copy())), this.paste, this.told)),
+        el('footer', {}, this.trouble = el('div', { class: 'x-trouble', role: 'alert', hidden: '' }), this.stages, this.go)))
+    this.shows(ALL.on); this.drags(); new ResizeObserver(() => { if (this.world && this.sheet.el.clientWidth && Math.abs(this.sheet.el.clientWidth - (this.wide ?? 0)) > 3) { this.wide = this.sheet.el.clientWidth; this.sheet.draw(this.world) } }).observe(this.sheet.el)
+  }
+  slider(n, r = { ...RANGES[n], ...HERE[n], usual: USUAL[n] }, set = v => this.change({ [n]: v })) {
+    const out = el('output', {}), at = v => 100 * (v - r.min) / (r.max - r.min), input = el('input', { type: 'range', min: r.min, max: r.max, step: r.step, 'aria-label': r.title, title: r.says, oninput: () => set(+input.value) }), mark = el('button', { type: 'button', class: 'x-usual', tabindex: '-1', title: 'As usual', 'aria-label': `${r.title} as usual`, style: `--at:${at(r.usual) / 100}`, onclick: () => set(r.usual) })
+    const says = v => n === 'hour' ? clockOf(v) : `${+(+v).toFixed(2)}${r.unit ?? ''}`, state = { el: el('label', { class: 'x-row-of' }, el('span', {}, r.title), el('span', { class: 'x-track' }, input, mark), out), set(v) { input.value = v; out.textContent = says(v); input.style.setProperty('--fill', `${at(v)}%`); state.el.classList.toggle('moved', Math.abs(v - r.usual) > 1e-9) } }; return state
+  }
+  laid(world) {
+    const { own } = this.given, list = own ? programOf(own).over.flatMap(p => p.lines).filter(l => l.kind === 'param' && typeof l.how.min === 'number' && typeof l.how.max === 'number') : [], id = list.map(l => l.name).join()
+    if (id !== this.laid_) { this.laid_ = id; this.params = new Map(list.map(({ name, how }) => [name, this.slider(name, { title: name, min: how.min, max: how.max, step: how.step ?? 'any', says: how.says ?? `A param of your page: .param('${name}', …)`, usual: world.get(name) }, v => this.begins({ text: withParam(this.given.own, name, v) }))])); this.page.replaceChildren(el('legend', {}, 'Your page'), ...[...this.params.values()].map(r => r.el)); this.page.hidden = !id }
+    for (const { name } of list) this.params.get(name).set(world.get(name))
+  }
+
+  behind(names) { this.turn('hangs'); this.graph.mark(names) }
+  turn(key) { this.side = key; this.el.classList.toggle('x-hanging', key === 'hangs'); for (const k in this.tabs) this.tabs[k].setAttribute('aria-selected', String(k === key)); if (key === 'hangs' && this.world) this.graph.show(this.world); this.shut?.() }
+
+
+  get given() { return this.view.given }
+  change(more, all = false, from = null) {
+    const next = all ? { ...more } : { ...this.given, ...more }; if (!all && next.own) { if (('shape' in more || 'from' in more) && programOf(next.own).plan) delete next.own; else for (const n of ['seed', ...NAMES, 'shape', 'from']) if (n in more && more[n] !== undefined) next.own = withOption(next.own, n, more[n]) } for (const n of NAMES) if (next[n] !== undefined && Math.abs(next[n] - USUAL[n]) < 1e-9) delete next[n]; for (const n of ['shape', 'from']) if (next[n] === null || next[n] === undefined) delete next[n]; if (!next.shape) delete next.from
+    if (!all && ['seed', 'shape', 'from'].some(n => n in more && (next[n] ?? USUAL[n] ?? null) !== (this.given[n] ?? USUAL[n] ?? null))) { delete next.trees; if (next.shape !== this.given.shape || next.shape) { delete next.wonders; delete next.regions } } for (const n of ['regions', 'wonders', 'trees']) if (next[n] && !Object.keys(next[n]).length) delete next[n]
+    const was = this.given, other = [...NAMES, 'shape', 'from', 'own', 'regions', 'wonders', 'trees'].filter(n => JSON.stringify(was[n] ?? USUAL[n] ?? null) !== JSON.stringify(next[n] ?? USUAL[n] ?? null)); this.view.given = next; this.view.broken = null; this.view.remember(); this.show(from); if (this.side === 'hangs') { this.graph.wave(other.map(n => Object.keys(KEYS).find(k => KEYS[k] === n) ?? n)) }
+  }
+  begin(i) { this.change(this.start(i), true) }
+  start(i) {
+    const { seed = USUAL.seed, shape, from, own } = this.given; if (!i) return { seed, ...shape && { shape }, ...from !== undefined && { from } }; const set = startOf(STARTS[i])
+    return { seed, ...shape && { shape }, ...from !== undefined && { from }, ...own && { own: withAll(own, set, Object.fromEntries(NAMES.map(n => [n, USUAL[n]]))) }, ...set }
+  }
+  show(from = null) {
+    const g = this.given, seed = g.seed ?? USUAL.seed; this.name.replaceChildren(el('small', {}, nameOf(seed)), floorName(seed)); this.seed.value = seed; for (const n of NAMES) this.rows[n].set(g[n] ?? USUAL[n]); if (from !== 'program') this.write(); this.code.textContent = g.own ? 'This night has a program of its own, and no code can hold it. Send the program.' : floorCode(g); this.copies.textContent = g.own ? 'Copy the program' : 'Copy the code'
+    this.fine(); const mine = JSON.stringify(this.pure(g)), ours = !g.own && mine === '{}'; this.starts.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String((i || !g.shape && !g.own) && mine === JSON.stringify(this.pure(startOf(STARTS[i])))))); this.starts.firstChild.lastChild.textContent = ours ? STARTS[0][0] : 'As it was'; this.about.textContent = STARTS.find((s, i) => i && mine === JSON.stringify(this.pure(startOf(s))))?.[1] ?? 'The valley as it lies tonight. Change what you like, and then take the train.'
+    this.go.firstChild.textContent = this.view.walk && !this.view.stale ? 'Go on' : 'Take the last train'; cancelAnimationFrame(this.soon); this.soon = requestAnimationFrame(() => { this.draw(true); clearTimeout(this.later); this.later = setTimeout(() => this.draw(false), 260) })
+  }
+  pure({ seed, trees, shape, from, own, ...rest }) { void trees; void shape; void from; void own; return Object.fromEntries(Object.entries(rest).filter(([n, v]) => v !== USUAL[n]).sort(([a], [b]) => a < b ? -1 : 1)) }
+  draw(quick) { try { this.drawn(quick) } catch (e) { console.error(e); this.view.broken = JSON.stringify(this.given); this.fails(e) } }
+  drawn(quick) {
+    let world; const key = JSON.stringify(this.given); try { world = this.world?.made === key ? this.world : this.view.ready?.key === key ? this.view.ready.world : Object.assign(islandOf(this.given), { made: key }) } catch (e) { if (!this.given.own) throw e; const { own, ...rest } = this.given; void own; this.view.given = rest; this.drawn(quick); this.fails(e, true); return } this.world = world; this.sides.hidden = !world.lines?.graph; this.plan?.show({ ...this.given, own: this.given.own && programOf(this.given.own).plan ? this.given.own : null }, world); this.laid(world); const says = world.chart?.plan?.says; if (says) this.about.textContent = says; if (this.side === 'hangs') { this.graph.show(world); if (!quick) this.view.ahead(); return } if (!this.sheet.el.clientWidth) return; const t0 = performance.now(); this.sheet.draw(world, { quick }); this.took = performance.now() - t0; this.signs(); this.steps(); this.why?.draw(); if (this.open_ && !this.why?.box) this.region(this.open_, true); if (!quick) { this.view.ahead(); this.faces() }
+  }
+  steps() { const { walk, stale } = this.view, waits = walk && !stale; this.sheet.trail(waits ? walk.been.steps : [], waits ? { at: [walk.at.x, walk.at.z], turn: walk.at.turn } : null, waits ? walk.been : null) }
+  faces() {
+    const { world } = this, { seed, shape, from, own } = this.given, key = JSON.stringify([seed, shape, from, own, this.given.regions, this.given.wonders]); if (key === this.faced) return; this.faced = key
+    ;[...this.starts.children].forEach((b, i) => {
+      const c = b.face
+      setTimeout(() => { if (this.faced !== key) return; const set = startOf(STARTS[i]), other = Object.create(world, { options: { value: { ...world.options, ...Object.fromEntries(NAMES.map(n => [n, set[n] ?? USUAL[n]])) } }, now: { value: { hour: set.hour ?? USUAL.hour } } }); c.width = c.height = 150; try { planOn(c, other, { quick: true, frame: false }) } catch (e) { console.warn(e.message) } }, 90 * (i + 1))
+    })
+  }
+  fails(e, left = false) {
+    const own = !!this.given.own || left; this.trouble.replaceChildren(el('p', {}, el('b', {}, e ? 'This night does not work out. ' : 'This night takes much longer than usual. '), e ? own ? `Something in its program goes wrong: ${e.message.replace(/[.]?$/, '.')}${left ? ' The map shows it without the program.' : ''}` : 'Something went wrong while it was made, and it is not your fault.' : 'Perhaps something has gone wrong, and you need not wait for it.'), ...left ? [] : [el('button', { type: 'button', class: 'x-push', onclick: () => { this.view.giveUp(); this.begin(0) } }, 'Back to the usual night')]); this.trouble.hidden = false; this.el.classList.toggle('x-lost', !!e && !left); if (e) this.trouble.title = e.message; this.trouble.scrollIntoView?.({ block: 'nearest' })
+  }
+  fine() { this.trouble.hidden = true; this.trouble.removeAttribute('title'); this.el.classList.remove('x-lost') }
+  write() { const { own } = this.given; if (own) { if (this.editor.text !== own) this.editor.write(own); this.edited = true; this.fault.hidden = true; return } const now = written(this.given), old = this.editor.text; if (old && this.edited) { const a = between(old), b = between(now); if (a && b) { this.editor.write(old.slice(0, a[0]) + now.slice(...b) + old.slice(a[1])); this.fault.hidden = true; return } } this.editor.write(now); this.edited = false; this.fault.hidden = true }
+  read(text) {
+    let got = null; try { got = asked(text) } catch (e) { this.fault.hidden = false; this.fault.replaceChildren(el('b', {}, `${e.line > 0 ? `Line ${e.line}: ` : ''}${e.message}`), ...e.hint ? [el('br'), e.hint] : []); return }
+    if (!got) { this.fault.hidden = false; this.fault.textContent = `The program has to call night({ … }).`; return } this.fault.hidden = true; this.edited = true; this.change({ ...got.given, ...(got.plan || got.over.length) && { own: text } }, true, 'program')
+  }
+  begins({ text }) { this.editor.write(text); this.read(text) }
+  own() { this.program.open = true; this.program.setAttribute('open', ''); if (!this.given.own) this.begins(BEGIN[0]); this.program.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' }) }
+  async copy() { const text = this.given.own ?? floorCode(this.given); let done = true; try { await navigator.clipboard.writeText(text) } catch { const t = Object.assign(document.createElement('textarea'), { value: text, style: 'position:fixed;opacity:0' }); this.el.append(t); t.select(); try { done = document.execCommand('copy') } catch { done = false } t.remove() } this.say(done ? 'Copied.' : 'The browser does not allow it. Select the code by hand.') }
+  say(text) { this.told.textContent = text }
+
+
+  knows(w) { return ALL.on || !!this.given.own || this.view.book.has('wonders', w.key) }
+  shows(on) {
+    ALL.set(on); this.under.replaceChildren(on ? 'Carry something large elsewhere, drag the name of a place onto another one, or click it. ' : 'An empty ring is something large that you have not met yet. ', el('button', { type: 'button', class: 'x-link', onclick: () => this.shows(!ALL.on) }, on ? 'Hide what I have not met' : 'Show everything'))
+    if (this.world && this.sheet.el.clientWidth) { const { open_ } = this; this.shut(); this.signs(); if (open_) this.region(open_, true) }
+  }
+  signs() {
+    const { world, sheet } = this, names = new Map([...sheet.marks.querySelectorAll('.x-region')].map(b => [b.dataset.key, b])), stones = new Map([...sheet.marks.querySelectorAll('.x-sign')].map(b => [b.dataset.key, b])), focus = document.activeElement
+    const spots = sheet.spread(world.regions, world.wonders, FONT(), SIGN())
+    for (const r of world.regions) { let b = names.get(r.key); if (!b) { b = el('button', { type: 'button', class: 'x-region', 'data-key': r.key }, el('i', {}, String(world.regions.indexOf(r) + 1).padStart(2, '0')), r.title); sheet.marks.append(b) } names.delete(r.key); if (this.held?.b !== b) sheet.set(b, spots.get(r.key)); b.setAttribute('aria-label', `${r.title}: what it is, and who lives there`) } names.forEach(b => b.remove())
+    for (const w of world.wonders) { const met = this.knows(w); let b = stones.get(w.key); if (b && b.classList.contains('x-unseen') === met) b = null; if (!b) { b = el('button', { type: 'button', class: met ? 'x-sign' : 'x-sign x-unseen', 'data-key': w.key }, met ? shapeOf(markOf(w)) : crossed(), el('span', {}, met ? w.title : 'Not met yet')); sheet.marks.append(b) } else stones.delete(w.key); if (this.held?.b !== b) sheet.put(b, w.at); b.setAttribute('aria-label', `${met ? w.title : 'Something large that you have not met yet'}. Arrow keys carry it, and Delete takes it away`) } stones.forEach(b => b.remove())
+    if (!this.me.isConnected) sheet.marks.append(this.me); const { walk, spot, stale } = this.view, q = walk?.at ?? spot, stays = !!q && (walk && !stale || !!world.region(q.x, q.z)); sheet.put(this.me, stays ? [q.x, q.z] : world.start.at); this.me.classList.toggle('here', stays);          // whoever stood where there is sea now begins at the shore again
+    if (focus?.isConnected === false) focus.focus?.()
+  }
+  allows(key, [x, z]) { const { world } = this; return world.region(x, z) !== null && !world.wonders.some(w => w.key !== key && Math.hypot(w.at[0] - x, w.at[1] - z) < world.reach * .09) }
+  swap(a, b) { if (a === b) return; const at = k => this.given.regions?.[k] ?? k, next = { ...this.given.regions, [a]: at(b), [b]: at(a) }; this.change({ regions: Object.fromEntries(Object.entries(next).filter(([k, v]) => k !== v)) }) }
+  drags() {
+    const box = this.sheet.marks, over = e => document.elementsFromPoint(e.clientX, e.clientY).find(n => n.matches?.('.x-region') && n !== this.held?.b)
+    box.addEventListener('pointerdown', e => { const b = e.target.closest('.x-region, .x-sign'); if (!b || e.button) return; this.held = { b, x: e.clientX, y: e.clientY, far: 0, sign: b.classList.contains('x-sign') }; b.setPointerCapture(e.pointerId) })
+    box.addEventListener('pointermove', e => {
+      const h = this.held; if (!h) return; h.far = Math.max(h.far, Math.hypot(e.clientX - h.x, e.clientY - h.y)); if (h.far < 5) return; e.preventDefault(); h.b.classList.add('held'); const at = this.sheet.place(e); h.at = at; this.sheet.put(h.b, at); box.querySelectorAll('.goal').forEach(n => n.classList.remove('goal'))
+      if (h.sign) { const fits = this.allows(h.b.dataset.key, at); h.b.classList.toggle('no', !fits) } else over(e)?.classList.add('goal')
+    })
+    const drop = e => {
+      const h = this.held; if (!h) return; this.held = null; h.b.classList.remove('held', 'no'); box.querySelectorAll('.goal').forEach(n => n.classList.remove('goal')); const { key } = h.b.dataset
+      if (h.far < 5) { if (e.type === 'pointerup') h.sign ? this.wonder(key) : this.region(key) } else if (h.sign && e.type === 'pointerup' && this.allows(key, h.at)) this.carry(key, h.at); else if (!h.sign && e.type === 'pointerup') { const goal = over(e); this.signs(); if (goal) this.swap(key, goal.dataset.key) } else this.signs(); h.b.dataset.moved = h.far < 5 ? '' : '1'
+    }
+    box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', drop)
+    box.addEventListener('click', e => { const b = e.target.closest('.x-region, .x-sign'); if (!b) { const free = this.card.hidden && this.world.why; this.shut(); if (free) this.spot(this.sheet.place(e)); return } if (e.detail === 0) b.classList.contains('x-sign') ? this.wonder(b.dataset.key) : this.region(b.dataset.key) })
+    box.addEventListener('keydown', e => { const b = e.target.closest('.x-sign'); if (!b) return; const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], w = this.world.wonders.find(q => q.key === b.dataset.key), s = this.world.reach / 36; if (by && w) { e.preventDefault(); const [x, z] = sheetOf(this.world).stands(by), at = [w.at[0] + x * s, w.at[1] + z * s]; if (this.allows(w.key, at)) this.carry(w.key, at) } if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.take(b.dataset.key) } })
+    this.el.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.target.closest('[contenteditable]')) { e.stopPropagation(); if (!this.card.hidden) this.shut(); else if (this.view.walk) this.view.goIn(); else this.view.leave() } })
+  }
+  carry(key, at) { this.change({ wonders: { ...this.given.wonders, [key]: at.map(v => Math.round(v * 2) / 2) } }) }
+  take(key) { this.change({ wonders: { ...this.given.wonders, [key]: false } }); this.shut() }
+  shut() { this.card.hidden = true; this.open_ = null; this.hush?.(); this.why?.stop(); this.sheet.marks.querySelectorAll('[aria-current]').forEach(b => b.removeAttribute('aria-current')) }
+  aside(at) { this.card.classList.toggle('x-there', this.sheet.at(at)[0] < .5) }
+  mark(key) { this.sheet.marks.querySelectorAll('button').forEach(b => b.dataset.key === key ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')) }
+
+  region(key, quiet = false) {
+    const { world } = this, r = world.regions.find(q => q.key === key); if (!r) return; this.why?.stop(); this.open_ = key; this.mark(key); this.aside(r.at); const c = el('canvas', { width: 620, height: 300, role: 'img', 'aria-label': `A small picture of ${r.title}` }); vignette(c, world, r, w => this.knows(w))
+    const own = !r.grows.length && world.lines?.values.has('plants') ? world.grown.layers.filter(l => l.of === key).map(l => thingOf({ grown: true, name: l.name, kind: l.forms[0]?.name ?? l.name }).name) : [], list = !KNOWN.kinds ? [] : [...new Set([...r.lives, ...r.grows, ...own])].filter(n => pageOf(n) && signOf(n)), met = list.filter(n => ALL.on || own.length || this.view.book.saw(n)).slice(0, 9), more = list.length > met.length && !ALL.on ? list.length - met.length : 0, others = world.regions.filter(q => q.key !== key), pick = el('select', { 'aria-label': `Let ${r.title} change places`, onchange: () => { if (pick.value) this.swap(key, pick.value) } }, el('option', { value: '' }, 'Change places with …'), ...others.map(q => el('option', { value: q.key }, q.title)))
+    this.card.replaceChildren(el('button', { type: 'button', class: 'x-shut', 'aria-label': 'Close', onclick: () => this.shut() }, icon('M4 4l10 10M14 4L4 14')), c, el('h2', {}, r.title), el('p', {}, r.says), el('ul', { class: 'x-who' }, ...met.map(n => el('li', { title: pageOf(n).title }, shapeOf(signOf(n)), el('span', {}, pageOf(n).title))), more ? el('li', { class: 'x-unseen' }, crossed(), el('span', {}, met.length ? `${more} more that you have not met` : `${more} that you have not met yet`)) : ''), el('div', { class: 'x-acts' }, el('button', { type: 'button', class: 'x-push', onclick: () => this.hear(r) }, 'Hear it'), this.asks({ kind: 'region', key, name: r.title, at: [r.at[0], 0, r.at[1]] }), ...world.chart ? [] : [pick])); this.card.hidden = false; if (!quiet) this.hear(r)
+  }
+  wonder(key) {
+    const w = this.world.wonders.find(q => q.key === key); if (!w) return; this.why?.stop(); this.open_ = null; this.hush?.(); this.mark(key); this.aside(w.at); if (!this.knows(w)) { this.card.replaceChildren(el('button', { type: 'button', class: 'x-shut', 'aria-label': 'Close', onclick: () => this.shut() }, icon('M4 4l10 10M14 4L4 14')), el('div', { class: 'x-shade x-unseen' }, crossed()), el('h2', {}, 'Not met yet'), el('p', {}, `Something large stands here${w.region ? `, in ${world_(this.world, w.region)}` : ''}. You find out what it is when you stand before it.`), el('div', { class: 'x-acts' }, el('button', { type: 'button', class: 'x-push', onclick: () => { this.shows(true); this.wonder(key) } }, 'Show everything'))); this.card.hidden = false; return } const found = this.view.book.wonders[key], face = found?.picture ? el('img', { src: found.picture, alt: '' }) : el('div', { class: 'x-shade' }, shapeOf(markOf(w), {}, true))
+    this.card.replaceChildren(el('button', { type: 'button', class: 'x-shut', 'aria-label': 'Close', onclick: () => this.shut() }, icon('M4 4l10 10M14 4L4 14')), face, el('h2', {}, w.title), el('p', {}, w.says), el('div', { class: 'x-acts' }, el('button', { type: 'button', class: 'x-push', onclick: () => this.take(key) }, 'Take it away'), this.asks({ kind: 'wonder', key, name: w.title, says: w.says, at: [w.at[0], 0, w.at[1]], wonder: w }), ...this.given.wonders?.[key] ? [el('button', { type: 'button', class: 'x-push', onclick: () => { const { [key]: _, ...rest } = this.given.wonders; this.change({ wonders: rest }) } }, 'Put it back')] : [])); this.card.hidden = false
+  }
+  asks(q) { if (!this.world.why) return ''; const b = el('button', { type: 'button', class: 'x-push', onclick: () => { this.hush?.(); const box = (this.why ??= new DeskWhy(this)).ask(q); this.card.querySelectorAll('canvas, .x-shade, img, .x-who').forEach(n => n.remove()); b.closest('.x-acts').replaceWith(box) } }, 'Why is it here?'); return b }
+  spot(at) {
+    const { world } = this, r = world.regions.find(q => q.key === world.region(...at)), box = (this.why ??= new DeskWhy(this)).ask({ kind: r ? 'land' : 'water', key: 'land', name: r ? 'The ground' : 'The water', says: '', at: [at[0], 0, at[1]] }); this.open_ = null; this.mark(null); this.aside(at)
+    this.card.replaceChildren(el('button', { type: 'button', class: 'x-shut', 'aria-label': 'Close', onclick: () => this.shut() }, icon('M4 4l10 10M14 4L4 14')), el('h2', {}, r ? r.title : 'The water'), box); this.card.hidden = false
+  }
+  hear(r) { this.hush?.(); let list = []; try { list = (r.voices?.() ?? []).map((s, i) => play(s, { loud: [.5, .3, .35][i] ?? .3 })) } catch (e) { console.error(e) } const off = setTimeout(() => this.hush?.(), 9000); this.hush = () => { clearTimeout(off); list.forEach(p => p.stop()); this.hush = null } }
+
+
+  making(on) { this.el.classList.toggle('x-making', on); this.stages.hidden = !on; this.go.disabled = on; if (on) this.stages.querySelectorAll('li').forEach(l => l.classList.remove('done')) }
+  tell(name) { this.stages.querySelector(`[data-of=${name}]`)?.classList.add('done') }
+}
+
+
+class Explore {
+  constructor() {
+    if (!document.getElementById('x-look')) document.head.append(Object.assign(el('style', { id: 'x-look' }), { textContent: dressed(LOOK) + WORN }))
+    this.given = {}; this.hooks = {}; this.book = new Logbook(); this.el = el('div', { class: 'explore', role: 'region', 'aria-label': 'A night' }); this.el.view = this; this.desk = new Desk(this); this.shelf = el('div', { class: 'x-shelf', 'aria-hidden': 'true' }); this.el.append(this.desk.el, this.shelf)
+  }
+  begin(given) { if (JSON.stringify(given) !== JSON.stringify(this.given)) { this.given = given; this.stale = true; this.spot = null } if (!this.on) { this.on = true; this.el.classList.remove('at-desk'); document.body.append(this.el); document.documentElement.classList.add('in-explore'); this.workers(true) } }
+  get ready() { return this.ready_ ?? null }
+  set ready(token) { const old = this.ready_; this.ready_ = token; if (old && old !== token && !old.taken) { old.dead = true; if (old.host?.built) old.host.dispose() } }
+  soon(given, ms = 400) {
+    clearTimeout(this.idle); if (this.on || this.making) return; awake('island'); if (JSON.stringify(given) !== JSON.stringify(this.given)) { this.given = given; this.stale = true; this.spot = null; this.ready = null }
+    this.idle = setTimeout(() => { if (!this.on && !this.making && !this.walk) try { this.builds(this.prepare()).catch(() => {}) } catch (e) { console.warn(e.message) } }, ms)
+  }
+  builds(token) {
+    return token.built ??= (async () => {
+      await Promise.race([token.done, token.gone]); if (token.dead) throw Object.assign(new Error('nobody waits for it any more'), { quiet: true }); const host = token.host = new Host(); this.shelf.append(host.view)
+      try { return await host.make(token.world, n => { token.told.push(n); token.tell?.(n) }, { hurry: () => token.hurry, gone: () => token.dead }) } catch (e) { host.dispose(); throw e }
+    })()
+  }
+  async enter(given) { if (this.making) { this.next = given; this.lift?.yields?.('back'); return } this.next = null; this.begin(given); return this.goIn() }
+  drawing(given) { this.begin(given); perform(() => {}); this.toDesk(); this.remember() }
+  leave() { const long = this.walk?.walked ?? 0; this.on = false; this.walk?.rest(); this.workers(false); clearTimeout(this.idle); this.desk.hush?.(); this.walk?.actor.who.ear.stop(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); this.el.remove(); document.documentElement.classList.remove('in-explore', 'in-theater'); this.release(); this.ready = null; this.nothing(); this.hooks.leave?.(long) }          // long: so many seconds he was there
+  ahead() { clearTimeout(this.idle); if (!this.making && !(this.walk && !this.stale) && this.on && this.at === 'desk' && this.broken !== JSON.stringify(this.given)) this.idle = setTimeout(() => this.prepare(), helpers.many > 1 && !helpers.broken ? 300 : 1400) }          // with helpers, the desk does not feel it
+  prepare(tell = null) {
+    const key = JSON.stringify(this.given); if (this.ready?.key !== key) {
+      const world = this.desk.world?.made === key ? this.desk.world : Object.assign(islandOf(this.given), { made: key }), token = this.ready = { key, world, told: [], tell: null, hurry: false, seen: -1, still: 0 }; token.gone = new Promise((_, no) => { token.giveUp = no }); token.gone.catch(() => {})
+      token.steps = 0; const pause = () => new Promise(done => { token.steps++; if (this.ready === token) setTimeout(done, token.hurry ? 0 : 14) }); token.done = world.prepare(n => { token.told.push(n); performance.mark?.(`ride ${n}`); token.tell?.(n) }, pause, () => this.ready === token).then(async w => { await pause(); token.over = true; return w })
+      token.done.catch(e => { token.over = true; if (this.ready !== token || this.making) return; if (!e.quiet) console.error(e); this.ready = null; this.broken = key; this.desk.fails(e) }); this.watch(token)
+    }
+    const { ready } = this; if (tell) { ready.hurry = true; ready.tell = tell; ready.told.forEach(tell); this.watch(ready) } return ready
+  }
+  patience = 120
+  watch(token) {
+    clearTimeout(token.eye); token.eye = setTimeout(() => {
+      if (this.ready !== token || token.over || !this.on) return; const n = token.told.length + (token.world.lines?.log?.length ?? 0) + token.steps; if (n !== token.seen) { Object.assign(token, { seen: n, still: 0 }); if (token.slow) { token.slow = false; this.desk.fine() } } else if (!document.hidden && (token.still += 2) >= this.patience && !token.slow) { token.slow = true; if (this.at === 'desk') this.desk.fails(null); else token.giveUp(new Error('it takes too long')) } this.watch(token)
+    }, 2000)
+  }
+  comes(what) { let clock, left = this.patience; return Promise.race([what, new Promise((_, no) => { clock = setInterval(() => { if (!document.hidden && --left < 0) no(new Error('there is no picture')) }, 1000) })]).finally(() => clearInterval(clock)) }
+  quiet() { clearTimeout(this.idle); if (!this.on && !this.making) this.giveUp() }
+  giveUp() { this.ready?.giveUp?.(Object.assign(new Error('somebody has gone back'), { quiet: true })); this.ready = null }
+  remember() { void keep; if (this.walk && !this.making) this.stale = JSON.stringify(this.given) !== this.made; clearTimeout(this.naming); this.naming = setTimeout(() => { if (this.on) this.name() }, 400) }
+  workers(desk) { helpers.rest = desk ? 60 : 20; if (desk) awake('island'); else { relieve('island'); letGo(poured_); this.walk?.world.lines?.tidy() } }
+  toDesk() { this.at = 'desk'; this.workers(true); this.desk.graph.marks = null; this.walk?.rest(); this.el.classList.add('at-desk'); this.el.classList.remove('at-walk'); this.desk.show(); this.desk.go.focus({ preventScroll: true }) }
+  async goIn() {
+    if (this.making) return; if (this.walk && !this.stale) { perform(() => {}); this.el.classList.remove('at-desk'); this.el.classList.add('at-walk'); this.at = 'walk'; this.walk.wake(); this.workers(false); return }
+    this.making = true; const { desk } = this, mapped = this.el.classList.contains('at-desk'); this.release(); const at = this.spot; let to = null; desk.shut(); perform(() => {})
+    const lift = this.lift = new (this.stays ? Day : Train)(this.el, this.given.seed ?? USUAL.seed, { dark: this.dark }), tell = name => lift.tell(name); this.at = 'walk'; this.el.classList.remove('at-desk'); this.el.classList.add('at-walk')
+    let host = null; const key = JSON.stringify(this.given); try {
+      const token = this.prepare(tell), { world } = token; this.made = key; host = await Promise.race([this.builds(token), token.gone]); token.taken = true; this.ready = null; const mark = n => performance.mark?.(`ride ${n}`); mark('made')
+      if (!this.on) { lift.leave(); host.dispose(); return } const walk = this.walk = new Wander(host, this); if (at && world.region(at.x, at.z)) { Object.assign(walk.at, { x: at.x, z: at.z, turn: at.turn, y: walk.floor(at.x, at.z, at.y - walk.wish.high) + walk.wish.high }); if (at.given === this.made) world.now.hour = at.hour } else if (this.given.hour === undefined) world.now.hour = SHIFT.from; this.stale = false; if (this.stays && !this.dark && world.now.train) Object.assign(world.now.train, { here: false, away: 0 }); if (this.el.classList.contains('x-first')) this.el.classList.remove('x-first')
+      mark('walker'); walk.first.then(() => mark('first picture')); await this.comes(Promise.race([walk.first.then(() => walk.settled()), walk.trouble])); mark('settled'); const { ear } = walk.actor.who, hears = () => { if (!ear.on && !this.hushed) try { ear.start() } catch (e) { console.warn(e.message) } }; const sounds = this.hushed ? null : ear.soon(); sounds?.then(() => mark('sounds')); lift.opened = hears; lift.face = walk.canvas; await lift.arrive(); await sounds; mark('arrived'); hears(); walk.hold(); walk.welcome(); this.workers(false); walk.trouble.catch(() => { if (this.walk === walk && this.on && this.at === 'walk') walk.leave(TROUBLE.breaks) })
+    } catch (e) {
+      if (!e.quiet) console.error(e); try { host?.dispose() } catch {} if (this.walk) this.release(); this.ready = null; this.broken = key; const none = /webgl|context/i.test(e.message); if (!e.quiet && this.on) to = await lift.stuck(none ? TROUBLE.webgl : this.stays ? TROUBLE.stays : TROUBLE.stops, [...none ? [] : [[TROUBLE.next, 'next']], [mapped ? TROUBLE.desk : TROUBLE.home, 'back']])
+      lift.leave(); if (this.on && to !== 'next' && !this.next) if (mapped || e.quiet) { this.toDesk(); if (!e.quiet) setTimeout(() => { if (this.on && !this.making) desk.fails(e) }) } else this.leave()
+    } finally { this.making = false; this.lift = null }
+    const other = this.next ?? (to === 'next' ? floorOf((this.given.seed ?? USUAL.seed) % 99 + 1) : null); if (other && this.on) { const done = this.enter(other); this.remember(); return done }
+  }
+  further() { if (this.making) return; this.dark = !!this.walk?.world.now?.ride; this.given = floorOf((this.given.seed ?? USUAL.seed) + 1); this.stale = true; this.release(); this.spot = null; this.remember(); this.stays = true; return this.goIn().finally(() => { this.stays = this.dark = false }) }
+  again() { if (this.making) return; this.release(); this.spot = null; return this.goIn() }
+  get code() { return floorCode(this.given) }
+  release() { const { walk } = this; if (!walk) return; this.spot = { ...walk.at, hour: walk.hour, given: this.made }; walk.end(); walk.actor.who.dispose(); this.walk = null; this.stale = true }
+  nothing() { this.desk.world = null; island.forget(); letGo() }
+  get place() { const { hour, trees, own, ...rest } = this.given; void hour; void trees; return floorCode(rest) + (own ? `~own-${textMark(own)}` : '') }
+  name() { this.hooks.changed?.(this.given) }
+}
+let view = null
+export const floorView = (hooks = {}) => { view ??= new Explore(); view.hooks = hooks; return view }
+export const soon = () => awake('island')
+
+
+const LOOK = `
+html.in-explore{overflow:hidden}.explore{position:fixed;inset:0;z-index:58;background:var(--bg);color:var(--ink);font:17px/1.5 Literata,Georgia,serif}.explore [hidden]{display:none!important}
+.x-shelf{position:absolute;left:0;top:0;width:10px;height:10px;overflow:hidden;visibility:hidden}.explore .theater{z-index:1;background:#171233}.explore:not(.at-desk) .x-desk{display:none}
+.x-desk{position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:auto minmax(380px,1fr);background:var(--bg)}
+.x-left{padding:clamp(14px,2.4vh,26px) 0 clamp(10px,1.6vh,18px) clamp(14px,2vw,30px);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;align-content:center}.x-frame{position:relative;align-self:center;width:min(calc(100vh - 92px),62vw);aspect-ratio:1;border:3px solid var(--rule);background:#fbf2dc;overflow:hidden}
+.x-hangs{position:absolute;inset:0;display:none;background:#fbf2dc;color:#1d1838;grid-template-rows:minmax(0,1fr) auto}.x-hanging .x-hangs{display:grid}.x-hanging .x-map{visibility:hidden}.x-hangs canvas{width:100%;height:100%;display:block}.x-hangs-says{margin:0;padding:8px 16px 12px;border-top:3px solid #1d1838;background:#fffdf4;font:500 15.500px/1.4 Literata,serif;min-height:4.6em}.x-sides{position:absolute;left:-3px;top:-3px;display:flex;z-index:7}.x-sides button{border:3px solid #1d1838;margin-right:-3px;background:#fffdf4;color:#1d1838;font:700 14px/1.2 Syne,sans-serif;padding:7px 13px;cursor:pointer}.x-sides [aria-selected=true]{background:#1d1838;color:#fffdf4}.x-hangs canvas{padding-top:38px;box-sizing:border-box}
+.x-map{position:relative;width:100%;height:100%}.x-map>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.x-marks{position:absolute;inset:0;touch-action:pan-y}.x-marks button{touch-action:none}.x-ink{pointer-events:none}.x-under{margin:0;font-size:15.5px;color:var(--soft)}
+.x-region{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:4px 7px;font:800 clamp(12px,1.05vw,16px)/1.1 Syne,sans-serif;color:#1d1838;white-space:nowrap;cursor:grab;text-shadow:0 0 3px #fbf2dc,0 0 3px #fbf2dc,0 0 6px #fbf2dc,1px 1px 0 #fbf2dc,-1px -1px 0 #fbf2dc}button.x-region:hover,.x-region[aria-current],.x-region.goal{color:#d23a22}.x-region.goal{outline:2px dashed #d23a22;outline-offset:2px}.x-region.held{cursor:grabbing;z-index:4;background:#fffdf4;border:2px solid #1d1838}span.x-region{cursor:default;pointer-events:none}
+.x-sign{position:absolute;width:clamp(30px,3.1vw,44px);height:clamp(30px,3.1vw,44px);transform:translate(-50%,-78%);border:0;background:none;padding:0;cursor:grab;z-index:2}.x-sign svg{width:100%;height:100%;display:block;overflow:visible}.x-sign path{fill:#1d1838;stroke:#fff6df;stroke-width:5;paint-order:stroke;stroke-linejoin:round;transition:fill .15s}.x-sign span{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fffdf4;color:#1d1838;border:2px solid #1d1838;padding:2px 8px;font:700 13px/1.35 Syne,sans-serif;white-space:nowrap;opacity:0;pointer-events:none}.x-sign:hover,.x-sign:focus-visible,.x-sign.held{z-index:5}.x-sign:hover path,.x-sign:focus-visible path,.x-sign[aria-current] path{fill:#d23a22}.x-sign:hover span,.x-sign:focus-visible span,.x-sign.held span{opacity:1}.x-sign.held{cursor:grabbing;transform:translate(-50%,-92%) scale(1.18)}.x-sign.no path{fill:#9a90a8}
+.x-start{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;border:3px solid #d23a22;pointer-events:none}.x-start::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#d23a22}.x-making .x-start::before{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid #d23a22;animation:x-ring 1.4s ease-out infinite;will-change:transform,opacity}@keyframes x-ring{0%{transform:scale(1);opacity:1}100%{transform:scale(4);opacity:0}}
+.x-region-card{position:absolute;left:14px;bottom:14px;width:min(340px,calc(100% - 28px));max-height:calc(100% - 28px);overflow-y:auto;background:#fffdf4;color:#1d1838;border:3px solid #1d1838;z-index:8;scrollbar-width:thin}.x-region-card.x-there{left:auto;right:14px}.x-region-card>canvas,.x-region-card>img,.x-shade{display:block;width:100%;height:auto;border-bottom:3px solid #1d1838}.x-region-card>img{aspect-ratio:3/2;object-fit:cover}.x-shade{background:#efe5cd;display:grid;place-items:center;padding:12px}.x-shade svg{width:120px;height:120px;fill:#1d1838}.x-region-card h2{font-size:23px;margin:12px 16px 4px}.x-region-card p{margin:0 16px 10px;font-size:16px;line-height:1.45}
+.x-who{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 4px;list-style:none;margin:0 12px 10px;padding:0}.x-who li{display:grid;justify-items:center;text-align:center;font:500 12px/1.2 Literata,serif;gap:2px}.x-who svg{width:30px;height:30px;fill:#1d1838}.x-acts{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 16px 14px}.x-acts a{color:#b02a15;font:600 15px/1.3 Syne,sans-serif}.x-region-card select{background:#fffdf4;color:#1d1838;border:2px solid #1d1838;font:600 14px/1.2 Syne,sans-serif;height:38px;max-width:190px}.x-region-card .x-push{background:#fffdf4;color:#1d1838;border-color:#1d1838}
+.x-shut{position:absolute;right:0;top:0;width:42px;height:42px;border:0;border-left:3px solid #1d1838;border-bottom:3px solid #1d1838;background:#fffdf4;color:#1d1838;cursor:pointer;z-index:3;display:grid;place-items:center}.x-shut svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6}.x-shut:hover{background:#1d1838;color:#fffdf4}
+.x-push{border:2px solid var(--rule);background:none;color:var(--ink);padding:7px 13px;min-height:38px;cursor:pointer;font:600 15px/1.2 Syne,sans-serif}.x-push:hover{background:var(--ink);color:var(--bg)}.x-region-card .x-push:hover{background:#1d1838;color:#fffdf4}
+.x-right{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}.x-board{overflow-y:auto;padding:clamp(14px,2.6vh,30px) clamp(18px,3vw,46px) 12px;scrollbar-width:thin}.x-board>*{max-width:560px}.x-board h1{font-size:clamp(34px,4vw,60px);line-height:.95;margin:.28em 0 .16em}.x-lead{margin:0 0 14px;font-size:18px;line-height:1.42;min-height:2.84em}
+.x-back{border:0!important;padding:0;min-height:0;font:600 15px/1.3 Syne,sans-serif;color:var(--red);background:none}.x-back::before{content:"← "}.x-back:hover{background:none;color:var(--ink)}.x-seed{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font:600 15px/1.2 Syne,sans-serif}.x-seed input{width:6.4em;height:38px;font:500 15px/1 Mono,monospace;border:2px solid var(--rule);background:var(--bg);color:var(--ink);padding:0 8px;margin-left:6px}
+.x-starts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:20px 0 6px}.x-starts button{border:0;background:none;color:var(--ink);padding:0;cursor:pointer;text-align:left;font:600 13px/1.2 Syne,sans-serif;display:grid;gap:5px;align-content:start}.x-starts canvas{display:block;width:100%;aspect-ratio:1;border:3px solid var(--rule);background:#fbf2dc}.x-starts button:hover canvas{border-color:var(--red)}.x-starts [aria-pressed=true] canvas{outline:3px solid var(--red);outline-offset:-1px;border-color:var(--red)}.x-starts [aria-pressed=true]{color:var(--red)}
+.x-groups fieldset{border:0;margin:14px 0 0;padding:0}.x-groups legend{font:800 16px/1.3 Syne,sans-serif;padding:0;margin-bottom:1px}.x-row-of{display:grid;grid-template-columns:minmax(84px,max-content) minmax(0,1fr) 78px;gap:14px;align-items:center;font:500 16px/1.2 Literata,serif}.x-row-of output{font:500 14px/1 Mono,monospace;text-align:right;color:var(--soft);white-space:nowrap}.x-row-of.moved output{color:var(--red)}.x-track{position:relative;display:block;height:34px}
+.x-track input[type=range]{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:34px;margin:0;background:linear-gradient(var(--red),var(--red)) 0 50%/var(--fill,50%) 4px no-repeat,linear-gradient(var(--rule),var(--rule)) 0 50%/100% 2px no-repeat;cursor:pointer}.x-track input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--panel);border:3px solid var(--ink);cursor:grab}.x-track input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--panel);border:3px solid var(--ink);cursor:grab}.x-track input::-moz-range-track{background:none}
+.x-usual{position:absolute;left:calc(9px + (100% - 18px)*var(--at));bottom:-1px;width:18px;height:11px;margin-left:-9px;border:0;padding:0;background:none;cursor:pointer}.x-usual::after{content:"";position:absolute;left:5px;top:1px;border:4px solid transparent;border-bottom:7px solid var(--soft);border-top:0}.x-usual:hover::after{border-bottom-color:var(--red)}
+.x-fold{border-top:2px solid var(--rule);padding:10px 0;margin-top:16px}.x-fold+.x-fold{margin-top:0;border-bottom:2px solid var(--rule)}.x-fold summary{font:700 16px/1.3 Syne,sans-serif;cursor:pointer}.x-fold p{margin:.5em 0;font-size:15.5px;line-height:1.45}.x-fold .desk pre{min-height:0;max-height:300px}.x-copy{display:flex;gap:10px;align-items:stretch;margin-bottom:10px}.x-copy code{flex:1;background:var(--night);color:var(--code);padding:9px 12px;font-size:14px;overflow-wrap:anywhere;user-select:all}.x-told:empty{display:none}
+.x-right footer{border-top:3px solid var(--rule);padding:14px clamp(18px,3vw,46px);display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;background:var(--panel)}.x-go{display:flex;align-items:center;justify-content:center;gap:16px;border:3px solid var(--rule);background:var(--red);color:var(--bg);font:800 24px/1 Syne,sans-serif;padding:15px 30px;cursor:pointer;min-width:210px}.x-go svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2}.x-go:hover{background:var(--ink);color:var(--bg)}.x-go:disabled{background:none;color:var(--soft);cursor:progress}
+.x-lost .x-map,.x-lost .x-hangs canvas{opacity:.3}.x-trouble{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-left:6px solid var(--red);padding:2px 0 2px 14px}.x-trouble[hidden]{display:none}.x-trouble p{flex:1 1 280px;margin:0;font:500 16px/1.4 Literata,serif}.x-trouble b{font:700 16px/1.4 Syne,sans-serif}.x-stages{display:grid;grid-template-columns:auto auto;gap:4px 20px;list-style:none;margin:0;padding:0;font:600 15px/1.4 Syne,sans-serif;order:2}.x-stages li{color:var(--soft);display:flex;gap:7px;align-items:center}.x-stages li::before{content:"";width:12px;height:12px;border:2px solid currentColor;border-radius:50%}.x-stages .done{color:var(--ink)}.x-stages .done::before{background:var(--teal)}
+@keyframes x-pale{from{opacity:0}}
+.x-walk .desk-bar{display:none}.x-walk .desk-bar .close{display:none}@media(min-width:1100px){html.with-panel .x-desk{right:432px}}.x-walk .house>.note{display:none}.x-walk .house>.shut{display:none}
+.x-over,.x-veil,.x-hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.x-over{z-index:1}.x-veil{z-index:1;opacity:0}.x-hud{z-index:3;color:#fffdf4}.x-hud>*{position:absolute}.x-hud button,.x-card{pointer-events:auto}
+@keyframes x-name{0%{opacity:0;transform:translateY(14px)}12%{opacity:1;transform:none}82%{opacity:1}100%{opacity:0}}
+@keyframes x-in{from{opacity:0;transform:translateY(10px)}}
+.bare .x-hud,.films .x-hud,.films .x-over{display:none}
+.x-card{background:#fffdf4;color:#1d1838;border:3px solid #1d1838;padding:11px 16px 12px;width:min(430px,calc(100vw - 28px));font:500 16px/1.42 Literata,serif}.x-card header{display:flex;gap:9px;align-items:center;margin-bottom:5px}.x-card header svg{width:22px;height:22px;fill:none;stroke:#d23a22;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.x-card h2{font-size:21px;margin:0;flex:1}.x-card a{color:#b02a15;font:600 14px/1.3 Syne,sans-serif;pointer-events:auto}.x-card p{margin:0 0 .5em}.x-card p:last-child{margin:0}.x-says{border-top:2px solid #1d1838;margin-top:9px;padding-top:8px;font-size:15.5px;min-height:3em}.x-beside{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}.x-rose{width:132px;height:132px;display:block}.x-telling>.x-says{border-top:0;margin-top:0;padding-top:0}.x-linked{align-items:start}.x-chain{list-style:none;margin:0 0 7px;padding:0;display:grid;gap:7px;max-height:min(30vh,270px);overflow-y:auto;scrollbar-width:thin}.x-chain li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;font-size:15.5px;line-height:1.36;animation:x-in .45s ease both}.x-chain i{font-style:normal;color:#5b5478;font-size:14px}.x-number{width:24px;height:24px;border:2px solid #1d1838;border-radius:50%;background:#ffc04a;color:#1d1838;font:700 13px/1 Syne,sans-serif;padding:0;display:grid;place-items:center;pointer-events:auto}button.x-number{cursor:pointer}button.x-number:hover{background:#d23a22;color:#fffdf4}.x-open .x-number{border-style:dashed;background:#fffdf4}.x-says>.x-linked{border-top:0;margin-top:0;padding-top:0;min-height:0}.x-card .x-link{color:#b02a15;pointer-events:auto;font-size:14.5px}
+.x-card .x-push{background:#fffdf4;color:#1d1838;border-color:#1d1838;pointer-events:auto}.x-card .x-push:hover{background:#1d1838;color:#fffdf4}.x-card .x-push:disabled{opacity:.4;pointer-events:none}
+.x-web{display:block;width:100%;height:auto;overflow:visible;color:currentColor;fill:currentColor}.x-web .x-back{fill:#fffdf4;stroke:#1d1838;stroke-width:2}@keyframes x-goes{to{stroke-dashoffset:-16}}.x-says .x-acts{margin:8px 0 0;gap:8px}.x-try{background:#d23a22!important;color:#fffdf4!important}.x-try:hover{background:#1d1838!important}
+.x-shapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px;margin:4px 0 10px}.x-shape{border:2px solid var(--rule);background:#fbf2dc;color:#1d1838;padding:4px 2px 5px;cursor:pointer;display:grid;justify-items:center;gap:2px;font:600 10.7px/1.2 Syne,sans-serif}.x-shape svg{width:100%;max-width:52px;aspect-ratio:1;fill:#1d1838}.x-shape:hover{border-color:var(--red)}.x-shape:hover svg{fill:#d23a22}.x-shape[aria-pressed=true]{outline:3px solid var(--red);outline-offset:-1px;border-color:var(--red)}.x-shape.x-chance{outline-style:dashed}.x-winds{display:grid;grid-template-columns:86px minmax(0,1fr);gap:16px;align-items:center}.x-winds p{margin:0 0 8px;font-size:15.500px;line-height:1.42}.x-wind{position:relative;display:block;width:86px;height:86px;cursor:grab;touch-action:none}.x-wind svg{width:100%;height:100%;display:block}.x-wind circle{fill:#fbf2dc;stroke:#1d1838;stroke-width:3}.x-wind path{stroke:#1d1838;stroke-width:2;fill:none}.x-wind text{font:700 13px Syne,sans-serif;text-anchor:middle;fill:#8a7f9c}.x-needle path{fill:#1d1838;stroke-linejoin:round}.x-needle path+path{fill:none;stroke-width:3}.x-wind.moved .x-needle path{fill:#d23a22;stroke:#d23a22}.x-wind.moved .x-needle path+path{fill:none}.x-wind input{position:absolute;inset:0;opacity:0;pointer-events:none}.x-wind:has(input:focus-visible) circle{stroke:#d23a22}.x-wind.x-fixed{opacity:.5;pointer-events:none}@media(max-width:700px){.x-shapes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.x-asked-here{margin:0 16px 14px}.x-asked-here .x-says{border-top:0;margin:0;padding:0}.x-asked-here .x-chain{max-height:min(38vh,330px)}.x-asked-here .x-acts{margin:0}.x-region-card .x-try:hover{background:#1d1838!important}.x-asked-here>p{margin:0;font-size:16px}.x-asks{z-index:1}
+.x-sheet{position:relative}
+.x-link{border:0;background:none;padding:0;color:var(--red);font:600 15px/1.4 Syne,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@keyframes x-give{from{opacity:0;transform:translate(-50%,-38%)}}
+@keyframes x-hum{to{transform:scale(1.25)}}
+@media(max-width:940px){.x-desk{grid-template-columns:auto minmax(290px,1fr)}.x-frame{width:min(calc(100vh - 92px),55vw)}}
+@media(max-width:700px),(max-aspect-ratio:1/1){.x-desk{display:block;overflow-y:auto;padding-bottom:82px}.explore:not(.at-desk) .x-desk{display:none}.x-left{padding:0;display:block}.x-frame{width:100vw;max-width:none;border-width:0 0 3px;aspect-ratio:1;max-height:none}.x-under{padding:9px 16px 0;font-size:15px}.x-right{display:block}.x-board{overflow:visible;padding:12px 16px 18px}.x-board>*{max-width:none}.x-right footer{position:fixed;left:0;right:0;bottom:0;padding:10px 16px;z-index:9}.x-go{flex:1;padding:13px 20px;font-size:21px}.x-starts{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:104px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.x-lead{min-height:0}.x-region-card{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-height:74vh;z-index:12}.x-making .x-go{display:none}.x-stages{flex:1;grid-template-columns:repeat(4,auto);justify-content:space-between;align-items:center;min-height:53px;font-size:13px;gap:4px 8px}}
+@media(max-width:700px){.x-chain{max-height:17vh}.x-linked{grid-template-columns:96px minmax(0,1fr);gap:10px}.x-linked .x-rose{width:96px;height:96px}.x-chain li{font-size:14.500px}.x-seed{gap:8px 10px}.x-seed input{width:5em}.x-seed .x-push{padding-inline:10px}.x-region{font-size:11.5px;padding:3px}.x-sign{width:30px;height:30px}.x-card{width:100%;border-width:3px 0 0;padding:9px 14px 10px;font-size:15px;line-height:1.36;max-height:38vh;overflow-y:auto}.x-says{font-size:14.5px;min-height:0}}
+@media(max-height:640px) and (min-aspect-ratio:1/1){.x-board h1{font-size:34px}.x-starts canvas{aspect-ratio:3/2;object-fit:cover}}
+@media(max-height:500px) and (min-width:701px){.x-under{display:none}.x-frame{width:min(calc(100vh - 28px),50vw)}.x-right footer{padding-block:8px}.x-go{padding:9px 20px;font-size:19px;min-width:160px}.x-card{max-height:calc(100vh - 160px);overflow-y:auto;width:360px}}
+`
