@@ -1,6 +1,7 @@
 #!/bin/bash
 # Takes the pictures of one round, prints what look.mjs says of each, and puts this round and the one before on one sheet, with the same poses above each other and a label below each picture. From worlds/:
 #   studio/round.sh <number> --note "what I have changed, and what I want to see now" [--find <name>] [--try <file> <old text> <new text>] ... pose ...
+#                    without a pose: the walk of the brief (<!-- poses: ... -->). Then it says only what nobody can see, and no numbers
 #   studio/round.sh <number> --next "what I see in the pictures of this round, and what I will do because of it"          after you have looked. Without it, the next round does not begin
 # Pictures go to ../persona/pictures/r<number>-<pose>.jpg. The sheet goes to ../persona/pictures/sheet-r<number>.jpg, and its path is the last line. The note goes to ../persona/pictures/r<number>.txt. It stands below the sheet on the wall of the studio (studio/desk.mjs), so write it for somebody who does not know your work.
 set -e
@@ -26,13 +27,14 @@ while [ $# -gt 0 ]; do
     *) poses+=("$1"); shift;;
   esac
 done
+walk=; [ ${#poses[@]} -eq 0 ] && [ -s ../tmp/poses ] && walk=1 && poses=($(cat ../tmp/poses))
 [ ${#poses[@]} -gt 0 ] || { echo "usage: studio/round.sh <number> --note "one or two sentences" [--find name] [--try file old new] pose ..."; exit 1; }
 [ "$(wc -w <<< "$note")" -ge 8 ] || { echo "Say in one or two whole sentences what you have changed since the last round, and what you want to see now: studio/round.sh $n --note \"I have moved the rock behind the ribs farther away, because it was as bright as they are. Now only the bones should be in the light.\" pose ..."; exit 1; }
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 # What of their own things does one really see? The chapter is the file in places/ that they have changed
 own=$(git status --porcelain -- luma/places 2>/dev/null | grep -oE '[a-z]+\.js$' | grep -v index | head -1); [ -n "$own" ] && [ "${#opts[@]}" -eq 0 ] && opts+=(--own "${own%.js}")
-node studio/look.mjs "$t" "${friend[@]}" "${opts[@]}" "${poses[@]}"
+if [ -n "$walk" ]; then node studio/look.mjs "$t" "${friend[@]}" "${opts[@]}" "${poses[@]}" > "$t/said" || { cat "$t/said"; exit 1; }; grep -E "FAILED|Nobody sees" "$t/said" || true; else node studio/look.mjs "$t" "${friend[@]}" "${opts[@]}" "${poses[@]}"; fi
 mkdir -p ../persona/pictures; echo "$note" > "../persona/pictures/r$n.txt"
 for pose in "${poses[@]}"; do
   key=${pose//:/_}

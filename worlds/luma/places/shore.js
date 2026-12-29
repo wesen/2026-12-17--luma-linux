@@ -35,6 +35,15 @@ export default {
         lawn: 'f3cfa8', turf: 'e6b996', under: 'b98a90', deep: '6f5a88', moss: 'd8c08c', mint: 'fbe6bd', straw: 'ffd27a', wood: 'ffe9c8', stone: 'd9bcb6', slate: 'b096aa', water: '3f7fa0', foam: 'fff1dc', light: 'fff3cf' },
       sunlight: [1.14, .98, .82], shade: [.66, .66, .98], dusk: ['93a7da', .85], halo: [0, 0], leafy: 1, hills: 0 },
   },
+  // What the sea has brought: one thing from every place, backwards. First from the moor that one has just left, and last from the first minute.
+  models: {
+    foundlamp: ({ kit }) => kit.found(kit.oldlamp({ height: 1.1 }), { colors: ['#7fae5e', '#2f5a50', '#c98a3a'], turn: 180, wide: .4 }),          // Thirty Doors: it stood beside the path, and it is out
+    foundshell: ({ kit }) => kit.found(kit.shell({ size: .26, lit: 0 }), { lies: 24, sunk: .04, wide: .3, side: -1 }),          // the Hollow: it was as large as a house, because one was as small as a beetle
+  },
+  things: [
+    ['foundlamp', [3599, -1.3, 50], { seen: 60 }],
+    ['foundshell', [3653, 1.2, -30], { seen: 60 }],
+  ],
   // The only place besides First Light where oats grow. They hold the sand.
   shows: [
     // It stands beside the blanket that nobody has slept in.

@@ -1,57 +1,55 @@
-<!-- frame: artist -->
+<!-- frame: walker -->
 <!-- who: a night nurse who has walked home along the beach at sunrise for eighteen years -->
 <!-- persona: night-nurse -->
 <!-- chapter: shore -->
 <!-- task: 11 -->
-<!-- why: The end of the walk has its land, its sun and its people. But between the dunes and the water lie sixty meters of empty sand. The sea could have brought something. This time the persona has never drawn anything: somebody who knows this hour, and not this craft. -->
+<!-- poses: 3512 3544 3578 3594:0:-10 3606:0:-14 3618:-14:-14 3632:0:-14 3645:0:-14 -->
+<!-- why: The first brief for the beach had nine camera positions, a target in percent, and sizes that could not reach it. The night nurse calculated for a quarter of an hour and did not pick up a single thing. The same person on the same model again, with a brief that has no camera in it, and two finds that lie there already. -->
 # What the sea has brought
 
-**Who you are.** For eighteen years you have worked nights in a hospital by the sea, and walked home along the beach when the sun came up. You have never drawn anything. But you know this hour better than any painter does. You know how it is when a long night is over: one is tired and awake at the same time, one looks at the ground, and every small thing that lies there seems to mean something. You have a shelf at home with what you have picked up. You never pick up anything that is only beautiful.
+You have worked nights in a hospital by the sea for eighteen years. When the shift was over, you walked home along the beach, and the sun came up. You have never drawn anything, and you do not have to. You are here because you know this hour. One is tired and awake at the same time. One looks at the ground, and every small thing that lies there seems to mean something. At home you have a shelf with what you have picked up over the years. There is nothing on it that is only beautiful.
 
-**The place.** The Shore, chapter `shore`, from 3500 to 3670 meters. It is the end of the whole walk, twelve minutes past six on the next morning. Before it lies Thirty Doors, a moor at night.
+This is the end of a very long walk, 3.7 kilometres through a whole day and a whole night. Here it is twelve minutes past six, and one comes out of the dunes, and there is the sea. (`tmp/brief/today.jpg`)
 
-**Its sentence:**
-> The way ends where the day begins.
+**The beach is empty,** and that is what you are here for. In the night the sea was up here, and it has brought **one thing from every place that one has walked through.** They lie beside the trail, a few steps apart, now on the left and now on the right. And they lie there backwards: first something from the place that one has just left, then from the one before it, back through the night and the day. Right before the water lies something from the very first minute.
 
-**What happens here.** Dunes hide the sea. In a gap at 3562 meters it is there, all at once, with the sun half out of the water. One walks down over the beach, past a camp in which a fourth blanket waits, and at 3670 the trail goes into the sea. There stand the three who went ahead, and there is room for one more. The small one with the lamp has looked back the whole way. Here it stands in the row with them, looks at the sun, and its lamp is out.
+`tmp/brief/the-walk.jpg` shows all twelve places, from the first to the last. Take your time with it.
 
-**The idea.** Look at the pictures `3596:0:-6` to `3648:0:-10` in `tmp/brief/today.jpg`. There is nothing between the dunes and the water. So: **the sea has brought one thing from every place that one has walked through.** They lie beside the trail, half in the sand, one every five or six meters, on both sides. And they lie there *backwards*. First comes a thing from the moor that one has just left, then one from the place before it, and so on, back through the whole day. The last one, right before the water, comes from the very first minute. In the Hollow stood an empty snail shell as large as a house, and one was as small as a beetle. Now it lies there in the sand, and it is as large as a snail shell. One could close one's hand around it.
+**Two of them lie there already.** The first is a lamp from Thirty Doors. The last is a snail shell. At the beginning of the walk it was as large as a house, because one was as small as a beetle. Now one could close one's hand around it.
 
-**The list:**
+**You choose the nine between them:**
 
-| | About | From where | By what one would recognize it | State |
-| --- | --- | --- | --- | --- |
-| 1 | 3598 | Thirty Doors, 3:00 | a lamp from beside the path, on its side, and out | – |
-| 2 | 3604 | The Night Bloom, 23:00 | *you decide* | – |
-| 3 | 3609 | The Dark, 20:30 | one of the pale flowers that glowed there | – |
-| 4 | 3614 | Where the Large Ones Lay Down, 18:18 | a bone | – |
-| 5 | 3620, left | The Long White, 16:36 | *you decide.* A harp stood there, and dark stones in the snow | – |
-| 6 | 3626, left | The Opal Shallows, 15:30 | a leaf as large as a raft, dry now, and rolled up | – |
-| 7 | 3632 | The Hanging Gardens, 13:30 | *you decide* | – |
-| 8 | 3637 | The Moss Cathedral, 11:30 | *you decide,* but no hat | – |
-| 9 | 3642 | The Open Pasture, 8:30 | a lantern from the turning village | – |
-| 10 | 3647 | First Light, 6:12 | something in coral, the color of the tree that grew there | – |
-| 11 | 3653 | The Hollow, 4:36 | **the snail shell.** `kit.shell({ size: .22, lit: 0 })` | – |
+- from the Night Bloom, where everything glowed at eleven at night
+- from the Dark, where there were only a few pale flowers, and one walked alone
+- from the place where the large ones lay down
+- from the Long White: snow, a harp, and a cup of tea that is still warm
+- from the Opal Shallows, where one waded through the sky
+- from the Hanging Gardens, at half past one, in the brightest light
+- from the Moss Cathedral, where it is green and quiet
+- from the Open Pasture, with the village that turns
+- from First Light, when the first sun touched the rock
 
-Before you choose, look at each of these places: `node studio/look.mjs tmp/walk --friend 3336:-75:2 2960 2700 2300:-30 1938:12 1490 1100 838 440 200 1`. Put all of them on one sheet with `studio/sheet.sh`, then it costs you only one picture.
+For each of them ask yourself: *what would I have picked up there? What would still be on my shelf after ten years?* Somebody who has walked there should stop and know at once. Everybody else should want to pick it up anyway.
 
-**What I want,** the most important one first:
-1. **These eleven things.** Each one is small, between a hand and an arm, and lies as the sea has left it: tilted, half covered, with a little sand washed up around it or a dark wet mark behind it. No two lie alike. Each one is recognized by whoever has walked there, and is a pretty find for everybody else. The colors come from where they have been, and not from here.
-2. **The snail shell** is the last one, and it lies alone. The small one with the lamp stands beside it and looks at it (`shows`, see `places/README.md`). It slept next to this shell when all of this began.
-3. **The beach itself.** Today it is one orange plane. The sea was here in the night: long, flat waves in the sand, a dark line of weed where the water had been, and wet sand that shines closer to the water. All of it is quiet, and leads down.
-4. **The dunes,** from 3500 to 3560. Grass that the wind has combed, always in the same direction. The orange cups with their small lights are right. They go out one by one, the closer one gets to the sun.
+**And then the beach itself.** You know what it looks like in the morning after high water. Now it is one orange plane. Give it back what you remember, but quietly.
 
-**What you do not touch:** the land, the light and the moods, the camp, the three people, and the last seven meters.
+**What must not happen:** a rubbish heap, or a museum. If I count the things, it is wrong. If I find one, look up at the sea, walk on, and find the next one, it is right.
 
-**What must not happen:** a rubbish heap, or a museum. If I count the things, you have failed. If I find one, look up, and find the next one, it is right.
+**What stays as it is:** the light, the dunes, the camp with the four blankets, the three people in the water, and the last steps before them. Hats, cups, shoes and notes belong to those three, so there are none among the finds.
 
-**Things that you should know:**
-- The table that `round.sh` prints tells you how many percent of a picture each of your things covers. They are small, so .3 percent from six meters away is enough here. From two meters it should be three or more.
-- A thing in the sand needs something where it touches the ground (rule 20 of the guidebook).
-- `up` below 0 lets a thing sink in, and `lean` tilts it.
-- Colors in quotation marks with a `#`, such as `tint: '#e8604c'`, do not follow the light of the place. With them a thing from the snow stays blue here. Use them only for these eleven things.
-- Notes, cups, hats and shoes belong to the three who went ahead. Do not add any.
+You are done when you would walk home along this beach. That may take five walks or ten.
 
-**You are done after six rounds,** or earlier, if every line says "done". The pictures, the same nine in every round: `3506`, `3530`, `3576`, `3596:0:-8`, `3608:0:-14`, `3622:-20:-14`, `3634:0:-12`, `3646:0:-14` and `3651:30:-24`.
+## For your hands
 
-**In your report,** give me the list back, with what you have chosen and why, and with its state.
+Your place is called `shore`. The beach begins at about 3580 metres, the lamp lies at 3599, the snail shell at 3653. A thing in your file looks like this, and it is all you need for most of them:
+
+```js
+models: {
+  foundlamp: ({ kit }) => kit.found(kit.oldlamp({ height: 1.1 }), { colors: ['#7fae5e', '#2f5a50', '#c98a3a'], turn: 180, wide: .4 }),
+},
+things: [
+  ['foundlamp', [3599, -1.3, 50], { seen: 60 }],          // metres along the way, metres to the right (left is below 0), and how it is turned
+],
+```
+
+`kit.found(…)` lays anything down as the sea leaves it: on its side, half in the sand, and with sand against it. `colors` are its own colours from where it has been. `lies` is by how many degrees it has fallen over, `turn` which side is up, `sunk` how deep it is in the sand, `wide` how much sand there is. `node studio/catalogue.mjs --names <word>` looks for things that exist, such as `bone`, `flower`, `shell` or `bell`. The colour of the sand and what grows there stands in your file under `plants`, in `.floor(…)` and `.herbs(…)`.

@@ -117,6 +117,18 @@ export const cup = asks('kit.cup', { size: 1, full: false, tint: 'petal', shade:
     .emit(steam, times(2))
 })
 // Somebody has made tea for one who has not come yet. Its colors are its own and do not follow the place, so that one recognizes it: it is the same cup each time.
+// Something that the sea has brought: it lies on its side, half in the sand, and sand has washed up against it.
+// colors go over everything that it is made of, one after the other. In quotation marks with a # they come from where it has been, and not from here. Nothing on it shines any more.
+export const found = (thing, how = {}) => {
+  const { colors = [], lies = 84, turn = 0, sunk = .06, wide = .5, side = 1 } = how, names = []
+  const seen = p => { for (const { child } of stateOf(p).emits) if (child?.edit) { names.unshift(stateOf(child).alias ?? stateOf(child).name); seen(child) } }; seen(thing)
+  const wash = (p, i) => (colors.length ? p.marks('plain').tint(colors[i % colors.length]).shade(colors[(i + 1) % colors.length]).fade(colors[(i + 2) % colors.length]) : p).glow(0)
+  const washed = [...new Set(names)].reduce((p, name, i) => p.edit(name, c => wash(c, i + 1)), wash(thing, 0))
+  // Low, rough at its edges, and of the same sand as everything around it, so that one does not see where it begins.
+  const heap = (r, h) => part('washed up').marks('plain').shape(turned([[r * 1.25, -.03], [r, .004], [r * .75, h * .35], [r * .45, h * .8], [r * .2, h * .97], [0, h]]).rough(.02, 2).sides(32)).tint('turf').shade('under').fade('turf')
+  return part('found').emit(part('laid').lift(-sunk).emit(washed.turn(turn).roll(0).tilt(lies)))
+    .emit(heap(wide * .75, wide * .13).size([1.35, 1, .8]), points([[side * wide * .5, wide * .1]]))
+}
 export const warmcup = asks('kit.warmcup', { size: 1 }, ({ size }) => cup({ size, full: true, tint: '#f2e3c6', shade: '#c8452a', fade: '#ee9a45', tea: '#ff9b42' }))
 // #endregion
 // #region shoes
