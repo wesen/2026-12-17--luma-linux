@@ -221,8 +221,8 @@ export const shoes = asks('kit.shoes', { sizes: [1.15, .95, .6], tints: ['stain'
 })
 // #endregion
 // #region blankets
-// Blankets around a fire, with the feet towards it. slept says in which of them somebody has slept. Beside those stands a cup that somebody has drunk. The others lie there as somebody has spread them out, with a warm cup beside them. handle: where its handle points, so that one sees it from the trail.
-export const blankets = asks('kit.blankets', { slept: [true, true, true, false], sizes: [1, .7, .95, 1], tints: ['red', 'mint', 'slate', 'flower'], wide: 150, handle: 180 }, ({ slept, sizes, tints, wide, handle }) => {
+// Blankets around a fire, with the feet towards it. slept says in which of them somebody has slept. Beside those stands a cup that somebody has drunk. The others lie there as somebody has spread them out, with a warm cup beside them. beside: on which side of the blanket it stands, and handle: where its handle points, so that one sees both from the trail.
+export const blankets = asks('kit.blankets', { slept: [true, true, true, false], sizes: [1, .7, .95, 1], tints: ['red', 'mint', 'slate', 'flower'], wide: 150, beside: .66, handle: 180 }, ({ slept, sizes, tints, wide, beside, handle }) => {
   const mat = box({ width: .84, height: .05, depth: 1.9, edge: .02 }), roll = tube([[-.3, .13, 1.7], [0, .12, 1.72], [.3, .13, 1.7]], .1).sides(10).steps(6)
   // u runs from the feet to the head, and v from one side to the other.
   const used = i => sheet((u, v) => { const far = 1.42 - .62 * v, z = .02 + u * far, out = .2 * u * u * (1 - v), fold = .05 + .11 * Math.abs(Math.sin(5.2 * u + 3.1 * v + 2 * i)) * (.35 + .65 * u) + .05 * noise(4 * u + 9 * i, 5 * v)
@@ -237,7 +237,7 @@ export const blankets = asks('kit.blankets', { slept: [true, true, true, false],
     if (was === 'rolled') return all.emit(rolled(i), points([[-.62 + .1 * (i % 2), .3 + .46 * i, 84 + 9 * (i % 3)]]))
     const bed = part('bed').size(sizes[i % sizes.length]).emit(part('mat').marks('agate').grain(.5).tint('straw').shade('stain').shape(mat).push(.95))
       .emit(part('roll').marks('agate').tint('foam').shade('stone').shape(roll)).emit(part('blanket').marks('agate').grain(.3).tint(tints[i % tints.length]).shade('wine').fade('straw').shape(was ? used(i) : neat))
-    return all.emit(was ? bed.emit(drunk(i), points([[.66, 1.3]])) : bed.emit(part('edge').tint('foam').shade('stone').shape(turned_)).emit(warmcup({ size: 1.25 }), points([[.66, 1.3, handle]])), points([[.85 * s, .85 * c, a]])) }, part('blankets'))
+    return all.emit(was ? bed.emit(drunk(i), points([[.66, 1.3]])) : bed.emit(part('edge').tint('foam').shade('stone').shape(turned_)).emit(warmcup({ size: 1.25 }), points([[beside, 1.3, handle]])), points([[.85 * s, .85 * c, a]])) }, part('blankets'))
 })
 // #endregion
 // #region bench

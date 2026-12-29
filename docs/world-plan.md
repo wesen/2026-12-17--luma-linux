@@ -25,7 +25,7 @@ Nobody can win, lose or miss anything.
 
 ![What they have left for you](pictures/world/left-for-you.jpg)
 
-*838, 1938, 3337 and 3625 metres. Do not put a second striped cup anywhere, and no second straw hat.*
+*838, 1941, 3337 and 3626 metres. Do not put a second striped cup anywhere, and no second straw hat.*
 
 - **The three have cups of their own** (`kit.teacup()`), matte cream with a brown lip, and one sees them only at the last fire. One has left a sip at the bottom, the smallest one has knocked theirs over, and one has rinsed it and turned it over to dry. Beside the fourth blanket stands yours, full and warm. Under the ribs, their cups are packed already, like their blankets.
 
