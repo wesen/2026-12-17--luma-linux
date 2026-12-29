@@ -24,7 +24,8 @@ export default {
     /** What grows where, if it is not what the parts of the way say. From one line to the next, one biotope goes over into the other. */
     grows: [[2600, 'dark'], [2798, 'dark'], [2811, 'bloom'], [2900, 'bloom']],
     views: [{ from: [2596, 0], to: [2650, 0], wide: 3, high: .5 },              // the tall one, from its feet to its head
-            { from: [2803, 0], to: [3032, 16], wide: 6, high: 1.1 }],            // from the sill to the great flower
+            { from: [2803, 0], to: [2863.5, -10], wide: 6, high: 1.1 },       // from the sill to the great flower, low up to the thicket
+            { from: [2863.5, -10], to: [3032, 16], wide: 6, high: 5 }],       // and inside of it the roof may close. One sees the flower at the end of the path
     groves: [{ at: [2814, -8], r: 6, deep: 1 }, { at: [2818, 9], r: 6, deep: 1 }, { at: [2830, -10], r: 7, deep: 1 }, { at: [2838, 8], r: 7, deep: 1 }],
   },
   light: {
