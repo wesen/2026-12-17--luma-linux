@@ -6,7 +6,7 @@ import { cast } from './cast.js'
 import { Joinery } from './joinery.js'
 import { keeper } from './tenants.js'
 import { gazeFrom, personOf, standingOn, turned } from './standing.js'
-import { staysAt } from './stays.js'
+import { looksLike, staysAt } from './stays.js'
 
 const TAU = 2 * Math.PI, DEG = 180 / Math.PI, hold = (v, a, b) => Math.min(b, Math.max(a, v))
 // #region rows
@@ -18,6 +18,7 @@ const WHO = [{ wear: 'coat' }, { wear: 'work', hat: 'straw' }, { wear: 'kimono' 
 const who = (r, c) => (r * 5 + c * 7 + (r * c) % 4) % WHO.length, seats = Array.from({ length: ROWS * COLS }, (_, i) => { const r = i / COLS | 0, c = i % COLS; return { k: who(r, c), u: PLANTED[0] + (c - (COLS - 1) / 2) * DX, v: PLANTED[1] - r * DZ } })
 // The one who is too many: everything about him is ordinary, except for one arm. This is the measure of the Black Fields, and whoever stays here gets it as well.
 export const LONG_ARM = { wear: 'uniform', arm: ({ side, usual }) => side > 0 ? usual * 1.7 : usual }
+const LOOKS = looksLike('fen', () => ({ measure: { arm: LONG_ARM.arm } }))
 let made = null; const people = () => made ??= [...WHO, LONG_ARM].map((m, k) => personOf({ ...m, seed: 11 + k }))
 // #endregion
 
@@ -36,5 +37,5 @@ export const villageIn = (place, world) => {
     }
     return all.map((list, k) => standingOn(stage, list.map(spot), { person: people()[k], does, name: `village ${k}` }))
   }, world)
-  return [{ key: 'villagers', at: [mx, mz], y: water, turn: 0, part: crowd }, staysAt(world, { key: 'fen', at: [x0, z0], y: H.at(x0, z0) + water, facing, measure: { arm: LONG_ARM.arm } }), { key: 'village rings', at: [mx, mz], y: water + .012, turn: facing * DEG + 180, part: part('rings on the water').emit(ringsOf([...seats, { u: FREE[0], v: FREE[1] }, { u: ONE_MORE[0], v: ONE_MORE[1] }].map(({ u, v }) => [u - middle[0], v - middle[1]])), aloft([[0, 0, 0]])) }]
+  return [{ key: 'villagers', at: [mx, mz], y: water, turn: 0, part: crowd }, staysAt(world, { key: 'fen', at: [x0, z0], y: H.at(x0, z0) + water, facing, ...LOOKS() }), { key: 'village rings', at: [mx, mz], y: water + .012, turn: facing * DEG + 180, part: part('rings on the water').emit(ringsOf([...seats, { u: FREE[0], v: FREE[1] }, { u: ONE_MORE[0], v: ONE_MORE[1] }].map(({ u, v }) => [u - middle[0], v - middle[1]])), aloft([[0, 0, 0]])) }]
 }

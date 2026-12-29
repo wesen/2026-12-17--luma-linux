@@ -7,7 +7,7 @@ import { DEEP, rockFace, rockFeet } from './rockface.js'
 import { inGorge } from './regions/throat.js'
 import { people } from './queue.js'
 import { gazeFrom, standingOn, turned } from './standing.js'
-import { staysAt, staysOf } from './stays.js'
+import { looksLike, staysAt, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 import { seenAt } from './wake.js'
 
@@ -97,12 +97,13 @@ export function everybody(stage, world, lay) {
   const does = { row: rowOf(world, lay), door: doorOf(world, lay), crack: cracksOf(world, lay) }, [x, z] = lay.row.at(1), y = lay.high(x, z)
   return people().map((person, k) => { const mine = WHO.filter(w => w[0] === k); return standingOn(stage, mine.map(() => [x, y, z, 0, 1]), { person, name: `narrow ${k}`, near: 7, middle: 18, far: 200, solid: q => { const [, what, i] = mine[q.i]; return what === 'row' ? Math.max(.05, .19 * (1 - 1.3 * q.thin)) : what === 'door' ? (i ? 0 : .04) : q.thin > .5 ? .10 : .19 }, does(q, now) { const [, what, i, side] = mine[q.i]; does[what](q, i, now, side) } }) })
 }
+const LOOKS = looksLike('throat', () => ({ thin: .80 }))
 export function narrowIn(place, world) {
   const lay = layOf(place, world), sea = world.options.water, { w, at } = spotOf(lay), [x, z] = lay.row.at(1)
   return [
     ...lay.walls.map((q, i) => ({ key: `rock face ${i}`, at: q.at(0), y: q.y + sea, turn: q.facing * DEG, part: rockFace(q) })),
     { key: 'the narrow ones', at: [x, z], y: lay.high(x, z) + sea, turn: 0, part: keeper('the narrow ones', stage => everybody(stage, world, lay), world) },
-    { ...staysAt(world, { key: 'throat', at: at(0, -.40), y: w.y, facing: w.facing, thin: .80, wide: .44 }), y: w.y + sea },
+    { ...staysAt(world, { key: 'throat', at: at(0, -.40), y: w.y, facing: w.facing, wide: .44, ...LOOKS() }), y: w.y + sea },
   ]
 }
 export function solidRock(place, world) { const lay = layOf(place, world); return lay.walls.flatMap(w => rockFeet(w).map(([x, z, r]) => [...w.at(x, z), r])) }

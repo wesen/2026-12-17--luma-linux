@@ -6,13 +6,17 @@ import { keeper } from './tenants.js'
 import { gazeFrom, personOf, standingOn, turned } from './standing.js'
 import { unseen } from './wake.js'
 
-const KEY = 'ninety-nine-stays', hold = (v, a, b) => Math.min(b, Math.max(a, v)), read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
+const KEY = 'ninety-nine-stays', hold = (v, a, b) => Math.min(b, Math.max(a, v))
+// Everybody of all nights, as the browser has kept them: { "3": { fen: { high: 1.62, yaw: .3 }, … }, … }. It can be anything, so whoever reads it has to look at every single thing (earlier.js).
+export const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
 // #region kept
 // Who has stayed in this night: { fen: { high: 1.62, yaw: .3 }, … }. world.now.stays is the same list, for whoever wants to know.
 export const staysOf = world => world.now.stays ??= { ...read()[world.seed ?? 1] }
 // How those look who stay in this night, for whoever wants to meet them once more (farewell.js): { measure, pose, size, thin, thing: what they sit on, mane: { far } their hair reaches the floor (hairdown.js) }.
 // Every district in which somebody can stay has to say it, or he is missing on the plain at the end. size(high, his entry in staysOf). near: up to so many meters he has his finest form, for somebody of usual size. at, facing: where the free place is and where one looks there, for the check that tries out all of them (checks/everyplace.mjs). own(stage, face): for whoever is no standing person with one other measure (climb.js, freestone.js). It gives { t, tend(t, now, p) }, and p says where he stands: { x, y, z, turn, ahead: so many meters until he is in front of the window, high }.
 export const kindsOf = world => world.now.kinds ??= new Map()
+// The same, said once for all nights: people from other nights stand on the plain, too, and some of their districts do not exist in this one. how: a function that gives { measure, pose, size, thin, thing, mane, … }.
+const looks = new Map(); export const looksLike = (key, how) => { looks.set(key, how); return how }, lookOf = key => looks.get(key)?.() ?? {}
 export const knows = (world, key, how = {}) => kindsOf(world).set(key, { measure: {}, pose: {}, size: high => high / EYES, thin: 0, thing: null, mane: null, own: null, at: null, facing: 0, ...how })
 // Everybody who has stayed, in this order, and not the one on the platform. world.now.stayed: for photographs somebody is in every place that is free.
 export const everybody = world => world.now.stayed ? [...kindsOf(world).keys()] : Object.keys(staysOf(world)).filter(k => kindsOf(world).has(k))

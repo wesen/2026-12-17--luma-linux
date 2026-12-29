@@ -11,7 +11,7 @@ import { FACE } from './necks.js'
 import { LINE, layOf } from './regions/hollow.js'
 import { headed } from './slide.js'
 import { personOf, standingOn, turned } from './standing.js'
-import { knows, stays, staysOf } from './stays.js'
+import { knows, looksLike, stays, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 import { unseen } from './wake.js'
 
@@ -67,6 +67,7 @@ function placeOf(world, me) { const S = lineIn(world); if (S.from === undefined)
 // #region later
 // On the plain behind the mountain (farewell.js) he stands under a gate of his own. He has gone on under them the whole night, LATER places, and each of them made him a tenth smaller. The ninety-ninth that one counts is black, and that is the one he has reached.
 const LATER = 8, later = me => Math.max(.12, LINE.shrinks ** ((me?.place ?? 2) + LATER)), ownGate = world => () => part('his gate').emit(redgate({ black: true, seed: 2 }).size(live(() => .94 * later(staysOf(world).hollow))), aloft([[0, 0, 0]]))
+const LOOKS = looksLike('hollow', () => ({ size: (high, me) => high / EYES * later(me) }))
 // #endregion
 
 // #region measure
@@ -80,7 +81,7 @@ const bowl = () => { const h = new Joinery(); h.lathe('bone', [0, 0, 0], [0, 1, 
 // #region here
 export function queueIn(place, world) {
   const water = world.options.water, H = world.tables.height, lay = layOf(place, (x, z) => H.at(x, z)), c = lay.at(8), post = lay.beside(0, -1.12), him = lay.beside(0, -1.12 - .37), cup = lay.beside(25, -.17, .10), t = lay.turn * DEG, free = lay.at(0)
-  knows(world, 'hollow', { size: (high, me) => high / EYES * later(me), thing: ownGate(world), near: 7, at: [free.x, free.z], facing: lay.turn })
+  knows(world, 'hollow', { ...LOOKS(), thing: ownGate(world), near: 7, at: [free.x, free.z], facing: lay.turn })
   return [
     { key: 'the line', at: [c.x, c.z], y: c.y + water, turn: 0, part: keeper('the line', stage => lineOn(stage, world, lay), world) },
     { key: 'who measures himself', at: [him.x, him.z], y: him.y + water, turn: 0, part: keeper('who measures himself', stage => [watching(stage, posed('measured', ...MEASURED), { at: [him.x, him.y, him.z], turn: lay.turn + Math.PI, near: 12, most: 62, name: 'who measures himself' })], world) },
