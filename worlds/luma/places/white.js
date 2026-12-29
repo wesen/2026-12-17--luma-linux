@@ -96,6 +96,8 @@ export default {
     ['darkrock', [1950, 7.2], { size: 1.1, seen: 170, room: 1.0 }],
     ['cupwarm', [1944, -1.1, -90], { faces: 'way', seen: 190, room: 1.4 }],
   ],
+  // Nothing but wind and steps, and then, from very close, the tea.
+  sounds: [{ at: [1944, -1.1], what: 'tea', near: .5 }],
   notes: [
     [2078, -1.8, 'Nobody has said a word since yesterday. We are not angry. There is only nothing that has to be said.'],
   ],

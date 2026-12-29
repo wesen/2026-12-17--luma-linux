@@ -211,6 +211,26 @@ shows: [{ from: 1356, to: 1377, at: [1376.6, 3.3], looks: [1377.2, 1.75] }],    
 
 `landmarks` moves what a programmer has built, such as the wheel or the ship: `landmarks: { village: { at: [530, -32], turn: 20, size: 1.45, see: 400 } }`. `check.mjs` lists their names.
 
+## `sounds`
+
+What stands somewhere and can be heard before one sees it. Each sound has a place, and gets quieter with distance from there.
+
+```js
+sounds: [
+  { at: [2290, -18], what: 'fire' },
+  { at: [1944, -1.1], what: 'tea', near: .5 },
+],
+```
+
+| Word | What it means |
+| --- | --- |
+| `at` | `[meters along the way, meters to the right]`, as everywhere |
+| `what` | One of `fire`, `fall` (falling water), `lap` (water that laps against something), `drops` (drops from high crowns into stillness), `tea` (a cup that is still hot), or `voices` (people behind a closed door) |
+| `near` | The distance in meters at which it is as loud as it is; farther away it gets quieter, as in the real world |
+| `loud` | How loud it is at `near`, when the usual is not right for an exception |
+
+A sound with a tone in it is tuned to the chord that sounds at its place. Two sounds never stand on top of each other. In the snow there is nothing but wind and steps, and then, very close, the tea. In the Dark there is nothing.
+
 ## The rest
 
 | Word | What it means |

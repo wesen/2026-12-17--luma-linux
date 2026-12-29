@@ -74,6 +74,8 @@ export default {
   ],
   // The small one has found the hat, and waits there until you have seen it.
   shows: [{ from: 833, to: 848, at: [844.4, 2.5], looks: [846, 4] }],
+  // Under the great crowns before the clearing, water falls into stillness from far above.
+  sounds: [{ at: [808, -3], what: 'drops' }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [841, 1.9, 'You forgot your hat. We have put it where the sun finds it.'],

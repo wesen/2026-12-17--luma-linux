@@ -182,6 +182,8 @@ export default {
     fallenbranch: { soft: true, swap: { wood: 'bark' } },
     shingle: { soft: true },
   },
+  // The arches stand in the water, and the water laps against their feet.
+  sounds: [{ at: [1552, 0], what: 'lap' }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [1664, 2, 'I took my shoes off this morning. I do not know where they are now, and I do not miss them.'],

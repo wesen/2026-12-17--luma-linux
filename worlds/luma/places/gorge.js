@@ -97,6 +97,8 @@ export default {
     // Ivy in the narrow part. rim: it hangs over the first edge of the rock that is higher than so many meters.
     ...[[100, -1, 8, 1.1], [116, -1, 9, 1], [119, 1, 11, 1.2], [131, 1, 7, .9], [140, -1, 8, 1.1]].map(([m, side, rim, size]) => ['ivy', [m, side], { rim, seen: 95, size }]),
   ],
+  // The waterfall on the left, from the upper ledge into its small pool.
+  sounds: [{ at: [183, -14], what: 'fall' }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [132, -1.8, 'There was a small one with a lamp in the hollow. It did not want to come with us. It kept looking back the way we had come, as if somebody was missing.'],

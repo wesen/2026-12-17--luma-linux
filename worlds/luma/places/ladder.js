@@ -102,6 +102,14 @@ export default {
   },
   // It stops beside the bench, so its lamp warms the cup, and looks at the lowest door.
   shows: [{ from: 3323, to: 3338, at: [3337.3, -3.6], looks: [3339.5, -13] }],
+  // The cup on the bench, and people talking low behind a few of the doors.
+  sounds: [
+    { at: [3338.9, -3.0], what: 'tea' },
+    { at: [3338.8, -12.8], what: 'voices' },
+    { at: [3340.9, -10.3], what: 'voices' },
+    { at: [3342.1, -10.6], what: 'voices' },
+    { at: [3344.0, -9.4], what: 'voices' },
+  ],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [3392, 1.9, 'Thirty doors, and every one of them is open. The youngest has gone through all of them. On the other side it is the same night, every time. She says that this is the best part.'],

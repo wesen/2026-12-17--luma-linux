@@ -10,7 +10,7 @@ mkdir -p "$D"; rm -f "$D"/*; R=$(q "$ROOT"); far "[ -x $R/.tools/chrome/chrome ]
 touch "$D/open"; trap 'rm -f "$D/open"' EXIT; trap exit TERM INT
 one() {          # one order: the files over there, the tool, and what it has made back here
   local id=$1 code=0 back=() a p; mapfile -d '' -t order < <(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).join("\0") + "\0")' "$id.busy"); rm -f "$id.busy"
-  [[ ${order[0]} =~ ^studio/(look|around|catalogue|foot|names|what)\.mjs$ ]] || { echo "the hatch does not know '${order[0]}'" > "$id.said"; echo 1 > "$id.code"; mv "$id.said" "$id.answer"; return; }
+  [[ ${order[0]} =~ ^studio/(look|around|catalogue|foot|names|what|hear)\.mjs$ ]] || { echo "the hatch does not know '${order[0]}'" > "$id.said"; echo 1 > "$id.code"; mv "$id.said" "$id.answer"; return; }
   # What does it want to have back? Only what lies in its own tmp or persona, also if the path makes detours or leads through a link.
   for a in "${order[@]:1}"; do case $a in /tmp/?*) p=$C/tmp/${a#/tmp/};; /*) p=$a;; */*) p=$C/worlds/$a;; *) continue;; esac; p=$(realpath -m -- "$p"); [[ $p == "$C"/tmp/?* || $p == "$C"/persona/?* ]] && back+=("$p"); done
   flock "$D" rsync -a --delete -e "ssh ${S[*]}" --exclude=/.git --exclude=/sessions --exclude=/tmp --exclude=/persona "$C/" "$HOST:$C/"; for p in "${back[@]}"; do far "mkdir -p $(q "$(dirname "$p")")"; done

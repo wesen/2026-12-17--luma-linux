@@ -132,6 +132,8 @@ export default {
     ['ribs', [2290, -18, 28], { size: .9, seen: 240, room: 5 }],
     ['fewribs', [2368, 21, 110], { seen: 180, room: 4 }],
   ],
+  // The fire still burns under the ribs, and the cup from the snow stands beside the fourth blanket.
+  sounds: [{ at: [2292.2, -15.7], what: 'fire' }, { at: [2287.1, -14.2], what: 'tea' }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [2262, 2, 'They did not die here by accident. Each of them walked here when it was time, to lie with the others. The oldest of us stood before them for long, and then asked us to go slowly for a while.'],

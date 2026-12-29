@@ -6,7 +6,7 @@ import {relative} from 'node:path'
 const door = process.env.DOOR, args = process.argv.slice(2), tool = process.argv[1] ? relative(process.cwd(), process.argv[1]) : ''
 const letters = new URL('../../persona/messages/', import.meta.url).pathname, unread = /^studio\/.*\.mjs$/.test(tool) && !process.env.IN_ROUND && existsSync(letters) ? readdirSync(letters).filter(f => f.endsWith('.txt')).sort() : []
 if (unread.length) { await new Promise(r => process.stdout.write(`THE ART DIRECTOR HAS WRITTEN TO YOU, and this command was not carried out. ${unread.map(f => `"${readFileSync(letters + f, 'utf8').replace(/\s+/g, ' ').trim()}"`).join(' And then: ')} -> First answer: studio/round.sh --heard "what I make of it, and what I will do now". Then go on.\n`, r)); process.exit(1) }
-if (door && /^studio\/(look|around|catalogue|foot|names|what)\.mjs$/.test(tool) && existsSync(door + '/open') && !args.some(a => ['--help', '-h', '--names', '--colors'].includes(a))) {
+if (door && /^studio\/(look|around|catalogue|foot|names|what|hear)\.mjs$/.test(tool) && existsSync(door + '/open') && !args.some(a => ['--help', '-h', '--names', '--colors'].includes(a))) {
   const id = `${door}/${Date.now()}-${process.pid}`; writeFileSync(id + '.new', JSON.stringify([tool, ...args])); renameSync(id + '.new', id + '.order')
   const began = Date.now(), answered = () => existsSync(id + '.answer')
   while (!answered() && existsSync(door + '/open') && Date.now() - began < 280000) await new Promise(r => setTimeout(r, 120))

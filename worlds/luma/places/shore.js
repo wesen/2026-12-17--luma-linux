@@ -81,4 +81,6 @@ export default {
       slate: ({ high, noise }) => .38 * ease(.5, .02, high) * ease(.5, .62, noise(9, 3)) })       // where it is wettest
     .herbs(cup, { apart: 1, patches: 8, share: .24, dense: ({ water }) => ease(4, 8, water), name: 'cup' })
     .rocks(...finds(kit.shell({ size: 1.3 }), kit.boat(), kit.bone({ thick: .09, end: .8 }))),
+  // The fire on the last beach, and the cup beside the fourth blanket.
+  sounds: [{ at: [3628.4, 6.3], what: 'fire' }, { at: [3626.4, 7], what: 'tea' }],
 }
