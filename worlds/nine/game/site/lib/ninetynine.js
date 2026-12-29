@@ -3,6 +3,7 @@
 // It has the same doors as the look of the dark halls (gloom.js) and takes over from there whatever has nothing to do with taste: the lamp in the hand and its shadows, the small lamps, how eyes get used to the dark, figures as filled shapes, what one sees close to a wall. Light, sky, water and ink are its own.
 // A night has three states, and each of them is a number between 0 and 1: oxen, the hour in which the paper itself is red, sunPower, the morning with black lines on white paper, and for everything in between the night. dread closes the picture.
 import { asks, resolve } from './core.js'
+import { SPIRAL } from './whorl.js'
 import { color } from './palettes.js'
 import { handmade, STROKE, MARKS, SOMEBODY } from './press.js'
 import { gloom, surface, shared as dim } from './gloom.js'
@@ -168,9 +169,21 @@ export const water = t => t.replace(/void main\(\)\{[\s\S]*$/, () => WET9)
 
 // #region ink
 // The print. Every surface is asked how light it is, and the answer is black or paper. Between the two lies a clean edge. Where lines gather (spot), and on whatever matters, it frays: black strokes that follow the form run out into the paper, or white ones into the black. At some places in the deepest black there are fine scratches from above to below. Whatever is far away is one flat gray. Then come the outline, the rain, and at last the dread.
+// The Heap is no hill. It is black from everywhere, however far away, and by the rule of the white night that means that it is somebody. The way up is the only thing on it that is paper: one thin line that winds up around it three times to the small light. The numbers are those of whorl.js, in meters above the sea. heap: how high the water lies above the sea, and whether there is a Heap in this world.
+const g_ = v => Number.isInteger(v) ? v + '.' : String(+v.toFixed(5)), AWAY = SPIRAL.towards / 180 * Math.PI, WHOLE = 1 - SPIRAL.shrink ** SPIRAL.turns
+const HEAP9 = `
+float ledge_(float t){float u=(1.-pow(${g_(SPIRAL.shrink)},max(t,0.)))/${g_(WHOLE)};return t>=${g_(SPIRAL.turns)}?${g_(SPIRAL.top)}:${g_(SPIRAL.foot)}+${g_(SPIRAL.top - SPIRAL.foot)}*u*(.62+.38*u);}
+float edge_(float t){return ${g_(SPIRAL.wide + 5)}*pow(${g_(SPIRAL.shrink)},max(t,0.))-5.;}
+// How far a place lies outside of the Heap, in meters (below 0: it belongs to it), and how far above or below the way.
+vec2 heaped(vec3 w){
+  float y=w.y+heap.x,k=pow(clamp((y-${g_(SPIRAL.foot)})/${g_(.9 * (SPIRAL.top - SPIRAL.foot))},0.,1.),1.8);vec2 d=w.xz-k*vec2(${g_(Math.sin(AWAY) * SPIRAL.lean)},${g_(Math.cos(AWAY) * SPIRAL.lean)});float r=length(d),f=fract(atan(d.x,d.y)/6.2831853-${g_(SPIRAL.from / 360)}),low=ledge_(f),out_=0.,far=99.;
+  if(y<low){float u=clamp((y-1.)/(low-1.),0.,1.);out_=r-mix(${g_(SPIRAL.base)},edge_(f),1.-pow(1.-u,1.22));}
+  else{float t=f;for(int i=0;i<3;i++)if(ledge_(t+1.)<=y&&t+1.<=${g_(SPIRAL.turns)})t+=1.;out_=r-edge_(t);}
+  for(int i=0;i<=${SPIRAL.turns};i++){float a=y-ledge_(f+float(i));if(abs(a)<abs(far))far=a;}return vec2(out_,far);}`
 export const INK9 = shared => `${shared}
-in vec2 xy;out vec4 o;uniform highp sampler2D colors,shapes,hints,bloom,shafts,sight;uniform vec2 size,tanHalf;uniform vec4 prints,held,beacon,beaconLow;uniform vec3 heldTint,beaconTint;uniform float nib,corners,bright;
+in vec2 xy;out vec4 o;uniform highp sampler2D colors,shapes,hints,bloom,shafts,sight;uniform vec2 size,tanHalf;uniform vec4 prints,held,beacon,beaconLow;uniform vec3 heldTint,beaconTint;uniform float nib,corners,bright;uniform vec4 heap;
 //PEN
+${HEAP9}
 ${STROKE}
 const vec3 INK_=${glsl(INKS.ink)},NIGHT_=${glsl(INKS.night)},FOG_=${glsl(INKS.fog)},FAR_=${glsl(INKS.far)},NEAR_=${glsl(INKS.near)},PAPER_=${glsl(INKS.paper)},RED_=${glsl(INKS.red)},DIM_=${glsl(INKS.dim)},YELLOW_=${glsl(INKS.yellow)};
 vec3 where(vec2 u,float z){return vec3((u*2.-1.)*tanHalf*z,-z);}
@@ -209,11 +222,11 @@ void main(){
   vec3 cr=max(textureLod(colors,(floor(uv*size+vec2(.9,-.7)*nib)+.5)/size,0.).rgb,0.);vec2 dye=dyeOf(c);dye=max(dye,dyeOf(cr)*step(.5,min(c.g,c.b))*step(dye.x+dye.y,.5));float red=dye.x,yellow=dye.y*max(1.-sunPower,burning);          // in the morning every lamp is out
   float t=pow(max(c.r,max(c.g,c.b)),1./2.2);if(!sky&&z>28.){float all_=t;for(int i=0;i<4;i++){vec3 k=max(textureLod(colors,at_+vec2(i<2?-1.:1.,(i&1)==0?-1.:1.)/size,0.).rgb,0.);all_+=pow(max(k.r,max(k.g,k.b)),1./2.2);}t=mix(t,all_*.2,smoothstep(28.,48.,z));}          // far away the four neighbors have a say, so a single white point does not go on and off while one walks
   float white=step(7.5,way)*step(way,9.5),wet=step(abs(s.z-.013),.00001);
-  float line=0.,large=0.,crease=0.,outer=0.,shut=0.,fog=0.,up=0.,lit=0.;vec3 n=vec3(0.,0.,1.),w=eye;
+  float white_h=step(.5,sunPower)*smoothstep(22.,66.,eye.y),line=0.,large=0.,crease=0.,outer=0.,shut=0.,fog=0.,up=0.,lit=0.,before=0.;vec3 n=vec3(0.,0.,1.),w=eye;
   vec3 dir=normalize(world*vec3((uv*2.-1.)*tanHalf,-1.));vec2 q=gl_FragCoord.xy+vec2(-atan(world[2].x,world[2].z)*size.x/tanHalf.x,asin(clamp(-world[2].y,-1.,1.))*size.y/tanHalf.y)*.5;
   if(!sky){
     n=unpack(s.xy);vec3 p=where(uv,z);w=world*p+eye;vec3 N=world*n;up=N.y;lit=dot(N,moonDir);vec3 pen=penOf(s);float thick=nib*pen.x*prints.y*(.45+1.15*noise(gl_FragCoord.xy/71.+3.))*mix(1.45,.70,smoothstep(4.,40.,z)),step_=.02+z*.012+z*z*.0011;vec2 wob=(vec2(noise(gl_FragCoord.xy/17.),noise(gl_FragCoord.xy/17.+40.))-.5)*1.3;
-    for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 u=uv+(vec2(cos(a),sin(a))*thick+wob*.5)/size;vec4 k=textureLod(shapes,u,0.);if(k.w>z+.0001||k.z==s.z){float gap=abs(dot(n,where(u,min(k.w,400.))-p))/step_,e=smoothstep(.8,2.2,gap)*step(z,k.w);if(k.z!=s.z&&k.w<500.)e+=.8*smoothstep(-.01,.9,(k.w-z)/(z*z*.0016+.02));line+=e;large+=e*smoothstep(.02,.12,(min(k.w,400.)-z)/z);if(k.z!=s.z)outer+=e;if(k.z==s.z)crease+=smoothstep(.12,.45,1.-dot(n,unpack(k.xy)));}}
+    for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 u=uv+(vec2(cos(a),sin(a))*thick+wob*.5)/size;vec4 k=textureLod(shapes,u,0.);before=max(before,step(k.w,z-2.-.10*z));if(k.w>z+.0001||k.z==s.z){float gap=abs(dot(n,where(u,min(k.w,400.))-p))/step_,e=smoothstep(.8,2.2,gap)*step(z,k.w);if(k.z!=s.z&&k.w<500.)e+=.8*smoothstep(-.01,.9,(k.w-z)/(z*z*.0016+.02));line+=e;large+=e*smoothstep(.02,.12,(min(k.w,400.)-z)/z);if(k.z!=s.z)outer+=e;if(k.z==s.z)crease+=smoothstep(.12,.45,1.-dot(n,unpack(k.xy)));}}
     crease*=1.-smoothstep(10.,30.,z);
     if(deeply>.5&&wet<.5&&t>.14&&z<48.){float turn=hash(gl_FragCoord.xy)*6.283,reach=.80/(z*tanHalf.y*2.);for(int i=0;i<12;i++){float r=(float(i)+.6)/12.,a=turn+float(i)*2.4;vec2 u=uv+vec2(cos(a),sin(a))*r*reach*vec2(size.y/size.x,1.);vec3 e=where(u,textureLod(shapes,u,0.).w)-p;float d2=dot(e,e);shut+=max(0.,dot(n,e)-.02-.004*z)/(d2+.03)*step(d2,1.4);}shut=1.-exp(-shut*.12);}
     fog=murk(z,.5*(w.y+eye.y));
@@ -227,25 +240,27 @@ void main(){
   // A color is a second printing: flat, and it knows neither light nor shadow. Before red paper it is black.
   vec3 sheet=mix(PAPER_,RED_,oxen*(1.-bone));sheet=mix(sheet,RED_,red*(1.-oxen));sheet=mix(sheet,YELLOW_,yellow*(1.-oxen));float dyed=max(red,yellow)*(1.-oxen);paper=mix(paper,1.,dyed);if(red>0.&&!sky)paper*=1.-red*oxen*(1.-wet);
   vec3 col=mix(INK_,sheet,paper);
-  if(sky||wet>.5){float b=1.-smoothstep(.02,.60,cr.r);col=mix(tone_(t,q),blood_(b,q),sky?oxen:oxen*step(.80,1.-c.g/max(c.r,1e-4)));if(dyed>0.)col=mix(col,sheet,dyed);if(wet>.5&&oxen>.01&&c.g/max(c.r,1e-4)>.5)col=mix(col,t>.6?PAPER_:INK_,oxen);}
+  if(sky||wet>.5){float b=1.-smoothstep(.02,.60,cr.r);col=mix(sky&&sunPower>.5&&t>.78?mix(NEAR_,PAPER_,smoothstep(.84,.94,t)):tone_(t,q),blood_(b,q),sky?oxen:oxen*step(.80,1.-c.g/max(c.r,1e-4)));if(dyed>0.)col=mix(col,sheet,dyed);if(wet>.5&&oxen>.01&&c.g/max(c.r,1e-4)>.5)col=mix(col,t>.6?PAPER_:INK_,oxen);}
   if(!sky){
     // Far away there is only one tone for each thing. In the morning the ground stays white there, and whatever stands upright is one pale gray, whether light falls on it or not.
-    float white_=step(.5,sunPower),far_=white_>.5?smoothstep(.04,.30,fog):dotted(q,smoothstep(.04,.16,fog)),thing=mix(mix(side>.5?max(t,.5):0.,mix(.40,.80,dusk),fog),mix(side>.5?1.:.62,mix(.81,1.,smoothstep(.86,.97,up)),smoothstep(.28,.58,fog)),sunPower);vec3 flat_=mix(white_>.5?mix(side>.5?PAPER_:FAR_,mix(NEAR_,PAPER_,smoothstep(.86,.97,up)),smoothstep(.28,.58,fog)):tone_(thing,q),blood_(1.-1.15*fog,q),oxen*(1.-bone*smoothstep(.75,.45,fog)));flat_=mix(flat_,sheet,max(dyed,bone)*smoothstep(.75,.45,fog));if(land>.5&&way>8.5&&way<9.5)col=mix(tone_(t,q),blood_(1.-smoothstep(.02,.60,cr.r),q),oxen*red);          // a puddle is a flat piece of sky
+    float high_=smoothstep(22.,66.,eye.y),flatly=smoothstep(.86,.97,up)*(1.-land*smoothstep(26.,40.,w.y)*high_),white_=step(.5,sunPower),far_=white_>.5?smoothstep(.04,.30,fog):dotted(q,smoothstep(.04,.16,fog)),thing=mix(mix(side>.5?max(t,.5):0.,mix(.40,.80,dusk),fog),mix(side>.5?1.:.62,mix(.81,1.,smoothstep(.86,.97,up)),smoothstep(.28,.58,fog)),sunPower);vec3 flat_=mix(white_>.5?mix(side>.5?PAPER_:FAR_,mix(NEAR_,PAPER_,flatly),smoothstep(.28,.58,fog)):tone_(thing,q),blood_(1.-1.15*fog,q),oxen*(1.-bone*smoothstep(.75,.45,fog)));flat_=mix(flat_,sheet,max(dyed,bone)*smoothstep(.75,.45,fog));if(land>.5&&way>8.5&&way<9.5)col=mix(tone_(t,q),blood_(1.-smoothstep(.02,.60,cr.r),q),oxen*red);          // a puddle is a flat piece of sky
     if(wet<.5)col=mix(col,flat_,far_);
-    // Low above the floor of the valley lies mist, and it is as white as the paper. Every hill stands on nothing.
-    if(white_>.5)col=mix(col,wet>.5?mix(INK_,PAPER_,smoothstep(.30,.55,t)):PAPER_,wet>.5?1.-dyed:(1.-max(dyed,bone))*smoothstep(30.,95.,z)*(1.-smoothstep(3.,34.,w.y)));
+    // Low above the floor of the valley lies mist, and it is as white as the paper. Every hill stands on nothing. Whoever stands high above sees the houses and the people come out of it, and the sides of the valley are gray above and white below, like every hill.
+    if(white_>.5)col=mix(col,wet>.5?mix(INK_,PAPER_,smoothstep(.30,.55,t)):PAPER_,wet>.5?1.-dyed:(1.-max(dyed,bone))*smoothstep(30.,95.,z)*(land>.5?1.-smoothstep(3.,mix(34.,76.,high_),w.y):(1.-smoothstep(3.,34.,w.y))*mix(1.,.12,high_)));
     float who_=step(14.5,way),body=who_*(1.-sunPower)*smoothstep(6.,11.,z);if(body>0.)col=mix(col,mix(mix(INK_,sheet,side),tone_(thing,q),far_),body*(1.-white));
     // On white paper things fade, and somebody never does: whatever is black far away is somebody. Nobody is ever gray. Who wears white is white from nearby, and black from so far away that one only sees that somebody is there. For everybody this happens at a distance of his own.
+    float heap_=0.;if(heap.y>.5&&white_>.5&&wet<.5){vec2 h_=heaped(w);float px=z*2.*tanHalf.y/size.y,over=land>.5?1.4:5.;heap_=step(h_.x,over);if(heap_>0.&&who_<.5){float way_=land>.5?smoothstep(-max(.36,1.9*px)-px*.6,-max(.36,1.9*px)+px*.6,h_.y)*smoothstep(max(.16,.5*px)+px*.6,max(.16,.5*px)-px*.6,h_.y):0.,pale_=land>.5?way_:side*(1.-smoothstep(60.,120.,z)),mist_=smoothstep(45.,120.,z)*(1.-smoothstep(1.5,11.,w.y));col=mix(mix(INK_,sheet,max(pale_,max(dyed,bone))),PAPER_,mist_*(1.-max(dyed,bone)));col=mix(col,PAPER_,before*(1.-smoothstep(150.,240.,z)));}else heap_=0.;}          // whoever and whatever stands before it is cut out of it with a thin white line
     float morning_=who_*sunPower,air_=fog*(1.-morning_);if(morning_>0.&&z>7.)col=mix(col,t>.30&&z<26.+20.*fract(s.z)?PAPER_:INK_,morning_);
 
     // The outline. On paper it is black and swells like a brush. In the black it is a thin edge that the moon has cut out, only on the side where the moon stands, and it breaks off.
     float dark_=1.-smoothstep(.22,.52,dot(col,vec3(.3,.59,.11))),out_=clamp(line*.46,0.,1.)*(1.-step(8.5,way)*step(way,9.5)),in_=clamp(crease*.20,0.,1.)*mix(.35,1.,m)*(1.-exact)*(1.-land);
     float cut=smoothstep(.02,.45,lit)*clamp(large/max(line,.001),0.,1.)*(1.-exact)*(1.-land)*step(.34,noise(gl_FragCoord.xy/53.+9.))*(1.-sunPower)*(1.-.6*oxen)*(1.-smoothstep(45.,95.,z)),rim=red*oxen*(1.-exact);cut=max(cut,rim*step(.16,noise(gl_FragCoord.xy/61.+4.)));          // what is red by itself is black before red paper, and keeps a red edge on every side: gate behind gate behind gate
-    in_=mix(in_,step(.16,in_),morning_);col=mix(col,INK_,max(mix(out_,smoothstep(.15,.45,out_),morning_),in_)*(1.-dark_)*(1.-smoothstep(.10,.55,air_)));col=mix(col,PAPER_,smoothstep(.15,.5,out_)*dark_*morning_*(1.-smoothstep(40.,80.,z)));          // black before black: a thin white line, as somebody would leave it out who draws
+    in_=mix(in_,step(.16,in_),morning_);col=mix(col,INK_,max(mix(out_,smoothstep(.15,.45,out_),morning_),in_)*(1.-dark_)*(1.-smoothstep(.10,.55,air_)));col=mix(col,PAPER_,smoothstep(.15,.5,out_)*dark_*max(morning_*(1.-smoothstep(40.,80.,z)),heap_*(1.-land)*(1.-smoothstep(16.,42.,z))));          // black before black: a thin white line, as somebody would leave it out who draws
     col=mix(col,mix(PAPER_,RED_,oxen),min(1.,out_*(1.+.8*rim))*dark_*cut*(1.-smoothstep(mix(.04,.20,rim),mix(.16,.75,rim),fog)));
   }
   // Whoever is somebody keeps a thin line around him in the dark, closed and clean, as if somebody had cut him out with scissors. It lies outside of him, so thin limbs stay black. In the light of the lantern it lies on white paper, and nobody sees it: there he is a thing.
   if(sunPower<.5){float r_=max(1.,1.45*size.y/800.),who_=0.;for(int i=0;i<8;i++){float a=float(i)*.7854+.3927;vec4 k=textureLod(shapes,at_+vec2(cos(a),sin(a))*r_/size,0.);if(k.z<0.&&k.w<z-.10-.012*k.w)who_=max(who_,1.-smoothstep(38.,56.,k.w));}col=mix(col,PAPER_,who_*(1.-2.*sunPower));}
+  if(!sky&&white_h>0.)col=mix(col,PAPER_,white_h*smoothstep(.15,.5,clamp(line*.46,0.,1.))*smoothstep(80.,120.,z));          // gray before gray: from high above, every ridge has a thin white line on top
   beacon_(col,uv,z,wet);
   // Rain: a few long, thin strokes with much air between them, and they come in gusts. White in the black, black before what is light, and in the red hour red and black.
   // It falls in the world and not on the glass: on four rings around the head, so that both eyes see every stroke at its own distance. It leans to the east, wherever one looks. Under a roof (dryAt: its middle and how it is turned, dryBox: half of its sides, from where to where it reaches) there is none.
@@ -278,13 +293,13 @@ export const printOf = key => { const [color, soil] = PRINTED[key] ?? ['', 'wetl
 // The marks that a card has to know in this valley. Whoever wears another one (bark, stone, skin, metal) has his plain color: all that these do is to change its shade here and there, and a page of ink has no shades.
 const WORN9 = ['plain', 'hair', 'eyes', 'blisters', 'folds', 'lit', 'sign'].map(k => MARKS[k])
 const POINT = new T.Vector3(), [LIT, WHITE] = [INKS.yellow, INKS.paper].map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255))
-// The state of a night. oxen: a number, or a lambda of the hour. dread and rain: the same. moon: where it stands, in degrees from north to the right, and how high. night: how dark it is between the hours. beacon: a lambda that gives the place of the one light that is seen from everywhere, as [x, y, z]. hand: false leaves out the lantern on the page. Everything that a world tells us lies in world.now.dark (dark.js), and what is not there has a usual value here.
+// The state of a night. oxen: a number, or a lambda of the hour. dread and rain: the same. moon: where it stands, in degrees from north to the right, and how high. night: how dark it is between the hours. beacon: a lambda that gives the place of the one light that is seen from everywhere, as [x, y, z]. heap: how high the water lies above the sea, in the one world in which the Heap stands (whorl.js). hand: false leaves out the lantern on the page. Everything that a world tells us lies in world.now.dark (dark.js), and what is not there has a usual value here.
 export const oxenAt = hour => soft(2.96, 3.06, hour) * (1 - soft(4.9, 5.02, hour))
 export const duskAt = hour => soft(13.3, 14, hour) * (1 - soft(15.2, 16.4, hour))
 export const rainAt = hour => hour > 10.2 && hour < 13.9 ? 0 : hour > 5 && hour < 10.2 ? .75 * (1 - soft(8.4, 10.2, hour)) : hour > 14 ? soft(14, 15.4, hour) : 1
-export const ninetynine = asks('ninetynine', { seed: 1, dark: null, moon: [-28, 17], reach: 5, rain: null, oxen: null, dread: null, pillars: null, ways: null, beacon: null, hand: true }, given => {
+export const ninetynine = asks('ninetynine', { seed: 1, dark: null, moon: [-28, 17], reach: 5, rain: null, oxen: null, dread: null, pillars: null, ways: null, beacon: null, heap: null, hand: true }, given => {
   const base = gloom({ seed: given.seed, dark: given.dark, ways: given.ways }), u = base.uniforms, hills = new Hills({ seed: given.seed }, u), [a, b] = given.moon.map(v => v * Math.PI / 180); base.vault.leave()
-  Object.assign(u, { echo: uni(new T.Vector4(0, -99, 0, 0)), oxen: uni(0), dread: uni(0), rain: uni(1), dusk: uni(0), burning: uni(1), headAt: uni(new T.Vector3()), dryAt: uni(new T.Vector4(0, 0, 0, 1)), dryBox: uni(new T.Vector4()), held: uni(new T.Vector4(0, -9, 0, 0)), heldTint: uni(new T.Vector3()), beacon: uni(new T.Vector4()), beaconLow: uni(new T.Vector4()), beaconTint: uni(new T.Vector3()), moonDir: uni(new T.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b))) })
+  Object.assign(u, { echo: uni(new T.Vector4(0, -99, 0, 0)), oxen: uni(0), dread: uni(0), rain: uni(1), dusk: uni(0), burning: uni(1), headAt: uni(new T.Vector3()), heap: uni(new T.Vector4()), dryAt: uni(new T.Vector4(0, 0, 0, 1)), dryBox: uni(new T.Vector4()), held: uni(new T.Vector4(0, -9, 0, 0)), heldTint: uni(new T.Vector3()), beacon: uni(new T.Vector4()), beaconLow: uni(new T.Vector4()), beaconTint: uni(new T.Vector3()), moonDir: uni(new T.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b))) })
   const own = Object.create(Object.getPrototypeOf(base), Object.getOwnPropertyDescriptors(base)), quiet = { tend() {}, news() {}, dispose() { base.gleam.dispose() }, work: [], near: base.gleam.near, far: base.gleam.far }
   return Object.defineProperties(own, Object.getOwnPropertyDescriptors({
     flat: true, shared, surface: skin, water, ink: INK9, press: sheet, vault: hills, gleam: quiet, name: base.name + ' of paper', worn: { parts: WORN9, casts: WORN9 },
@@ -294,6 +309,7 @@ export const ninetynine = asks('ninetynine', { seed: 1, dark: null, moon: [-28, 
       u.oxen.value = pick(given.oxen, dark?.oxen, hour === null ? 0 : oxenAt(hour)); u.dread.value = hold(pick(given.dread, dark?.dread, 0)); u.rain.value = hold(pick(given.rain, dark?.rain, hour === null ? 1 : rainAt(hour))); u.dusk.value = hour === null ? 0 : duskAt(hour); u.torchDir.value.w = CONE
       // Where the head is: between both eyes. And the roof under which somebody has said that it is dry: dark.dry = { at: [x, z], turn, half: [w, d], y: [from, to] }.
       { const { x, y, z } = stage.camera.position, from = stage.seen?.gaze?.from ?? stage.seen?.from ?? [x, y, z], { at = [0, 0], turn = 0, half = [0, 0], y: span = [0, 0] } = dark?.dry ?? {}; u.headAt.value.set(...from); u.dryAt.value.set(...at, Math.sin(turn), Math.cos(turn)); u.dryBox.value.set(...half, ...span) }
+      u.heap.value.set(given.heap ?? 0, given.heap === null ? 0 : 1, 0, 0)
       // Whoever stands behind lit paper is a moment behind. After seven seconds in which one has not moved he bends his head, slowly.
       if (!stage.second) { const at = stage.camera.position, e = u.echo.value, wall = performance.now() / 1000, dt = Math.min(.5, wall - (own.echoed ?? wall)); own.echoed = wall; const far = Math.hypot(at.x - e.x, at.z - e.z); if (far > 14) e.set(at.x, at.y - 1.05, at.z, 0); const k = 1 - Math.exp(-1.5 * dt), went = far * k; e.x += (at.x - e.x) * k; e.y += (at.y - 1.05 - e.y) * k;          // the floor of a house lies half a meter above the lane
         e.z += (at.z - e.z) * k; own.stood = went > .02 * dt + .0004 ? 0 : (own.stood ?? 0) + dt; e.w += ((own.stood > 7 ? .62 : 0) - e.w) * (1 - Math.exp(-(own.stood > 7 ? .35 : 5) * dt)) }
@@ -301,7 +317,7 @@ export const ninetynine = asks('ninetynine', { seed: 1, dark: null, moon: [-28, 
       const { second } = stage; if (second) u.dread.value = 0
       // The one light that is seen from everywhere. From the fields it would be smaller than a point, so it is drawn on the page as well, as large as a grain of rice, and once more in the water, as far below the water as it is above it. Where things are red, it is white.
       { const at = given.beacon?.(), c = stage.camera, half = Math.tan(c.fov * Math.PI / 360), on = hour === null ? 1 : 1 - soft(8.5, 9.5, hour) * (1 - soft(13.4, 14, hour)), list = stage.settings.regions?.list, here = list?.[stage.regionAt(c.position.x, c.position.z)]?.palette, level = stage.settings.water
-        const put = (v, y) => { v.w = 0; if (!at || !on || y === null) return; const p = POINT.set(at[0], y, at[2]).applyMatrix4(c.matrixWorldInverse), far = -p.z; if (far < 30) return; const size = .0058 * soft(30, 60, far) * (1 + .07 * Math.sin(time * 7.1) * Math.sin(time * 2.3)); v.set(.5 + .5 * p.x / (far * half * c.aspect), .5 + .5 * p.y / (far * half), far, .25 / (2 * far * half) > size ? 0 : size) }
+        const put = (v, y) => { v.w = 0; if (!at || !on || y === null) return; const p = POINT.set(at[0], y, at[2]).applyMatrix4(c.matrixWorldInverse), far = -p.z; if (far < 30) return; const size = .0085 * soft(30, 60, far) * (1 + .07 * Math.sin(time * 7.1) * Math.sin(time * 2.3)); v.set(.5 + .5 * p.x / (far * half * c.aspect), .5 + .5 * p.y / (far * half), far, .25 / (2 * far * half) > size ? 0 : size) }
         put(u.beacon.value, at?.[1]); put(u.beaconLow.value, at && Number.isFinite(level) ? 2 * level - at[1] : null); const k = here === 'Ninety-Nine Red' ? 1 : u.oxen.value; u.beaconTint.value.set(...LIT.map((v, i) => v + (WHITE[i] - v) * k)) }
       // In the morning the lantern is out.
       const day = hour === null ? 0 : soft(8.6, 9.6, hour) * (1 - soft(13.5, 14.1, hour)); u.torch.value.w *= 1 - day; u.burning.value = 1 - day

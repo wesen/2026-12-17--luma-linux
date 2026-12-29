@@ -6,6 +6,7 @@ import { ninetynine } from './ninetynine.js'
 import * as all_ from './gloom.js'
 import { SET } from './settings.js'
 import { leadsOf } from './alive.js'
+import { WINDOW } from './folded.js'
 import { oldHour } from './nights.js'
 import { INK, PAPER } from './inkpen.js'
 
@@ -36,10 +37,10 @@ export const setPrint = more => { Object.assign(PRINT, more ?? USUAL); try { loc
 export const DARK = given.DARK ?? Object.freeze({ lamp: { on: false, at: [0, 0, 0], to: [0, 0, -1], reach: 26, cone: .8 }, flare: 0, calm: 1, noise: 0, lit: () => 0 })
 export const darkOf = world => world.now?.dark ?? DARK
 // The light in the small house on the top of the Heap. One sees it from everywhere.
-const smallLight = world => { const w = world.wonders?.find(w => w.key === 'smalllight'); return w ? [w.at[0], (w.y ?? world.tables.height.at(...w.at)) + 1.1, w.at[1] + .35] : null }
+const smallLight = world => { const w = world.wonders?.find(w => w.key === 'smalllight'); return w ? [w.at[0], (w.y ?? world.tables.height.at(...w.at)) + WINDOW, w.at[1]] : null }
 // The look of a night: ink on paper, in a valley whose ridges belong to its number (ninetynine.js). What the visitor carries is a lantern of paper. It shines to all sides, but not far.
 export function darkened(world, where) {
-  world.now.dark ??= darkness(); world.now.dark.leads ??= leadsOf(world); Object.assign(world.now.dark.lamp, { reach: 5, cone: -9 }); const g = ninetynine({ seed: world.seed ?? world.options?.seed ?? 1, dark: () => world.now.dark, ways: () => world.trails?.all ?? [], beacon: () => smallLight(world) })          // the look reads the state itself, once for every picture
+  world.now.dark ??= darkness(); world.now.dark.leads ??= leadsOf(world); Object.assign(world.now.dark.lamp, { reach: 5, cone: -9 }); const g = ninetynine({ seed: world.seed ?? world.options?.seed ?? 1, dark: () => world.now.dark, ways: () => world.trails?.all ?? [], heap: world.options?.water ?? 0, beacon: () => smallLight(world) })          // the look reads the state itself, once for every picture
   world.now.dark.print = PRINT; world.gloom = g; return where.gloom(g).day(() => world.now.hour, { sun: hour => { const [turn, high] = passing(hour); return [turn, high, 1] } }).motes(0).quiet()          // quiet: a place has a little wind and small waves by itself, and this valley has neither
 }
 // #endregion

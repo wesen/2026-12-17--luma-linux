@@ -1,5 +1,5 @@
 // In every district one place is free. Whoever stands still in it for a while, and goes on, stays there: as tall as he is, in his coat, and with the one measure of this district that is wrong.
-//   staysAt(world, { key: 'fen', at: [x, z], facing, measure: { arm: … } })     for the moves of a region: { key, at, y, turn, part }
+//   staysAt(world, { key: 'fen', at: [x, z], facing, measure: { arm: … } })     for the moves of a region: { key, at, y, turn, part }. pose: if he does not stand there, but sits or lies. size(high): how large he is, if he has to fit into something
 // Nobody sees him come. He is there as soon as one has gone on and does not look. From then on he looks where one looks oneself, a moment later. So one can walk around him, and never sees more than the back of a head.
 // It is remembered: whoever comes back to this night finds himself there. No word is said about it, and nothing counts it.
 import { keeper } from './tenants.js'
@@ -15,16 +15,16 @@ export function stays(world, key, how = {}) { staysOf(world)[key] = how; try { c
 
 // #region stays
 // wait: so long one has to stand still. away: so far one has to go before he is there. late: so much later he does what one does. EYES: how high the eyes of somebody of 1.7 meters are.
-const EYES = 1.6, once = new Map(), made = (key, m) => { if (!once.has(key)) once.set(key, personOf(m)); return once.get(key) }
-export function staysAt(world, { key, at: [x, z], y, facing = 0, measure = {}, wide = .62, wait = 3, away = 8, late = 1.2 }) {
+const EYES = 1.6, once = new Map(), made = (key, m, pose) => { if (!once.has(key)) once.set(key, personOf(m, { pose })); return once.get(key) }
+export function staysAt(world, { key, at: [x, z], y, facing = 0, measure = {}, pose = {}, size = high => high / EYES, wide = .62, wait = 3, away = 8, late = 1.2 }) {
   const stage_ = stage => {
     const S = { since: 0, high: EYES, yaw: 0, done: false }, look = gazeFrom({ at: [x, z], wide: 1e6 }, 0)          // where one looks, wherever one is
-    return [standingOn(stage, [[x, y, z, facing * 180 / Math.PI, 0]], { person: made(key, { wear: 'coat', seed: 5, ...measure }), name: `stays ${key}`, does(q, now) {
+    return [standingOn(stage, [[x, y, z, facing * 180 / Math.PI, 0]], { person: made(key, { wear: 'coat', seed: 5, ...measure }, pose), name: `stays ${key}`, does(q, now) {
       const list = staysOf(world), g = now.guest, d = Math.hypot(g.x - x, g.z - z), yaw = look(now, late); if (!list[key] && !world.now.stayed) {
         q.size = 0; if (d < wide && g.still > .5) { S.since += now.dt; if (S.since > wait) { S.done = true; S.high = hold(g.y - y, .9, 2.2); S.yaw = turned(Math.atan2(g.look[0], g.look[2]) - facing) } }
         if (S.done && d > away && (d > 45 || seenAt(x, y + 1, z, 1) < .02)) stays(world, key, { high: +S.high.toFixed(2), yaw: +S.yaw.toFixed(2) }); else return
       }
-      const mine = list[key] ?? { high: EYES, yaw: 0 }; if (!q.size) q.yaw = mine.yaw ?? 0; q.size = mine.high / EYES
+      const mine = list[key] ?? { high: EYES, yaw: 0 }; if (!q.size) q.yaw = mine.yaw ?? 0; q.size = size(mine.high)
       const off = turned(turned((yaw ?? 0) - facing) - q.yaw); q.yaw = turned(q.yaw + hold(4 * off, -2.2, 2.2) * now.dt); q.nod += hold((look.state.down - q.nod) * 4, -1.1, 1.1) * now.dt
     } })]
   }

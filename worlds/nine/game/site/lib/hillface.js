@@ -17,7 +17,7 @@ export const STAND = [0, 118], EYE = 2.4
 const HIT = (az, el) => { const a = az / 360 * TAU, e = el / 360 * TAU, d = [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; for (let t = 48; t < 170; t += .2) { const p = [STAND[0] + d[0] * t, EYE + d[1] * t, STAND[1] + d[2] * t], h = hill(p[0], p[2]); if (h > p[1]) return p } return null }
 const EYES = [[-5.2, 18.2, 1.22], [7.9, 18.9, 1.36]]          // the right one is a little larger and higher
 // The two rows of the mouth: how high they are in the middle, how much they rise to the right, how much both ends hang down, and how large their doors are.
-const ROWS = [[8.5, .035, -.0022, 1.12], [6.0, .030, .0012, .88]], MANY = 35
+const ROWS = [[8.2, .035, -.0022, 1.12]], MANY = 35
 const teeth = () => ROWS.flatMap(([el, up, bow, size], k) => Array.from({ length: MANY }, (_, i) => { const n = i - (MANY - 1) / 2; if (luck(i, k, 61) > .955) return null; const p = HIT(1.4 + .87 * n, el + up * n + bow * n * n + .10 * (luck(i, k, 62) - .5)); return p && { p, size: size * (.92 + .20 * luck(i, k, 63)), roll: 4 * (luck(i, k, 64) - .5), late: luck(i, k, 67), black: luck(i, k, 65) > .96 } }).filter(Boolean))
 export const FACE = { keeps: (x, y, z) => { const a = Math.atan2(x - STAND[0], STAND[1] - z) / TAU * 360, e = Math.atan2(y - EYE, Math.hypot(x - STAND[0], z - STAND[1])) / TAU * 360; return z > 0 && (EYES.some(([u, v]) => Math.hypot(a - u, e - v) < 6.2) || Math.abs(a - 1.4) < 18.5 && e > 4 && e < 12.6) } }
 // #endregion
