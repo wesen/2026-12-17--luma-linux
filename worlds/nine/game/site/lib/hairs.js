@@ -34,7 +34,7 @@ export function hairsOn(stage, world, roots, { name = 'hairs', stands = false } 
     // While he stands still, they bend over to him.
     S.lean += ((g.still > 3 ? 1 : 0) - S.lean) * (fresh ? 1 : 1 - Math.exp(-.35 * dt)); let woken = null
     for (const q of who) { const d = q.far = Math.hypot(q.x - g.x, q.z - g.z), want = stands || world.now.combed ? 1 : soft(WAKES[0] + 2 * q.luck, WAKES[1] + 1.5 * q.luck, d), was = q.up, k = fresh ? 1 : 1 - Math.exp(-(want > q.up ? UP * (.7 + .8 * q.luck) : DOWN * (.7 + .9 * q.luck)) * dt); q.up += (want - q.up) * k; if (was < .3 && q.up >= .3 && !fresh) woken = q; A.set([q.x, q.z, q.a, q.long], 4 * q.i); B.set([q.up, q.thick, q.luck, S.lean * soft(12, 4, d)], 4 * q.i) }
-    if (woken && now.t - S.heard > 1.6) { S.heard = now.t; now.says.push(['comb', woken.x, world.tables.height.at(woken.x, woken.z) + 1, woken.z]) }
+    if (woken && now.t - S.heard > .16) { S.heard = now.t; now.says.push(['rises', woken.x, world.tables.height.at(woken.x, woken.z) + 1.4, woken.z, .55, Math.min(1.7, Math.max(.55, 6 / (woken.long || 6)))]) }
     t.put([A, B], i => i >= who.length ? -1 : who[i].far < 14 ? 0 : who[i].far < 45 ? 1 : 2); return {}
   } }
 }

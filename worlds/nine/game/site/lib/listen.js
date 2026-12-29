@@ -163,7 +163,7 @@ export class Listening {
   hear(node, word, at) {
     const sound = this.words?.get(node)?.get(word); if (!sound || this.news.length > 60) return
     const made = this.host.session.made; if (made !== undefined) { const key = `${node.path} ${word} ${made}`; if ((this.heard ??= new Set()).has(key)) return; this.heard.add(key); if (this.heard.size > 400) this.heard = new Set([...this.heard].slice(200)) }          // a shared world goes back and takes some steps again. Nobody hears them twice
-    const [x, y, z, large] = at ? [at.x, at.y, at.z, 0] : this.middle(node); this.news.push({ node, word, sound, at: { x, y, z, large, loud: at?.loud, higher: at?.higher } })
+    const [x, y, z, large] = at ? [at.x, at.y, at.z, at.large ?? 0] : this.middle(node); this.news.push({ node, word, sound, at: { x, y, z, large, loud: at?.loud, higher: at?.higher } })
   }
   // One of them begins. Each time it is another version of the sound, a little higher or lower.
   once({ node, sound: what, at }, head) {

@@ -17,7 +17,7 @@ The pictures are from night 1 at `--hour 22`. For the districts that are not com
 | 6 | [The Red Gates](#6-the-red-gates) | Between the Throat and the Heap | night | composed: a line of people, each a tenth smaller than the one behind them, and the place at its end is free |
 | 7 | [The Heap](#7-the-heap) | In the middle | night | composed: somebody is folded in a suitcase, in a drawer, in a washtub, and at the top one suitcase is empty |
 | 8 | [The School](#8-the-school) | In the northwest | night | composed: a corridor that has no end. The fourth satchel gets hair, and a little more each time, and from the sixth time on one hook is free |
-| 9 | [The Thousand Who Wait](#9-the-thousand-who-wait) | In the west | night | as the makers of the first night have left it, on white paper |
+| 9 | [The Thousand Who Wait](#9-the-thousand-who-wait) | In the west | night | composed: they stand like a wall between one and somebody who comes nearer, and one stone is free |
 | 10 | [The Dry River](#10-the-dry-river) | In the southwest | night | composed: two who fish for shadows, and the free place |
 
 ## The thread: one place is free
@@ -47,6 +47,8 @@ So the valley gets fuller with every night, and it is always oneself. At some po
 
 Whoever has never stood still in a free place meets only one person there: the one from the platform.
 
+**The ear follows the same rule.** What one hears in a district is something ordinary, and exactly one thing about it is wrong. A sound has only one thing that can be measured, and that is its time. So a door takes too long, a breath does not end, and a ball falls up the stairs. There is never more than one of them at a time, and then nothing for a minute but the rain. Nobody screams here, and there is no music that says when to be afraid.
+
 ## The ten districts
 
 ### 1. The Last Stop
@@ -60,6 +62,8 @@ Whoever has never stood still in a free place meets only one person there: the o
 **Land and light.** A short platform between flooded fields, and one white way that goes straight to the Heap. In the waiting room everybody faces the wall. The colour is the yellow of the windows.
 
 **The wrong measure.** The head: it looks the wrong way. In the waiting room they all face the wall, and still one is looked at.
+
+**What one hears.** From the loudspeaker come three friendly notes, and somebody breathes in, for so long that one waits with him. Then it is switched off.
 
 **The free place.** A seat on the bench in the waiting room, and at the very end the one window in the train.
 
@@ -75,6 +79,8 @@ Whoever has never stood still in a free place meets only one person there: the o
 
 **The wrong measure.** One arm, and only one: it reaches down to the water, and one does not see where it ends.
 
+**What one hears.** Four frogs. Three of them take turns. The fourth says the same, but half as fast and much too low.
+
 **The free place.** A ring on the water, in the second row, with nobody in it. The whole village stands around it, planted like rice.
 
 ### 3. The Combed Wood
@@ -88,6 +94,8 @@ Whoever has never stood still in a free place meets only one person there: the o
 **Land and light.** A white hill with goose bumps. On both sides of the way lies combed hair, as long as trees, and it stands up around whoever walks there. Farther up the hill has ears. On the trail above her, hair closes over the steps like a roof. There is no colour, and it does not rain.
 
 **The wrong measure.** The hair. It belongs to somebody who is larger than a house, and all of it is combed. At each of her ears stands somebody, with a hand at his mouth, and tells her something. When one looks at him, he stops.
+
+**What one hears.** One stroke of a comb. It begins far on one side, goes over the whole hill and over one’s own head, and ends far on the other side.
 
 **The free place.** A stool with a comb on it, on the knoll behind her head. Whoever stands still before it sits there later, and his hair goes down to her.
 
@@ -103,6 +111,8 @@ Whoever has never stood still in a free place meets only one person there: the o
 
 **The wrong measure.** The neck. They stand behind their houses or in the lane, and their heads are somewhere else. They look where one looks.
 
+**What one hears.** A sliding door is closed, and then another one. The third one takes fourteen seconds. It is a wide door.
+
 **The free place.** A window with a cushion in it, in the house at the end of the long steps. From there one sees the whole village.
 
 ### 5. The Throat
@@ -116,6 +126,8 @@ Whoever has never stood still in a free place meets only one person there: the o
 **Land and light.** A narrow gorge between two flat white walls. In the walls are black cracks, and in some of the cracks is somebody. A river runs beside the way, and a bridge of ropes hangs high above. There is no colour.
 
 **The wrong measure.** The width. From the side they are quite ordinary. From the front they are a black line with a face.
+
+**What one hears.** It breathes, in and out, very slowly. When one stops to listen, it holds its breath, for as long as it can.
 
 **The free place.** A cleft as wide as a door, full of people who stand in it like books on a shelf. When one stops before it, they move together, until there is room for one more.
 
@@ -131,6 +143,8 @@ Whoever has never stood still in a free place meets only one person there: the o
 
 **The wrong measure.** The height. They stand in a line under the gates, each a tenth smaller than the one behind them, and so are the gates. Beside the first gate somebody measures himself, and there is an older line above his hand.
 
+**What one hears.** Everybody in the line knocks at his post, one after the other. Each is a tenth smaller than the last, and so is his knock.
+
 **The free place.** The end of the line. One looks away, and all of them have moved up by one gate. Whoever stands there for a while moves up as well.
 
 ### 7. The Heap
@@ -144,6 +158,8 @@ Whoever has never stood still in a free place meets only one person there: the o
 **Land and light.** Everything that was ever thrown away here, as high as a tower, with one small light on top. One sees it from everywhere. There is no other colour.
 
 **The wrong measure.** Folded. Whoever lives here lies in a suitcase, in a drawer, in a washtub, very neatly, and looks at one.
+
+**What one hears.** A ball comes up the stairs. It jumps higher and higher, past one, and farther up somebody catches it.
 
 **The free place.** An open and empty suitcase at the very top, before the small house with the light. From there one sees the whole valley.
 
@@ -159,6 +175,8 @@ Whoever has never stood still in a free place meets only one person there: the o
 
 **The wrong measure.** The hair again, but alone. The first time six satchels hang there. The second time a little hair has come out from under the flap of the fourth one, and the third time it hangs to the knee. Then there is only hair, and in the sixth round it has reached the floor. Nothing ever changes while one looks.
 
+**What one hears.** The bell for the lesson, four notes. The last one is a little longer each time.
+
 **The free place.** From the sixth round on there is one hook more, at the end of the row, as high as one's own shoulder. Whoever stands still before it stays there. In the next piece of the corridor he stands with his face to the wall, with hair down to the floor, and in the piece after that he stands there again.
 
 By the light of a lantern it is a corridor like any other, with a wall at both ends.
@@ -169,11 +187,15 @@ By the light of a lantern it is a corridor like any other, with a wall at both e
 
 ![The Thousand Who Wait](pictures/districts/thousand.jpg)
 
-**What stays with you:** that they are on one’s side. It is the only place without fear.
+**What stays with you:** that one has looked round, and twenty of them stood there like a wall, with their backs to one, and looked at somebody else.
 
-**Land and light.** A slope with small figures of stone, row above row, and all of them look at the Heap. The colour is the red of the bibs.
+**Land and light.** A white slope with small figures of stone, row above row, and all of them look at the Heap. Farther up two of them stand under one umbrella, and an old woman sits at a line and sews bibs. The colour is the red of the bibs, and there are very few of them.
 
-**The wrong measure.** None. It is the only district in which nobody has a wrong measure.
+**The one who follows.** Somebody with legs as long as trees comes up the slope behind one, a little nearer each time one looks away. He is the only one here with a wrong measure, and he does not belong here. They always stand between him and whoever walks there. From the top one sees that he is gone.
+
+**The wrong measure.** None. Whoever belongs here is as he should be. It is the only district of which one can say that.
+
+**What one hears.** Small stones are put down with care, behind one’s back. Nothing about it is wrong.
 
 **The free place.** One stone without a figure, with a bib that has been washed and folded.
 
@@ -188,5 +210,7 @@ By the light of a lantern it is a corridor like any other, with a wall at both e
 **Land and light.** A wide bed of pale stones with a boat, a piano and a house in slices, sorted by size. The colour is the red of the pinwheels.
 
 **The wrong measure.** The slices: five of them, one next to the other, very neat.
+
+**What one hears.** The river, in five pieces, sorted by size.
 
 **The free place.** A frame in the row, between a paper door and a mattress. Two who fish for shadows see whoever stands in it.
