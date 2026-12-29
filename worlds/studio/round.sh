@@ -13,7 +13,7 @@ if [ "$1" = --next ]; then
   echo "$2" > "../persona/pictures/r$n.next.txt"; echo "written down for round $n"; told; exit 0
 fi
 if [ -f "../persona/pictures/r$((n - 1)).txt" ] && [ ! -f "../persona/pictures/r$((n - 1)).next.txt" ]; then echo "First look at the sheet of round $((n - 1)), and say what follows from it: studio/round.sh $((n - 1)) --next \"The light falls on the wall behind the ribs, and my eye goes there first. So I will lower the wall.\""; exit 1; fi
-opts=(); poses=(); note=""
+opts=(); poses=(); note=""; friend=(--friend)          # the small one with the lamp runs ahead of every visitor, so it is in every picture. --alone: without it
 while [ $# -gt 0 ]; do
   case "$1" in
     --note) note=$2; shift 2;;
@@ -21,6 +21,8 @@ while [ $# -gt 0 ]; do
     --try) opts+=("$1" "$2" "$3" "$4"); shift 4;;
     --time) opts+=("$1" "$2"); shift 2;;
     --glasses) opts+=("$1"); shift;;
+    --alone) friend=(); shift;;
+    --friend) shift;;
     *) poses+=("$1"); shift;;
   esac
 done
@@ -28,7 +30,7 @@ done
 [ "$(wc -w <<< "$note")" -ge 8 ] || { echo "Say in one or two whole sentences what you have changed since the last round, and what you want to see now: studio/round.sh $n --note \"I have moved the rock behind the ribs farther away, because it was as bright as they are. Now only the bones should be in the light.\" pose ..."; exit 1; }
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
-node studio/look.mjs "$t" "${opts[@]}" "${poses[@]}"
+node studio/look.mjs "$t" "${friend[@]}" "${opts[@]}" "${poses[@]}"
 mkdir -p ../persona/pictures; echo "$note" > "../persona/pictures/r$n.txt"
 for pose in "${poses[@]}"; do
   key=${pose//:/_}
