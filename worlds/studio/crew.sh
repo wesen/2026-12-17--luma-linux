@@ -5,7 +5,7 @@
 #                                              '<!-- task: 12 -->' and '<!-- persona: lighting-artist -->' link the work to a task and a persona on the desk (desk.mjs)
 #   studio/crew.sh notes <name> <notes.md>     the same one goes on with their own work, with notes of the art director. Pictures lie in a folder with the name of the notes
 #   studio/crew.sh tell <name> "..." [picture]  says something to somebody who is at work. They read it with their next round
-#   studio/crew.sh mend <name> <file> ...      gives somebody who is at work the newest version of files that they have not changed, such as worlds/lib/stage.js
+#   studio/crew.sh mend <name> [file ...]      gives somebody who is at work the newest version of all files that they have not changed, or only of these, and tries out their camera
 #   studio/crew.sh state                       who has done how much, and what it has cost
 #   studio/crew.sh sheet <name> [round]        the pictures of the last round, or of another one, on one sheet: <copy>/sheet.jpg
 #   studio/crew.sh diff <name>                 what they have changed
@@ -64,8 +64,13 @@ case $act in
     at=$(date +%H%M%S); mkdir -p "$C/persona/messages"; { echo "$3"; [ -n "$4" ] && echo && echo "See tmp/brief/$(basename "$4")."; } > "$C/tmp/message"; [ -n "$4" ] && mkdir -p "$C/tmp/brief" && cp "$4" "$C/tmp/brief/"
     cp "$C/tmp/message" "$C/persona/message-$at.md"; mv "$C/tmp/message" "$C/persona/messages/$at.txt"; (cd "$W" && node --no-warnings studio/desk.mjs paper "$n" notes "$C/persona/message-$at.md" "A message at $(date +%H:%M), while they were at work" > /dev/null 2>&1); echo "$n reads it with the next round";;
   mend)
-    shift 2; for f in "$@"; do git -C "$C" diff --quiet HEAD -- "$f" || { echo "$n has changed $f, so it stays as it is"; exit 1; }; done
-    for f in "$@"; do cp -p "$ROOT/$f" "$C/$f.new" && mv "$C/$f.new" "$C/$f"; done; git -C "$C" add -- "$@"; git -C "$C" -c user.name=workshop -c user.email=workshop@localhost commit -q -m 'From the workshop' -- "$@" && echo "$n has the newest $*";;
+    shift 2
+    # Without names: everything that is newer here, except for what they have changed themselves. Single files often need others that are missing in the copy, and then their tools fail.
+    if [ $# -eq 0 ]; then while read -r f; do git -C "$C" diff --quiet HEAD -- "$f" 2>/dev/null && set -- "$@" "$f"; done < <(cd "$ROOT" && git ls-files worlds docs | while read -r f; do cmp -s "$ROOT/$f" "$C/$f" || echo "$f"; done); fi
+    [ $# -gt 0 ] || { echo "$n has the newest of everything"; exit 0; }
+    for f in "$@"; do git -C "$C" diff --quiet HEAD -- "$f" || { echo "$n has changed $f, so it stays as it is"; exit 1; }; mkdir -p "$(dirname "$C/$f")"; done
+    for f in "$@"; do cp -p "$ROOT/$f" "$C/$f.new" && mv "$C/$f.new" "$C/$f"; done; git -C "$C" add -- "$@"; git -C "$C" -c user.name=workshop -c user.email=workshop@localhost commit -q -m 'From the workshop' -- "$@" && echo "$n has the newest version of $# files"
+    mkdir -p "$C/tmp/mend"; (cd "$C/worlds" && node studio/look.mjs "$C/tmp/mend" --friend 600 2>&1 | grep FAILED) && echo "The camera of $n fails now. Look at it at once, or they will search for the mistake in their own work.";;
   inside) shift 2; box "$@";;
   state)
     for c in "$CREW"/*/; do n=$(basename "$c"); python3 - "$c" "$n" <<'PY'
