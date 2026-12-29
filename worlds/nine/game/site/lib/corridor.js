@@ -84,15 +84,17 @@ const flap = (h, x) => h.box('white', [x - .15, PEG - .405, ROOMS + .145], [x + 
 // #endregion
 
 // #region hair
+// How hair lies on the floor: in locks, and every lock in one bow. A strand comes down at x, z, and then it goes on into direction c for far meters. turn: how much it bends on this way, and back: it bends the other way at its end.
+const lies = (pts, R, thick, [x, z], { c, far, turn, back = .5 }, put = p => p) => { const n = 7; for (let q = 0; q < n; q++) { const k = far / n * (q ? 1 : .5); x += k * Math.sin(c); z += k * Math.cos(c); c += turn / n * (q < n * back ? 1 : -.8); pts.push(put([x, q ? thick : .009, z])); R.push(thick * (q < n - 1 ? .9 : .3)) } }
 // Hair without anybody: n strands, from a hook down to about y = low. All of them begin at one point, and they come apart slowly, so there is no crown and no shoulder in it, and nobody takes it for a head. Its lines are fine, and between them one sees the wall, but never what is behind it.
-// It meets in locks, so its end is torn. lies: how far its ends lie on the floor. thick: how thick a strand is, wide and deep: half of how broad the whole is, and how far it stands out from the wall. dense: which part of it lets no light through, from above.
-const hank = (h, { seed = 'hank', n = 120, low = .48, torn = .16, thick = .0022, wide = .16, deep = .13, locks = 11, lies = 0, dense = .15, top = PEG + .012 } = {}) => {
-  const rng = random(`hair ${seed}`), L = Array.from({ length: locks }, (_, i) => ({ a: ((i + .5) / locks * 2 - 1) * 80 * RAD + rng(-.10, .10), off: rng(-1, .55), sway: rng(TAU), k: rng(.70, .97), r: rng(.90, 1.10) })), open = s => 1 - Math.exp(-s / .27), at = (a, s, r) => [wide * r * open(s) * Math.sin(a), .035 + deep * r * open(s) * Math.cos(a)]
+// It meets in locks, so its end is torn. down: how far its ends lie on the floor. thick: how thick a strand is, wide and deep: half of how broad the whole is, and how far it stands out from the wall. dense: which part of it lets no light through, from above.
+const hank = (h, { seed = 'hank', n = 120, low = .48, torn = .16, thick = .0022, wide = .16, deep = .13, locks = 11, down = 0, dense = .15, top = PEG + .012 } = {}) => {
+  const rng = random(`hair ${seed}`), L = Array.from({ length: locks }, (_, i) => ({ a: ((i + .5) / locks * 2 - 1) * 80 * RAD + rng(-.10, .10), off: rng(-1, .55), sway: rng(TAU), k: rng(.70, .97), r: rng(.90, 1.10), c: ((i + .5) / locks * 2 - 1) * .95 + rng(-.3, .3), far: rng(.35, 1), turn: rng(-1.5, 1.5) })), open = s => 1 - Math.exp(-s / .27), at = (a, s, r) => [wide * r * open(s) * Math.sin(a), .035 + deep * r * open(s) * Math.cos(a)]
   for (let i = 0; i < n; i++) {
-    const a = ((i + rng()) / n * 2 - 1) * 88 * RAD, l = L[Math.min(locks - 1, Math.floor((a / (88 * RAD) + 1) / 2 * locks))], r = (i % 3 ? 1 : rng(.5, .95)) * l.r, loose = rng() < .09, end = low + torn * (l.off * .5 + rng(-.42, .30)) - (loose ? rng(.02, .08) : 0), long = top - Math.max(end, 0), down = lies && end < low + .3 * torn, pts = [], R = []
+    const a = ((i + rng()) / n * 2 - 1) * 88 * RAD, l = L[Math.min(locks - 1, Math.floor((a / (88 * RAD) + 1) / 2 * locks))], r = (i % 3 ? 1 : rng(.5, .95)) * l.r, loose = rng() < .09, end = low + torn * (l.off * .5 + rng(-.42, .30)) - (loose ? rng(.02, .08) : 0), long = top - Math.max(end, 0), rests = down && end < low + .3 * torn, pts = [], R = []
     for (let j = 0; j <= 8; j++) { const t = j / 8, s = long * (t < .5 ? .72 * t : mix(.36, 1, (t - .5) * 2)), q = loose ? 0 : l.k * soft(.45, 1, t) ** 1.2, [x0, z0] = at(a, s, loose ? r * mix(1, 1.18, soft(.1, .6, t)) : r), [x1, z1] = at(l.a, s, .93 * l.r), sway = .007 * Math.sin(5 * s + l.sway) * soft(.15, .6, t); pts.push([FOURTH + mix(x0, x1, q) + sway, top - s, ROOMS + mix(z0, z1, q)]); R.push(thick * (t < .97 ? mix(1.15, .85, t) : .35)) }
     // What is too long lies down, away from the wall.
-    if (down) { const p = pts.at(-1), c = rng(-1.2, 1.2), far = lies * rng(.15, 1) ** 1.5, turn = rng(-.9, .9); p[1] = .02; R[R.length - 1] = thick * .85; let [x, , z] = p; for (const [k, y] of [[.2, .006], [.3, thick], [.3, thick], [.2, thick]]) { const d = c + turn * (pts.length - 9) * .5; x += far * k * Math.sin(d); z += far * k * Math.cos(d); pts.push([x, y, z]); R.push(thick * (pts.length < 13 ? .8 : .3)) } }
+    if (rests) { const p = pts.at(-1), g = rng() < .15 ? L[Math.floor(rng(locks))] : l; p[1] = .02; R[R.length - 1] = thick * .85; lies(pts, R, thick, [p[0], p[2]], { c: g.c + rng(-.16, .16), far: down * g.far * rng(.5, 1), turn: g.turn + rng(-.4, .4) }) }
     h.pipe('black', pts, R, 3, false)
   }
   const s = h.of('black'), first = s.along.length, m = 44, rows = 9; for (let j = 0; j < rows; j++) for (let i = 0; i <= m; i++) { const a = (i / m * 2 - 1) * 84 * RAD, c = Math.abs((i / m * locks) % 1 - .5) * 2, long = (top - low) * dense * mix(1, .55, c ** .7), [x, z] = at(a, long * j / (rows - 1), .88); s.vertex([FOURTH + x, top - long * j / (rows - 1), ROOMS + z]) } s.weave(first, rows, m + 1, false); return h
@@ -103,19 +105,38 @@ const strands = (h, { seed, groups, low, thick = .0022, torn = .1 }) => {
 }
 // #endregion
 
+// #region mane
+// The hair of whoever has stayed. It belongs to him, but he stands with the face to the wall, so one sees nothing else of his head. It falls from the crown over his back, narrower than his coat, and then it lies on the floor behind him.
+// Black before black is nothing, so it has a few lines of light, and one of them on each side. All of it in his own measures, for eyes that are 1.6 m high: x to his right hand, z to where he looks.
+const STANDS = .33, own = ([x, y, z]) => [FREE - x, y, ROOMS + STANDS - z], over = (v, y, out = 0) => {
+  const k = y > 1.6 ? Math.sqrt(Math.max(0, 1 - ((y - 1.6) / .134) ** 2)) : 1, a = v * 128 * RAD, low = soft(1.50, 1.26, y), b = v * 82 * RAD, wide = mix(.086, .122, soft(0, 1.2, y)); return [mix((.098 + out) * k * Math.sin(a), (wide + out) * Math.sin(b), low), y + (y > 1.6 ? out * (1 - k) : 0), mix(.040 - (.120 + out) * k * Math.cos(a), -.128 - (.036 + out) * Math.cos(b), low)]
+}
+const mane = (h, level) => {
+  const rng = random('mane'), rows = [1.734, 1.728, 1.712, 1.685, 1.645, 1.58, 1.50, 1.42, 1.34, 1.26, 1.05, .82, .60, .42], m = [28, 16, 10][level], locks = 7, L = Array.from({ length: locks }, (_, i) => ({ c: ((i + .5) / locks * 2 - 1) * .55 + rng(-.22, .22), far: rng(.26, .62), turn: rng(-1.5, 1.5), back: rng(.4, .8) })), s = h.of('black'), first = s.along.length
+  for (const [j, y] of rows.entries()) for (let i = 0; i <= m; i++) { const v = i / m * 2 - 1, c = Math.abs((i / m * locks) % 1 - .5) * 2; s.vertex(own(over(v, j === rows.length - 1 ? y - .24 * (1 - c ** .8) : y))) } s.weave(first, rows.length, m + 1, false)
+  const n = [84, 36, 14][level], thick = [.0023, .0036, .006][level]; for (let i = 0; i < n; i++) {
+    const v = (i + rng()) / n * 2 - 1, to = (Math.round(v * locks / 2 - .5) + .5) * 2 / locks, k = rng(.2, .85), pts = [], R = []; for (const [y, t] of [[.62, 0], [.45, .15], [.30, .4], [.16, .75], [.05, 1]]) { const q = over(mix(v, to, t * k), y); pts.push(own(q)); R.push(thick) }
+    // Most of it lies straight behind him.
+    const g = L[Math.min(locks - 1, Math.floor((v + 1) / 2 * locks))], [x, , z] = over(mix(v, to, k), 0); lies(pts, R, thick, [x, -z], { c: g.c + rng(-.10, .10), far: g.far * rng(.45, 1), turn: g.turn + rng(-.35, .35), back: g.back }, ([x, y, z]) => own([x, y, -z])); h.pipe('black', pts, R, 3, false)
+  }
+}
+const lights = (h, level) => { const rng = random('lights'), n = [13, 7, 0][level]; for (let i = 0; i < n; i++) { const v = (i / (n - 1) * 2 - 1) * .97, side = i === 0 || i === n - 1, from = side ? 1.63 : rng() < .45 ? 1.725 : rng(1.0, 1.55), to = side ? .34 : rng(.30, .30 + .55 * (from - .3)), k = 16; h.pipe('white', Array.from({ length: k + 1 }, (_, j) => { const y = mix(from, to, j / k); return own(over(v + (side ? 0 : .035 * Math.sin(3.1 * y + 2 * i) * (y < 1.5 ? 1 : 0)), y, .0035)) }), Array.from({ length: k + 1 }, (_, j) => .0016 * Math.min(1, .25 + 6 * Math.min(j, k - j) / k)), 3, false) } }
+// #endregion
+
 // #region hung
-// Everything on the wall, for every time. hip: from which time on it hangs there and until when, and how thick its line is. In a picture a line is never thinner than the pen. limb 2: the free hook, as high as rowA.z says.
-// rowA: where the door of this piece is, the how-manieth time it is, how high the free hook is, or 0 if there is none, and whether the corridor is endless now.
+// Everything on the wall, for every time. hip: from which time on it hangs there and until when, and how thick its line is. In a picture a line is never thinner than the pen. limb 2: the free hook, as high as rowA.z says. limb 3: the hair of whoever stands there.
+// rowA: where the door of this piece is, the how-manieth time it is, how high the free hook is, or how large somebody is who stands there now, as a number below 0, or 0 if there is neither, and whether the corridor is endless now.
 const hung = level => {
   const out = [], ever = [1, 9], many = [1, .42, .16][level], thin = .0022 / many ** .62, add = (build, [a, b] = ever, pen = 0, limb = 1) => out.push(...pieces(build, limb, [a, b, pen]))
   for (const x of HOOKS) { const when = x === FOURTH ? [1, 3] : ever; add(h => hook(h, x), ever, .009); add(h => satchel(h, x), when); add(h => strap(h, x), when, .006); if (!level) add(h => flap(h, x), when) }
   const some = v => Math.max(3, Math.round(v * many)); add(h => strands(h, { seed: 'two', thick: thin, low: .665, torn: .07, groups: [[.035, some(13), .035], [-.075, some(5), .012, .06]] }), [2, 2], thin); add(h => strands(h, { seed: 'three', thick: thin, low: .47, torn: .13, groups: [[0, some(96), .145]] }), [3, 3], thin)
-  for (const [time, how] of [[4, { low: .52 }], [5, { low: .30 }], [6, { low: .03, torn: .2, lies: .24, n: 150 }]]) add(h => hank(h, { thick: thin, dense: [.15, .3, .6][level], ...how, n: some(how.n ?? 120) }), [time, time === 6 ? 9 : time], thin); add(h => hook(h, FREE, 0), ever, .009, 2); return bodyOf(out, PAINTS)
+  for (const [time, how] of [[4, { low: .52 }], [5, { low: .30 }], [6, { low: .03, torn: .2, down: .34, n: 150 }]]) add(h => hank(h, { thick: thin, dense: [.15, .3, .6][level], ...how, n: some(how.n ?? 120) }), [time, time === 6 ? 9 : time], thin); add(h => hook(h, FREE, 0), ever, .009, 2); add(h => mane(h, level), ever, .0023, 3); if (level < 2) add(h => lights(h, level), ever, .0016, 3); return bodyOf(out, PAINTS)
 }
 const HUNG = `
 void bend(inout vec3 p,inout vec3 n,vec3 hip,float limb,Body b){
-  vec3 e=in_(eye);if(limb>1.5?rowA.z<=0.:rowA.y<hip.x-.5||rowA.y>hip.y+.5){p=vec3(rowA.x,0.,0.);n=vec3(0.,1.,0.);return;}
-  p.x+=rowA.x;if(limb>1.5)p.y+=rowA.z;if(hip.z>0.)p+=n*max(0.,.6*perPixel*length(p-e)-hip.z);if(rowA.w>.5)p=near_(p,e);
+  vec3 e=in_(eye);if(limb>2.5?rowA.z>=0.:limb>1.5?rowA.z<=0.:rowA.y<hip.x-.5||rowA.y>hip.y+.5){p=vec3(rowA.x,0.,0.);n=vec3(0.,1.,0.);return;}
+  if(limb>2.5){vec3 at=vec3(${f(FREE)},0.,${f(ROOMS + STANDS)});p=at-(p-at)*rowA.z;}else if(limb>1.5)p.y+=rowA.z;
+  p.x+=rowA.x;if(hip.z>0.)p+=n*max(0.,.6*perPixel*length(p-e)-hip.z);if(rowA.w>.5)p=near_(p,e);
 }`
 // #endregion
 
@@ -131,7 +152,7 @@ export function corridorOn(stage, world, { at: [X, Z], y: Y, turn }) {
   let last = null; const think = now => {
     if (last === now.t) return; last = now.t; const { guest: g, dt } = now, [u, y, w] = into(g.x, g.y, g.z), hall = Math.abs(u) < HALF - 1 && y > 0 && y < 3, inside = hall && w < -.1 && w > ROOMS - .3, R = world.now.rounds ?? rounds(), home = Math.round(u / EVERY), night = endless(), time = o => timeOf(o - 1 + R)
     Object.assign(S, { u, w, night, inside, R, home, time, far: Math.hypot(Math.max(0, Math.abs(u) - END), w) }); const dark = world.now.dark, dry = hall && w < 9 && w > ROOMS - 1 ? S.dry ??= { at: from(0, (YARD + ROOMS) / 2), turn, half: [30, (YARD - ROOMS) / 2 + .1], y: [Y - .3, Y + HIGH] } : null; if (dark && (dry || dark.dry === S.dry)) dark.dry = dry
-    const mine = staysOf(world).yard ?? (world.now.stayed ? { high: EYES } : null); S.mine = mine; S.all ??= !!mine
+    const mine = staysOf(world).yard ?? (world.now.stayed ? { high: EYES } : null); S.mine = mine; if (S.all === null || world.now.stayed) S.all = !!mine
     // Outside everything begins anew, like the rounds. Whoever has stayed once is there from the first time on.
     if (!hall || w > 1 || w < ROOMS - .4) { Object.assign(S, { hook: 0, since: 0, own: null, all: !!mine }); S.there.clear(); return } if (!night) { S.since = 0; return }
     // His shoulder: a quarter of a meter below his eyes. The hook stays as high as it was when it could be seen for the first time.
@@ -139,17 +160,17 @@ export function corridorOn(stage, world, { at: [X, Z], y: Y, turn }) {
     // Does he stand before the free hook?
     const o = Math.round((u - FREE) / EVERY), before = inside && !mine && S.hook && time(o) >= 6 && Math.abs(u - EVERY * o - FREE) < .75 && g.still > .5; S.since = before ? S.since + dt : 0; if (S.since > WAIT) { S.own = o - 1 + R; stays(world, 'yard', S.mine = { high: +hold(y, .9, 2.2).toFixed(2) }) }
     // From then on he stands there in every piece, as soon as nobody sees that place, or if it is so far away that nobody could tell. Where he has stood himself, he only stands when he has gone away.
-    if (S.mine) for (let k = -PEOPLE; k <= PEOPLE; k++) { const m = home + k - 1 + R, d = Math.abs(EVERY * (home + k) + FREE - u); if (S.there.has(m) || !S.all && timeOf(m) < 6) continue; const [x, z] = from(EVERY * (home + k) + FREE, ROOMS + .3); if (now.fresh || S.all && !S.there.size || d > 95 || d > (S.own === m ? 7 : 2) && seenAt(x, Y + 1, z, 1) < .02) S.there.add(m) }
+    const first = now.fresh || S.all && !S.there.size; if (S.mine) for (let k = -PEOPLE; k <= PEOPLE; k++) { const m = home + k - 1 + R, d = Math.abs(EVERY * (home + k) + FREE - u); if (S.there.has(m) || !S.all && timeOf(m) < 6) continue; const [x, z] = from(EVERY * (home + k) + FREE, ROOMS + .3); if (first || d > 95 || d > (S.own === m ? 7 : 2) && seenAt(x, Y + 1, z, 1) < .02) S.there.add(m) }
   }
   const A = new Float32Array(4), B = new Float32Array(4 * (2 * SIDES + 1)), bare = new Throng(stage, { name: 'corridor', bodies: [bodies.hall], many: 1, motion: text + HOUSE + HALLS, rows: 1, casts: false, body: false }), wall = new Throng(stage, { name: 'hooks', bodies: bodies.hung, many: 2 * SIDES + 1, motion: text + HOUSE + HUNG, rows: 1, casts: false, body: false })
   return [
     { t: bare, tend(_, now) { think(now); if (S.far > 140) return { on: false }; A[0] = S.night && S.inside ? 1 : 0; bare.put([A]); return { near: false } } },
     { t: wall, tend(_, now) {
-      think(now); if (S.far > 60) return { on: false }; const on = S.night && S.inside, home = on ? S.home : 0; for (let i = 0; i <= 2 * SIDES; i++) { const o = home + i - SIDES, m = o - 1 + S.R; B.set([EVERY * o, S.night ? Math.min(6, timeOf(m)) : 1, S.night && S.hook && timeOf(m) >= 6 && !S.there.has(m) && Math.abs(o - S.home) < 3 ? S.hook : 0, on ? 1 : 0], 4 * i) }
+      think(now); if (S.far > 60) return { on: false }; const on = S.night && S.inside, home = on ? S.home : 0; for (let i = 0; i <= 2 * SIDES; i++) { const o = home + i - SIDES, m = o - 1 + S.R; B.set([EVERY * o, S.night ? Math.min(6, timeOf(m)) : 1, !S.night ? 0 : S.mine && on && S.there.has(m) ? -S.mine.high / EYES : S.hook && timeOf(m) >= 6 && Math.abs(o - S.home) < 3 ? S.hook : 0, on ? 1 : 0], 4 * i) }
       wall.put([B], i => { const x = B[4 * i] - 7, d = Math.abs(x - S.u); return !on && (x < -END || x > END) ? -1 : d < 9 ? 0 : d < 27 ? 1 : 2 }); return { near: false }
     } },
     standingOn(stage, Array.from({ length: 2 * PEOPLE + 1 }, () => [X, Y, Z, 0, 0]), { person: oneself, name: 'stays yard', through: text, near: 9, middle: 24, does(q, now) {
-      think(now); const o = S.home + q.i - PEOPLE; q.size = 0; if (!S.night || !S.inside || !S.mine || !S.there.has(o - 1 + S.R)) return; const [x, z] = from(EVERY * o + FREE, ROOMS + .32); Object.assign(q, { x, y: Y, z, turn: turn + Math.PI, size: S.mine.high / EYES })
+      think(now); const o = S.home + q.i - PEOPLE; q.size = 0; if (!S.night || !S.inside || !S.mine || !S.there.has(o - 1 + S.R)) return; const [x, z] = from(EVERY * o + FREE, ROOMS + STANDS); Object.assign(q, { x, y: Y, z, turn: turn + Math.PI, size: S.mine.high / EYES })
     } }),
   ]
 }
