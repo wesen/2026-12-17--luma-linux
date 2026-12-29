@@ -25,16 +25,16 @@ export function dice(...seed) { let h = 2166136261; for (const s of seed) { h = 
 const VERTEX = [['position', 3], ['normal', 3], ['along', 1], ['across', 1], ['pace', 2], ['iData', 4], ['iSway', 2]], COLORS = [['iTint', 3], ['iShade', 3], ['iTip', 3]], EACH = [['iA', 4], ['iB', 4], ['iC', 4], ['iRise', 4]]
 const sizeOf = m => Math.sqrt(Math.max(m[0] ** 2 + m[1] ** 2 + m[2] ** 2, m[4] ** 2 + m[5] ** 2 + m[6] ** 2, m[8] ** 2 + m[9] ** 2 + m[10] ** 2))
 
+/** A ball around everything that grows in one square, and from how far away one still sees the last of it. */
+const ballOver = own => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, seen = 0; for (const o of own) { const r = o.radius * 1.75; x0 = Math.min(x0, o.x - r); x1 = Math.max(x1, o.x + r); y0 = Math.min(y0, o.y - r); y1 = Math.max(y1, o.y + r); z0 = Math.min(z0, o.z - r); z1 = Math.max(z1, o.z + r); seen = Math.max(seen, o.seen) } return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2, seen } }
+const trianglesOf = form => form.bodies.reduce((n, b) => n + b.triangles, 0)
+const SOFT = .033                                             // the number that tells the pen so (INK in ../lib/stage.js)
 /**
  * Welds everything that a part consists of. Gives one body for solid matter and one for each other material. For the forms that are seen from farther away:
  * least: pieces with a smaller radius, in meters, are too small to be seen. If there are many of them, such as leaves, a few larger ones cover as much as all did.
  * cell: corners of one piece that lie this close together, in meters, become one, because they would fall into the same dot of the display.
  * most: so many triangles at most, if that can be done without breaking the plant: its stem and branches always stay.
  */
-/** A ball around everything that grows in one square, and from how far away one still sees the last of it. */
-const ballOver = own => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity, seen = 0; for (const o of own) { const r = o.radius * 1.75; x0 = Math.min(x0, o.x - r); x1 = Math.max(x1, o.x + r); y0 = Math.min(y0, o.y - r); y1 = Math.max(y1, o.y + r); z0 = Math.min(z0, o.z - r); z1 = Math.max(z1, o.z + r); seen = Math.max(seen, o.seen) } return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2, seen } }
-const trianglesOf = form => form.bodies.reduce((n, b) => n + b.triangles, 0)
-const SOFT = .033                                             // the number that tells the pen so (INK in ../lib/stage.js)
 function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false, cell = 0, swap = null, soft = false } = {}) {
   const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), lights = [], roll = dice(seed, 77); let all = []
   const kept = { moving: stage.moving, acting: stage.acting, bright: stage.bright, growing: stage.growing }; Object.assign(stage, { moving: [], acting: [], bright: new Set() })

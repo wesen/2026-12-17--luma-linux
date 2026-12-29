@@ -302,4 +302,4 @@ export { islet } from './islets.js'
 export { fall } from './torrent.js'
 // What stands on the islet of chapter 27.
 export { chimney, hut, spring, jetty, stilthouse, mill, capling } from './homestead.js'
-export { tussock, broadleaf, fernlet, bramble, blooms, oats, reedbed, mosscushion, litter, shingle, toadring, stump, fallenbranch, creeproot, climber, hangroot, vinespan, crag, crack, mossrock, umbrella, greattree, stilttree, fernpalm, thicket, tubes, bottletree, spire } from './undergrowth.js'
+export { tussock, broadleaf, fernlet, bramble, blooms, oats, reedbed, mosscushion, ledgepair, litter, shingle, toadring, stump, fallenbranch, creeproot, climber, hangroot, vinespan, crag, crack, mossrock, umbrella, greattree, stilttree, fernpalm, thicket, tubes, bottletree, spire } from './undergrowth.js'

@@ -64,9 +64,11 @@ export default {
     ['gapfern', [2613.5, -3.2], { seen: 60, room: .6 }],
     // Fallen trees. Here they are only black beams across the last of the sky.
     ['crossing', [2694, .4, -14], { seen: 130, up: 9.5, lean: 8 }],
+    ['ledges', [2694, .4, -14], { seen: 130, up: 9.5, lean: 8 }],          // it lies on them. Without them it seems to float, because one does not see that it goes into the rock
     // Somebody who went ahead has hung a lamp on it. It is the only warm thing in this gorge, and one sees it when one's own light has gone out: once above the water, and once in it.
     ['waylamp', [2693.4, -.5], { up: 9.2, seen: 48, size: 1.55 }],
     ['crossing', [2742, -.6, 11], { seen: 130, up: 8, lean: -7, size: .9 }],
+    ['far ledges', [2742, -.6, 11], { seen: 130, up: 8, lean: -7, size: .9 }],
   ],
   shows: [{ from: 2560, to: 2578, at: [2574.4, 2.6], looks: [2572, 1.7] },   // beside the stones, until one has read what lies under them
           { from: 2596, to: 2612, at: [2611.4, -2.2], looks: [2612, -12] }],   // and at the crack in the wall. It looks into the night for a while, as if it knew what comes next
@@ -76,6 +78,8 @@ export default {
   ],
   models: {
     gapfern: ({ kit }) => kit.fernlet({ height: 1.1 }),
+    ledges: ({ kit }) => kit.ledgepair(),
+    'far ledges': ({ kit }) => kit.ledgepair({ left: 5.2, right: 6.9 }),
     // It hangs down from the point where it is put: a cord, a hood, and a small flame behind glass.
     waylamp: ({ part, points }) => part('waylamp')
       .shape(tube([[0, .3, 0], [.05, -1.6, .03], [0, -3.3, 0]], .018).sides(5).steps(9)).marks('plain').tint('#14122c').shade('#0c0a1c')
