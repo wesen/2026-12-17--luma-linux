@@ -475,7 +475,7 @@ void main(){
   }
   else if(look==16.){                                      // crown: leaves over leaves. grain says how many have room on a meter. When they get smaller than nine pixels, leaves of twice the size take over, first here, then there. So far foliage is as rough as if the same brush had dabbed it
     float cube=1./(vData.y*max(1e-6,-(viewMatrix*vec4(vP,1.)).z*perPixel)),step_=max(0.,floor(log2(9./cube)+.8*(noise(q*.9+3.)-.5)+.5));vec3 turn_;vec4 leaf_=crown(vLocal*vData.y*exp2(-step_)+vData.x*9.,n,turn_);
-    if(leaf_.x<0.){if(dot(n,v)<.45)discard;tint=mix(tint,shade,.75);shade*=.62;}          // gaps at the edge let the sky through, so nobody sees that the body below is smooth
+    if(leaf_.x<0.){tint=mix(tint,shade,.75);shade*=.62;}          // between the leaves it is dark. No hole: the round of distances before this one would not know of it, and what nobody paints stays black and has no distance
     else{vec3 deep_=mix(shade,tint,.42*leaf_.w+.30*smoothstep(.3,1.,leaf_.y));tint=mix(mix(tint,shade,.34*leaf_.z),vTip,.42*leaf_.w*smoothstep(.35,1.,leaf_.y));shade=mix(deep_,shade*.72,.8*(1.-smoothstep(.05,.45,leaf_.y)));n=normalize(n+turn_*.9);}
   }
 
