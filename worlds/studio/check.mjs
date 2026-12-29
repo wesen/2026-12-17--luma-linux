@@ -13,7 +13,7 @@ const at = ([x, z]) => { const w = V.toWay(x, z); return [Math.round(w.meters * 
 // ---- words that nobody knows
 const WORDS = {
   '': 'chapter land light moods colors plants landmarks things living shows notes models dress', land: 'from to fade ledges terraces walls thick floor rooms pools mounds groves views open grows', light: 'sky moods mirror lowmist',
-  mood: 'of colors sunlight shade dusk halo leafy hills clouds canopy starry still', thing: 'faces rim size seen room up lean', model: 'make swap walls detail floats soft seed', landmark: 'at turn size see', living: 'at faces make radius room see tells hush', shows: 'from to at looks light', chapter: 'horizon trail prints loud',
+  mood: 'of colors sunlight shade dusk halo leafy hills clouds canopy starry still', thing: 'faces rim size seen room up lean', model: 'make swap walls detail floats soft seed', landmark: 'at turn size see', living: 'at faces make radius room see tells hush', shows: 'from to at looks light', chapter: 'horizon trail prints paved loud',
 }
 const near = (word, all) => { const far = (p, q) => { const d = Array.from({length: p.length + 1}, (_, i) => [i]); for (let j = 0; j <= q.length; j++) d[0][j] = j; for (let i = 1; i <= p.length; i++) for (let j = 1; j <= q.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (p[i - 1] !== q[j - 1])); return d[p.length][q.length] }, best = [...all].sort((p, q) => far(word, p) - far(word, q))[0]; return best && far(word, best) < 4 ? ` Did you mean '${best}'?` : '' }
 // A word in the wrong place is not an unknown word: say where it belongs
