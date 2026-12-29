@@ -57,9 +57,9 @@ export function long(front:T.Scene):Realm {
     homes.push(h); byName.set(name, h); return h
   }
   function* build() {
-    for (const _ of scenery.prepare()) yield
-    scenery.settle(); yield
-    for (const p of PLACES) { home(p.name, p.build(), p); yield }
+    // The story needs these two from the beginning. Every other kind is made when somebody comes near it, or while nobody is waiting for anything.
+    for (const kind of ['hill', 'spark']) for (const _ of scenery.need(kind)) yield 0
+    for (const [i, p] of PLACES.entries()) { home(p.name, p.build(), p); yield .4 + .6 * i / PLACES.length }
     const near = 'Lantern Marsh', comes = home('companion', part('companion place').emit(friend(), points([[0, 0]])), {at: [0, 0], radius: 5, palette: near, always: true}); wick = comes.graph.find('wick')[0]; yield
     home('pins', part('pins place').emit(...pinned(told, high(0, 0)) as [unknown, unknown]), {at: [0, 0], radius: 5, palette: near, always: true}); yield
     tall = byName.get('tall')?.graph.find('snuffer')[0]; lure = byName.get('tall')?.graph.find('wick')[0]; watcher = byName.get('sleeper')?.guests[0]; walker = byName.get('porter')?.graph.find('porter')[0]; follower = byName.get('porter')?.graph.find('small porter')[0]
@@ -67,7 +67,7 @@ export function long(front:T.Scene):Realm {
     // The thousand: some at the place where they wake up, and the others along the way to the sea.
     swarm = new Swarm(scenery, 'spark', lampsOf(MARKS.crowd, clear)); yield
   }
-  const work = build(), all = Object.values(KINDS).reduce((n:number, k) => n + 2 * ((k as {variants?:number}).variants ?? 2), 0) + PLACES.length; let done = 0, ready = false
+  const work = build(); let share = 0, ready = false, rest:Generator<unknown> | null = null
 
   // ---------------------------------------------------------------- what one can look at
   const seenOnce = new WeakMap<Copied, Thing | null>()
@@ -100,8 +100,8 @@ export function long(front:T.Scene):Realm {
     greet() { happened.push({tone: 'ask', at: {...story.wick}}) },
     load(ms) {
       if (ready) return 1
-      const end = performance.now() + ms; while (performance.now() < end) { if (work.next().done) { ready = true; for (const p of papers) p.at = [p.at[0], high(p.at[0], p.at[2]) + .4, p.at[2]]; return 1 } done++ }
-      return Math.min(.99, done / all)
+      const end = performance.now() + ms; while (performance.now() < end) { const {done, value} = work.next(); share = Math.max(value || 0, share < .4 ? Math.min(.39, share + .001) : share); if (done) { ready = true; for (const p of papers) p.at = [p.at[0], high(p.at[0], p.at[2]) + .4, p.at[2]]; return 1 } }
+      return Math.min(.99, share)
     },
     ground: {
       floorY: high,
@@ -124,10 +124,13 @@ export function long(front:T.Scene):Realm {
       here = toWay(x, z); sky = skyAt(here.part); stage.sky = sky as never; still = 0; seen = 0; was = [x, high(x, z), z]; happened = []
       story.place(here.meters); swarm.reset(); hill.step(x, high(x, z) + 1.6, z)
       const p = PLACES.find(p => p.walks); if (walker?.self && p?.walks) { const w = wayAt(p.walks.from); Object.assign(walker.self.at, {x: w.x + p.walks.side * Math.cos(w.turn), z: w.z - p.walks.side * Math.sin(w.turn)}) }
-      around = {x, z, all: 1}
+      around = {x, z, all: 1}; rest = stage.scenery.rest(here.meters)
     },
     grow(ms) { if (stage.grow(ms, around.x, around.z)) return 1; around.all = Math.max(around.all, stage.waiting); return Math.min(.99, 1 - stage.waiting / around.all) },
-    spare(ms, x, z) { stage.grow(ms, x, z) },
+    spare(ms, x, z, more = 2) {
+      if (!stage.grow(ms, x, z) || !rest) return
+      const end = performance.now() + more; do if (rest.next().done) { rest = null; break } while (performance.now() < end)
+    },
 
     // ---------------------------------------------------------------- one step of time
     step(dt, [x, y, z], turn, way) {

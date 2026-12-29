@@ -1,5 +1,5 @@
 // A world of several kilometers for two eyes. The library draws one compiled scene at a time. Here three things are added to it:
-//   Scenery: plants and stones. Every kind is prepared a few times at the start and welded into one surface each. After that they are only placed, which is
+//   Scenery: plants and stones. Every kind is made a few times and welded into one surface each, when somebody comes near it or while nobody is waiting. After that they are only placed, which is
 //            plain arithmetic, done a little at a time around the wearer. A tree is one copy and not 230.
 //   Ground:  squares of land, fine nearby and coarse far away.
 //   Places:  landmarks and animals, compiled by the library as usual, that sleep until somebody comes near.
@@ -11,7 +11,7 @@ import { TwoEyes } from './eyes.js'
 import { compile, part, field, points } from '../lib/core.js'
 import { sessionFor } from '../lib/tables.js'
 import { palettes, color, shadowOf, glowOf, paletteBetween, NAMES } from '../lib/palettes.js'
-import { CHAPTERS, CLEARINGS, boardsAt, Heights, LENGTH, PONDS, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, skyAt, toWay, trailAt, smooth, wayAt } from './valley.js'
+import { CHAPTERS, CLEARINGS, MIDDLES, boardsAt, Heights, LENGTH, PONDS, POOLS, climbAt, landsAt, paintAt, paintOf, paintsIn, planned, printsAt, skyAt, toWay, trailAt, smooth, wayAt } from './valley.js'
 import { Ridge } from './ridge.js'
 import { DryWalls } from './drywall.js'
 import { COMPOSED } from './compose.js'
@@ -35,22 +35,26 @@ const SOFT = .033                                             // the number that
  * cell: corners of one piece that lie this close together, in meters, become one, because they would fall into the same dot of the display.
  * most: so many triangles at most, if that can be done without breaking the plant: its stem and branches always stay.
  */
-function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false, cell = 0, swap = null, soft = false } = {}) {
-  const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), lights = [], roll = dice(seed, 77); let all = []
-  const kept = { moving: stage.moving, acting: stage.acting, bright: stage.bright, growing: stage.growing }; Object.assign(stage, { moving: [], acting: [], bright: new Set() })
-  const visit = (node, on) => {
-    const shape = stage.prepare(node); let piece = on
+function* weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = false, cell = 0, swap = null, soft = false } = {}) {
+  const graph = compile(part('one').emit(thing, points([[0, 0]])), { seed, ground }), lights = [], roll = dice(seed, 77); let all = [], corners_ = 0; yield
+  // It pauses after so many corners, since others want to do something in between: draw a picture, for example.
+  const enough = n => (corners_ += n) > 2500 && !(corners_ = 0)
+  // Preparing a piece notes down what it does. Nobody wants to know that here, so it is written into a stand-in, and the stage itself goes on with its own work.
+  const aside = Object.create(stage, Object.fromEntries(Object.entries({ moving: [], acting: [], bright: new Set(), growing: false }).map(([k, value]) => [k, { value, writable: true }])))
+  function* visit(node, on) {
+    const shape = aside.prepare(node); let piece = on
     if (shape) {
       const own = shape.mesh(), data = swap && own.hue ? { ...own, hue: { list: own.hue.list.map(n => swap[n] ?? n), share: own.hue.share } } : own, m = node.matrix, scale = sizeOf(m), { position } = data, kind = node.paint.marks === 'beam' ? 'beam' : node.paint.marks === 'glass' ? 'glass' : 'surface'; let r = 0
       for (let i = 0; i < position.length; i += 3) r = Math.max(r, position[i] ** 2 + position[i + 1] ** 2 + position[i + 2] ** 2)
       all.push(piece = { node, data, scale, on, kind, r: Math.sqrt(r) * scale, shines: node.paint.glow > .3, frame: /stem|branch|limb|strand/.test(node.name) || node.lines.some(l => l.kids.some(k => k.name === node.name)), gone: false })
       if (piece.shines && !asleep) lights.push([m[12], m[13], m[14], node.paint.glow])
+      if (enough(position.length / 9)) yield
     }
-    for (const line of node.lines) for (const kid of line.kids) visit(kid, piece)
+    for (const line of node.lines) for (const kid of line.kids) yield* visit(kid, piece)
   }
-  visit(graph.tree, null); Object.assign(stage, kept)
+  yield* visit(graph.tree, null)
   // What sits on a piece that is gone goes with it.
-  const there = o => !o.gone && (!o.on || there(o.on)), tidy = () => { all = all.filter(there) }, count = l => l.reduce((n, o) => n + o.data.index.length / 3, 0)
+  const there = o => !o.gone && (!o.on || there(o.on)), tidy = () => { all = all.filter(there) }, count = l => l.reduce((n, o) => n + o.data.index.length / 3, 0), raw = count(all)
   const fewer = (o, share) => { if (roll() >= share) { o.gone = true; return } const by = Math.min(2.6, 1 / Math.sqrt(share)); o.scale *= by; o.r *= by; o.node = Object.assign(Object.create(o.node), { matrix: o.node.matrix.map((v, i) => i % 4 < 3 && i < 12 ? v * by : v) }) }
   // The size of the plant, as far as its pieces reach from its foot. What is large beside it is part of its frame too.
   const reach = all.reduce((n, o) => { const m = o.node.matrix; return Math.max(n, Math.hypot(m[12], m[13], m[14]) + .5 * o.r) }, 0); for (const o of all) if (o.r > .3 * reach) o.frame = true
@@ -59,8 +63,8 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = 
     for (const o of all) { const need = (o.shines ? .4 * least : least) / o.r; if (need <= 1 || o.frame && need < 5) continue; if (need > 2.6 || o.frame) o.gone = true; else if (many.get(o.node.name) >= 8) fewer(o, 1 / need ** 2); else if (need > 1.8) o.gone = true }
     tidy()
   }
-  const cut = new Map(all.map(o => [o, o.data])), coarser = (from, to) => { for (let e = from * cell; e < 1.01 * to * cell && count(all) > most; e *= Math.SQRT2) for (const o of all) o.data = merged(cut.get(o), e / o.scale) }
-  if (cell) { for (const o of all) o.data = merged(o.data, cell / o.scale); coarser(Math.SQRT2, least ? 4 : 2) }
+  const cut = new Map(all.map(o => [o, o.data])), coarser = function* (from, to) { for (let e = from * cell; e < 1.01 * to * cell && count(all) > most; e *= Math.SQRT2) for (const o of all) { o.data = merged(cut.get(o), e / o.scale); if (enough(cut.get(o).along.length)) yield } }
+  if (cell) { for (const o of all) { o.data = merged(o.data, cell / o.scale); if (enough(cut.get(o).along.length)) yield } yield* coarser(Math.SQRT2, least ? 4 : 2) }
   if (count(all) > most) {
     const groups = new Map(), space = all.reduce((n, o) => n + (o.space = areaOf(o.data) * o.scale ** 2), 0)
     for (const o of all) if (!o.frame) { if (!groups.has(o.node.name)) groups.set(o.node.name, []); groups.get(o.node.name).push(o) }
@@ -68,12 +72,12 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = 
     for (const [, list] of [...groups].sort((a, b) => a[1].reduce((n, o) => n + o.space, 0) - b[1].reduce((n, o) => n + o.space, 0))) if (count(all) > most && !list[0].shines && list.reduce((n, o) => n + o.space, 0) < .05 * space) { for (const o of list) o.gone = true; tidy() }
     const some = all.filter(o => !o.frame && groups.get(o.node.name).length > 3), much = count(some), share = Math.max(.35, (most - count(all) + much) / Math.max(1, much))
     if (share < 1) { for (const o of some) fewer(o, o.shines ? Math.max(.5, share) : share); tidy() }
-    if (cell && least) coarser(4 * Math.SQRT2, 11)
+    if (cell && least) yield* coarser(4 * Math.SQRT2, 11)
     // What is thin keeps too many corners in this way. So at last every piece gets a few rows of them, as many as it needs to keep its shape.
-    if (cell && least) for (const [rows, columns] of [[8, 4], [5, 3], [4, 2], [3, 2]]) { if (count(all) <= Math.max(LIGHT, 1.3 * most)) break; for (const o of all) { const less = gridded(cut.get(o), rows, columns); if (less.index.length < .8 * o.data.index.length) o.data = less } }
+    if (cell && least) for (const [rows, columns] of [[8, 4], [5, 3], [4, 2], [3, 2]]) { if (count(all) <= Math.max(LIGHT, 1.3 * most)) break; for (const o of all) { const less = gridded(cut.get(o), rows, columns); if (less.index.length < .8 * o.data.index.length) o.data = less; if (enough(cut.get(o).along.length)) yield } }
   }
   const bodies = new Map(); for (const o of all) { if (!o.data.index.length) continue; if (!bodies.has(o.kind)) bodies.set(o.kind, []); bodies.get(o.kind).push(o) }
-  return { lights, bodies: [...bodies].map(([kind, list]) => {
+  const made = []; for (const [kind, list] of bodies) {
     let corners = 0, sides = 0; for (const { data } of list) { corners += data.along.length; sides += data.index.length }
     const out = Object.fromEntries(VERTEX.map(([n, s]) => [n, new Float32Array(corners * s)])), index = corners > 65535 ? new Uint32Array(sides) : new Uint16Array(sides), from = []; let v = 0, k = 0, far = 0
     for (const { node, data, scale } of list) {
@@ -87,13 +91,15 @@ function weld(stage, thing, seed, { least = 0, most = 1e9, ground = 0, asleep = 
         const glow = glowAt(data.hue, i) ?? d.glow; out.iData.set([soft ? SOFT : d.id, d.grain, asleep && glow > .05 ? -glow : glow, d.look], 4 * (v + i)); out.iSway.set(d.sway, 2 * (v + i))
       }
       for (let i = 0; i < data.index.length; i++) index[k++] = data.index[i] + v
+      if (enough(n)) yield
       // Only what the colors depend on is kept. The piece itself would hold the whole plan of the plant in memory, and every cleanup would have to go through it.
       const { tint, shade, fade } = node.paint, last = from.at(-1), same = last && last[0].paint.tint === tint && last[0].paint.shade === shade && last[0].paint.fade === fade && !last[3] && !data.hue
       if (same) last[2] += n; else from.push([{ paint: { tint, shade, fade }, key: 0, bend: 0, paintSway: 0 }, v, n, data.hue]); v += n
     }
     const g = new T.BufferGeometry(); for (const [n, s] of VERTEX) g.setAttribute(n, new T.BufferAttribute(out[n], s)); g.setIndex(new T.BufferAttribute(index, 1)); g.computeBoundingSphere()
-    return { kind, g, from, corners, triangles: sides / 3, inks: new Map() }
-  }) }
+    made.push({ kind, g, from, corners, triangles: sides / 3, inks: new Map() }); yield
+  }
+  return { lights, bodies: made, raw }          // raw: how many triangles it had before anything was joined
 }
 // A surface may have a color of its own at every corner, and such a color may glow (hue: { list, share }, chapter 12). It says so here, or nothing.
 function glowAt(hue, i) {
@@ -185,39 +191,61 @@ export class Scenery {
    * fixed: single things: [{ kind, at: [x, z, turn], size, palette, seen, up, lean }]. up: meters above the ground. lean: degrees by which its right end is higher.
    */
   constructor(stage, { kinds, table, fixed = [], heights, clear = () => 1e9, growth = null, seed = 7 }) {
-    Object.assign(this, { stage, kinds, table, fixed, heights, clear, growth, seed, cells: new Map(), loose: [], looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
+    Object.assign(this, { stage, kinds, table, fixed, heights, clear, growth, seed, cells: new Map(), making: new Map(), finished: new Set(), placed: new Set(), walls: new Set(), single: [], loose: [], looks: new Map(), queue: [], news: 0, work: null, count: 0 }); this.group = stage.copies; this.drawn_ = []          // the renderer looks at every child of this group, so there are no groups inside of it
     this.prepared = new Map(); this.cost = { corners: 0, triangles: 0 }
   }
   /** Prepares every kind. A step at a time, so that something can be shown meanwhile. */
-  *prepare() { for (const name of Object.keys(this.kinds)) yield* this.make(name); simple = new WeakMap(); areas = new WeakMap() }             // the simpler pieces are part of the plants now
-  /** The variants of a kind. Whoever has not called prepare() gets them made now. A visitor should not have to wait for that, but a single picture is ready much sooner, since only what grows there is made. */
-  formsOf(name) { if (!this.prepared.has(name)) for (const _ of this.make(name, false)); return this.prepared.get(name) }
-  *make(name, colors = true) {
-      if (this.prepared.has(name)) return; const k = this.kinds[name], variants = []
+  *prepare() { for (const name of Object.keys(this.kinds)) yield* this.finish(name); simple = new WeakMap(); areas = new WeakMap() }             // the simpler pieces are part of the plants now
+  /** Makes the variants of a kind, in small steps. Several may want the same one at the same time. Then all of them work on it together, and it is made only once. */
+  *need(name) { while (!this.prepared.has(name)) yield this.advance(name) }
+  /** The same, and all its colors. */
+  *finish(name) { while (!this.finished.has(name)) yield this.advance(name) }
+  advance(name) { let run = this.making.get(name); if (!run) this.making.set(name, run = this.make(name)); const { done, value } = run.next(); if (done) { this.making.delete(name); this.finished.add(name) } return value }
+  /** The variants of a kind, at once. */
+  formsOf(name) { for (const _ of this.need(name)); return this.prepared.get(name) }
+  /** Everything that nobody has needed so far, in the order in which somebody comes to it who stands at these meters and walks towards the sea. What lies behind comes last. */
+  *rest(meters) {
+    const ways = this.fixed.map(f => [f.kind, toWay(f.at[0], f.at[1]).meters]), far = name => {
+      const k = this.kinds[name], from = (a, b) => a > meters ? a - meters : b < meters ? 2000 + meters - b : 0
+      return Math.min(...CHAPTERS.map((c, i) => (k.lands ? k.lands.includes(c.id) : (this.table[c.id] ?? []).some(([n]) => n === name)) ? from(MIDDLES[i - 1] ?? 0, MIDDLES[i + 1] ?? 1e5) : 1e6), ...ways.filter(([n]) => n === name).map(([, m]) => from(m - 200, m + 200)))
+    }
+    for (const [name] of Object.keys(this.kinds).filter(n => !this.finished.has(n)).map(n => [n, far(n)]).sort((a, b) => a[1] - b[1])) yield* this.finish(name)
+    simple = new WeakMap(); areas = new WeakMap()
+  }
+  *make(name) {
+      const k = this.kinds[name], variants = []
       for (let i = 0; i < (k.variants ?? 2); i++) {
         const seed = k.seeds?.[i] ?? (k.seed ?? 11) + 7 * i
         // Some stay too heavy, whatever is joined in them, because they carry thousands of leaves. They are made again with fewer and larger ones, until they have at most `slack` times as many triangles as they may have. Below `light` triangles nothing happens: a small plant that loses leaves gets bare, and that saves nothing.
-        const fit = (d, slack, light, how) => { let best = weld(this.stage, k.make(i, d), seed, how); for (const q of [.5, .25, .12, .06]) { if (trianglesOf(best) <= Math.max(light, slack * how.most)) break; const next = weld(this.stage, k.make(i, d * q, { d, q }), seed, how); if (next.bodies.length && trianglesOf(next) < .85 * trianglesOf(best)) best = next } return best }
-        const { swap, soft, most } = k, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = fit(1, 2, 16000, { ground, asleep, swap, soft, most: most?.[0] ?? (big ? 34000 : 45000), cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
+        const { stage } = this, fit = function* (d, slack, light, how) {
+          let best = yield* weld(stage, k.make(i, d), seed, how), { raw } = best
+          for (const q of [.5, .25, .12, .06]) {
+            if (trianglesOf(best) <= Math.max(light, slack * how.most)) break
+            const next = yield* weld(stage, k.make(i, d * q, { d, q }), seed, how); if (next.raw > .98 * raw) break; raw = next.raw          // it does not know what less detail means, and to ask again would change nothing
+            if (next.bodies.length && trianglesOf(next) < .85 * trianglesOf(best)) best = next
+          }
+          return best
+        }
+        const { swap, soft, most } = k, ground = k.floats ? -1 : 0, asleep = !!k.asleep, big = k.layer === 'large', near = yield* fit(1, 2, 16000, { ground, asleep, swap, soft, most: most?.[0] ?? (big ? 34000 : 45000), cell: big ? .014 : 0 }); if (!near.bodies.length) throw new Error(`nothing is left of the kind '${name}'`)
         const radius = Math.max(...near.bodies.map(b => b.g.boundingSphere.radius + b.g.boundingSphere.center.length())), high = Math.max(...near.bodies.map(b => { b.g.computeBoundingBox(); return b.g.boundingBox.max.y }))
         const simple = near.bodies.reduce((n, b) => n + b.triangles, 0) < 90, large = k.layer === 'large' || k.layer === 'fixed'
-        const far = simple ? near : fit(.3, 1.4, 3500, { ground, asleep, swap, soft, least: radius * .03, most: most?.[1] ?? (large ? 9000 : 2600), cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : fit(.12, 1.4, 1000, { ground, asleep, swap, soft, least: radius * .07, most: most?.[2] ?? (large ? 2600 : 700), cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
+        const far = simple ? near : yield* fit(.3, 1.4, 3500, { ground, asleep, swap, soft, least: radius * .03, most: most?.[1] ?? (large ? 9000 : 2600), cell: .0011 * (1.1 * radius + 7) }), distant = simple ? near : yield* fit(.12, 1.4, 1000, { ground, asleep, swap, soft, least: radius * .07, most: most?.[2] ?? (large ? 2600 : 700), cell: .0016 * (2.6 * radius + 18) }), forms = [near, far, distant].map((f, n, all) => f.bodies.length ? f : all[n - 1])
         variants.push({ forms, near, radius, high, name, i }); for (const f of new Set(forms)) for (const b of f.bodies) { this.cost.corners += b.corners; this.cost.triangles += b.triangles }
         yield name
       }
-      this.prepared.set(name, variants); if (!colors) return
+      this.prepared.set(name, variants); yield name
       // All its colors as well, so that nothing has to be prepared while somebody walks.
       const lands = CHAPTERS.filter(c => k.lands ? k.lands.includes(c.id) : (this.table[c.id] ?? []).some(([k]) => k === name)); for (const p of new Set([...lands.flatMap(c => paintsIn(c.id)), ...this.fixed.filter(f => f.kind === name).map(f => f.palette), ...k.palettes ?? []])) for (const v of variants) { const look = this.lookOf(v, p); for (const f of look.forms) for (const { b } of f) inksOf(this.stage, b, p); yield name }
   }
-  /** Puts the single things in their places. After prepare(). */
-  settle() {
-    this.walls = new Set(); this.single = this.fixed.map(f => {
-      const { kind, at: [x, z, turn = 0], size, palette, seen, up = 0, lean = 0 } = f, v = this.formsOf(kind)[0], a = turn * Math.PI / 180, s = Math.sin(a) * size, c = Math.cos(a) * size, k = Math.sin(lean * Math.PI / 180), q = Math.cos(lean * Math.PI / 180), y = this.heights.at(x, z) + up, m = [c * q, -c * k, s, x, k * size, q * size, 0, y, -s * q, s * k, c, z]
+  /** Puts all single things in their places at once. For a visitor, look() does that with those that are near. */
+  settle() { for (const f of this.fixed) for (const _ of this.place(f)); }
+  *place(f) {
+      yield* this.need(f.kind); if (this.placed.has(f)) return; this.placed.add(f)
+      const { kind, at: [x, z, turn = 0], size, palette, seen, up = 0, lean = 0 } = f, v = this.prepared.get(kind)[0], a = turn * Math.PI / 180, s = Math.sin(a) * size, c = Math.cos(a) * size, k = Math.sin(lean * Math.PI / 180), q = Math.cos(lean * Math.PI / 180), y = this.heights.at(x, z) + up, m = [c * q, -c * k, s, x, k * size, q * size, 0, y, -s * q, s * k, c, z]
       const one = this.put(null, v, palette, m, v.radius * size, [0, 0, 0, 0], 0); one.seen = seen ?? Math.min(200, 50 + 12 * v.radius * size); one.fixed = f
       // Where it has a corner between the knee and the head, nobody can walk.
       if (this.kinds[kind].walls) for (const { kind: matter, g } of v.near.bodies) if (matter === 'surface') { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const X = m[0] * p[i] + m[2] * p[i + 2] + x, Z = m[8] * p[i] + m[10] * p[i + 2] + z, up = y + size * p[i + 1] - this.heights.at(X, Z); if (up > .45 && up < 1.8) this.walls.add(Math.floor(X / WALL) * 65536 + Math.floor(Z / WALL)) } }
-      return one
-    })
+      this.single.push(one)
   }
   lookOf(v, palette) { const key = v.name + v.i + palette; let look = this.looks.get(key); if (!look) this.looks.set(key, look = { v, palette, forms: v.forms.map(f => f.bodies.map(b => ({ b, meshes: {} }))), list: [] }); return look }
   /** Which squares should be there? Called when the wearer has moved. */
@@ -232,13 +260,14 @@ export class Scenery {
     }
     for (const [key, c] of this.cells) { const { side, far } = LAYERS[c.layer], d = Math.hypot(Math.max(c.i * side - x, 0, x - (c.i + 1) * side), Math.max(c.j * side - z, 0, z - (c.j + 1) * side)); if (d > far + 8 + side) this.drop(key, c) }
     this.growth?.forget(x, z, 330)
+    for (const f of this.fixed) if (!this.placed.has(f)) { const far = Math.hypot(f.at[0] - x, f.at[1] - z); if (far < (f.seen ?? 200) + 30) this.queue.push({ key: f, fixed: f, d: far / 200 }) }
     this.queue.sort((a, b) => b.d - a.d)                      // the nearest one is taken from the end
   }
   /** Plants for at most so many milliseconds. true: everything is there. */
   grow(ms) {
     const end = performance.now() + ms
     while (this.work || this.queue.length) {
-      if (!this.work) { const c = this.queue.pop(); if (this.cells.has(c.key)) continue; this.work = { c, run: this.plant(c) } }
+      if (!this.work) { const c = this.queue.pop(); if (c.fixed ? this.placed.has(c.fixed) : this.cells.has(c.key)) continue; this.work = { c, run: c.fixed ? this.place(c.fixed) : this.plant(c) } }
       while (true) { if (this.work.run.next().done) { this.work = null; break } if (performance.now() > end) return false }
       if (performance.now() > end) return !this.queue.length
     }
@@ -260,12 +289,13 @@ export class Scenery {
         const y = this.heights.at(x, z); if (wet === null ? y < .12 : y < wet[0] || y > wet[1]) continue
         if (where) { const fits = where({ x, y, z, far: at.far, part: at.part, side: at.side }); if (!fits) continue; size_ = +fits }          // a number says how large it is at this place
         if (this.clear(x, z) < (kind.solid ?? .2) * wish + .4) continue
-        const large = wish * size_, v = this.formsOf(name)[which], s = Math.sin(turn) * large, co = Math.cos(turn) * large
+        if (!this.prepared.has(name)) yield* this.need(name)
+        const large = wish * size_, v = this.prepared.get(name)[which], s = Math.sin(turn) * large, co = Math.cos(turn) * large
         this.put(cell, v, paintOf(at.part), [co, 0, s, x, 0, large, 0, (kind.floats ? Math.max(y, 0) : y) - sunk * large, -s, 0, co, z], v.radius * large, [x, z, far + 6, v.high * large + .3], (kind.solid ?? 0) * large)
       }
     }
     // What the biotopes of ecology.js have let grow here.
-    if (this.growth) for (const { kind, palette, m, x, z, size, solid, reach, order } of yield* this.growth.of(c.layer, c.i, c.j, side)) { if ((++n & 31) === 0) yield; const v = this.formsOf(kind)[0]; this.put(cell, v, palette, m, v.radius * size, [x, z, Math.min(far, reach) + 6, v.high * size + .3], solid).order = order }
+    if (this.growth) for (const { kind, palette, m, x, z, size, solid, reach, order } of yield* this.growth.of(c.layer, c.i, c.j, side)) { if ((++n & 31) === 0) yield; if (!this.prepared.has(kind)) yield* this.need(kind); const v = this.prepared.get(kind)[0]; this.put(cell, v, palette, m, v.radius * size, [x, z, Math.min(far, reach) + 6, v.high * size + .3], solid).order = order }
     this.cells.set(c.key, cell); this.news++
   }
   put(cell, v, palette, m, radius, rise, solid) {

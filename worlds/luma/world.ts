@@ -128,7 +128,7 @@ function enter(name:string, to:{door:number} | Spot = {door: 0}) {
 let growing:{then:() => void} | null = null
 const bar = WINDOW ? new Growing() : null, titleAt = (to:{door:number} | Spot, name:string) => 'door' in to ? TITLES[name] : TITLES[land.region(to.x, to.z)] ?? TITLES[name]
 function sprout(dt:number) {
-  const {x, z} = pilot.body, part = land.grow!(WINDOW ? 40 : 20), title = TITLES[land.region(x, z)] ?? land.title, {position, quaternion} = pilot.head(), turn = yawOf(quaternion)
+  const {x, z} = pilot.body, part = land.grow!(WINDOW ? 90 : 20), title = TITLES[land.region(x, z)] ?? land.title, {position, quaternion} = pilot.head(), turn = yawOf(quaternion)
   if (bar) bar.show(title, fromStart ? .85 + .15 * part : part); else if (!signs.now) signs.say({title, text: '', at: [position[0] - 5.5 * Math.sin(turn), position[1] + .1, position[2] - 5.5 * Math.cos(turn)], turn, size: 1.2, seconds: 1e9})
   gate?.mark(false); signs.step(dt, position); show(0)
   if (part >= 1) { const {then} = growing!; growing = fromStart = null; bar ? bar.hide() : signs.end(); then() }
@@ -412,7 +412,7 @@ function refresh(now:number) {
   gate?.mark(mode === 'walk' && !reading); timed('front', () => arrange(now, dt)); signs.step(dt, pilot.head().position); light.now = Math.min(1, light.now + dt * light.quick)
   dashboard.run('show',watch.show,land.stage.scene,() => show(light.now * light.now * (3 - 2 * light.now)))
   dashboard.frame(now,period,land.stage.pairs[0],budget.scale)
-  if (land.spare && period) { gl.getContext().flush(); timed('spare', () => land.spare!(mode === 'walk' ? 1.6 : .8, x, z)) }                          // the land ahead, after the picture is on its way
+  if (land.spare && period) { gl.getContext().flush(); timed('spare', () => land.spare!(mode === 'walk' ? 1.6 : .8, x, z, WINDOW ? 5 : 2.5)) }                          // the land ahead, after the picture is on its way
   if (now - toldAt > 1000) tell(now)
 }
 /** The land gets ready, in the dark, behind its name. */
@@ -420,7 +420,7 @@ function wait(dt:number) {
   const {position, quaternion} = pilot.head(), turn = yawOf(quaternion)
   gate?.ready(loaded); if (!signs.now && !loaded && !WINDOW) signs.say({title: 'The Long Waking', text: 'a walk from before dawn to the next morning', at: [position[0] - 5.5 * Math.sin(turn), position[1] + .1, position[2] - 5.5 * Math.cos(turn)], turn, size: 1.7, seconds: 1e9})
   gate?.mark(false); signs.step(dt, position); show(0)
-  if (loaded < 1) { if (WINDOW || signs.board.mesh.material.opacity > .97) loaded = land.load!(WINDOW ? 50 : 24); if (loaded >= 1) signs.end() }
+  if (loaded < 1) { if (WINDOW || signs.board.mesh.material.opacity > .97) loaded = land.load!(WINDOW ? 90 : 24); if (loaded >= 1) signs.end() }
   else if (!signs.now && (!gate || gate.begun)) { const {name, to} = coming!; coming = null; fromStart = true; enter(name, to); if (LONG && surprised) after(arrived); else if (LONG && fresh) after(() => note('Nothing has to be done here.', WINDOW ? 'W A S D walk   Shift: run   Space: somewhere else' : 'W A S D walk   ← → turn   Space: somewhere else', 9)) }
   if (coming && gate?.begun) bar?.show(titleAt(coming.to, coming.name), .85 * loaded)
 }

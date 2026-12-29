@@ -30,7 +30,8 @@ export interface Land {
   /** After arrive(): lets everything grow that one sees from there, for so many milliseconds, and says how much of it is there, from 0 to 1. Without it, the land is there at once. */
   grow?(ms:number):number
   /** Work for so many milliseconds that nobody waits for, after the picture is out. */
-  spare?(ms:number, x:number, z:number):void
+  /** more: so many milliseconds for what nobody needs yet, if everything around the wearer is there. */
+  spare?(ms:number, x:number, z:number, more?:number):void
   /** Prepares the land for so many milliseconds. Gives how much is done, from 0 to 1. Until then there is nothing to see. */
   load?(ms:number):number
 }
