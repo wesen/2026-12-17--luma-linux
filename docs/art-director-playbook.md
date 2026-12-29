@@ -52,6 +52,16 @@ We changed several things at once between the two passes, so we do not know whic
 
 ## 3. Before anybody starts
 
+**Try the sentence on the bare land.** Take the sentence of the place literally, change one or two numbers of the land, and take one picture. This takes ten minutes, and it can save a whole team. We had written a brief for "Thirty Doors" that asked for another night. Three nights came, and none of them helped, because the tower stood in front of cliffs. Then we took the cliffs away. After that we looked at the Opal Shallows, "Knee-deep to the horizon", which was a meadow, and set its floor under water. Both times the best picture of the chapter was there before any artist had begun.
+
+![Left before, right after](pictures/guidebook/land-says-it.jpg)
+
+**If you do not know what you want, ask for sketches.** Three rough ideas, as different as possible, one of them too much on purpose, and no finished place. This took ten minutes. Then put them next to each other, with the same views above each other. You will see which one you like. But look for something else as well: *what is the same in all three?* That is what nobody has questioned, neither the artist nor you.
+
+![Three nights for the same place](pictures/playbook/three-nights.jpg)
+
+*Green, ember and ink. In all three, pale cliffs are the largest thing. Our brief had asked for another light, so nobody touched the land.*
+
 **Draw what you want to see.** This takes five minutes, and it tests the brief before an artist does. While we painted the light for the clearing, we noticed that the engine cannot do it. Without the drawing, somebody would have lost an hour.
 
 ![The clearing, as we want it](pictures/playbook/paint-over-clearing.jpg)
@@ -69,6 +79,17 @@ We changed several things at once between the two passes, so we do not know whic
 - Can it be done in one file?
 - Can it be done with the words that there are? If not, a programmer goes first.
 - How will I judge it? If you cannot name the pictures, the brief is not ready.
+
+**Which model for what?** This is what we have seen so far, from two pairs and some single tasks:
+
+| | deepseek-4.1-flash | glm-5.3-flash |
+| --- | --- | --- |
+| Rough ideas | sound, close to each other | bold, far apart, with a story in each |
+| Finishing a place | strong: it throws things away | gets lost in the details of one idea |
+| Building something that one has to see | reliable. It notices when nothing is there. | not to be trusted. It describes what it wanted to build. |
+| Colour | careful | brave |
+
+So glm draws, and deepseek builds. And whatever anybody says about their own picture, look at it yourself.
 
 **Artists and programmers get different tasks.** An artist who has to change the engine loses the place out of sight. A programmer who has to compose a place makes something correct.
 
@@ -127,6 +148,10 @@ Two photographers got this brief. Both had the idea of a narrow white gorge, and
 - **A page with all words** lies next to it (`luma/places/README.md`). It is shorter than the guidebook, and it begins with a whole example.
 - **A draft is allowed to be ugly, but its idea has to be right.** Say which part of it has to stay.
 - **Pictures come first** in the list of what to read.
+- **Draw what the task is about.** For a view, paint over a picture. For a *rhythm* that does not help, because no single view contains it. For the Opal Shallows we have drawn a score: from left to right the way, how much there is to see at each place, and which colours.
+
+![A score for 400 meters](pictures/playbook/score.jpg)
+
 - **Describe the difficulty, and leave the solution to them.** One of two programmers got a piece of code from us as a beginning, the other one only the words. Both needed about fifteen minutes, and their pictures are equally good. Both found out why our idea was difficult, and each solved it in their own way. This was one pair and one task, so it proves little.
 
 ![Today, words only, words and code](pictures/playbook/mist-words-and-code.jpg)
@@ -235,6 +260,9 @@ studio/crew.sh take evening                                 # their changes come
 ![The wall](pictures/playbook/wall.jpg)
 
 - **Commit first.** They get the last commit, and not what you are working on.
+- **Look after two rounds, and say what they cannot see.** `studio/crew.sh tell evening "…" picture.jpg` puts a message under their next round. A good message says what is right and has to stay, names one or two things, and shows them in a picture. It takes us three minutes, and it has replaced a whole second session.
+- **If the ground under them changes, bring it to them.** `studio/crew.sh mend evening <file>` puts our newest version of a file into their copy. A tower has to be built where it will stand.
+- **Read the frame and the brief as one text, as they do.** Our brief said "after three rounds you are done", and the frame around it said "at least eight rounds". The artist noticed it, and did both. We had already begun to write down that this model does not listen.
 - Everybody can write only into their own copy, and sees neither this project nor the others. For an honest experiment this is important. The copies of the second pass could still read the old reports. They did not do it. We looked at all of their steps to be sure.
 - Four at a time are the most that our computer carries, because each of them opens a browser for its pictures.
 - When a session is full after 16 pictures, `crew.sh` begins a new one with a summary of what they have said and done. Nothing is lost by it, except their patience for details.
@@ -255,14 +283,18 @@ studio/crew.sh take evening                                 # their changes come
 | 7 | A programmer who builds light for the stage gets the drawing of the clearing, and the name of a similar function | Right at the first try, in 16 minutes. Two faults that no picture shows: the word began with a jump, and nothing in the clearing threw a shadow. |
 | 8 | Three visitors look at twelve pictures without any explanation | They found all that we had found, and three things that we had missed. |
 | 9 | The same brief for a stage designer on deepseek-4.1-flash, once with little and once with much thinking | 28 minutes and 10 million tokens, against 63 minutes and 45 million. With little thinking it was *clear*: a gate of two trunks, a bright path, the hat where the eye arrives. With much thinking it was *deep*: an old, dark, overgrown forest. But fifteen rounds of details had cost the light. We took the deep one, and its light from the clear one. |
-| 10 | The same brief for a programmer on deepseek-4.1-flash and on glm-5.3-flash | deepseek built walls that are in the world now, in 54 minutes. glm took the natural rock for its own walls, described courses and joints that nobody else could see, and looked for the fault in the camera. After 56 minutes we sent a message with two pictures side by side: there is no wall in any of them. In the next thought, it found that its stones had never been drawn. |
+| 10 | The same brief for a programmer on deepseek-4.1-flash and on glm-5.3-flash | deepseek built walls that are in the world now, in 54 minutes. glm took the natural rock for its own walls, and described courses and joints that nobody else could see. After 56 minutes we sent a message with two pictures side by side: there is no wall in any of them. It found that its stones had never been drawn, repaired that, and went on calculating how rows begin and end. We had told it to colour the stones red. It never did. After 100 minutes there was still no wall in any picture, and we stopped it. |
 | 11 | Two photographers, deepseek-4.1-flash and glm-5.3-flash, both with much thinking, show three ideas first | The ideas of glm were farther apart, and one of them is the boldest of all six. The finished work of deepseek is much stronger: it threw nearly everything away, and found the cup of tea. deepseek also found a fault of the engine by reading it. 33 and 40 minutes. |
 | 12 | A message in the middle of the work | It was read, understood and used within two rounds. It has replaced a second session. |
 | 13 | Five visitors with better questions, one of them on glm-5.3-flash | Four of five agree on the best picture. Two remarks about odd things led to two old faults of the engine. |
+| 14 | An illustrator on glm-5.3-flash sketches three nights, we choose, and deepseek builds | Three sketches in ten minutes. They showed us that the land was wrong. The best small ideas of the place are also from them: a tall one that has put out a lamp and still stands over it, and a cup that is still full. Somebody has yet to build it. |
+| 15 | An architect gets a message after five of nine rounds | 14 minutes for the whole garden. Of our two notes, the one about the land was carried out at once. The one about the light was understood, but the artist could not find out by which name one paints the path. A note is only as good as the words that they have. |
+| 16 | The same brief, with a score instead of a painting, for deepseek with medium thinking and for glm with much | *running* |
 
 ## 13. What we do not know
 
 - How much does the persona matter for somebody who *builds*? For somebody who only looks, we know a little ([part 4](#4-the-persona)).
-- Does a paint-over help more than words?
+- Does a paint-over help more than words? And a score?
+- Why does one model believe in a wall that is not there? Does it look at its pictures at all, or only at the numbers that our tools print?
 - Is a page with all words enough, or do they need the whole guidebook?
 - After how many rounds of notes does it stop getting better?

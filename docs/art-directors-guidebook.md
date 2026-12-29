@@ -217,7 +217,17 @@ The sentence of First Light is this one:
 | *across a pond* | water between us and the tree | `pools` in `land` |
 | *already in the sun* | a gap in the rock on that side | `rooms` in `land`, and `sky` |
 
-**Check.** For each thing that you add, name the word that it serves. If you cannot, leave it out.
+**The land has to say it first.** Before you think about light, plants or colours, look at the bare ground. Does *it* say the sentence? No light can heal a land that says something else.
+
+![Two places, before and after somebody took the sentence at its word](pictures/guidebook/land-says-it.jpg)
+
+*Top: the Opal Shallows, at 1540 metres. Bottom: Thirty Doors, at 3350 metres. Left before, right after. The arches, the lamp and the bones are the same in both.*
+
+The sentence of the Opal Shallows is "Knee-deep to the horizon". For five days it was a meadow. Then somebody set one number, the height of the floor, from above the water to 24 centimetres below it. At Thirty Doors, a tower should stand alone against the stars. An illustrator painted three different nights for it, in green, orange and blue, and in all three the tower drowned, because it stood in front of cliffs. Then the cliffs were taken away.
+
+So try the most literal reading of the sentence once, before you do anything else. It costs one number and one picture.
+
+**Check.** For each thing that you add, name the word that it serves. If you cannot, leave it out. And if you have tried three kinds of light and none of them helps, it is not the light.
 
 #### Rule 2. Make it narrow before you make it wide
 
@@ -461,6 +471,14 @@ gloom: { of: 'The Dark', colors: { sky: '262452', haze: '5a5698', sun: '8f8ad0',
 
 In such a place `look.mjs` says that nearly everything is blue. That is right here. The second colour comes when one steps out.
 
+**When a night is grey, turn things to black,** one after the other. That tells you faster than any thinking what makes it so light.
+
+![A grey night, two experiments, and the night that came out of them](pictures/guidebook/grey-night.jpg)
+
+*Upper left: the grey night. Upper right: with a black sky, one sees only clouds. Lower left: with black shade, the tower becomes an outline, and the lamp shines. Lower right: what we made of it.*
+
+We had suspected the mist. It was the clouds in the sky, and the shade. At night the clouds are mixed in with only 13 per cent, but in front of black that is a lot. Now there is the word `starry` for a clear night: the clouds step back, and more stars come out. And a `shade` of about `[.13, .24, .22]` makes every lamp count. (With `--try`, such an experiment needs one line and changes nothing: `--try luma/places/ladder.js "sky: '0a1f24'" "sky: '000000'"`.)
+
 **Check.** Make the picture as small as a stamp. Can you still tell what stands there? And count three steps: black in front, dark in the middle, pale at the end.
 
 #### Rule 12. Let a second colour answer the first
@@ -513,6 +531,17 @@ mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
 - In the morning, water lies still. We took away four fifths of the waves:
 
 ![Waves of a bay, and still water](pictures/guidebook/still.jpg)
+
+**The whole floor can be water.** If `low` in the `floor` is below 0, the ground lies under water, and the trail with it. One wades, and the sky lies on the ground:
+
+![Wading through the Opal Shallows](pictures/guidebook/wade.jpg)
+
+*1440 and 1552 metres. Each pair of arches closes to a ring with its reflection.*
+
+- -.15 to -.3 is good to walk. `check.mjs` says from where to where one wades.
+- Everything counts twice here, so half as many things are enough. What is round above the water is a ring now, what stands upright is twice as tall, and a crowded shore is crowded twice.
+- In a mirror one looks at everything from *below*. A thing that has no lower side, because nobody has ever seen it, has a hole there now.
+- It costs a second drawing of everything that one sees. That is fine for a chapter that is about it, and not for a puddle.
 
 **Check.** Do heights agree? A reflection shows at once if something does not stand where it seems to stand (see [fault 5](#4-when-something-looks-wrong)).
 
@@ -682,6 +711,7 @@ If something grows `around` this layer, it has to ask for the new name.
 - **Dark in front of light, or light in front of dark.** Never in front of leaves of the same colour.
 - **Busy with something.** They look at the view, they water a bed, they sleep in the shade. Turn them towards what they are busy with, and not towards the visitor.
 - **In a group, no two are alike.** Two large ones, a small one, each turned in another direction.
+- **Look from where the visitor comes.** Somebody who sits there with a hat on has no head and no legs from behind. We had built a mushroom. Now they stand.
 
 ```js
 models: {
@@ -694,6 +724,16 @@ things: [
 ```
 
 They stand still like this. If somebody should walk, eat or run away, ask a programmer ([recipe 10](#recipe-10-somebody-who-lives-there)).
+
+**Somebody who has just gone is also somebody.** What people leave behind tells more about them than they could tell themselves.
+
+![Three pairs of shoes where the trail goes into the water](pictures/guidebook/shoes.jpg)
+
+*1377 metres. Three have gone into the water here. The smallest one has not put their shoes down properly.*
+
+- **One thing, in one place, and nothing around it.** It stands where one has to pass: where the trail goes into the water, on the only bench, in the only light.
+- **It shows how many they were, and who.** Three pairs in three sizes are a family. One pair would be a lost shoe.
+- **Say it a second time, far away.** On the other side of the water, 287 metres later, lies a note: "I took my shoes off this morning. I do not know where they are now, and I do not miss them." Whoever has seen the shoes smiles. Whoever has not loses nothing.
 
 **Check.** Show the picture to somebody for two seconds, and ask what was in it.
 
@@ -937,6 +977,8 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | A small pool looks like a grey plate | Its shore is too steep, and nothing stands at its edge | `bank` 4 to 5, less `deep`, and a layer with `dense: ({ water }) => by(water, 2)` |
 | After a small change, plants have moved somewhere else | A layer has got another name, or something larger takes the place | [Rule 19](#rule-19-you-write-the-rules-chance-makes-suggestions-and-you-choose) |
 | `kit.something is not a function` | The model is not part of `kit` | `catalogue.mjs --names` prints from which file to import it |
+| The trail is brown or dark, and no light helps | It is painted with `wood`, and in the shade with `stone` | Make these two lighter in your mood. Two artists had looked for this in vain. |
+| A night is grey | Pale clouds, or shade that is too light | [Rule 11](#rule-11-in-the-dark-make-the-air-lighter-and-not-the-things) |
 | Everything is equally bright | There is no dark thing | [Rule 10](#rule-10-a-dark-frame-makes-a-bright-picture) |
 | `--try` says that a text stands 0 or 2 times in a file | It has to stand there exactly once | Copy it from the file, and take a longer piece of the line |
 
