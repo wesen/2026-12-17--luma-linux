@@ -3,7 +3,7 @@
 //   const world = island({ water: 1, regions: { moor: 'sands', sands: 'moor' } })
 //   show(...world.scene())
 // island({ … }) answers at once. Everything is worked out when somebody asks for it. Whatever has been worked out before, for this island or for the one before it, is kept. Nothing in here draws.
-import { facesOf, tressesOf } from './tresses.js'
+import { facesOf } from './tresses.js'
 import { asks, field, fail, kindOf, stateOf } from './core.js'
 import { atlas as page, World, Table, downhill } from './systems.js'
 import { walk } from './ways.js'
@@ -391,7 +391,7 @@ function worldOf(options, over = [], own = {}) {
     answer('grown', () => { const plants = lines.get('plants'), { layers, feet } = world.laid; return { ...plants, layers: [...trampled(plants.layers, feet), ...layers] } })
   }
   answer('callers', () => [...callers(world), ...world.murmurs])
-  answer('tresses', () => tressesOf(world)); answer('faces', () => facesOf(world))
+  answer('faces', () => facesOf(world))
   // Why each of the small places is here, in a sentence that is true on this island (reasons.js).
   answer('reasons', () => reasonsOf(world))
   // Where something could be in the dark, and where moths could fly: [{ at, out, wide, high, kind, region }], [[x, y, z]].

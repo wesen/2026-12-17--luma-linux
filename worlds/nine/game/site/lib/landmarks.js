@@ -14,7 +14,7 @@ import { WAYMARKS } from './waymarks.js'
 // #region feet
 export const FOOT = {
   train: { room: 9, near: 22, high: 4, stays: true }, signal: { room: 1.5, near: 18, high: 8 }, waitroom: { room: 0, near: 16, high: 3, stays: true },
-  fieldhand: { room: 2.5, near: 30, high: 17, free: true }, grandmother: { stays: true, room: 0, near: 28, high: 38, free: true },
+  fieldhand: { room: 2.5, near: 30, high: 17, free: true }, grandmother: { stays: true, room: 0, near: 28, high: 8, free: true },
   listener: { stays: true, room: 5, near: 20, high: 11 }, bell: { stays: true, room: 4, near: 18, high: 8 }, paperdoors: { room: 11, near: 28, high: 12 }, smalllight: { room: 1.5, near: 9, high: 3 },
   tenpasttwo: { room: 14, near: 30, high: 13, stays: true }, warden: { room: 4, near: 24, high: 7, faces: 'shell' }, ringing: { room: 2, near: 14, high: 3 },
   ferry: { room: 5, near: 20, high: 4, free: true }, drying: { room: 6, near: 24, high: 14, free: true },
@@ -27,7 +27,7 @@ export const SAYS = new Proxy({}, { get: (_, key) => typeof key === 'string' ? s
 // #region solid
 // What nobody walks through, in the measures of the landmark. box: half as wide and half as deep as its walls, and so many meters ahead of its middle. round: [x, z, radius], for posts and trunks.
 const SOLID = {
-  signal: { round: [[0, 0, .55]] }, fieldhand: { round: [[0, 0, .4]] }, grandmother: { round: [[0, 0, 5]] }, listener: { box: [3, 3.2, 0] }, bell: { box: [2.85, 3.35, .5] },
+  signal: { round: [[0, 0, .55]] }, fieldhand: { round: [[0, 0, .4]] }, listener: { box: [3, 3.2, 0] }, bell: { box: [2.85, 3.35, .5] },
   paperdoors: { box: [11, 6.6, -4] }, tenpasttwo: { round: WALLS }, warden: { round: [[0, 0, 1.9]] }, ringing: { box: [.6, .6, 0] }, smalllight: { box: [.7, .6, 0] }, ferry: { box: [4.7, .9, 0] }, drying: { round: [[0, 0, .9]] },
 }
 // Walls as a row of round posts, close together, because feet know how to go around those: [x, z, radius], …, around [x, z], turned by so many radians. full: and inside of them as well.
@@ -47,7 +47,7 @@ export const MAKE = {
   signal: blocks('signal', h => { box(h, 'black', -.12, 0, -.12, .12, 7.2, .12); box(h, 'black', -.5, 5.9, -.15, .5, 7.6, .15); h.lathe('red', [0, 6.8, .16], [0, 0, 1], [[0, .32], [.03, .32], [.03, 0]], 16) }),
   waitroom: blocks('waitroom', h => { box(h, 'black', -5, 0, -3, 5, .8, 3); box(h, 'black', -5, 2.2, -3, 5, 2.7, 3); for (const x of [-5, -2.6, -.2, 2.2, 4.6]) box(h, 'black', x, .8, -3, x + .4, 2.2, 3); box(h, 'lit', -4.9, .8, -2.7, 4.9, 2.2, 2.7); roof(h, 10, 6, 2.7, 2.1) }),
   fieldhand: blocks('fieldhand', h => { box(h, 'black', -.3, 0, -.3, .3, 13, .3); box(h, 'black', -7, 10.6, -.25, 7, 11.1, .25); h.quad('black', [-2.4, 4.6, .4], [2.4, 4.6, .4], [1.5, 11.4, .3], [-1.5, 11.4, .3]); h.quad('black', [2.4, 4.6, -.4], [-2.4, 4.6, -.4], [-1.5, 11.4, -.3], [1.5, 11.4, -.3]); h.lathe('bone', [0, 11.6, 0], [0, 1, 0], [[0, .5], [.8, 1.5], [2, 1.7], [3, 1.2], [3.3, 0]], 14); h.lathe('black', [0, 14, 0], [0, 1, 0], [[0, 0], [0, 3], [1.4, .9], [2.6, 0]], 14) }),
-  grandmother: () => kit.wettree({ hill: true, train: 9, rope: 4.6 }),          // For her sign and for sheets. In the valley the wood itself draws her, with the hill that is her head (regions/forest.js).
+  grandmother: () => kit.headhair({ knot: .01, every: 1.6 }),          // For sheets. In the valley the wood itself draws her, with the hill that is her head (regions/forest.js).
   listener: blocks('listener', h => { const x = 2.6; for (const [y0, y1, a, b] of [[0, 4, 0, .8], [4, 7.6, .8, x]]) { h.quad('black', [-3 + a, y0, 3.4 + a], [3, y0, 3.4 + a], [3, y1, 3.4 + b], [-3 + a, y1, 3.4 + b]); box(h, 'black', -3, y0, -3.2, 3, y1, 3.2) } box(h, 'lit', -1.6, 5, 3.6, 1.6, 6.4, 5); h.at({ at: [0, 0, 1.2] }, k => roof(k, 6, 8, 7.6, 3)) }),
   bell: blocks('bell', h => { for (const [x, z] of [[-1.7, -1.7], [1.7, -1.7], [1.7, 1.7], [-1.7, 1.7]]) box(h, 'black', x - .16, 0, z - .16, x + .16, 5, z + .16); roof(h, 3.6, 3.6, 5, 2.6, 1.1); h.lathe('black', [0, 2, 0], [0, 1, 0], [[0, .72], [.1, .78], [.9, .66], [1.7, .5], [2, 0]], 16) }),
   // The doors stand in the plane z = 0, and the hall lies behind them.

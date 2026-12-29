@@ -255,7 +255,8 @@ void main(){
     // The outline. On paper it is black and swells like a brush. In the black it is a thin edge that the moon has cut out, only on the side where the moon stands, and it breaks off.
     float dark_=1.-smoothstep(.22,.52,dot(col,vec3(.3,.59,.11))),out_=clamp(line*.46,0.,1.)*(1.-step(8.5,way)*step(way,9.5)),in_=clamp(crease*.20,0.,1.)*mix(.35,1.,m)*(1.-exact)*(1.-land);
     float cut=smoothstep(.02,.45,lit)*clamp(large/max(line,.001),0.,1.)*(1.-exact)*(1.-land)*step(.34,noise(gl_FragCoord.xy/53.+9.))*(1.-sunPower)*(1.-.6*oxen)*(1.-smoothstep(45.,95.,z)),rim=red*oxen*(1.-exact);cut=max(cut,rim*step(.16,noise(gl_FragCoord.xy/61.+4.)));          // what is red by itself is black before red paper, and keeps a red edge on every side: gate behind gate behind gate
-    in_=mix(in_,step(.16,in_),morning_);col=mix(col,INK_,max(mix(out_,smoothstep(.15,.45,out_),morning_),in_)*(1.-dark_)*(1.-smoothstep(.10,.55,air_)));col=mix(col,PAPER_,smoothstep(.15,.5,out_)*dark_*max(morning_*(1.-smoothstep(40.,80.,z)),heap_*(1.-land)*(1.-smoothstep(16.,42.,z))));          // black before black: a thin white line, as somebody would leave it out who draws
+    in_=mix(in_,step(.16,in_),morning_);col=mix(col,INK_,max(mix(out_,smoothstep(.15,.45,out_),morning_),in_)*(1.-dark_)*(1.-smoothstep(.10,.55,air_)));float behind_=0.;if(morning_>0.&&out_>.02&&dark_>.01)for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 u=uv+vec2(cos(a),sin(a))*(1.+1.5*nib*prints.y)/size;vec4 k=textureLod(shapes,u,0.);if(k.w>z+.03+.004*z&&k.w<500.){vec3 c_=max(textureLod(colors,u,0.).rgb,0.);behind_=max(behind_,1.-smoothstep(.16,.34,pow(max(c_.r,max(c_.g,c_.b)),1./2.2)));if(heap.y>.5&&heaped(world*where(u,k.w)+eye).x<1.4)behind_=1.;}}          // what is behind him? Before white paper there is no need for a line, and it would eat every hair and every thin arm
+    col=mix(col,PAPER_,smoothstep(.15,.5,out_)*dark_*max(behind_*morning_*(1.-smoothstep(40.,80.,z)),heap_*(1.-land)*(1.-smoothstep(16.,42.,z))));          // black before black: a thin white line, as somebody would leave it out who draws
     col=mix(col,mix(PAPER_,RED_,oxen),min(1.,out_*(1.+.8*rim))*dark_*cut*(1.-smoothstep(mix(.04,.20,rim),mix(.16,.75,rim),fog)));
   }
   // Whoever is somebody keeps a thin line around him in the dark, closed and clean, as if somebody had cut him out with scissors. It lies outside of him, so thin limbs stay black. In the light of the lantern it lies on white paper, and nobody sees it: there he is a thing.
@@ -284,7 +285,7 @@ export const sheet = handmade('Ninety-Nine', { pen: 'return vec3(1.15,1.,0.);', 
 // #region districts
 // How each district is printed: which color it has, if any, and what lies on its ground. Nobody else has to know it. A thing that shall be red although its district is not says so with a color of its own.
 const PRINTED = {
-  landing: ['Yellow', 'wetland'], terraces: ['Yellow', 'wetland'], yard: ['Yellow', 'wetland'], hollow: ['Red', 'tufts'], moor: ['Red', 'tufts'], sands: ['Red', 'pebbles'], fen: ['', 'wetland'], forest: ['', 'tufts'], throat: ['', 'pebbles'], spire: ['', 'wetland'],
+  landing: ['Yellow', 'wetland'], terraces: ['Yellow', 'wetland'], yard: ['Yellow', 'wetland'], hollow: ['Red', 'tufts'], moor: ['Red', 'tufts'], sands: ['Red', 'pebbles'], fen: ['', 'wetland'], forest: ['', 'skin'], throat: ['', 'pebbles'], spire: ['', 'wetland'],
 }
 export const printOf = key => { const [color, soil] = PRINTED[key] ?? ['', 'wetland'], palette = ('Ninety-Nine ' + color).trim(); return { palette, night: palette, ground: { soil, patch: null, rock: 'bank' } } }
 // #endregion
@@ -306,7 +307,8 @@ export const ninetynine = asks('ninetynine', { seed: 1, dark: null, moon: [-28, 
     to(seed) { hills.to(seed); return this },
     tell(stage) {
       base.tell.call(own, stage); const { time } = stage, { dark } = own, told = resolve(stage.settings.hour, { t: time, walked: 0, p: {} }), hour = Number.isFinite(told) ? (told % 24 + 24) % 24 : dark?.hour ?? null, pick = (mine, theirs, usual) => typeof mine === 'function' ? mine(hour) : mine ?? theirs ?? usual
-      u.oxen.value = pick(given.oxen, dark?.oxen, hour === null ? 0 : oxenAt(hour)); u.dread.value = hold(pick(given.dread, dark?.dread, 0)); u.rain.value = hold(pick(given.rain, dark?.rain, hour === null ? 1 : rainAt(hour))); u.dusk.value = hour === null ? 0 : duskAt(hour); u.torchDir.value.w = CONE
+      u.oxen.value = pick(given.oxen, dark?.oxen, hour === null ? 0 : oxenAt(hour)); u.dread.value = hold(pick(given.dread, dark?.dread, 0)); u.rain.value = hold(pick(given.rain, dark?.rain, hour === null ? 1 : rainAt(hour))) * (1 - hold(dark?.still ?? 0));          // still: 1 where it does not rain at all, however hard it rains everywhere else (combed.js)
+      u.dusk.value = hour === null ? 0 : duskAt(hour); u.torchDir.value.w = CONE
       // Where the head is: between both eyes. And the roof under which somebody has said that it is dry: dark.dry = { at: [x, z], turn, half: [w, d], y: [from, to] }.
       { const { x, y, z } = stage.camera.position, from = stage.seen?.gaze?.from ?? stage.seen?.from ?? [x, y, z], { at = [0, 0], turn = 0, half = [0, 0], y: span = [0, 0] } = dark?.dry ?? {}; u.headAt.value.set(...from); u.dryAt.value.set(...at, Math.sin(turn), Math.cos(turn)); u.dryBox.value.set(...half, ...span) }
       u.heap.value.set(given.heap ?? 0, given.heap === null ? 0 : 1, 0, 0)

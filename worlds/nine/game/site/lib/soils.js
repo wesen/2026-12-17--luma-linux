@@ -31,6 +31,7 @@ export const SOILS = {
   wetland:  { way: 20, tint: 'stone', light: 'foam', shade: 'dark', says: 'wet earth, with a puddle here and there' },
   pebbles:  { way: 21, tint: 'foam', light: 'foam', shade: 'dark', says: 'pale round stones of a river' },
   tufts:    { way: 22, tint: 'stone', light: 'foam', shade: 'dark', says: 'short grass, in tufts' },
+  skin:     { way: 23, tint: 'foam', light: 'foam', shade: 'dark', says: 'something smooth and white that gets goose bumps' },
 }
 export const ROCKS = {
   beds:    { way: 0, tint: 'stone', light: 'foam', shade: 'slate', stain: 'stain', says: 'layers of different thickness, broken into blocks' },
@@ -248,6 +249,8 @@ void nearby_(Soil s,vec2 g,float px,float slope,float k,inout vec3 base,inout ve
   }else if(s.way<21.5){                                     // pebbles: a line around a few of them, near one's feet, and thicker below than above. The bed itself is empty
     base=s.tint;float near_=smoothstep(13.,6.,distance(vP,eye));if(near_>0.&&slope<.35){vec4 b=strewn(g,1.25,.26,vec2(.36,.27),5.);if(b.w>0.){float l=length(b.xy),below=.5+.5*dot(normalize(b.xy+1e-4),normalize(eye.xz-g));marked_=smoothstep(px*1.5+.005*below,px*.4,abs(l-1.)*.45-.0045*below)*near_*step(.12,noise(b.xy*2.3+b.z*9.));}
       b=strewn(g+7.3,.41,.20,vec2(.40,.31),12.);if(b.w>0.)marked_=max(marked_,smoothstep(px*1.4,px*.3,abs(length(b.xy)-1.)*.16-.001)*smoothstep(7.,3.5,distance(vP,eye)));}
+  }else if(s.way>22.5){                                     // skin: smooth. Only close to whoever walks there it has goose bumps, and one sees the lower edge of each
+    base=s.tint;float near_=smoothstep(4.6,1.6,distance(vP,eye)-1.2);if(near_>0.){vec4 b=strewn(g,.34,.74,vec2(.030,.024),5.);if(b.w>0.){float l=length(b.xy),below=dot(b.xy/max(l,1e-4),normalize(eye.xz-g));marked_=max(marked_,smoothstep(px*1.3+.0026,px*.3,abs(l-1.)*.027)*smoothstep(.15,.75,below)*step(b.z,near_*1.1));}}
   }else{                                                    // tufts: a few blades that grow out of one point. They are drawn as if they stood upright, seen from where one is
     base=s.tint;float away_=distance(g,eye.xz),low_=clamp((eye.y-vP.y)/max(away_,.1),.34,3.);vec2 to_=(g-eye.xz)/max(away_,.1);vec2 c=floor(g/1.7);
     for(int k=0;k<4;k++){vec2 o=c+vec2(k&1,k>>1)-step(fract(g/1.7),vec2(.5));vec4 h=dots(o+31.);if(h.w>.42)continue;vec2 d=g-(o+.25+.5*h.xy)*1.7;float y=dot(d,to_)*low_,x=dot(d,vec2(-to_.y,to_.x)),tall=.10+.22*h.z;if(y<-.01||y>tall*1.1||abs(x)>.3)continue;
