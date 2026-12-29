@@ -16,12 +16,22 @@ import { personOf, standingOn, turned } from './standing.js'
 import { staysAt, staysOf } from './stays.js'
 import { keeper } from './tenants.js'
 
-const TAU = 2 * Math.PI, DEG = 180 / Math.PI, hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a)); return t * t * (3 - 2 * t) }
+const STOOL = { r: 1.15, high: .44 }, TAU = 2 * Math.PI, DEG = 180 / Math.PI, hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 // #region here
 // A place on the line in meters: s along it, from the middle of the head, minus is the side from which one comes, and r to its right. at(s, r): [x, y above the water, z]. turn(s, r): the angle of a direction there, in radians.
+// Where the line ends, the ground is level: there is a ring of red flowers, and in it the stool. In some valleys a cliff or a lake reaches into it. Then the line ends earlier, where it is level, or the stool stands on its other side.
+const ends = new WeakMap()
+function endOf(place, world, at) {
+  if (ends.has(place)) return ends.get(place); const far = 52 * place.size, y = (s, r) => at(s, r)[1]; let best = null
+  for (const side of [1, -1]) for (let back = 0; !back || far - back > HEAD.r + 5; back += .5) {
+    const s = far - back - 1.2, [x, , z] = at(s, side * STOOL.r); let steep = 0, low = 99; for (const ds of [-.6, 0, .6]) for (let r = -.4; r < 1.7; r += .2) { const a = y(s + ds, side * r); steep = Math.max(steep, Math.abs(y(s + ds, side * (r + .2)) - a) / .2); low = Math.min(low, a) } for (let q = s - .8; q < s + .5; q += .4) steep = Math.max(steep, Math.abs(y(q + .4, 0) - y(q, 0)) / .4)
+    const cost = .012 * back + 3 * Math.max(0, steep - .45) + (low < .3 ? 50 : 0) + (world.region(x, z) === place.key ? 0 : 5) + (side < 0 ? .3 : 0); if (!best || cost < best.cost) best = { cost, end: far - back, side }
+  }
+  ends.set(place, best); return best
+}
 export function layOf(place, world) {
   const sea = world.options.water, at = (s, r = 0) => { const [x, y, z] = metered(place, world, s, r); return [x, y - sea, z] }, [x0, , z0] = at(0), [x1, , z1] = at(10), [x2, , z2] = at(0, 10), e = [(x1 - x0) / 10, (z1 - z0) / 10], q = [(x2 - x0) / 10, (z2 - z0) / 10]
-  return { at, way: (s, r) => Math.atan2(e[0] * s + q[0] * r, e[1] * s + q[1] * r), of: (x, z) => [(x - x0) * e[0] + (z - z0) * e[1], (x - x0) * q[0] + (z - z0) * q[1]], end: 52 * place.size, front: -Math.min(58, 61 * place.size - 5) }
+  return { at, way: (s, r) => Math.atan2(e[0] * s + q[0] * r, e[1] * s + q[1] * r), of: (x, z) => [(x - x0) * e[0] + (z - z0) * e[1], (x - x0) * q[0] + (z - z0) * q[1]], ...endOf(place, world, at), front: -Math.min(58, 61 * place.size - 5) }
 }
 // #endregion
 
@@ -69,7 +79,7 @@ const laid = (lay, from, back, high, to) => { const [x, y, z] = lay.at(...from),
 
 // #region stool
 // White, with thin edges, and a comb lies on it. at: so far along the line the stool stands, and so far beside it.
-const STOOL = { r: 1.15, high: .44 }, stoolAt = lay => [lay.end - 1.2, STOOL.r]
+const stoolAt = lay => [lay.end - 1.2, lay.side * STOOL.r]
 const stoolWork = () => { const h = new Joinery(), H = STOOL.high, a = .21, b = .15, line = (p, q, w = .011) => h.beam('black', p, q, w); h.box('bone', [-a, H - .035, -b], [a, H, b]); for (const y of [H - .035, H]) { for (const z of [-b, b]) line([-a, y, z], [a, y, z]); for (const x of [-a, a]) line([x, y, -b], [x, y, b]) } for (const x of [-a, a]) for (const z of [-b, b]) { line([x, H - .035, z], [x, H, z]); line([x * .88, 0, z * .86], [x * .88, H - .03, z * .86], .024) } h.box('black', [-.095, H, .012], [.095, H + .009, .036]); for (let i = 0; i <= 20; i++) line([-.09 + .009 * i, H + .005, .012], [-.09 + .009 * i, H + .005, -.052], .0034); return h }
 let stool = null; const stoolPart = () => stool ??= stoolWork().made('a stool with a comb')
 const SITS = { hips: [0, STOOL.high + .13, -.05], lean: [5, 0], feet: [[.09, 0, .34, 5], [-.09, 0, .32, -5]], hands: [[.14, .66, .24], [-.14, .66, .24]] }
@@ -79,7 +89,7 @@ const SITS = { hips: [0, STOOL.high + .13, -.05], lean: [5, 0], feet: [[.09, 0, 
 // It does not rain on her. Whoever comes near hears that before he sees it.
 const silent = (world, lay) => { const [x, , z] = lay.at(0); return { t: { tend() {} }, who: [], tend(_, now) { const { guest: g } = now, dark = world.now?.dark; if (dark && !world.now.ride) dark.clear = soft(72, 46, Math.hypot(g.x - x, g.z - z)); return {} } } }
 export function combedIn(place, world) {
-  const lay = layOf(place, world), sea = world.options.water, [mx, my, mz] = lay.at(0), [s, r] = stoolAt(lay), [x, y, z] = lay.at(s, r), away = lay.way(-1, 0), P = laid(lay, [s, r], away + Math.PI, 1.02, [[s + .7, r + .5], [s - .6, r + 1.1], [s - 6, r + .4], [s - 14, 1.0], [HEAD.r + 5, .9], [HEAD.r - 3, 1.5]])
+  const lay = layOf(place, world), sea = world.options.water, [mx, my, mz] = lay.at(0), [s, r] = stoolAt(lay), [x, y, z] = lay.at(s, r), away = lay.way(-1, 0), e = lay.side, P = laid(lay, [s, r], away + Math.PI, 1.02, [[s + .7, r + .5 * e], [s - .6, r + 1.1 * e], ...[[s - 6, r + .4 * e], [s - 14, e]].filter(q => q[0] > HEAD.r + 6), ...(s > HEAD.r + 8 ? [[HEAD.r + 5, .9 * e]] : []), [HEAD.r - 3, 1.5 * e]])
   const hers = stage => TELLERS.flatMap(({ side, m }, i) => { const [a, b, c] = besideEar(lay, side), turn = lay.way(0, -side); return [standingOn(stage, [[a, b, c, turn * DEG]], { person: personFor(`tells ${i}`, m, TELLS), name: `tells ${i}`, near: 9, middle: 28, far: 260, does: telling(world, lay, side) })] })
   return [
     { key: 'hairs', at: [mx, mz], y: my + sea, turn: 0, part: keeper('hairs', stage => [hairsOn(stage, world, rootsOf(lay, world)), hairsOn(stage, world, thicketOf(place, world), { name: 'thicket', stands: true }), headOfHair(stage, { at: lay.at, r: HEAD.r }), silent(world, lay)], world) },

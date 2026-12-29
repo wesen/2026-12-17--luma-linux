@@ -6,6 +6,7 @@
 import { part, aloft, live } from './core.js'
 import { Joinery } from './joinery.js'
 import { house, plan } from './houses.js'
+import { ROOM } from './lookout.js'
 import { furnish } from './regions/built.js'
 import { seenAt } from './wake.js'
 import { luck } from './earth.js'
@@ -45,12 +46,55 @@ export function village(plots, seed, room = () => 9) {
 }
 const known = new Map()
 export const villageOf = (plots, seed) => { if (!known.has(seed)) known.set(seed, village(plots(seed), seed, plots.room)); return known.get(seed) }
+// #endregion
+
+// #region moved
+// The house with the lit window is the free place of the Village, so it has to stand there in every night (lookout.js). On two of three other nights there is no room for it at the end of the long steps: a mountain comes down there, or the ledge ends in a lake. Then it takes the place of another house, if possible on one of the upper ledges.
+// Before it and at the foot of its stair the ground has to be level, the hill may not come into its room or through its stair, and somebody has to get there from a way straight ahead, without a wall or a step that is too high. The nearer to a way and the higher up, the better.
+// steps: the last piece of that way, from far away to the point at which one leaves it, [[x, z], …] in the world. One sees the window from there, and later one sees oneself come up there (climb.js).
+const AWAY = 26, STEPS = 36, [W, D] = ROOM.half, F = ROOM.floor, SX = ROOM.stair.x, SW = ROOM.stair.wide / 2
+function movedTo(first, list, { place, turn, high, water, lines }) {
+  const at = q => { const t = turn + q.turn / 57.29578, s = Math.sin(t), c = Math.cos(t), [x, z] = place.place(q.u, q.v); return { x, z, out: (a, b) => [x + a * c + b * s, z + b * c - a * s], into: (p, r) => [(p - x) * c - (r - z) * s, (p - x) * s + (r - z) * c] } }
+  // Does a point lie in a house, or so near to it? The one with the window also has a stair on its left.
+  const solid = (q, more) => { const { into } = at(q), [w, d] = q.solid, left = q.own === 'window' ? SX - SW : -w; return (x, z) => { const [a, b] = into(x, z); return a > left - more && a < w + more && Math.abs(b) < d + more } }
+  // Of the two directions of the way he comes from the one that one sees better from the window: it lies before the house, and as far below as possible.
+  const cameBy = (q, i, j) => { const { into } = at(q); return [1, -1].map(s => { const out = [lines[i][j]]; let l = 0; for (let k = j + s; lines[i][k] && l < STEPS; k += s) { const [x, z] = lines[i][k], d = Math.hypot(x - out.at(-1)[0], z - out.at(-1)[1]); if (d > 1) { l += d; out.push([x, z]) } } return { l, out, seen: out.reduce((n, p) => { const [a, b] = into(...p); return n + (b > D && Math.abs(a) < 2 * b ? 1 : 0) }, 0) } }).sort((a, b) => b.seen - a.seen || b.l - a.l)[0].out }
+  // How much of it one really sees from there, from 0 to 1: the roofs of the others and the ground may lie before it.
+  const roofs = list.map(n => { const high = plan(n.kind, n.how).high - .6, d = n.solid[1] + .9, w = n.solid[0] + .6, { into } = at(n); return { n, into, over: (x, z) => { const [a, b] = into(x, z); return Math.abs(a) < w && Math.abs(b) < d ? n.y + high - (high - 2.5) * Math.abs(b) / d : -1e9 } } })
+  const seenFrom = (q, o, way) => { const { out } = at(q), [ex, ez] = out(0, D + .3), ey = o.y + F + 1.6, some = way.filter((_, i) => i % 2 === 0), near = roofs.filter(r => r.n !== o); return some.filter(([x, z]) => { const y = high(x, z) + water + 1.5, l = Math.hypot(x - ex, z - ez), n = Math.ceil(l / .8); for (let k = 1; k < n; k++) { const e = k / n, X = ex + (x - ex) * e, Z = ez + (z - ez) * e, Y = ey + (y - ey) * e; if (high(X, Z) + water > Y || near.some(r => r.over(X, Z) > Y)) return false } return true }).length / some.length }
+  const sites = []; for (const o of list) {
+    if (o.own) continue; const a = o.turn / 57.29578, on = o.solid[1] - D, q = { ...first, k: o.k, y: o.y, turn: o.turn, u: o.u + on * Math.sin(a), v: o.v + on * Math.cos(a) }, { out } = at(q), H = (p, r) => high(...out(p, r)) + water - o.y, level = (p, r, most) => Math.abs(H(p, r)) < most
+    if (![-4.6, -3, -1.5, 0, 1.5, 3.2].every(p => level(p, D + .5, .55) && level(p, D + 1.6, .6)) || !level(SX, ROOM.stair.from + .3, .4) || !level(SX, ROOM.stair.from + 1.2, .5)) continue
+    if (![0, 1, 2, 3, 4, 5, 6].every(i => [-SW, SW].every(e => H(SX + e, ROOM.stair.from + (ROOM.stair.to - ROOM.stair.from) * i / 6) < F * i / 6 + .25)) || ![-1.4, -2.1, -D].every(r => [-SW, SW].every(e => H(SX + e, r) < F - .12))) continue
+    let clear = true; for (let p = -W; p <= W + .01 && clear; p += W / 3) for (let r = -D; r <= D + .01; r += D / 3) if (H(p, r) > F - .12) clear = false; if (!clear) continue
+    const own = solid(q, .7); if (lines.some(l => l.some(([x, z]) => own(x, z)))) continue
+    // Nobody else may stand where the house or its stair has to be. And then from the way to the stair.
+    const others = list.filter(n => n !== o), beside = others.map(n => solid(n, .15)); let free = true; for (let p = SX - SW; p <= W + .3 && free; p += .4) for (let r = -D; r <= D + .01; r += .57) if (beside.some(s => s(...out(p, r)))) { free = false; break } if (!free) continue
+    const walls = others.map(n => solid(n, .45)), mine = solid(q, .1), foot = out(SX, ROOM.stair.from + 1.2), from = lines.flatMap((l, i) => l.map(([x, z], j) => [Math.hypot(x - foot[0], z - foot[1]), i, j])).filter(p => p[0] < AWAY).sort((p, r) => p[0] - r[0])
+    const start = from.find(([d, i, j]) => { const [x, z] = lines[i][j], n = Math.ceil(d / .4); let y = high(x, z); for (let k = 1; k <= n; k++) { const e = k / n, X = x + (foot[0] - x) * e, Z = z + (foot[1] - z) * e, h = high(X, Z); if (Math.abs(h - y) > .34 || walls.some(s => s(X, Z)) || mine(X, Z)) return false; y = h } return true }); if (!start) continue
+    const way = cameBy(q, start[1], start[2]), seen = seenFrom(q, o, way); sites.push({ q, o, way, seen, cost: start[0] + 4 * (7 - o.k) + (o.lit || o.out ? 9 : 0) + 22 * (1 - seen) })
+  }
+  const best = sites.sort((a, b) => a.cost - b.cost)[0]; if (!best) return list
+  const { q, o, way } = best; return [...list.filter(n => n !== o), { ...q, steps: way.reverse(), seen: best.seen }]
+}
+// #endregion
+
+// #region highest
+// The light that goes out burns in the hut beside the bell, on the last ledge (lastlight). In a night without that hut it burns in the highest house that has a window to the front and no other light.
+function lights(houses) {
+  if (!houses.length || houses.some(q => q.out)) return; const own = houses.find(q => q.own === 'window'), far = q => own ? Math.min(20, Math.hypot(q.u - own.u, q.v - own.v)) : 0
+  const best = houses.filter(q => !q.own && !q.lit && plan(q.kind, q.how).places.flat.some(f => f.kind === 'window')).sort((a, b) => b.k - a.k || far(b) - far(a))[0]; if (best) houses[houses.indexOf(best)] = { ...best, out: true }
+}
+// #endregion
+
+// #region houses
 // On other nights a lake or a neighbor can take a piece of a ledge away, or a way comes through at another place. Where the ground is not what the plot says, or where somebody walks, no house stands.
 const real = new WeakMap()
 export const housesOf = (plots, world) => {
   if (real.has(world)) return real.get(world); const { seed, water } = world.options, place = world.places.find(p => (p.like ?? p.key) === 'terraces'), high = world.tables.height.at, all = villageOf(plots, seed)
   const walks = place?.usual ? world.trails.all.flatMap(w => w.points.filter(p => !p.under && Math.hypot(p.x - place.middle[0], p.z - place.middle[1]) < 100)) : [], turn = place ? Math.atan2(...place.out) : 0
-  const list = !place ? [] : all.filter(q => { const [x, z] = place.place(q.u, q.v), t = turn + q.turn / 57.29578, s = Math.sin(t), c = Math.cos(t), [w, d] = q.solid; return Math.abs(high(x, z) + water - q.y - (q.own === 'window' ? 1.6 : 2.5)) < .5 && !walks.some(p => Math.abs((p.x - x) * c - (p.z - z) * s) < w + .7 && Math.abs((p.x - x) * s + (p.z - z) * c) < d + .7) }); real.set(world, list); return list
+  const list = !place ? [] : all.filter(q => { const [x, z] = place.place(q.u, q.v), t = turn + q.turn / 57.29578, s = Math.sin(t), c = Math.cos(t), [w, d] = q.solid; return Math.abs(high(x, z) + water - q.y - (q.own === 'window' ? 1.6 : 2.5)) < .5 && !walks.some(p => Math.abs((p.x - x) * c - (p.z - z) * s) < w + .7 && Math.abs((p.x - x) * s + (p.z - z) * c) < d + .7) }), first = all.find(q => q.own === 'window')
+  const houses = !place || !first || list.includes(first) ? list : movedTo(first, list, { place, turn, high, water, lines: world.trails.all.map(w => w.points.filter(p => !p.under).map(p => [p.x, p.z])).filter(l => l.length > 1) }); lights(houses); real.set(world, houses); return houses
 }
 // #endregion
 

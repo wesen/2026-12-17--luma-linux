@@ -1,5 +1,7 @@
 # Handoff: Ninety-Nine, the horror world
 
+> **This page is how it began, on 28 December 2026.** Since then the valley has become white, all ten districts are composed, and the night has an end. Sections 3 and 6 describe what had to be done at that time. Whoever goes on from here reads [`worlds/nine/VALLEY.md`](../worlds/nine/VALLEY.md) (how to build in the valley, and what to check), [`plan.md`](../worlds/nine/plan.md) (what every district is about) and [`log.md`](../worlds/nine/log.md) (what we have learned).
+
 *For the coding agent who takes it over. Written on 28 December 2026. Everything here has been tried out, unless it says otherwise.*
 
 **Your job:** make this world look like the picture below, everywhere, so that one can walk through it with the glasses. You are its art director. Small language models with professions do most of the building, each in a copy of their own. You write briefs, look at their pictures, decide, and build only what they cannot.

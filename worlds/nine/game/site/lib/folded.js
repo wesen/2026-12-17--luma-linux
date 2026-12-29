@@ -91,6 +91,14 @@ export function livesIn(stage, world, key, spot) {
 // #endregion
 
 // #region here
+// In a few valleys a way leads right through one of them. Then nobody lies there tonight. The house with the light always stands, and one gets past it.
+const WIDE = { suitcase: .46, drawer: .52, tub: .50, light: .80 }, rooms = new WeakMap()
+function roomIn(world) {
+  if (rooms.has(world)) return rooms.get(world); const sea = world.options.water, out = {}
+  for (const key in WIDE) { const [x, y, z] = SPOTS[key].at; let least = 9; for (const { points } of world.ways) points.forEach((p, i) => { const q = points[i - 1] ?? p; for (const u of [0, .5]) { const [a, b, c] = p.map((v, k) => v + (q[k] - v) * u); if (Math.abs(b + sea - y) < 2.6) least = Math.min(least, Math.hypot(a - x, c - z)) } }); out[key] = least }
+  rooms.set(world, out); return out
+}
+const lies = (world, key) => roomIn(world)[key] > WIDE[key] + .05
 // What stands on the way is there twice, open and shut, and only one of the two has its size.
 const thingFor = { suitcase: [slope => openCase(slope, false), shutCase], drawer: [() => chest(C.out), () => chest(0)], tub: [() => staves(false), () => staves(true)] }
 // The one who stays sits in the case as in a small boat, with his hands on its sides.
@@ -98,6 +106,7 @@ const SITS = { hips: [0, .14, -.10], chest: [0, .60, -.02], crown: [0, 1.02, .02
 export function foldedHere(place, world) {
   const is = (key, shut) => live(() => (putAway(world) === 'shut' || !!putAway(world)[key]) === shut ? 1 : .0002), out = []
   for (const key of ['suitcase', 'drawer', 'tub']) {
+    if (!lies(world, key)) continue
     const spot = SPOTS[key], [open, shut] = thingFor[key], [x, y, z] = spot.at; out.push({ key, at: [x, z], y, turn: spot.turn / RAD, part: part(key).emit(part(`${key}, open`).size(is(key, false)).emit(thing(`${key}, open`, () => open(spot.slope))(), here), here).emit(part(`${key}, shut`).size(is(key, true)).emit(thing(`${key}, shut`, () => shut(spot.slope))(), here), here) })
     out.push({ key: `folded in the ${key}`, at: [x, z], y, turn: 0, part: keeper(`folded in the ${key}`, stage => [livesIn(stage, world, key, spot)], world) })
   }
@@ -105,5 +114,5 @@ export function foldedHere(place, world) {
   const mine = staysAt(world, { key: 'whorl', at: [free.at[0], free.at[2]], y: free.at[1] - world.options.water, facing: free.turn, pose: SITS, measure: { ...FOLDED, knees: 5, leg: 1.1 }, size: () => 1, wide: .60, thing: thing('the free case', () => openCase(0, true)) }); out.push({ ...mine, y: free.at[1] }); return out
 }
 // Nobody walks through them: [x, z, how thick].
-export const solidHere = () => [['suitcase', .46], ['drawer', .52], ['tub', .50], ['light', .80]].map(([key, r]) => [SPOTS[key].at[0], SPOTS[key].at[2], r])
+export const solidHere = (place, world) => Object.entries(WIDE).filter(([key]) => key === 'light' || lies(world, key)).map(([key, r]) => [SPOTS[key].at[0], SPOTS[key].at[2], key === 'light' ? Math.max(.1, Math.min(r, roomIn(world).light - .42)) : r])
 // #endregion

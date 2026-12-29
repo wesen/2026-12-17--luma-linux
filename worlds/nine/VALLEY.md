@@ -68,7 +68,8 @@ studio/far.sh studio/night.mjs ../tmp/try 1 --hour 22 4,168:0 38.67,144.6:0
 | a thing without an outline, or a gray puddle | its number is that of the ground | rule 5 |
 | a white slope or a black lump where stairs should be | a smooth body in a crowd of boards | rule 6 |
 | flowers that do not sit on their stems | `along` was used for a pattern | rule 7 |
-| a place without colors for a moment, or black teeth on a neck | a stroke is there that belongs to skin that lies flat. Take `marks: 'plain'` for the neck | `necks.js` |
+| a row of short black strokes on a bent neck, like teeth | the lines of the skin belong to a neck that is straight. Take `marks: 'plain'` for a long one, and `stump: 0` for its head | `necks.js` |
+| something of night 1 is missing in another night, or it stands on a cliff there | it has a fixed spot, and in that night the ground there is different. Look for the nearest spot that is level and dry, as `endOf` does it, and leave the spot of night 1 as it is | `combed.js`, `village.js` |
 | nobody, where somebody should stand | he waits until you look away, or `--now stayed=1` is missing | rule 1 |
 | your change does not show | the library is old | `python3 collection/import.py --nine` |
 | three guesses, and all of them wrong | stop guessing. Let `whatis.mjs` name the object. Or change the last line of the print in `ninetynine.js` for one run, so that it shows its own numbers instead of the color, and put it back afterwards | |
@@ -94,7 +95,14 @@ And these open the finished page, as a player does. From `worlds/`:
 | --- | --- |
 | `studio/far.sh nine/game/checks/page.mjs ../tmp/page` | opens it in Chrome and Firefox, takes the train, and walks |
 | `studio/far.sh nine/game/checks/stays.mjs ../tmp/stays` | stays in the ring in the rice field, comes back on another day, and looks into the next night |
-| `studio/far.sh nine/game/checks/everyplace.mjs ../tmp/every` | walks to the free place of every district, stays there, and then takes the last train past all of them. With a name at the end, such as `1 fen`, only this one |
+| `studio/far.sh nine/game/checks/everyplace.mjs ../tmp/every` | walks to the free place of every district, stays there, and then takes the last train past all of them. With a name at the end, such as `1 fen`, only this one. About three and a half minutes |
+
+You see one night, and there are 99 of them. When something has moved that is solid, or that stands on the ground, ask all of them. From `worlds/`, about two minutes each:
+
+| Program | What it asks |
+| --- | --- |
+| `studio/far.sh nine/game/checks/freeplaces.mjs ../tmp/free 1 99` | Is there a free place in every district, does one get there on foot, and does the ending know who stays there? |
+| `studio/far.sh studio/judge.mjs ../tmp/judged 1 99 14` | Is the station good, and can one walk along all ways, there and back? |
 
 `checks/atlas.mjs` belongs to an older valley and fails. That is known, and it says nothing about your change.
 

@@ -73,12 +73,22 @@ let self_ = null; const oneself = () => self_ ??= (() => { const how = { wear: '
 const PAUSE = 5, EVERY = .12
 export function tightened(tape) { const out = []; let cut = 0, since = null; for (const [i, q] of tape.entries()) { const p = tape[Math.max(0, i - 5)], still = Math.hypot(q[1] - p[1], q[3] - p[3]) < .06; since = still ? since ?? q[0] : null; if (since !== null && q[0] - since > PAUSE) { cut += q[0] - tape[i - 1][0]; continue } out.push([q[0] - tape[0][0] - cut, ...q.slice(1)]) } return out }
 // Whoever has come another way has not left a tape. Then somebody comes up who has stood still twice and looked up.
-export function invented(points, high) { const out = []; let t = 0; for (let i = 1; i < points.length; i++) { const [a, b] = [points[i - 1], points[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / .16)); for (let k = i > 1 ? 1 : 0; k <= n; k++) { const x = mix(a[0], b[0], k / n), z = mix(a[1], b[1], k / n); out.push([t, x, high(x, z), z, Math.atan2(b[0] - a[0], b[1] - a[1]), .12, i > 1]); t += l / n / 1.25; if (i === 2 && (k === Math.round(.34 * n) || k === Math.round(.72 * n))) for (let w = 0; w < 26; w++) { out.push([t, x, high(x, z), z, Math.atan2(b[0] - a[0], b[1] - a[1]), -.1, true]); t += EVERY } } } return out }
+// points: where he begins, then the steps with all their bends, and at the end the foot of the stair.
+export function invented(points, high) {
+  const out = [], last = points.length - 1, far = i => Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]); let t = 0, all = 0, gone = 0; for (let i = 2; i < last; i++) all += far(i); const stops = [.34 * all, .72 * all]
+  for (let i = 1; i <= last; i++) {
+    const [a, b] = [points[i - 1], points[i]], l = far(i), n = Math.max(1, Math.round(l / .16)), steps = i > 1 && i < last, yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); for (let k = i > 1 ? 1 : 0; k <= n; k++) {
+      const x = mix(a[0], b[0], k / n), z = mix(a[1], b[1], k / n); out.push([t, x, high(x, z), z, yaw, .12, i > 1]); t += l / n / 1.25
+      if (steps && gone + l * k / n >= stops[0] - .08) { stops.shift(); for (let w = 0; w < 26; w++) { out.push([t, x, high(x, z), z, yaw, -.1, true]); t += EVERY } }
+    } if (steps) gone += l
+  }
+  return out
+}
 export const momentOf = (tape, t, from = 1) => { let i = Math.max(1, from); while (i < tape.length - 1 && tape[i][0] < t) i++; const a = tape[i - 1], b = tape[i], k = hold((t - a[0]) / (b[0] - a[0] || 1)); return { i, x: mix(a[1], b[1], k), y: mix(a[2], b[2], k), z: mix(a[3], b[3], k), yaw: a[4] + k * turned(b[4] - a[4]), nod: mix(a[5], b[5], k), at: k < .5 ? a[6] : b[6], over: t >= tape.at(-1)[0] } }
 // #endregion
 
 // #region lookout
-// steps: where the long steps begin and where they end, in the world. SHY: so near nobody comes to that face. NEAR_START: so near to the foot of the steps his way begins anew.
+// steps: the long steps from below to above, in the world: two points, or more where the way has bends (village.js). SHY: so near nobody comes to that face. NEAR_START: so near to the foot of the steps his way begins anew.
 const SHY = 11, NEAR_START = 11, STEP = .66
 // now.bold: for pictures, the head stays that far out (1: all the way) and does not go in.
 export function livingOn(stage, world, stand, steps) {
@@ -86,20 +96,20 @@ export function livingOn(stage, world, stand, steps) {
   const watcher = leanerOn(stage, 'the one in the window'), mine = leanerOn(stage, 'whoever has stayed'), man = oneself(), [A, B, C] = [0, 1, 2].map(() => new Float32Array(4)), walker = new Throng(stage, { name: 'oneself', bodies: man.bodies, uniforms: { ...man.uniforms, neck_: man.neck }, many: 1, motion: man.glsl + SELF, rows: 3 })
   const look = gazeFrom({ at: [X, Z], wide: 1e6 }, 0), face = { x: lx, y: ly, z: lz }, me = { x: X, y: Y, z: Z, on: false }, over = { x: lx, y: ly, z: lz }
   const S = world.now.lookout = { inside: false, mode: 'watch', out: 1, v: 0, low: 0, yaw: 0, nod: .1, rest: 0, high: EYES, tape: [], on: false, last: -1, play: null, looks: 0, done: false, gone: 0, my: 0, mn: 0 }
-  const [foot, head] = steps, line = [foot, head], along = (x, z) => { const [a, b] = line, p = b[0] - a[0], q = b[1] - a[1], t = hold(((x - a[0]) * p + (z - a[1]) * q) / (p * p + q * q)); return [t, Math.hypot(x - a[0] - t * p, z - a[1] - t * q)] }
+  const foot = steps[0], beside = (x, z) => { let d = Infinity; for (let i = 1; i < steps.length; i++) { const [a, b] = [steps[i - 1], steps[i]], p = b[0] - a[0], q = b[1] - a[1], t = hold(((x - a[0]) * p + (z - a[1]) * q) / (p * p + q * q)); d = Math.min(d, Math.hypot(x - a[0] - t * p, z - a[1] - t * q)) } return d }
   // Everything that is measured from the visitor, once for every moment.
   let last = null; const step = now => {
     if (last === now.t) return; last = now.t; const { guest: g, dt } = now, [x, y, z] = into(g.x, g.y, g.z), up = y - S.high > F - .7, inside = up && Math.abs(x) < W + .1 && Math.abs(z) < D + .1, there = inside && Math.abs(x) < 1.15 && z > D - 1.35, out = g.look[0] * s + g.look[2] * c > .35, dark = world.now.dark; Object.assign(S, { x, y, z, inside, there }); S.away = Math.hypot(x, z - D)
     // It is dry in the room.
     const dry = inside ? S.dry ??= { at: [X, Z], turn: stand.turn, half: [W, D], y: [Y + F - .3, Y + ROOM.high] } : null; if (dark && (dry || dark.dry === S.dry)) dark.dry = dry
     // How he comes. It begins at the foot of the steps, each time anew.
-    const [run, off] = along(g.x, g.z), low = Math.hypot(g.x - foot[0], g.z - foot[1]); if (!S.tapeDone) {
+    const off = beside(g.x, g.z), low = Math.hypot(g.x - foot[0], g.z - foot[1]); if (!S.tapeDone) {
       if (low < NEAR_START && !S.low_) { S.tape = []; S.on = true } S.low_ = low < NEAR_START; if (S.low_ && dt) S.high = hold(g.y - high(g.x, g.z), .9, 2.2); if (S.on && !inside && off > 13 && S.away > 9) { S.on = false; S.tape = [] }
       if (S.on && dt && now.t - (S.tape.at(-1)?.[0] ?? -9) >= EVERY) { S.tape.push([now.t, g.x, g.y - S.high, g.z, Math.atan2(g.look[0], g.look[2]), Math.atan2(-g.look[1], Math.hypot(g.look[0], g.look[2])), g.ahead(face.x, face.y, face.z) > .955]); if (S.tape.length > 4000) S.tape.shift() }
-    } void run
+    }
     // At the window. Whoever looks out for a moment sees somebody come. now.climbs: for pictures, he comes without anybody at the window, and is already so many seconds on his way.
     const test = world.now.climbs; S.looks = there && out || test ? S.looks + dt : 0; if (S.looks > 1.2 && !S.play && !S.done && !staysOf(world)[KEY]) {
-      const real = S.tape.length > 40; S.on = false; let tape = tightened(real ? S.tape : invented([[foot[0] + 4, foot[1] + 3], foot, head, [corner[0], corner[2]]], (a, b) => high(a, b))), k = tape.findIndex(q => { const p = into(q[1], q[2], q[3]); return p[2] < D + .3 && Math.abs(p[0]) < W + 2 && p[1] > .5 }); if (k > 0) tape = tape.slice(0, k)
+      const real = S.tape.length > 40; S.on = false; let tape = tightened(real ? S.tape : invented([[foot[0] + 4, foot[1] + 3], ...steps, [corner[0], corner[2]]], (a, b) => high(a, b))), k = tape.findIndex(q => { const p = into(q[1], q[2], q[3]); return p[2] < D + .3 && Math.abs(p[0]) < W + 2 && p[1] > .5 }); if (k > 0) tape = tape.slice(0, k)
       // The stair, the door and the room up to the window he goes in his own time, whatever he has looked at there.
       const way = [[ROOM.stair.x, 0, ROOM.stair.from + .3], [ROOM.stair.x, F, ROOM.stair.to], [ROOM.stair.x, F, ROOM.door[2]], [-W + .3, F, ROOM.door[2]], [-1.3, F, -.6], [0, F, D - 1.0]]; let t = tape.at(-1)[0]; for (let i = 0; i < way.length; i++) { const p = to(way[i]), q = tape.at(-1), l = Math.hypot(p[0] - q[1], p[1] - q[2], p[2] - q[3]), n = Math.max(1, Math.round(l / .12)); for (let e = 1; e <= n; e++) { t += l / n / (i ? .95 : 1.2); tape.push([t, mix(q[1], p[0], e / n), mix(q[2], p[1], e / n), mix(q[3], p[2], e / n), Math.atan2(p[0] - q[1], p[2] - q[3]), 0, false]) } }
       S.play = { tape, t: 0, i: 1, far: 0, still: 0, beat: 0, head: 0, nod: 0, turn: tape[0][4], last: [tape[0][1], tape[0][2], tape[0][3]], lift: 0 }; if (+test > 1) { const m = momentOf(tape, +test); Object.assign(S.play, { t: +test, last: [m.x, m.y, m.z], turn: m.yaw }) } S.high = real ? S.high : hold(g.y - Y - F, .9, 2.2)
@@ -154,6 +164,6 @@ const bows = (stage, face) => {
 }
 export const lookoutIn = (housesOf, ...steps) => (place, world) => {
   const q = housesOf(world).find(h => h.own === 'window'); if (!q) return []; const stand = standOf(q, place, world.options.water), [x, , z] = stand.at; knows(world, KEY, { own: bows, at: toWorld(stand)(ROOM.free).filter((_, i) => i !== 1), facing: stand.turn }); const { house, light } = built()
-  return [{ key: 'lookout', at: [x, z], y: q.y, turn: stand.turn / RAD, part: part('lookout').emit(house, here).emit(part('window').size(live(() => world.now.lookout?.inside ? .0002 : 1)).emit(light, here), here) }, { key: 'whoever looks out', at: [x, z], y: q.y, turn: 0, part: keeper('lookout', stage => livingOn(stage, world, stand, steps.map(p => place.place(...p))), world) }]
+  return [{ key: 'lookout', at: [x, z], y: q.y, turn: stand.turn / RAD, part: part('lookout').emit(house, here).emit(part('window').size(live(() => world.now.lookout?.inside ? .0002 : 1)).emit(light, here), here) }, { key: 'whoever looks out', at: [x, z], y: q.y, turn: 0, part: keeper('lookout', stage => livingOn(stage, world, stand, q.steps ?? steps.map(p => place.place(...p))), world) }]
 }
 // #endregion

@@ -3,7 +3,7 @@ import * as kit from '../kit.js'
 import { biotope } from '../biotope.js'
 import { stateOf } from '../core.js'
 import { BROW, HEAD, skull } from '../combedwood.js'
-import { combedIn, solidWood } from '../combed.js'
+import { combedIn, layOf, solidWood } from '../combed.js'
 import { called } from '../register.js'
 import { SAYS } from '../landmarks.js'
 import { shoots } from '../oddgreen.js'
@@ -29,7 +29,7 @@ const FLOWERS = kit.redlilies({ many: 4, long: 1.5, deep: .16, size: .118, heigh
 export const metered = (place, world, s, r, turn = 0) => { const k = place.size, [x, z] = place.place(...on(s / k, r / k)); return [x, world.tables.height.at(x, z) + world.options.water, z, Math.atan2(...place.out) + (WOOD.turn + turn) / DEG, 1] }
 // Nobody plants a flower where somebody walks.
 const trodden = (world, x, z) => world.trails.all.some(w => w.points.some(p => Math.hypot(p.x - x, p.z - z) < .7))
-const flowersIn = part_ => (place, world) => { const end = 52 * place.size, out = []; for (let i = 0; 26.5 + 1.75 * i < end - 3.5; i++) out.push(metered(place, world, 26.5 + 1.75 * i, 1.9 + .35 * Math.sin(1.1 * i), 90 + 9 * Math.sin(2.3 * i))); for (let i = 0; i < 12; i++) { const a = (i + 1.6) / 14 * 2 * Math.PI; out.push(metered(place, world, end - 3.5 * Math.cos(a), 3.5 * Math.sin(a), -a * DEG)) } return out.filter(([x, y, z], i) => i % 2 === part_ && y - world.options.water > .3 && world.region(x, z) === place.key && !trodden(world, x, z)) }
+const flowersIn = part_ => (place, world) => { const { end } = layOf(place, world), out = []; for (let i = 0; 26.5 + 1.75 * i < end - 3.5; i++) out.push(metered(place, world, 26.5 + 1.75 * i, 1.9 + .35 * Math.sin(1.1 * i), 90 + 9 * Math.sin(2.3 * i))); for (let i = 0; i < 12; i++) { const a = (i + 1.6) / 14 * 2 * Math.PI; out.push(metered(place, world, end - 3.5 * Math.cos(a), 3.5 * Math.sin(a), -a * DEG)) } return out.filter(([x, y, z], i) => i % 2 === part_ && y - world.options.water > .3 && world.region(x, z) === place.key && !trodden(world, x, z)) }
 // #endregion
 
 // #region aside
