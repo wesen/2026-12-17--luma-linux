@@ -1,5 +1,5 @@
 // The corridor of the School, without a page and without a picture. Somebody walks through it on the feet of the game, in the real valley, and we write down what he comes past: the six times, the free hook, who stays, and that nothing ever changes before his eyes.
-// node checks/corridor.mjs ['{"seed":2}'] [more]     more: tell every single thing that has gone wrong
+// node checks/corridor.mjs ['{"seed":7,"shape":"any"}'] [more]     another night, as the game makes it. more: tell every single thing that has gone wrong
 const kept = {}; Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v) } } })
 import * as T from '../site/vendor/three.module.min.js'
 import { atlas } from '../site/lib/atlas.js'
@@ -12,14 +12,14 @@ import { Guest } from '../site/lib/tenants.js'
 import { seenAt, shared, visitor } from '../site/lib/wake.js'
 
 const given = JSON.parse(process.argv.find(a => a[0] === '{') ?? '{}'), more = process.argv.includes('more'), t0 = performance.now(), world = atlas({ seed: 1, ...given }), height = reader(world.land), RAD = Math.PI / 180, DT = 1 / 36, SPEED = 1.9, MIDDLE = -1.75
-const w0 = world.wonders.find(q => q.key === 'tenpasttwo'), [X, Z] = w0.at, base = w0.y + world.options.water, sn = Math.sin(w0.turn * RAD), cs = Math.cos(w0.turn * RAD), to = (u, w) => [X + u * cs + w * sn, Z - u * sn + w * cs], into = (x, z) => [(x - X) * cs - (z - Z) * sn, (x - X) * sn + (z - Z) * cs]
+const w0 = world.wonders.find(q => q.key === 'tenpasttwo'); if (!w0) { console.log('there is no School in this night'); process.exit(0) } const [X, Z] = w0.at, base = w0.y + world.options.water, sn = Math.sin(w0.turn * RAD), cs = Math.cos(w0.turn * RAD), to = (u, w) => [X + u * cs + w * sn, Z - u * sn + w * cs], into = (x, z) => [(x - X) * cs - (z - Z) * sn, (x - X) * sn + (z - Z) * cs]
 let failed = 0; const ok = (name, yes, says = '') => { if (!yes) failed++; console.log((yes ? 'ok   ' : 'FAIL ') + name, says) }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 standsAt([cs, 0, -sn, 0, 0, 1, 0, 0, sn, 0, cs, 0, X, base, Z, 1]); console.log(`the valley stands after ${Math.round(performance.now() - t0)} ms, and the School at ${w0.at.map(v => v.toFixed(1))}`)
 
-// One evening of somebody whose eyes are so high. He has the same world as the others, but what is true in it now belongs to him.
+// One evening of somebody whose eyes are so high. He has the same world as the others, but what is true in it now belongs to him. night: he comes so many nights later, and nobody has stayed there yet.
 class Visit {
-  constructor({ high = 1.6, seed = world.seed ?? 1, hour = 22 } = {}) {
-    Object.assign(this, { high, hour, t: 0, lamp: { on: false }, guest: new Guest(), dark: { stands: [], standing: [] }, look: [0, 0, -1], heard: [], past: [], wrong: [], was: new Map(), U: null, moves: 0, fresh: true }); this.world = { seed, now: { dark: this.dark, hour }, options: world.options }
+  constructor({ high = 1.6, night = 0, hour = 22 } = {}) {
+    Object.assign(this, { high, hour, t: 0, lamp: { on: false }, guest: new Guest(), dark: { stands: [], standing: [] }, look: [0, 0, -1], heard: [], past: [], wrong: [], was: new Map(), U: null, moves: 0, fresh: true }); this.world = { seed: (world.seed ?? 1) + night, now: { dark: this.dark, hour }, options: world.options }
     const stage = { scene: new T.Scene(), graph: {}, U: { eye: { value: new T.Vector3() }, perPixel: { value: .001 } } }; this.list = corridorOn(stage, this.world, { at: [X, Z], y: base + FLOOR + THICK, turn: w0.turn * RAD }); this.hooks = []; const wall = this.list[1].t; wall.put = ([b]) => { this.hooks = [...b] }; this.list[0].t.put = this.list[2].t.put = () => {}
     const rocks = solids(world.grown.layers, world.trunks); this.feet = new Feet({ land: world.land, height, level: 0, near: (x, z) => [...rocks(x, z), ...this.dark.stands], holds: handholds(world), holes: world.holes, roof: world.roofs, leads: waysOver(world) }); leaves(1e3, 0, 1e3)
   }
@@ -83,26 +83,26 @@ const mine = v => staysOf(v.world).yard ?? null, stands_ = (v, m) => v.people().
   v.walk(to_(7) + FREE - 2, -1.2); v.walk(to_(9)); v.walk(4); v.end('nobody appears before his eyes')
 }
 // He waits before the free hook, but he looks along the corridor. As long as he looks there nobody comes, and as soon as he looks at the wall somebody has come.
-{ const v = new Visit({ seed: 7 }); v.enter(); v.walk(to_(6) + FREE); v.stand(6, SOUTH); const q = mine(v), none = v.people().filter(p => p.at[0] < v.at[0] - 1 && p.at[0] > v.at[0] - 90).length; v.stand(1, WALL); v.stand(1, SOUTH); ok('nobody comes while he looks along the corridor', q && !none && v.people().some(p => Math.abs(p.at[0] - v.at[0] + EVERY) < 1)); v.end('and nobody comes before his eyes') }
+{ const v = new Visit({ night: 6 }); v.enter(); v.walk(to_(6) + FREE); v.stand(6, SOUTH); const q = mine(v), none = v.people().filter(p => p.at[0] < v.at[0] - 1 && p.at[0] > v.at[0] - 90).length; v.stand(1, WALL); v.stand(1, SOUTH); ok('nobody comes while he looks along the corridor', q && !none && v.people().some(p => Math.abs(p.at[0] - v.at[0] + EVERY) < 1)); v.end('and nobody comes before his eyes') }
 // ---- It is remembered for this night, and only for this one. He is there from the first time on.
-{ const v = new Visit(), other = new Visit({ seed: 2 }); v.enter(); const first = v.people().length, m = stands_(v, -1).length; v.walk(to_(2)); ok('on a later visit he stands there from the first time on', first > 8 && m === 1, `${first} times`); v.end('and nothing changes before his eyes'); const w = new Visit(), [x, z] = to(3, MIDDLE); w.feet.put(x, z, base + FLOOR + .1); w.stand(.5); ok('also if he begins in there', w.S.inside && w.people().length > 8); other.enter(); other.walk(to_(2)); ok('in another night nobody stands there', !other.people().length) }
+{ const v = new Visit(), other = new Visit({ night: 1 }); v.enter(); const first = v.people().length, m = stands_(v, -1).length; v.walk(to_(2)); ok('on a later visit he stands there from the first time on', first > 8 && m === 1, `${first} times`); v.end('and nothing changes before his eyes'); const w = new Visit(), [x, z] = to(3, MIDDLE); w.feet.put(x, z, base + FLOOR + .1); w.stand(.5); ok('also if he begins in there', w.S.inside && w.people().length > 8); other.enter(); other.walk(to_(2)); ok('in another night nobody stands there', !other.people().length) }
 
 // ---- By lantern, and in the morning, the corridor has two ends, six satchels and nobody.
 for (const [name, how] of [['by lantern', v => { v.lamp.on = true }], ['in the morning', v => { v.hour = 11.5 }]]) {
   const v = new Visit(); how(v); v.enter(); v.walk(to_(2), MIDDLE, { most: 30 }); const south = v.at[0]; v.walk(EVERY * 2, MIDDLE, { most: 40 }); const north = v.at[0], times = new Set([...v.shown()].map(q => q[1].join())); ok(`${name} it has two ends`, !v.moves && south > -END && south < -END + 1 && north < END && north > END - 1, `from ${south.toFixed(1)} to ${north.toFixed(1)}`); ok(`${name} six satchels and nobody`, times.size === 1 && times.has('1,0') && !v.people().length)
 }
-{ const v = new Visit({ seed: 3 }); v.enter(); v.walk(to_(4)); const r = rounds(), was = v.shown(); v.lamp.on = true; v.stand(1); const lit = [...v.shown().values()].every(q => q[0] === 1); v.lamp.on = false; v.stand(1); ok('when the light goes out, everything is there again', lit && r === -4 && rounds() === r && same([...v.shown()], [...was])) }
+{ const v = new Visit({ night: 2 }); v.enter(); v.walk(to_(4)); const r = rounds(), was = v.shown(); v.lamp.on = true; v.stand(1); const lit = [...v.shown().values()].every(q => q[0] === 1); v.lamp.on = false; v.stand(1); ok('when the light goes out, everything is there again', lit && r === -4 && rounds() === r && same([...v.shown()], [...was])) }
 
 // ---- Whoever goes out begins anew.
-{ const v = new Visit({ seed: 4 }); v.enter(); v.walk(to_(5)); const r = rounds(); v.walk(to_(5), .8); v.walk(0, 4); const out = rounds(); v.walk(0, 1.4); v.walk(0); v.walk(to_(1)); ok('whoever goes out begins anew', r === -5 && out === 0 && same(v.past.slice(-2), [5, 1]), `the fifth time, and then the ${v.past.at(-1)}st`) }
+{ const v = new Visit({ night: 3 }); v.enter(); v.walk(to_(5)); const r = rounds(); v.walk(to_(5), .8); v.walk(0, 4); const out = rounds(); v.walk(0, 1.4); v.walk(0); v.walk(to_(1)); ok('whoever goes out begins anew', r === -5 && out === 0 && same(v.past.slice(-2), [5, 1]), `the fifth time, and then the ${v.past.at(-1)}st`) }
 
 // ---- One step more, when he stops, and from where he has come from.
 {
-  const v = new Visit({ seed: 5 }); v.enter(); v.walk(-9); v.heard = []; const t = v.t; v.stand(3); const one = v.heard.slice(), d = one[0] && one[0].at[0] - v.at[0]; v.stand(4, WALL); ok('one step more, and only one', v.heard.length === 1 && one[0].word === 'sole' && one[0].t - t > .3 && one[0].t - t < 1 && Math.abs(d - 2.3) < .3, one[0] && `${(one[0].t - t).toFixed(2)} s later, ${d.toFixed(1)} m behind him`)
-  v.heard = []; v.walk(-14.5); const moved = v.moves; const some = v.heard.length; v.look = v.towards(...NORTH); v.stand(3, NORTH); ok('nothing when he is put back, and nothing when he looks there', moved === 1 && !some && !v.heard.length); const l = new Visit({ seed: 5 }); l.lamp.on = true; l.enter(); l.walk(-9); l.stand(3); ok('and none by lantern', !l.heard.length)
+  const v = new Visit({ night: 4 }); v.enter(); v.walk(-9); v.heard = []; const t = v.t; v.stand(3); const one = v.heard.slice(), d = one[0] && one[0].at[0] - v.at[0]; v.stand(4, WALL); ok('one step more, and only one', v.heard.length === 1 && one[0].word === 'sole' && one[0].t - t > .3 && one[0].t - t < 1 && Math.abs(d - 2.3) < .3, one[0] && `${(one[0].t - t).toFixed(2)} s later, ${d.toFixed(1)} m behind him`)
+  v.heard = []; v.walk(-14.5); const moved = v.moves; const some = v.heard.length; v.look = v.towards(...NORTH); v.stand(3, NORTH); ok('nothing when he is put back, and nothing when he looks there', moved === 1 && !some && !v.heard.length); const l = new Visit({ night: 4 }); l.lamp.on = true; l.enter(); l.walk(-9); l.stand(3); ok('and none by lantern', !l.heard.length)
 }
 
 // ---- The walls hold. He pushes against them everywhere, in the dark and by lantern.
-{ let far = 0, n = 0; for (const on of [false, true]) { const v = new Visit({ seed: 6 }); v.lamp.on = on; v.enter(); for (let u = -19; u <= 19; u += 1.9) for (const w of [-9, 9]) { if (Math.abs(u) < 1.2 && w > 0) continue; v.walk(u, MIDDLE); v.walk(u, w, { most: 2.5 }); const [, b] = v.at; far = Math.max(far, Math.abs(b - MIDDLE)); n++; if (Math.abs(b - MIDDLE) > 1.3 && more) console.log('       out at', v.at.map(q => q.toFixed(2)).join(' ')) } } ok('the walls hold', far < 1.31, `${n} times, at most ${far.toFixed(2)} m from the middle`) }
+{ let far = 0, n = 0; for (const on of [false, true]) { const v = new Visit({ night: 5 }); v.lamp.on = on; v.enter(); for (let u = -19; u <= 19; u += 1.9) for (const w of [-9, 9]) { if (Math.abs(u) < 1.2 && w > 0) continue; v.walk(u, MIDDLE); v.walk(u, w, { most: 2.5 }); const [, b] = v.at; far = Math.max(far, Math.abs(b - MIDDLE)); n++; if (Math.abs(b - MIDDLE) > 1.3 && more) console.log('       out at', v.at.map(q => q.toFixed(2)).join(' ')) } } ok('the walls hold', far < 1.31, `${n} times, at most ${far.toFixed(2)} m from the middle`) }
 
 console.log(failed ? `${failed} things are wrong` : 'all of it is as it should be', `${Math.round(performance.now() - t0)} ms`); process.exit(failed ? 1 : 0)
