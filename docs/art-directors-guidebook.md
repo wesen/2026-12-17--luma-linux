@@ -400,7 +400,15 @@ And **turn around** at every place that has become good. This is what one sees w
 - Clear the air. In `sky`, give the exit a line of its own with little `mist`. We went from .85 to .35 within 34 metres.
 - Let the rock open in that direction.
 
-**Check.** Take a picture from the exit. Without knowing it, would you walk there?
+**And look at the place where you stop.** Each of our artists had one chapter, and took pictures of it from its first metre to its last one. Nobody had ever looked at what lies between two chapters.
+
+![Three places between the evening and the night, before and now](pictures/guidebook/day-goes-back.jpg)
+
+*2476, 2500 and 2524 metres. Above, before: late evening, bright day, dusk. Below, now.*
+
+The light of one chapter ended at 2480 metres, and that of the next one began at 2600. Where nobody says anything about the light, the colours come back that the chapter had on its first day. There are eleven such seams on the walk, and four of them were broken. So shake hands with your neighbour: end where they begin, with the same numbers in `sky`, and with their mood in `moods`, such as `'dark/gloom'`.
+
+**Check.** Take three pictures of each of your ends: 25 metres before it, right there, and 25 metres behind it. Does one hour follow the other? And from the exit, without knowing it, would you walk on?
 
 ### Light
 
@@ -934,6 +942,15 @@ The pool lies along a line between two places. `r` is how far it reaches on each
 3. **Or use a number,** if the sun should come from the side. It is a direction on the map. `node studio/plan.mjs /tmp/p.png 90 280 11@164` draws a line in the direction 11 through the place at 164 metres, and `node studio/sky.mjs 164` says on which side of the visitor the sun stands there.
 4. **Write a line for this place,** and one before it and one after it.
 5. **Run `check.mjs`.** It says where the light changes too fast: more than 2.2 degrees, or more than .06 of mist, within one metre. Between two lines the light starts slowly, runs in the middle, and arrives slowly, so in the middle it is half as fast again as on average. Plan with 1.4 degrees for each metre.
+
+6. **Give each change of colour at least 15 metres.** One walks a metre in less than a second. Our forest got dark within two of them, as if somebody had pressed a switch, and no picture had shown it, because a picture is always before it or behind it. `check.mjs` calculates this for you.
+7. **Do not mix opposites.** If a green night goes over into a pink morning, both cancel each other out in the middle, and everything is grey. Put a third mood in between that gets along with both of them. Here it is the blue hour. It has to be a little lighter than the night, because shortly before morning it gets lighter:
+   ```js
+   moods: [[3226, 'bottle'], [3434, 'bottle'], [3462, 'bluehour'], [3500, 'shore/before']],
+   ```
+   ![From a green night over a blue hour to the first pink](pictures/guidebook/blue-hour.jpg)
+
+   *3436, 3450, 3460, 3472, 3484 and 3496 metres.*
 
 If something feels wrong along a whole stretch, look for the places where you have *not* written a line. There, the lines before and after decide for you.
 
