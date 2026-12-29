@@ -2,6 +2,11 @@
 // What stays with you: the last sun of the day touches only the bones, and everything else is already blue.
 //
 // Everything that an artist says about this chapter stands here. README.md explains the words. Places are [meters along the way, meters to the right of it], so the left side is below 0.
+import { orb } from '../../lib/shapes.js'
+
+/** What is left of the snow: it melts in round lobes, and it is white like nothing else here, and blue in the shade. */
+const snow = (part, points, wide) => { const lobe = (size, seed) => part('lobe').shape(orb({ size, squash: .17, bumps: .10, seed })).marks('plain').tint('#f4f6ff').shade('#a3aee8')
+  return part('snow').emit(lobe(.62 * wide, 3), points([[0, 0, 0]])).emit(lobe(.42 * wide, 5), points([[.40 * wide, .12 * wide, 50], [-.42 * wide, .10 * wide, 130]])).emit(lobe(.28 * wide, 8), points([[.14 * wide, -.36 * wide, 20], [-.70 * wide, -.06 * wide, 80], [.66 * wide, -.10 * wide, 200]])) }
 export default {
   land: {
     from: 2160, to: 2480, fade: 22, ledges: 2, thick: .7,
@@ -121,11 +126,18 @@ export default {
     .cover(kit.shingle(), { apart: 1.4, size: [.6, .9], dense: ({ way }) => .5 * by(way, 3), name: 'pebbles', triangles: 420 })
     .rocks(...finds(kit.skull({ size: 1.2 }), kit.jug(), kit.monolith({ height: 1.8 }), kit.shell())),
   models: {
+    // The last snow lies in the long shadows behind the white plain. Each patch is smaller than the one before, and a flower comes up through the third one.
+    snow1: ({ part, points }) => snow(part, points, 1.7),
+    snow2: ({ part, points }) => snow(part, points, 1.0),
+    snow3: ({ kit, part, points }) => part('lastsnow').emit(snow(part, points, .6)).emit(kit.blooms({ height: .4, stems: 3, tint: 'flower', heart: 'sun' }).lift(.05), points([[.05, .02, 40]])),
     bedrolls: ({ kit }) => kit.blankets({ slept: ['rolled', 'rolled', 'rolled', false], wide: 40, handle: 90 }),
     cart: ({ kit }) => kit.cart(),
     theirhat: ({ kit, part, points }) => part('theirhat').emit(kit.boulder({ size: .5 })).emit(kit.hat({ ribbon: 'red' }).lift(.4), points([[0, 0, 0]])),
   },
   things: [
+    ['snow1', [2116.5, -2.7, 12], { seen: 90 }],
+    ['snow2', [2123.5, 2.2, -30], { seen: 80 }],
+    ['snow3', [2130.5, -1.6, 20], { seen: 70 }],
     // The three who are always one step ahead have stopped here. Their fire still burns (cast.js), and one should see from the trail that they cannot be far.
     ['cart', [2293.5, -16.9, 215], { seen: 130, room: 1.2 }], ['theirhat', [2290.7, -15.4, 30], { seen: 70, room: .6 }], ['bedrolls', [2287.6, -16.4, 40], { seen: 100, room: 1.6 }],          // three are rolled up. The fourth one lies there, and beside it stands the cup from the snow
     ['hull', [2208, -27, 60], { seen: 220, room: 8 }],
