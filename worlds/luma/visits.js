@@ -145,10 +145,22 @@ export async function visit(params, pilot) {
     constrain:(x,z)=>[x,z],
     advance:feet && ((dt,east,south)=>{
       feet.go(dt,east,south)
-      const delta = again?.(feet.x,feet.z,feet.y)
-      if (delta) feet.put(feet.x+delta[0],feet.z+delta[1],feet.y+.1)
       return [feet.x,feet.z]
     })
+  }
+  // The corridor of the School comes back to where it began (again, in school.js). That happens in the same moment in which everything else in the world moves. The pair
+  // that is on the display stays there for some more refreshes, so it goes along, with the place from which it was drawn. Otherwise it would be seen from 22 meters away.
+  // And whoever lives here asks the stage where the eyes are, before they are put into their new place (hold, in binocular.js).
+  const comesBack = position=>{
+    const delta = again?.(feet.x,feet.z,feet.y)
+    if (!delta) return
+    const [dx,dz] = delta
+    const {from,look,gaze} = stage.eyes ?? {}
+    for (const p of [pilot.body,...stage.pairs.flatMap(q=>q.sides.map(s=>s.eye.position))]) { p.x += dx; p.z += dz }
+    for (const p of new Set([from,look,gaze?.from,gaze?.look])) if (p) { p[0] += dx; p[2] += dz }
+    position[0] += dx
+    position[2] += dz
+    feet.put(feet.x+dx,feet.z+dz,feet.y+.1)
   }
   const land = {
     stage,name,title,world,lamp,ground,high,things,doors:[],clock:host.clock,region:()=>name,
@@ -163,6 +175,7 @@ export async function visit(params, pilot) {
         return
       }
       world.clock = this.clock
+      comesBack(position)
       const {x,y,z} = feet, heading = turn+Math.PI
       if (visitor) session.guest = {node:visitor,at:{x,y,z},heading}
       world.now.at = [x,z]
