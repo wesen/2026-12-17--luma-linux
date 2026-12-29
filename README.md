@@ -73,7 +73,7 @@ Look at something and press **E** to read about it. **P** takes a photo, **N** l
 
 **[Play it here](https://wesen.github.io/2026-12-17--luma-linux/)**, on a computer with a keyboard and a mouse. The page has sound.
 
-The same program can be built as a single HTML file of about 3 MB. It needs no glasses, no server and no network, so you can open it from the disk, send it to somebody, or put it on any web space:
+The same program can be built as a single HTML file of about 5 MB. It needs no glasses, no server and no network, so you can open it from the disk, send it to somebody, or put it on any web space:
 
 ```sh
 cd worlds
