@@ -14,8 +14,9 @@ export default {
             [2582, 11,  12,  11,  21,  1.5, .5],
             [2616,  6.5, 7.5, 8,  25,  1.3, .35],
             [2648,  7.5, 8.5, 8,  27,  1.3, .3],         // the tall one stands here, in the only wide place
-            [2678,  4.4, 4.8, 7,  27,  1.2, .35],
-            [2718,  4.4, 5.4, 7,  26,  1.1, .35],
+            [2666,  5.4, 5.8, 7,  27, -.10, .06],         // a finger deep, and without a ripple
+            [2704,  4.6, 5.4, 7,  26, -.10, .06],
+            [2722,  4.4, 5.4, 7,  26,  1.1, .35],
             [2758,  3.6, 4,   6,  24,  1.1, .3],
             [2788,  3.4, 3.2, 5,  20,  3.4, .3],         // the narrowest place, at the turn. The trail climbs here
             [2804,  5,   5,   8,  14,  5.6, .3],         // the sill
@@ -29,12 +30,16 @@ export default {
     groves: [{ at: [2814, -8], r: 6, deep: 1 }, { at: [2818, 9], r: 6, deep: 1 }, { at: [2830, -10], r: 7, deep: 1 }, { at: [2838, 8], r: 7, deep: 1 }],
   },
   light: {
-    sky:   [[2560, 12, 29, .07, 2.45], [2600, 10, 30, .05, 2.6], [2630, 10, 30, .16, 1.7], [2762, 12, 28, .16, 1.5], [2782, 14, 27, .26, .9], [2804, 15, 26, .36, .22], [2850, 16, 26, .4, .4], [2910, 16, 26, .4, .5]],      // clear air on the sill, so that one sees the great flower
-    moods: [[2560, 'gloom'], [2776, 'gloom'], [2804, 'Night Bloom'], [2910, 'Night Bloom']],
+    sky:   [[2560, 12, 29, .07, 2.45], [2600, 10, 30, .05, 2.6], [2630, 10, 30, .16, 1.7], [2652, 10, 30, .14, 1.2], [2672, 10, 30, .10, .5], [2702, 11, 29, .10, .5], [2724, 11, 29, .14, 1.2], [2762, 12, 28, .16, 1.5], [2782, 14, 27, .26, .9], [2804, 15, 26, .36, .22], [2850, 16, 26, .4, .4], [2910, 16, 26, .4, .5]],      // clear air on the sill, so that one sees the great flower
+    // The black water. It mirrors only where one stands in it.
+    mirror: [[2654, 0], [2664, 1], [2706, 1], [2716, 0]],
+    moods: [[2560, 'gloom'], [2644, 'gloom'], [2668, 'starlit'], [2704, 'starlit'], [2726, 'gloom'], [2776, 'gloom'], [2804, 'Night Bloom'], [2910, 'Night Bloom']],
   },
   moods: {
     // The last of the sky hangs in the mist. The haze is much lighter than anything that stands here, so whatever is near becomes an outline.
     gloom: { of: 'The Dark', colors: { sky: '262452', haze: '5a5698', sun: '8f8ad0', wood: '57507a' }, sunlight: [.8, .86, 1.15], shade: [.72, .78, 1.15], dusk: ['3a3672', .5], halo: [0, 0], leafy: 0, hills: 0 },
+    // The lamp is out, and one sees for the first time how many stars there are.
+    starlit: { of: 'The Dark', colors: { sky: '141238', haze: '4a4790', sun: '8f8ad0', wood: '3a3560' }, sunlight: [.7, .78, 1.1], shade: [.5, .56, .95], dusk: ['2a2660', .5], halo: [0, 0], leafy: 0, hills: 0, starry: 1 },
   },
   // The gorge once more, without a sun. Only what needs no light, and nothing that shines.
   plants: ({ biotope, kit, by }) => biotope('The Dark')

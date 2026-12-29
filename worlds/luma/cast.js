@@ -223,7 +223,7 @@ export const PLACES = (() => {
   { const c = beside(M.basin + 6, 19, 200); live_('old one', M.basin + 6, c, 5, () => part('old one place').emit(kit.coneback({ size: 1.25 }).as('coneback'), points([c])), { room: [[c[0], c[1], 4.6]], tells: { coneback: { title: 'The last one that came', group: 'Giants', lives: 'With the others.', text: 'It is not ill. It is old, and it has walked for a long time, and now it has found the place. If you stand still you can hear it breathe. It does not mind.' } } }) }
   wonder('eye', M.basin + 70, wonders.eye(), beside(M.basin + 70, -17, 30))
   // The dark.
-  { const c = beside(M.dark - 26, 1.9); add('tall', M.dark - 26, c, 10, () => part('tall place').emit(kit.snuffer({ size: 1.15, within: 9 }), points([c])).emit(part('wick').act(() => null), points([[0, 0]])), { see: 70 }) }
+  { const c = beside(M.dark - 26, 1.9); add('tall', M.dark - 26, c, 10, () => part('tall place').emit(kit.snuffer({ size: 1.15, within: 9, coat: true }), points([c])).emit(part('wick').act(() => null), points([[0, 0]])), { see: 70 }) }
   // The bloom.
   wonder('flower', M.bloom + 34, wonders.flower(), beside(M.bloom + 34, 16, 10), { see: 280 })          // one sees it from the sill at the end of the Dark
   // The doors, and two who lie there.

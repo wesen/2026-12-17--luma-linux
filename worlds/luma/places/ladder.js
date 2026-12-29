@@ -96,7 +96,7 @@ export default {
     'the one who puts out the lamps': {
       at: [3266, -2.6], faces: 'way', radius: 6, see: 190, room: 1.6, hush: 13,          // the small one turns its lamp down while it goes past
       make: ({ kit, part, points }) => part('at work')
-        .emit(kit.snuffer({ size: 1.15, seeks: 'ember', within: 9 }), points([[-.8, -1.25, 60]]))
+        .emit(kit.snuffer({ size: 1.15, seeks: 'ember', within: 9, coat: 'skin' }), points([[-.8, -1.25, 60]]))
         .emit(kit.oldlamp().turn(0).tilt(0).roll(0).state({ lit: .3 }), points([[0, 0, 0]]))
         .emit(part('ember').act(() => null).follow([0, -.15, 0]), points([[-.25, .8]])),          // its bell looks for this
     },
