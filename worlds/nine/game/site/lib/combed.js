@@ -73,7 +73,7 @@ export function combedIn(place, world) {
     ...earsOf(lay, sea),
     { key: 'who tells her', at: [mx, mz], y: my + sea, turn: 0, part: keeper('who tells her', hers, world) },
     { key: 'stool', at: [x, z], y: y + sea, turn: away * DEG, part: stoolPart() },
-    { ...staysAt(world, { key: 'forest', at: [x, z], y, facing: away, pose: SITS, size: high => hold(high / 1.6, .86, 1.12), measure: { face: face({ hair: 'long', hang: 1.0, seed: 5 }) }, wide: .75, thing: stoolPart }), y: y + sea },
+    { ...staysAt(world, { key: 'forest', at: [x, z], y, facing: away, pose: SITS, size: high => hold(high / 1.6, .86, 1.12), measure: { face: face({ hair: 'long', hang: 1.0, seed: 5 }) }, wide: .75, thing: stoolPart, mane: { far: 2.4 } }), y: y + sea },
     { key: 'whose hair it is', at: [x, z], y: y + sea, turn: 0, part: keeper('whose hair it is', stage => [lineOfHair(stage, P, { seed: 9, wide: [.17, 1.2], many: 19, shows: () => !!(staysOf(world).forest || world.now.stayed) })], world) },
   ]
 }

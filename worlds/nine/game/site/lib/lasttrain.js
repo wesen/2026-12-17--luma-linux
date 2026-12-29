@@ -61,7 +61,7 @@ const turned = ({ at, turn = 0 }, x, z) => { const t = turn / 180 * Math.PI, s =
 // #endregion
 
 // #region train
-const WAITS_ = 4.4, STAYS = 40, BACK = 120, BEYOND = 118, held = (sound, fast) => sound.loud(({ t }) => Math.exp(-fast * t))
+const WAITS_ = 4.4, STAYS = 40, BACK = 120, BEYOND = 146, held = (sound, fast) => sound.loud(({ t }) => Math.exp(-fast * t))
 const VOICES = { joint: () => held(voices.struck({ size: .9, of: 'iron', hard: .22 }), 13).far(160), door: () => held(voices.struck({ size: 1.2, of: 'wood', hard: .25 }), 9).far(60), brake: () => held(voices.plate({ size: 1.4, of: 'iron', hard: .2 }), .8).far(90) }
 export function lasttrain(world) {
   const train = world.wonders.find(w => w.key === 'train'); if (!train) return part('train'); const base = world.tables?.height?.at?.(...train.at) ?? train.y ?? 2.4, rise = PLATFORM.y - base, S = world.now.train = { here: true, back: false, x: 0, y: 0, v: 0, since: 0, away: 0, joints: 0, shut: false, last: null, rise }, valley = carOf(world), placed = i => FIRST + PITCH * i + PANE / 2

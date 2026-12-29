@@ -63,10 +63,11 @@ const HAND = { x: 3.87, y: 1.50, z: -.25 }
 const strap = () => { const h = new Joinery(), x = windowAt(0) + HAND.x, z = CAR.sits + HAND.z, y = CAR.floor + HAND.y + .10; ringOf(h, x, 3.40, z, { long: 3.40 - y, r: .062 }); return h }
 // How wide and how deep all of it is at height y: round above, and below as wide as somebody who sits.
 const HAIR = { top: 1.505, bow: .27, wide: .465, deep: .155 }, hairAt = y => { const t = hold((HAIR.top - y) / HAIR.bow), k = Math.max(.03, 1 - (1 - t) ** 2.3) ** .5, low = hold((1.2 - y) / 1.2); return [HAIR.wide * k + .025 * low, HAIR.deep * k ** .8 + .035 * low] }
+// back: all of it lies behind her face. If it goes through her face, her eyes are gone, and what one sees is a skull.
 const haystack = () => {
-  const h = new Joinery(), back = -.145, rows = [0, .004, .014, .03, .052, .08, .115, .155, .20, .25, .32, .5, .8, 1.15, 1.485].map(v => HAIR.top - v), onto = (x, y) => { const [w, d] = hairAt(y), k = Math.max(0, 1 - Math.min(1, Math.abs(x) / w) ** 3) ** (1 / 3); return [x, y, back + d * k + .004] }; h.loft('black', rows.reverse().map(y => { const [w, d] = hairAt(y); return oval(36, w, d, 0, y, back, 3) }), { top: true })
-  // Two locks meet under her chin, so one sees her face and nothing else of her.
-  h.loft('black', [[1.045, .03], [1.10, .085], [1.165, .095], [1.205, .075], [1.222, .03]].map(([y, w]) => oval(14, w, .05, 0, y, .055, 2)), { top: true })
+  const h = new Joinery(), back = -.222, rows = [0, .004, .014, .03, .052, .08, .115, .155, .20, .25, .32, .5, .8, 1.15, 1.485].map(v => HAIR.top - v), onto = (x, y) => { const [w, d] = hairAt(y), k = Math.max(0, 1 - Math.min(1, Math.abs(x) / w) ** 3) ** (1 / 3); return [x, y, back + d * k + .004] }; h.loft('black', rows.reverse().map(y => { const [w, d] = hairAt(y); return oval(36, w, d, 0, y, back, 3) }), { top: true })
+  // Two locks meet under her chin, so one sees her face and nothing else of her. They must not cover her mouth, or it is a skull.
+  h.loft('black', [[.915, .03], [.97, .085], [1.04, .098], [1.082, .078], [1.100, .03]].map(([y, w]) => oval(14, w, .05, 0, y, .055, 2)), { top: true })
   // Parted in the middle and combed to both sides: every line of light begins at the parting, goes over the crown in a bow and then straight down.
   for (const s of [1, -1]) for (let k = 0; k < 7; k++) { const X = .115 + .053 * k, H = .20 + .012 * k, from = (k % 2 ? 23 : 12) * Math.PI / 180, end = .86 - .055 * ((k * 3) % 5), P = []; for (let i = 0; i <= 14; i++) { const a = from + (Math.PI / 2 - from) * i / 14; P.push(onto(s * X * Math.sin(a), HAIR.top - .008 - H * (1 - Math.cos(a)))) } const y0 = P.at(-1)[1]; for (let i = 1; i <= 5; i++) P.push(onto(s * (X + .004 * i), lerp(y0, end, i / 5))); h.pipe('bone', P, .0026, 5, false) } return h
 }

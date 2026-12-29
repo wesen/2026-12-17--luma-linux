@@ -16,7 +16,7 @@ The pictures are from night 1 at `--hour 22`. For the districts that are not com
 | 5 | [The Throat](#5-the-throat) | In the north | night | composed: six people stand across the way, and make themselves as narrow as a hand to let one through |
 | 6 | [The Red Gates](#6-the-red-gates) | Between the Throat and the Heap | night | composed: a line of people, each a tenth smaller than the one behind them, and the place at its end is free |
 | 7 | [The Heap](#7-the-heap) | In the middle | night | composed: somebody is folded in a suitcase, in a drawer, in a washtub, and at the top one suitcase is empty |
-| 8 | [The School](#8-the-school) | In the northwest | night | drawn: a corridor that has no end. Not yet in the real school |
+| 8 | [The School](#8-the-school) | In the northwest | night | composed: a corridor that has no end. The fourth satchel gets hair, and a little more each time, and from the sixth time on one hook is free |
 | 9 | [The Thousand Who Wait](#9-the-thousand-who-wait) | In the west | night | as the makers of the first night have left it, on white paper |
 | 10 | [The Dry River](#10-the-dry-river) | In the southwest | night | composed: two who fish for shadows, and the free place |
 
@@ -41,8 +41,9 @@ So the valley gets fuller with every night, and it is always oneself. At some po
 1. **Whoever stands still in this light, sits in the window a moment later.** It is a cut, as in a film: one looks in, and then one looks out. On the platform, in the light, stands somebody in one's own coat, and looks where one looks.
 2. **The doors close, and he stays.** One sees the whole valley once more, in one colour.
 3. **In the mountain it is dark outside.** There is nothing else to look at now, so all of them look at one. They bend forward to do it, because they cannot see past each other.
-4. **Behind the mountain is only white paper.** There stands everybody who has stayed in this night, in the order in which one has left them, each with his wrong measure. They look away over the plain. When the train is there, they turn round, and for the first time one sees a face. It is the same one each time, and it is a friendly one. The last of them is the one from the platform. He lifts an arm.
-5. **Then the train stands still, and the light goes out,** one window after the other, and those who sat there are gone with it. The last window is one's own. Then it is another night.
+4. **Behind the mountain is only white paper.** There stands everybody who has stayed in this night, in the order in which one has left them, each with his wrong measure. They look away over the plain. When the train is there, they turn round, and for the first time one sees a face. It is the same one each time, and it is a friendly one.
+5. **Before the last of them the train stops.** He is the one from the platform, and it is the same picture as at the beginning. Only now he has a face. He lifts an arm.
+6. **The light goes out,** one window after the other, and those who sat there are gone with it. The last window is one's own. Then it is another night.
 
 Whoever has never stood still in a free place meets only one person there: the one from the platform.
 
@@ -152,13 +153,15 @@ Whoever has never stood still in a free place meets only one person there: the o
 
 ![The School](pictures/districts/school.jpg)
 
-**What stays with you:** the desks that stand in rows outside in the rain.
+**What stays with you:** that one has walked straight on the whole time, and has seen the same six satchels again.
 
-**Land and light.** A long wooden house with one corridor and too many windows. The colour is the yellow of one window.
+**Land and light.** A long wooden house in the rain. Inside there is one corridor, and it is nothing but three lines, two rows of thin windows and six hooks. It is dry in there, and there is no colour.
 
-**The wrong measure.** The hair again, but alone: it hangs on the fourth hook, and in every round it is longer.
+**The wrong measure.** The hair again, but alone. The first time six satchels hang there. The second time a little hair has come out from under the flap of the fourth one, and the third time it hangs to the knee. Then there is only hair, and in the sixth round it has reached the floor. Nothing ever changes while one looks.
 
-**The free place.** One hook more than in all the other rounds, at the height of one's own shoulder.
+**The free place.** From the sixth round on there is one hook more, at the end of the row, as high as one's own shoulder. Whoever stands still before it stays there. In the next piece of the corridor he stands with his face to the wall, with hair down to the floor, and in the piece after that he stands there again.
+
+By the light of a lantern it is a corridor like any other, with a wall at both ends.
 
 ### 9. The Thousand Who Wait
 

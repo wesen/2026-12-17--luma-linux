@@ -9,7 +9,8 @@ import { CAR } from './carriage.js'
 import { here } from './heap.js'
 import { Joinery } from './joinery.js'
 import { FACE } from './necks.js'
-import { EVERY, EXIT, FIRST, PLAIN, TUNNEL } from './ride.js'
+import { hairDown } from './hairdown.js'
+import { carOf, EVERY, EXIT, FIRST, PLAIN, TUNNEL } from './ride.js'
 import { headed } from './slide.js'
 import { gazeFrom, personOf, standingOn, turned } from './standing.js'
 import { everybody, kindsOf, staysOf } from './stays.js'
@@ -28,9 +29,18 @@ const placeOf = (world, key) => { const k = orderOf(world).indexOf(key); return 
 // #region things
 let sheet = null, tube = null; const plain = () => sheet ??= (() => { const h = new Joinery(), a = 420; h.face('bone', [[-a, 0, -a], [a, 0, -a], [a, 0, a], [-a, 0, a]], [0, 1, 0]); return h.made('white plain') })()
 const tunnel = () => tube ??= (() => { const h = new Joinery(), l = TUNNEL.long, z = 2.1, a = -.6, b = 4.6; for (const s of [1, -1]) h.face('black', [[0, a, s * z], [l, a, s * z], [l, b, s * z], [0, b, s * z]], [0, 0, -s]); for (const y of [a, b]) h.face('black', [[0, y, -z], [l, y, -z], [l, y, z], [0, y, z]], [0, y > 0 ? -1 : 1, 0]); return h.made('tunnel') })()
+// Where the rails go into the mountain, a plain white box looks out of the slope, with a black opening. It is always there.
+let gate = null; const portal = () => gate ??= (() => {
+  const h = new Joinery(), a = -.4, l = 13, w = 2.95, i = 2.1, top = 5.5, high = 4.6, low = -3.2
+  h.face('bone', [[a, low, w], [a, low, -w], [a, 0, -w], [a, 0, w]], [-1, 0, 0]); h.face('bone', [[a, high, w], [a, high, -w], [a, top, -w], [a, top, w]], [-1, 0, 0])
+  for (const s of [1, -1]) { h.face('bone', [[a, 0, s * w], [a, 0, s * i], [a, high, s * i], [a, high, s * w]], [-1, 0, 0]); h.face('bone', [[a, low, s * w], [l, low, s * w], [l, top, s * w], [a, top, s * w]], [0, 0, s]); h.beam('black', [a, low, s * w], [a, top, s * w], .07, .07); h.beam('black', [a, top, s * w], [l, top, s * w], .07, .07) }
+  h.face('bone', [[a, top, w], [l, top, w], [l, top, -w], [a, top, -w]], [0, 1, 0]); h.beam('black', [a, top, w], [a, top, -w], .07, .07); for (const s of [1, -1]) h.face('black', [[a, -.6, s * i], [.1, -.6, s * i], [.1, high, s * i], [a, high, s * i]], [0, 0, -s]); h.face('black', [[a, high, i], [.1, high, i], [.1, high, -i], [a, high, -i]], [0, -1, 0]); return h.made('the mountain, open')
+})()
+// The slope would go through the car like a sheet of paper, so in the opening the land is left out of the picture (charted.js). Feet still feel it.
+export const openedFor = world => { const { on } = carOf(world), [a, b, c] = on(TUNNEL.from, -.5, 0), [d, e, f] = on(TUNNEL.from + 16, -.5, 0); return [[a, b, c, 2, d, e, f, 4.9]] }
 const shown = is => live(() => is() ? 1 : .0001)
 export function plainOf(world, rise) {
-  let all = part('behind the mountain').emit(part('the mountain from inside').emit(tunnel(), here).size(shown(() => rides(world) && !there(world))), aloft([[TUNNEL.from, 0, 0]]))
+  let all = part('behind the mountain').emit(part('the mountain from inside').emit(tunnel(), here).emit(portal(), here), aloft([[TUNNEL.from, 0, 0]]))
     .emit(part('the end of the tunnel').emit(tunnel(), here).size(shown(() => there(world) && rides(world).glide < 60)).follow(live(() => [EXIT - TUNNEL.long - (rides(world)?.glide ?? 0), PLAIN, 0])), here)
     .emit(part('the plain').emit(plain(), here).size(shown(() => there(world))), aloft([[0, PLAIN + rise - .02, 0]]))
   // Whatever somebody sits on has come with him.
@@ -42,7 +52,7 @@ export function plainOf(world, rise) {
 // #region people
 // One and the same face for all of them, and nobody has seen it yet.
 const MINE = { ...FACE, hair: 'cap', open: .86, smile: .17, old: 0, brows: .30, seed: 19 }, LIFTS = 16
-const people = new Map(), personOf_ = (key, how = {}) => { if (!people.has(key)) { const { measure = {}, pose = {} } = how, face = { ...MINE, ...measure.face?.hair && { hair: measure.face.hair, hang: measure.face.hang } }; people.set(key, personOf({ wear: 'coat', seed: 5, ...measure, face, plain: false }, { pose, lifts: key === 'rails' ? LIFTS : 0, more: headed(face) })) } return people.get(key) }
+const people = new Map(), personOf_ = (key, how = {}) => { if (!people.has(key)) { const { measure = {}, pose = {}, mane = null } = how, own = mane ? hairDown(mane) : () => [], face = { ...MINE, ...measure.face?.hair && { hair: measure.face.hair, hang: measure.face.hang } }; people.set(key, personOf({ wear: 'coat', seed: 5, ...measure, face, plain: false }, { pose, lifts: key === 'rails' ? LIFTS : 0, more: (() => { const head = headed(face); return (...of) => [...head(...of), ...own(...of)] })() })) } return people.get(key) }
 const standsThere = (stage, world, car, rise, key) => {
   const how = kindsOf(world).get(key) ?? {}, S = { yaw: Math.PI * .94, nod: 0, arm: 0 }
   return standingOn(stage, [[0, 0, 0, 0, 0]], { person: personOf_(key, how), name: `stayed, ${key}`, solid: false, near: 12, middle: 30, does(q, now) {
