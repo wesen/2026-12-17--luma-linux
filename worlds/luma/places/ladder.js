@@ -81,9 +81,8 @@ export default {
     deadlamp: ({ kit }) => kit.oldlamp().state({ lit: 0 }),
     flatstone: ({ kit }) => kit.boulder({ size: .62 }).size([1.55, .26, 1.35]),
     benchside: { make: ({ kit, part, points }) => part('benchside')
-      .emit(kit.bench({ seats: 2 }).size(1.02))
-      .emit(kit.warmcup({ size: 1.25 }).lift(.43), points([[.28, .02, 25]]))          // the cup from the snow. Somebody has left it here for you
-      .emit(kit.hat({ size: .52, ribbon: 'slate' }).lift(.44), points([[-.3, -.02, 0]])), swap: { wood: 'mint' } },
+      .emit(kit.bench({ seats: 2, of: 'wood' }).size(1.02))
+      .emit(kit.warmcup({ size: 1.25 }).lift(.43), points([[.28, .02, 25]])), swap: { wood: 'mint' } },          // the cup from the snow, and nothing beside it. Somebody has left it here for you
     cartload: ({ kit }) => kit.cart({ size: .82, tint: 'slate', wires: 'straight' }),
     jug: ({ kit }) => kit.jug({ ribs: 6 }).size(1.15),
     landing: ({ kit, part, points }) => part('landing')

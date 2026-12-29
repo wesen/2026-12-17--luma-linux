@@ -242,12 +242,13 @@ export const blankets = asks('kit.blankets', { slept: [true, true, true, false],
 // #endregion
 // #region bench
 // A plank on two stones, for so many people.
-export const bench = asks('kit.bench', { seats: 2 }, ({ seats }) => {
+// of: 'stone' is a slab that somebody has found. 'wood' is a plank that somebody has sawn off, with blunt ends.
+export const bench = asks('kit.bench', { seats: 2, of: 'stone' }, ({ seats, of }) => {
   const long = .35 + .62 * seats
-  const plank = stone({ width: long, height: .11, depth: .42, cuts: 7, block: 7, soft: .03, seed: 5 }).steps(4)
+  const sawn = 1.04 * long, plank = of === 'wood' ? box({ width: .085, height: sawn, depth: .44, edge: .02 }) : stone({ width: long, height: .11, depth: .42, cuts: 7, block: 7, soft: .03, seed: 5 }).steps(4)
   const foot = stone({ width: .34, height: .34, depth: .38, cuts: 10, block: 4, seed: 8 }).steps(3)
   return part('bench')
-    .emit(wooden(part('plank')).shape(plank).lift(.3).roll(-1.5))
+    .emit(of === 'wood' ? wooden(part('plank')).shape(plank).follow(() => [sawn / 2, .36, 0]).roll(88.5) : wooden(part('plank')).shape(plank).lift(.3).roll(-1.5))          // the grain runs along it
     .emit(stony(part('foot')).shape(foot), points([[-long * .34, 0, 20], [long * .34, .02, 80]]))
 })
 // #endregion
