@@ -3,6 +3,7 @@
 #   studio/crew.sh start <name> <brief.md>     makes a copy of the last commit and lets somebody work on the brief, until there is a report. Takes a while, so run it in the background.
 #                                              '<!-- frame: artist -->' in a brief adds ../docs/briefs/frame-artist.md. Pictures of the brief lie in a folder with its name, each with a .txt that says what it shows, and arrive as tmp/brief/
 #                                              '<!-- poses: 3512 3576 3622:-12:-12 -->' is the walk that studio/round.sh takes by itself, so that nobody has to think about cameras
+#                                              '<!-- ink: nine/scenes/mine.js -->' is for artists of Ninety-Nine: the file into which they write, and from which studio/round.sh takes its drawings
 #                                              '<!-- task: 12 -->' and '<!-- persona: lighting-artist -->' link the work to a task and a persona on the desk (desk.mjs)
 #   studio/crew.sh notes <name> <notes.md>     the same one goes on with their own work, with notes of the art director. Pictures lie in a folder with the name of the notes
 #   studio/crew.sh resume <name> ["..."]       somebody was interrupted before their report, for example because the computer was switched off. They go on in a new session, and hear this first. Give the same MODEL as before
@@ -60,8 +61,8 @@ case $act in
   start)
     [ -f "$3" ] || { echo "there is no brief '$3'"; exit 1; }; [ -e "$C" ] && { echo "$n is already there: $C"; exit 1; }
     for f in "${3%.md}"/*.{jpg,png}; do [ -e "$f" ] && [ ! -s "${f%.*}.txt" ] && { echo "Nobody knows what $(basename "$f") shows. Say it in one or two sentences in $(basename "${f%.*}").txt beside it: it stands below the picture on the desk, and the artist reads it too."; exit 1; }; done
-    mkdir -p "$CREW" && git clone -q --no-hardlinks "$ROOT" "$C" && rm -rf "$C/ttmp" "$C/docs/art-director-playbook.md" "$C/docs/briefs" && ln -s "$W/node_modules" "$C/worlds/node_modules" && printf 'tmp/\nsessions/\npersona/\nsheet.jpg\nnode_modules\n' >> "$C/.git/info/exclude"
-    mkdir -p "$C/persona/pictures" "$C/tmp" "$C/sessions"; f=$(grep -o "frame: [a-z]*" "$3" | head -1 | cut -d" " -f2); sed -n "s/^<!-- \(who\|why\|chapter\|task\|persona\): \(.*\) -->$/\1: \2/p" "$3" > "$C/tmp/about"; sed -n "s/^<!-- poses: \(.*\) -->$/\1/p" "$3" > "$C/tmp/poses"; echo "model: ${MODEL##*/}" | sed -E 's/:(off|minimal|low|medium|high|xhigh|max)$//' >> "$C/tmp/about"; { grep -v "^<!-- \(frame\|who\|why\|chapter\|task\|persona\|poses\): " "$3"; [ -n "$f" ] && cat "$ROOT/docs/briefs/frame-$f.md"; } > "$C/tmp/task.md"; [ -d "${3%.md}" ] && cp -r "${3%.md}" "$C/tmp/brief"; git -C "$C" -c user.name=crew -c user.email=crew@localhost add -A && git -C "$C" -c user.name=crew -c user.email=crew@localhost commit -q -m 'A copy for somebody who works on it'
+    mkdir -p "$CREW" && git clone -q --no-hardlinks "$ROOT" "$C" && rm -rf "$C/ttmp" "$C/docs/art-director-playbook.md" "$C/docs/briefs" "$C/docs/ninety-nine" && ln -s "$W/node_modules" "$C/worlds/node_modules" && printf 'tmp/\nsessions/\npersona/\nsheet.jpg\nnode_modules\n' >> "$C/.git/info/exclude"
+    mkdir -p "$C/persona/pictures" "$C/tmp" "$C/sessions"; f=$(grep -o "frame: [a-z]*" "$3" | head -1 | cut -d" " -f2); sed -n "s/^<!-- \(who\|why\|chapter\|task\|persona\): \(.*\) -->$/\1: \2/p" "$3" > "$C/tmp/about"; sed -n "s/^<!-- poses: \(.*\) -->$/\1/p" "$3" > "$C/tmp/poses"; sed -n "s/^<!-- ink: \(.*\) -->$/\1/p" "$3" > "$C/tmp/ink"; echo "model: ${MODEL##*/}" | sed -E 's/:(off|minimal|low|medium|high|xhigh|max)$//' >> "$C/tmp/about"; { grep -v "^<!-- \(frame\|who\|why\|chapter\|task\|persona\|poses\|ink\): " "$3"; [ -n "$f" ] && cat "$ROOT/docs/briefs/frame-$f.md"; } > "$C/tmp/task.md"; [ -d "${3%.md}" ] && cp -r "${3%.md}" "$C/tmp/brief"; git -C "$C" -c user.name=crew -c user.email=crew@localhost add -A && git -C "$C" -c user.name=crew -c user.email=crew@localhost commit -q -m 'A copy for somebody who works on it'
     work report.md "$(cat "$C/tmp/task.md")";;
   notes)
     [ -f "$3" ] || { echo "there are no notes '$3'"; exit 1; }; k=2; while [ -e "$C/persona/report-$k.md" ]; do k=$((k + 1)); done; cp "$3" "$C/tmp/notes.md"; cp "$3" "$C/persona/notes-$k.md"; [ -d "${3%.md}" ] && mkdir -p "$C/tmp/brief" && cp -r "${3%.md}/." "$C/tmp/brief/"; memory
@@ -85,7 +86,7 @@ The art director says: $3}";;
     [ $# -gt 0 ] || { echo "$n has the newest of everything"; exit 0; }
     for f in "$@"; do git -C "$C" diff --quiet HEAD -- "$f" || { echo "$n has changed $f, so it stays as it is"; exit 1; }; mkdir -p "$(dirname "$C/$f")"; done
     for f in "$@"; do cp -p "$ROOT/$f" "$C/$f.new" && mv "$C/$f.new" "$C/$f"; done; git -C "$C" add -- "$@"; git -C "$C" -c user.name=workshop -c user.email=workshop@localhost commit -q -m 'From the workshop' -- "$@" && echo "$n has the newest version of $# files"
-    mkdir -p "$C/tmp/mend"; (cd "$C/worlds" && node studio/look.mjs "$C/tmp/mend" --friend 600 2>&1 | grep FAILED) && echo "The camera of $n fails now. Look at it at once, or they will search for the mistake in their own work.";;
+    mkdir -p "$C/tmp/mend"; (cd "$C/worlds" && if [ -s "$C/tmp/ink" ]; then node studio/ink.mjs "$C/tmp/mend" --thing "chest()" 2>&1 | grep -v '^thing-1 .* quiet'; else node studio/look.mjs "$C/tmp/mend" --friend 600 2>&1 | grep FAILED; fi) && echo "The camera of $n fails now. Look at it at once, or they will search for the mistake in their own work.";;
   inside) shift 2; box "$@";;
   state)
     for c in "$CREW"/*/; do n=$(basename "$c"); python3 - "$c" "$n" <<'PY'
@@ -108,5 +109,5 @@ PY
     r=${3:-$(ls "$C/persona/pictures" | grep -o '^r[0-9]*' | tr -d r | sort -n | tail -1)}; montage "$C"/persona/pictures/r"$r"-*.jpg -tile 3x -geometry 640x400+4+4 -background '#222' "$C/sheet.jpg" && echo "$C/sheet.jpg: round $r, from left to right: $(cd "$C/persona/pictures" && ls r"$r"-*.jpg | tr '\n' ' ')";;
   diff) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD -- worlds docs;;          # new files count as well
   take) git -C "$C" add -AN -- worlds docs; git -C "$C" diff HEAD --binary -- worlds docs > "$C/tmp/work.patch" && git -C "$ROOT" apply --3way "$C/tmp/work.patch" && git -C "$ROOT" diff --stat HEAD | tail -8;;
-  *) sed -n 2,15p "$0";;
+  *) sed -n '2,/^W=/p' "$0" | grep '^#';;
 esac

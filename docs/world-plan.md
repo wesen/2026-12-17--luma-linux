@@ -1,5 +1,7 @@
 # The plan of the world
 
+<!-- lead: One day and one walk of 3.7 kilometres, from the last hour of a night to the next sunrise. These are its twelve chapters, in the order in which one comes through them. -->
+
 *What each of the twelve chapters is about, and what one should remember of it*
 
 The [art director's guidebook](art-directors-guidebook.md) says **how** to compose a place. This plan says **what**. It is short on purpose. Read it before you touch a chapter, and change it when you have found something better.

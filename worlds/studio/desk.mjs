@@ -1,5 +1,7 @@
 // The desk of the art director: everything that happens in the studio, in one SQLite file (../.studio/studio.db) and on one page in the browser. It only listens on this computer. From worlds/:
-//   node studio/desk.mjs serve [port]                                      http://localhost:8299
+//   node studio/desk.mjs serve [port] [--plan ../docs/ninety-nine/plan.md]    http://localhost:8299. --plan: the chapters of another world than the long walk
+//   node studio/desk.mjs import <file.json>                                personas, projects and tasks for a new studio, such as nine/studio.json. What is there already stays as it is
+//   node studio/desk.mjs export <file.json>                                the personas of this studio, for another one
 //   node studio/desk.mjs show <name> <picture> "what it shows, and why it was taken" --verdict "how good it is, and why" --next "what follows from it" [--about <person>] [--who "..."] [--model "..."]
 //   node studio/desk.mjs say <person> <round> [--note "what it shows"] [--verdict "how good it is, and why"] [--next "what follows from it"]        the art director about a round of somebody else
 //   node studio/desk.mjs decide <person> taken|aside "what becomes of the work, and why"
@@ -19,7 +21,7 @@
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {execFileSync} from 'node:child_process'
-import {closeSync, constants, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync} from 'node:fs'
+import {closeSync, constants, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync, writeFileSync} from 'node:fs'
 import {basename, dirname, extname, join, relative, resolve} from 'node:path'
 import {html} from './markdown.mjs'
 import {studio, stateOf, Wrong} from './desk-tasks.mjs'
@@ -35,6 +37,9 @@ CREATE TABLE IF NOT EXISTS chapter(id TEXT PRIMARY KEY, n INTEGER, name TEXT, ho
 `)
 if (!db.prepare("SELECT 1 FROM pragma_table_info('round') WHERE name = 'verdict'").get()) db.exec('ALTER TABLE round ADD COLUMN verdict TEXT')
 db.exec(`INSERT OR IGNORE INTO person(id, title, who, model, why) VALUES('director', 'Art director', 'art director', 'Claude Opus 5.6', 'Drafts, drawings for the briefs, comparisons and tests.');`)
+/** Who is really at work. If the computer is switched off, nobody writes down that somebody has stopped. */
+const busy = () => { try { return new Set([...execFileSync('pgrep', ['-af', 'crew.sh inside'], {encoding: 'utf8'}).matchAll(/crew\.sh inside (\S+) /g)].map(m => m[1])) } catch { return new Set() } }
+let atWork = new Set()
 const known = new Map(), sql = q => { if (!known.has(q)) known.set(q, db.prepare(q)); return known.get(q) }, run = (q, ...v) => sql(q).run(...v), all = (q, ...v) => sql(q).all(...v), one = (q, ...v) => sql(q).get(...v), desk = studio(db, {run, all, one})
 run(`UPDATE person SET thinking = 'max' WHERE id = 'director' AND thinking IS NULL`)
 const text = f => { try { return readFileSync(f, 'utf8') } catch { return '' } }, list = (d, how) => { try { return readdirSync(d, how) } catch { return [] } }, when = f => { try { return Math.round(statSync(f).mtimeMs) } catch { return 0 } }, isPicture = f => /\.(jpe?g|png)$/i.test(f)
@@ -66,7 +71,7 @@ function hear(file) {
 function collectPerson(id) {
   const c = join(CREW, id), task = text(join(c, 'tmp/task.md')); if (!task) return
   const lines = `${text(join(c, 'tmp/about'))}\n${text(join(BRIEFS, id + '.md'))}`, about = w => lines.match(new RegExp(`^(?:<!-- )?${w}: (.+?)(?: -->)?$`, 'm'))?.[1] ?? null
-  const times = text(join(c, 'tmp/times')).split(/\s+/).filter(Boolean).map(Number); let seconds = 0; for (let i = 0; i < times.length; i += 2) seconds += (times[i + 1] ?? Date.now() / 1000) - times[i]
+  const times = text(join(c, 'tmp/times')).split(/\s+/).filter(Boolean).map(Number); if (times.length % 2 && !atWork.has(id) && Date.now() / 1000 - times.at(-1) > 20) times.push(Math.round(Math.max(times.at(-1) * 1000, ...list(join(c, 'sessions'), {recursive: true}).filter(f => f.endsWith('.jsonl')).map(f => when(join(c, 'sessions', f)))) / 1000)); let seconds = 0; for (let i = 0; i < times.length; i += 2) seconds += (times[i + 1] ?? Date.now() / 1000) - times[i]
   const [brief, rules] = task.split(/\n(?=## How we work)/), records = list(join(c, 'sessions'), {recursive: true}).filter(f => f.endsWith('.jsonl')).map(f => hear(join(c, 'sessions', f))), steps = records.reduce((s, h) => s + h.steps, 0), thinking = records.map(h => h.level).filter(Boolean).sort((a, b) => b.at - a.at)[0]?.is ?? null
   run(`INSERT INTO person(id, title, who, persona, model, chapter, why, works, seconds, steps, started, ended) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET title = excluded.title, who = excluded.who, persona = excluded.persona, model = excluded.model, chapter = excluded.chapter, why = excluded.why, works = excluded.works, seconds = excluded.seconds, steps = excluded.steps, started = excluded.started, ended = excluded.ended`,
     id, task.match(/^# (.+)$/m)?.[1] ?? id, about('who') ?? 'persona', task.match(/\*\*Who you are\.\*\*\s*(.+)/)?.[1] ?? '', about('model')?.replace(/:(off|minimal|low|medium|high|xhigh|max)$/, '') ?? 'deepseek-4.1-flash', about('chapter'), about('why'), times.length % 2, Math.round(seconds), steps, (times[0] ?? 0) * 1000, times.length % 2 ? 0 : (times.at(-1) ?? 0) * 1000)
@@ -81,16 +86,16 @@ function collectPerson(id) {
   }
   for (const [key, {n, at}] of rounds) run('INSERT INTO round(person, key, n, at, note, next) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET at = excluded.at, note = excluded.note, next = excluded.next', id, key, n, at, text(join(dir, `r${key}.txt`)).trim() || null, text(join(dir, `r${key}.next.txt`)).trim() || null)
 }
-let plan = 0
-/** The twelve chapters, from docs/world-plan.md. */
+let plan = 0, PLAN = join(root, 'docs/world-plan.md'), lead = ''; const ours = () => PLAN === join(root, 'docs/world-plan.md')
+/** The chapters of the world, from docs/world-plan.md or from the plan of another world: one line in the table and one part "### 1. Name" for each. A line <!-- lead: ... --> stands on top of the page. */
 function collectWorld() {
-  const f = join(root, 'docs/world-plan.md'), at = when(f); if (at === plan) return; plan = at; const t = text(f)
+  const f = PLAN, at = when(f); if (at === plan) return; plan = at; const t = text(f), base = relative(root, dirname(f)); lead = t.match(/^<!-- lead: (.+) -->$/m)?.[1] ?? ''; run('DELETE FROM chapter')
   for (const [, n, name, meters, hour, state] of t.matchAll(/^\| (\d+) \| \[(.+?)\]\(.*?\) \| (.+?) \| (.+?) \| (.+?) \|$/gm)) {
     const part = t.split(new RegExp(`^### ${n}\\. .*$`, 'm'))[1]?.split(/^##/m)[0] ?? '', picture = part.match(/!\[.*?\]\((.+?)\)/)?.[1] ?? '', get = r => part.match(r)?.[1]?.trim() ?? ''
-    run('INSERT OR REPLACE INTO chapter(id, n, name, hour, meters, sentence, stays, land, state, picture) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', basename(picture, '.jpg') || String(n), +n, name, hour, meters, get(/^> (.+)$/m), get(/\*\*What stays with you:\*\* (.+)/), get(/\*\*Land and light\.\*\* (.+)/), state, `docs/${picture}`)
+    run('INSERT OR REPLACE INTO chapter(id, n, name, hour, meters, sentence, stays, land, state, picture) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', basename(picture, '.jpg') || String(n), +n, name, hour, meters, get(/^> (.+)$/m), get(/\*\*What stays with you:\*\* (.+)/), get(/\*\*Land and light\.\*\* (.+)/), state, join(base, picture))
   }
 }
-const collect = () => { for (const id of list(CREW)) try { collectPerson(id) } catch (e) { console.log(`${id}: ${e.message}`) } try { collectWorld(); desk.follow() } catch (e) { console.log(e.message) } }
+const collect = () => { atWork = busy(); for (const id of list(CREW)) try { collectPerson(id) } catch (e) { console.log(`${id}: ${e.message}`) } try { collectWorld(); desk.follow() } catch (e) { console.log(e.message) } }
 
 // ---------------------------------------------------------------- what the page asks for
 const places = names => { const at = [...new Set(names.map(f => f.replace(/^.*\//, '').replace(/^r\d+-/, '').match(/^(\d+)/)?.[1]).filter(Boolean))].map(Number).sort((a, b) => a - b); return at.length > 1 ? `the places at ${at.slice(0, -1).join(', ')} and ${at.at(-1)} meters along the way` : at.length ? `the place at ${at[0]} meters along the way` : 'work in progress' }
@@ -107,10 +112,10 @@ function state() {
     const then = r.n ? noteOf.get(r.person + '\n' + (r.n + 1)) : null; p.round = Math.max(p.round ?? 0, r.n ?? 0)
     items.push({id: `${r.person}/${r.key}`, who: r.person, round: r.n, at: r.at, about: r.about, own: !!r.note, what: (r.note ?? r.said_note ?? `This shows ${places(mine.map(q => q.name))}.`) + (sheets.length && r.n > 1 && r.person !== 'director' ? ' The round before is always above the new one.' : ''), follows: r.said_next ?? r.next ?? (then ? `Then this was changed: ${then}` : ''), ...words(r, r.n ? own.get(r.person + '\n' + (r.n + 1)) : null, mine), above: !!(sheets.length && r.n > 1 && r.person !== 'director'), verdict: r.verdict ?? '', images: shown.map(q => ({url: `/picture/${q.id}`, w: q.w, h: q.h}))})
   }
-  return {people, items, ...desk.state(t => html(t, links(root))), chapters: all('SELECT * FROM chapter ORDER BY n'), composed: list(join(root, 'worlds/luma/places')).filter(f => f.endsWith('.js') && /^  land: \{/m.test(text(join(root, 'worlds/luma/places', f)))).map(f => basename(f, '.js'))}
+  return {people, items, ...desk.state(t => html(t, links(root))), chapters: all('SELECT * FROM chapter ORDER BY n'), lead, composed: !ours() ? null : list(join(root, 'worlds/luma/places')).filter(f => f.endsWith('.js') && /^  land: \{/m.test(text(join(root, 'worlds/luma/places', f)))).map(f => basename(f, '.js'))}
 }
-const PAPERS = [['docs/world-plan.md', 'The plan of the world', 'What each of the twelve chapters is about, and what one should remember of it.'], ['docs/art-directors-guidebook.md', 'The guidebook for artists', 'Every artist gets it. Rules, recipes, tools, and what others have learned.'], ['docs/art-director-playbook.md', 'The playbook for the director', 'How to give tasks to persona agents, how to judge their work, and what our experiments have shown.'], ['worlds/luma/places/README.md', 'All words on one page', 'What an artist can write about a place, with values that work.'], ...list(BOOK).filter(f => f.endsWith('.md')).sort().map(f => [join(BOOK, f), basename(f, '.md'), 'The long story, in the vault.']), ['docs/briefs/visitor.md', 'The questions for visitors', 'They look at pictures without any explanation, and say what they see.']]
-const OPEN = [join(root, 'docs'), join(root, 'worlds/luma/places'), GALLERY, BOOK]
+const PAPERS = [['docs/ninety-nine/README.md', 'The letter to the next art director', 'Ninety-Nine, the horror world: what it is, how it has to look, and how to begin.'], ['docs/ninety-nine/plan.md', 'The plan of Ninety-Nine', 'Its ten districts, and what one should remember of each.'], ['worlds/nine/README.md', 'How to draw in Ninety-Nine', 'What every ink artist reads first: the laws, and all the words.'], ['worlds/nine/game/NINE.md', 'The first brief of Ninety-Nine', 'What the makers of the first night were told.'], ['docs/world-plan.md', 'The plan of the world', 'What each of the twelve chapters is about, and what one should remember of it.'], ['docs/art-directors-guidebook.md', 'The guidebook for artists', 'Every artist gets it. Rules, recipes, tools, and what others have learned.'], ['docs/art-director-playbook.md', 'The playbook for the director', 'How to give tasks to persona agents, how to judge their work, and what our experiments have shown.'], ['worlds/luma/places/README.md', 'All words on one page', 'What an artist can write about a place, with values that work.'], ...list(BOOK).filter(f => f.endsWith('.md')).sort().map(f => [join(BOOK, f), basename(f, '.md'), 'The long story, in the vault.']), ['docs/briefs/visitor.md', 'The questions for visitors', 'They look at pictures without any explanation, and say what they see.']]
+const OPEN = [join(root, 'docs'), join(root, 'worlds/luma/places'), join(root, 'worlds/nine'), GALLERY, BOOK].filter(existsSync)
 /** A file that may be shown: a paper or a picture in one of the open folders. */
 function openFile(p) { const f = resolve(root, p); if (!existsSync(f)) return null; const r = realpathSync(f); return OPEN.some(o => r.startsWith(realpathSync(o) + '/')) && /\.(md|txt|jpe?g|png)$/i.test(r) ? r : null }
 const links = dir => ({picture: u => /^https?:/.test(u) ? u : `/file?p=${encodeURIComponent(resolve(dir, decodeURI(u)))}`, page: u => { if (/^https?:/.test(u)) return u; if (u.startsWith('#')) return u; const [f, part] = u.split('#'), to = resolve(dir, decodeURI(f)); return to.endsWith('.md') && openFile(to) ? `#/paper/${encodeURIComponent(to)}${part ? '/' + part : ''}` : '#/papers' }})
@@ -153,7 +158,7 @@ function serve(port) {
 const [what, ...rest] = process.argv.slice(2), args = [], opt = {}; for (let i = 0; i < rest.length; i++) rest[i] === '--peek' ? opt.peek = true : rest[i].startsWith('--') ? opt[rest[i].slice(2)] = rest[++i] : args.push(rest[i])
 const sentence = (s, n, ask) => { if ((s ?? '').trim().split(/\s+/).filter(Boolean).length < n) { console.error(ask); process.exit(1) } return s.trim() }, person = id => { if (!one('SELECT 1 FROM person WHERE id = ?', id)) { console.error(`There is nobody called '${id}'. There are: ${all('SELECT id FROM person').map(p => p.id).join(', ')}`); process.exit(1) } return id }
 const usage = () => { console.log(text(import.meta.filename).split(/\n(?!\/\/)/)[0].split('\n').map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(1) }
-try { if (what === 'serve') serve(+(args[0] ?? 8299))
+try { if (what === 'serve') { if (opt.plan) { PLAN = resolve(opt.plan); if (!existsSync(PLAN)) usage() } serve(+(args[0] ?? 8299)) }
 else if (what === 'show') {
   const [name, file, shows] = args, follows = opt.next; if (!existsSync(file ?? '')) usage()
   sentence(shows, 15, 'Write a little paragraph: what does this picture show, in which context was it taken, and what is it for?'); sentence(opt.verdict, 5, 'And what is your verdict? Say how good it is, and why: --verdict "..."'); sentence(follows, 5, 'And what follows from it? Say what will be done because of it: --next "..."'); if (opt.about) person(opt.about)
@@ -166,5 +171,9 @@ else if (what === 'show') {
 } else if (what === 'decide') { const [id, d, why] = args; person(id); if (!['taken', 'aside'].includes(d)) usage(); run('INSERT INTO decision(person, at, what, text) VALUES(?, ?, ?, ?)', id, +(opt.at ?? Date.now()), d, sentence(why, 8, 'Say what becomes of the work, and why.')); desk.follow(); console.log('decided') }
 else if (what === 'person') { const [id] = args; if (!id) usage(); run('INSERT OR IGNORE INTO person(id, title, ended) VALUES(?, ?, ?)', id, id, Date.now()); for (const k of ['title', 'who', 'why', 'model', 'chapter', 'persona', 'seconds', 'thinking']) if (opt[k] !== undefined) db.prepare(`UPDATE person SET ${k} = ? WHERE id = ?`).run(opt[k], id); if (opt['persona-id'] !== undefined) desk.setPersonas(id, opt['persona-id']); console.log(id) }
 else if (what === 'paper') { const [id, kind, file, title] = args; person(id); if (!existsSync(file ?? '')) usage(); const n = one('SELECT n FROM paper WHERE person = ? AND kind = ? AND title = ?', id, kind, title ?? '')?.n ?? (one('SELECT max(n) m FROM paper WHERE person = ? AND kind = ?', id, kind).m ?? 0) + 1; putPaper(id, kind, n, title ?? kind, text(file), when(file)); console.log(`${kind} ${n}`) }
+else if (what === 'import') { if (!existsSync(args[0] ?? '')) usage(); const {personas = [], projects = [], tasks = []} = JSON.parse(text(args[0])), n = {personas: 0, projects: 0, tasks: 0}, there = (table, id) => one(`SELECT 1 FROM ${table} WHERE id = ?`, id)
+  for (const {id, ...q} of personas) if (!there('persona', id)) { desk.put('persona', id, q, 'art director', {add: true}); n.personas++ } for (const {id, ...q} of projects) if (!there('project', id)) { desk.put('project', id, q, 'art director', {add: true}); n.projects++ }
+  for (const q of tasks) if (!one('SELECT 1 FROM task WHERE title = ?', q.title)) { desk.put('task', null, q, 'art director'); n.tasks++ } console.log(`${n.personas} personas, ${n.projects} projects and ${n.tasks} tasks are new`) }
+else if (what === 'export') { if (!args[0]) usage(); const personas = all(`SELECT id, name, profession, text, looks, hates, unknown FROM persona WHERE state = 'active' ORDER BY created, rowid`).map(p => Object.fromEntries(Object.entries(p).filter(([, v]) => v))); writeFileSync(args[0], JSON.stringify({personas}, null, 1) + '\n'); console.log(`${personas.length} personas are in ${args[0]}`) }
 else if (what === 'ask') { for (const r of db.prepare(args[0]).all()) console.log(Object.values(r).map(v => String(v ?? '').replace(/\s+/g, ' ').slice(0, 160)).join(' | ')) }
 else if (!desk.verb(what, args, opt)) usage() } catch (e) { if (!(e instanceof Wrong)) throw e; console.error(e.message); process.exit(1) }
