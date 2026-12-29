@@ -115,9 +115,13 @@ export const gaps = ({ steep = 58, wide = 3.9, high = 3.5, seed = 1 } = {}) => p
 // Where they lie. Nothing lies on the way or on the stair, and a cluster that is close to the way stands above its wall or hangs below its edge. kept.keeps(x, y, z): this place belongs to somebody else (hillface.js).
 const STEEPS = [56, 68], KINDS = 5
 export const kept = { keeps: null }
+// How far each kind of cluster reaches from its middle, in meters: to its left and its right, down and up the slope, and out of it. Measured, not guessed: some things stick out much farther than the patch on which they lie (checks/inside.mjs says when this is no longer true).
+const REACH = [[-3.0, 2.8, -2.8, 2.0, 1.6], [-2.4, 2.9, -2.2, 2.7, 1.1], [-2.3, 2.2, -2.8, 2.6, 1.6], [-2.3, 2.6, -2.4, 2.8, 1.4], [-2.7, 2.6, -2.1, 2.2, 1.4], [-2.1, 2.6, -2.4, 2.5, 1.2], [-1.9, 3.2, -2.5, 3.0, 1.4], [-2.1, 2.3, -2.9, 2.8, 1.2], [-2.2, 2.5, -2.8, 2.4, 1.3], [-2.2, 2.7, -1.9, 2.3, 1.3]]
+// Does a way go through it? Whoever walks there needs his own width, up to his eyes. In the fourth night one came down from the top right through a cart.
+const across = (ways, at, turn, size, i, room = .28, highs = [.4, 1.1, 1.7]) => { const R = REACH[i], s = STEEPS[Math.floor(i / KINDS)] / 360 * TAU, c = Math.cos(turn), n = Math.sin(turn), own = room / size; return ways.some(p => { const dx = p.x - at[0], dy = p.y - at[1], dz = p.z - at[2]; if (Math.abs(dx) > 5 || Math.abs(dz) > 5 || Math.abs(dy) > 5) return false; const X = (dx * c - dz * n) / size, Z = (dx * n + dz * c) / size; if (X < R[0] - own || X > R[1] + own) return false; return highs.some(h => { const Y = (dy + h) / size, v = Y * Math.sin(s) - Z * Math.cos(s), o = Y * Math.cos(s) + Z * Math.sin(s); return v > R[2] - own && v < R[3] + own && o > -1.2 && o < R[4] + own }) }) }
 const free = (ways, x, y, z, room) => !ways.some(p => Math.abs(p.x - x) < room && Math.abs(p.z - z) < room && p.y - y < 2.4 && y - p.y < 3.2 && Math.hypot(p.x - x, p.z - z) < room)
 let laid = null
-function places(world) {
+export function places(world) {
   if (laid?.world === world) return laid.out; const down = world.options.water, out = [], big = [], ways = (world.trails?.all ?? []).flatMap(w => w.points).filter(p => p.x * p.x + p.z * p.z < 4600), stairs = ways.filter(p => p.on !== 'shell'), high = world.tables.height.at
   const put = (d, y, name, size, sink = 0, turn = 0) => { const { at, out: n } = onSide(d, y, -sink); return [name, at[0], y, at[2], Math.atan2(n[0], n[2]) + turn, size, n] }
   // The large ones first, at places that somebody has chosen: their outlines stand on the left and on the right of whoever comes up from the fields, and above whoever goes up.
@@ -127,7 +131,8 @@ function places(world) {
       const d = (i + .5 * (row % 2) + .3 * (luck(i, row, 3) - .5)) / n * 360, h = y + 1.1 * (luck(i, row, 4) - .5), t = turnAt(d); let gap = 99; for (let k = 0; k < 4; k++) if (t + k <= SPIRAL.turns) { const e = h - ledge(t + k); gap = Math.min(gap, e > 0 ? e - .4 : -e - 1.1) } if (gap < .75) continue
       // Dense beside the way and in some places between, and bare black slopes in the middle of all.
       const crowd = .62 * hold((5.5 - gap) / 4) + .55 * hold(.5 + 1.7 * wavy(d / 13, h / 9, 1, 91)); if (luck(i, row, 5) > .1 + crowd) continue; const { at, out: up } = onSide(d, h, 0); if (high(at[0], at[2]) + down < h - 2.5 || !free(stairs, at[0], h, at[2], 2.2) || big.some(q => Math.hypot(q[1] - at[0], q[2] - h, q[3] - at[2]) < (q[0] === 'car' ? 5.6 : 3.4)) || !world.chart && kept.keeps?.(at[0], h, at[2])) continue
-      const slope = Math.acos(hold(up[1], 0, 1)) / TAU * 360, k = slope < 62 ? 0 : 1; out.push([`pile ${k * KINDS + Math.floor(luck(i, row, 6) * KINDS)}`, at[0], h, at[2], Math.atan2(up[0], up[2]), .86 + .3 * luck(i, row, 7), up])
+      const slope = Math.acos(hold(up[1], 0, 1)) / TAU * 360, k = (slope < 62 ? 0 : 1) * KINDS + Math.floor(luck(i, row, 6) * KINDS), size = .86 + .3 * luck(i, row, 7), turn = Math.atan2(up[0], up[2]); if (across(stairs, [at[0], h, at[2]], turn, size, k) || across(ways, [at[0], h, at[2]], turn, size, k, 0, [1.6])) continue;          // beside the wide way up they may lie close, as long as they leave one's eyes free
+      out.push([`pile ${k}`, at[0], h, at[2], turn, size, up])
     } y += 2.5
   }
   laid = { world, out: [...big, ...out] }; return laid.out
