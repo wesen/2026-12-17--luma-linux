@@ -5,7 +5,7 @@ import { SAYS } from '../landmarks.js'
 import { ground, living } from './built.js'
 import { floorOf, solidRoom, waitingIn } from '../waiting.js'
 import { ROOM } from '../waitroom.js'
-import { axisOf } from '../valley.js'
+import { axisOf, WAITER } from '../valley.js'
 import { lerp, soft } from '../earth.js'
 
 // On night 1 u is east and v is south, both from [2, 168]. The platform lies on the side of the valley, the rails behind it, and behind the rails the slope.
@@ -15,8 +15,8 @@ const YARD = 2.4, FIELDS = .5
 // The floor of the waiting room (waiting.js) is a second one.
 const from = w => { const t = (w.turn ?? 0) / 57.29578, s = Math.sin(t), c = Math.cos(t); return (x, z) => [w.at[0] + x * c + z * s, PLATFORM.y, w.at[1] - x * s + z * c] }
 export const edgeOf = wonders => ['train', 'waitroom'].map(key => wonders.find(q => q.key === key)).flatMap((w, i) => { if (!w) return []; const to = from(w); return [i ? floorOf(to) : { from: to(-11.6, 2.7), to: to(12.4, 2.7), wide: 2.4, on: 'wood', how: 'boards' }] })
-// Where somebody waits on the wide wall: 25 meters from where the wall begins, with his back to the train.
-export const waits = place => axisOf(place).at(25)
+// Where somebody waits on the wide wall, with his back to the train.
+export const waits = place => axisOf(place).at(WAITER)
 export const landing = {
   key: 'landing', title: called('landing', 'districts').name, radius: 36, slot: 'south',
   says: called('landing', 'districts').told,

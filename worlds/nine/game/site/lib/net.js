@@ -23,7 +23,7 @@ import { inGorge } from './regions/throat.js'
 const field = list => list.map(([u, v]) => [50 + u, 104 + v])
 export const NET = {
   landing: [
-    { key: 'axis', kind: 'trodden', title: 'Straight ahead', ends: ['ring', null], spoke: 'south', legs: [['land', [[0, 160], [0, 152], [0, 140], [0, 120], [0, 100], [0, 80], [0, 66]], { straight: true }]],
+    { key: 'axis', kind: 'trodden', title: 'Straight ahead', ends: ['ring', null], spoke: 'south', legs: [['land', [[0, 160], [0, 152], [0, 140], [0, 137.5], [.75, 135.5], [.95, 133], [.75, 130.5], [0, 128.5], [0, 120], [0, 100], [0, 80], [0, 66]], { straight: true }]],          // at [0, 133] somebody stands in the middle of it (waiting.js)
       clue: 'A wide wall of earth goes straight through the water, to the Heap.', stay: 'The platform goes on, past the last lamp.' },
   ],
   fen: [

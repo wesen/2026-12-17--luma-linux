@@ -5,7 +5,7 @@ import { cheapest, calm, evenly, mover, FOOT } from './atlas.js'
 import { outer, inner, ledge, axis, onLedge, turnAt, broken, edgeOut, shapeAt, SPIRAL, COLUMN, HALL } from './whorl.js'
 import { GATES, COURT, gatesOf } from './regions/hollow.js'
 import { ROPES, DOWN } from './regions/throat.js'
-import { axisOf } from './valley.js'
+import { axisOf, WAITER, waysPast } from './valley.js'
 import { NET } from './net.js'
 import { placeFinds, afoot, finds as FINDS } from './finds.js'
 
@@ -265,7 +265,8 @@ export function journey(sketch, options, { region, wonders, flows, rock = null }
     // Some ways have been composed for the first night only.
     if (spec.first) return null
     // The wide wall goes from the halt straight to the Heap, wherever both of them are tonight. Where the land rises before it, it ends.
-    if (spec.key === 'axis') { const { at, long: far } = axisOf(place); let long = 0; while (long < far && (long < 9 || land(...at(long)) < 2.2)) long += 2; if (long < 24) return null; const n = Math.ceil(long / 12); return { ...spec, legs: [['land', Array.from({ length: n + 1 }, (_, i) => ({ here: at(long * i / n) })), { straight: true }]] } }
+    if (spec.key === 'axis') { const { at, long: far } = axisOf(place); let long = 0; while (long < far && (long < 9 || land(...at(long)) < 2.2)) long += 2; if (long < 24) return null; const n = Math.ceil(long / 12), [ax, az] = at(0), [bx, bz] = at(1), side = s => { const [x, z] = at(s), off = waysPast(s); return [x - (bz - az) * off, z + (bx - ax) * off] }          // around whoever stands there
+      const spots = [...Array.from({ length: n + 1 }, (_, i) => long * i / n).filter(s => Math.abs(s - WAITER) > 5), ...[-4.5, -2.5, -1.2, 0, 1.2, 2.5, 4.5].map(d => WAITER + d).filter(s => s < long)].sort((p, q) => p - q); return { ...spec, legs: [['land', spots.map(s => ({ here: side(s) })), { straight: true }]] } }
     // To the crack, from wherever the nearest way is. The stair to it belongs to the hidden way that begins there, and both ways around the shell begin in front of this stair.
     if (['stones', 'crack', 'footwest', 'footeast'].includes(spec.key)) {
       const q = crack(); if (!q) return null; const { foot, before, stair } = q; if (spec.key === 'stones') return q.direct ? null : { ...spec, from: 170, legs: [['land', before]] }

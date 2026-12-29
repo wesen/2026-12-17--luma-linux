@@ -35,6 +35,8 @@ export const course = (points, closer = 6) => {
 // place: the district of the halt. Gives { from, to, long, at(meters) => [x, z] }.
 export const axisOf = place => { const from = place.place(-2, -10), l = Math.hypot(...from), at = s => from.map(v => v * (l - s) / l); return { from, to: at(l - 65), long: l - 65, at } }
 export const DAM = { half: 1.7, y: .8 }
+// So many meters after its beginning somebody stands in the middle of it and waits (waiting.js). waysPast(s): so far to the side the way over the wall runs there.
+export const WAITER = 25, waysPast = s => { const t = Math.min(1, Math.max(0, 1 - Math.abs(s - WAITER) / 4)); return .95 * t * t * (3 - 2 * t) }
 export function damOf(place) { const { from, long } = axisOf(place), l = Math.hypot(...from), dx = -from[0] / l, dz = -from[1] / l; return (x, z) => { const s = (x - from[0]) * dx + (z - from[1]) * dz; if (s < -4 || s > long + 4) return -99; const d = Math.abs((x - from[0]) * dz - (z - from[1]) * dx); return d > 6 ? -99 : DAM.y - 1.15 * Math.max(0, d - DAM.half) } }
 // #endregion
 
