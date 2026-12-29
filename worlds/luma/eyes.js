@@ -96,7 +96,7 @@ export class TwoEyes extends binocular(Stage) {
   // Draws only these things of the scene.
   only(some, camera) {
     if (!some.length) return
-    const rest = [...this.copies.children, ...this.scene.children].filter(o => o.visible && o !== this.copies && !some.includes(o)); for (const o of rest) o.visible = false
+    const these = new Set(some), rest = [...this.copies.children, ...this.scene.children].filter(o => o.visible && o !== this.copies && !these.has(o)); for (const o of rest) o.visible = false
     Stage.card.render(this.scene, camera); for (const o of rest) o.visible = true
   }
   colored(camera, material) {

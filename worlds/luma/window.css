@@ -21,3 +21,9 @@ dl div { display: flex; gap: 12px; }
 dt { flex: none; min-width: 84px; color: #ffcf87; }
 dd { margin: 0; }
 #trouble { position: fixed; z-index: 2; left: 0; right: 0; top: 0; margin: 0; padding: 14px 20px; background: #7a2318; color: #fff; }
+/* What grows while it is dark. */
+#growing { position: fixed; left: 50%; bottom: 18vh; transform: translateX(-50%); width: min(460px, 80vw); text-align: center; pointer-events: none; }
+#growing strong { display: block; font-size: clamp(26px, 3.4vw, 42px); font-weight: 500; line-height: 1.15; }
+#growing i { display: block; height: 5px; margin: 18px 0 14px; border-radius: 3px; background: linear-gradient(90deg, #ffcf87 calc(var(--part, 0) * 100%), #ffffff26 0); }
+#growing span { font-size: 16px; opacity: .75; }
+#gate p.version { margin-top: 26px; font-size: 14px; opacity: .6; }

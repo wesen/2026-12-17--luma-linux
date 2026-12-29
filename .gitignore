@@ -1,2 +1,6 @@
 worlds/journal/
 .venv/
+/.studio/
+
+# What the studio tools draw for a moment
+/tmp/

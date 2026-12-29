@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 // @ts-ignore: plain JavaScript
-import {CHAPTERS, Heights, LENGTH, MIDDLES, chapterAt, planned, skyAt, toWay, wayAt} from '../luma/valley.js'
+import {CHAPTERS, Heights, LENGTH, MIDDLES, chapterAt, planned, skyAt, toWay, wadesAt, wayAt} from '../luma/valley.js'
+// @ts-ignore: plain JavaScript
+import {PLACES} from '../luma/cast.js'
+// @ts-ignore: plain JavaScript
+import {compile} from '../lib/core.js'
 
 test('the way is long, and it leads through all parts in order', () => {
   assert.ok(LENGTH > 3000 && LENGTH < 4500, `${LENGTH} m`)
@@ -9,11 +13,11 @@ test('the way is long, and it leads through all parts in order', () => {
   for (let i = 1; i < MIDDLES.length; i++) assert.ok(MIDDLES[i] - MIDDLES[i - 1] > 120)
   MIDDLES.forEach((m:number, i:number) => assert.equal(chapterAt(wayAt(m).part).id, CHAPTERS[i].id))
 })
-test('one can walk all of it: dry, and nowhere steep', () => {
+test('one can walk all of it: nowhere steep, and dry, unless an artist wants one to wade, and then no deeper than to the knee', () => {
   const h = new Heights(); let last = null as null | number, steepest = 0
   for (let m = 0; m <= LENGTH; m++) {
     const {x, z} = wayAt(m), y = h.at(x, z)
-    assert.ok(y > .15, `${m} m: the way lies at ${y.toFixed(2)} m, in ${chapterAt(wayAt(m).part).id}`)
+    assert.ok(y > (wadesAt(m) ? -.4 : .15), `${m} m: the way lies at ${y.toFixed(2)} m, in ${chapterAt(wayAt(m).part).id}`)
     if (last !== null) steepest = Math.max(steepest, Math.abs(y - last)); last = y
   }
   assert.ok(steepest < .5, `a step of ${steepest.toFixed(2)} m within one meter`)
@@ -31,7 +35,7 @@ test('the valley has walls, and the last part has the sea', () => {
 })
 test('light changes slowly', () => {
   let last = skyAt(0)
-  for (let m = 1; m <= LENGTH; m++) { const s = skyAt(wayAt(m).part); s.sun.forEach((v:number, k:number) => assert.ok(Math.abs(v - last.sun[k]) < 2.2, `the sun jumps at ${m} m`)); assert.ok(Math.abs(s.mist - last.mist) < .06); last = s }
+  for (let m = 1; m <= LENGTH; m++) { const s = skyAt(wayAt(m).part); s.sun.forEach((v:number, k:number) => assert.ok(Math.abs(v - last.sun[k]) < 2.2, `the sun jumps at ${m} m`)); assert.ok(Math.abs(s.mist - last.mist) < .06, `the mist jumps at ${m} m, from ${last.mist.toFixed(2)} to ${s.mist.toFixed(2)}`); last = s }
 })
 test('the grid of heights says the same as the plan at its corners', () => { const h = new Heights(); for (const [x, z] of [[3, 4], [-40, 12], [200, -431]]) assert.ok(Math.abs(h.at(x, z) - planned(x, z)) < 1e-4) })
 test('the short list of candidates always holds the nearest point', () => {
@@ -46,4 +50,15 @@ test('the side of the way changes only on the way itself, so that the ground can
     seen++; if (p.side !== q.side && Math.max(p.far, q.far) > 1.5) wrong++
   } }
   assert.ok(seen > 20000); assert.equal(wrong, 0)
+})
+test('everybody is at home: each place builds its things where the plan says that it is', () => {
+  const lost:string[] = []
+  for (const p of PLACES) {
+    const graph = (compile as any)(p.build(), {seed: p.seed ?? 1, ground: planned}), at:number[][] = []; graph.update(0)
+    graph.each((n:any) => { if (n.matrix && Math.hypot(n.matrix[12], n.matrix[14]) > .01) at.push([n.matrix[12], n.matrix[14]]) })
+    if (!at.length) continue          // whoever swims waits for the water, and has no spot before
+    const mean = (k:number) => at.reduce((s, q) => s + q[k], 0) / at.length, far = Math.hypot(mean(0) - p.at[0], mean(1) - p.at[1])
+    if (far > p.radius + 3) lost.push(`${p.name}: ${far.toFixed(0)} m away from its place at ${p.meters} m`)
+  }
+  assert.deepEqual(lost, [])
 })

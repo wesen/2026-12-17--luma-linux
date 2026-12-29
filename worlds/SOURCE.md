@@ -17,7 +17,7 @@ The commit that added this file holds them unchanged. `git log worlds/lib` lists
 Keep this input locally. The generated releases and imported source trees are ignored by Git. The library, the book and the games in it are the repository owner's own work. Parts by others, such as Three.js and the fonts, keep their own licenses, which the archive holds.
 
 - `ready/` becomes `collection/ready/`. The importer adds chapter links to the built reader. It keeps the games as supplied and adds the library, offline local walk and mouse visits.
-- The three `source/*/site/lib/` trees and their compiler files go under `web/build/visits/`. The generated stages get offscreen eye output, shared light measurements, the fork's water camera and binocular visibility. Each game host constructs the selected stage. All visits use the same Three module as the local page.
+- The `site/lib/` trees of the two games and their compiler files go under `web/build/visits/`. The importer patches their stages for offscreen eye output, shared light measurements, the walk's water camera and binocular visibility. Each game host constructs the selected stage. The visits to the book use `worlds/lib` instead, which `build.mjs` copies to `web/build/visits/lib/`; `luma/visits.js` adapts its stage. All visits use the same Three module as the local page.
 - `source/book/src/demos/` supplies only the named walks in the importer's chapter table. The loader binds these trusted programs like the book checks do. Never put editor input or URL-provided JavaScript into that evaluator.
 - Run `pnpm collection` again after changing the visits or importer to refresh both sites. The original `pnpm build` and `pnpm build:page` work without the archive.
 

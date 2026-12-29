@@ -1,6 +1,6 @@
 // Undergrowth: what stands between the trees, and trees that can stand by the hundred. Each of these plants and stones is one surface, or two or three, with its own colors, so that thousands of them fit into a picture.
 // Every one comes in several variants, and in four levels: round and curved for whoever stands before it, and down to a few triangles far away. .detail() chooses the level.
-import { part, asks, random, clamp, mix, noise, stateOf } from './core.js'
+import { part, points, asks, random, clamp, mix, noise, stateOf } from './core.js'
 import { shape, Sheet } from './shapes.js'
 
 const TAU = 2 * Math.PI
@@ -330,6 +330,15 @@ export const crag = asks('kit.crag', { size: 3, layers: 4, high: 1, lean: .1, sl
     wall(ring(rng(.86, .98), low), ring(1, top - S * .05, true)); if (bed.level < 2) wall(ring(1, top - S * .05, true), ring(.92, top, true)); const edge = ring(bed.level < 2 ? .92 : 1, top, true), middle = bed.vertex([x, top + S * .02, z], 1, 0); for (let i = 0; i < n; i++) bed.index.push(edge[i], edge[(i + 1) % n], middle)
   })
 }, p => p.marks('land').tint('lawn').shade('under').fade('stone')))
+// #endregion
+
+// #region ledgepair
+// Rock that sticks out of two walls and carries what lies across a gorge. Without it a fallen tree seems to float, because one does not see that it goes into the rock.
+// Give it the same place, turn and lean as the tree. left, right: so many meters from the middle of the tree, a little less than where the walls begin.
+export const ledgepair = asks('kit.ledgepair', { left: 7.2, right: 7.7 }, ({ left, right }) => part('ledgepair')
+  .emit(crag({ size: 3.8, layers: 5, lean: .06 }).lift(-3.9), points([[-left, .3, 25], [right, .2, 205]]))
+  .emit(crag({ size: 2.6, layers: 4, lean: .1 }).lift(-2.2), points([[-left - .2, 2.3, 80], [right + .2, -2.2, 250]]))
+  .emit(hangroot({ long: 2.6, strands: 7 }).lift(-.9), points([[-left + 1.3, .6, 20], [right - 1.1, -.4, 90]])))
 // #endregion
 
 // #region crack

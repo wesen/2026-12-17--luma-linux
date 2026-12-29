@@ -1,0 +1,71 @@
+## 1. What the world is and the first hour
+
+Worlds is a 3.7 km hand-drawn world walked in stereo glasses, divided into twelve chapters, with no win or loss. A place is addressed as `[metres along the way, metres to the right]`; height is in metres, water is at 0, eyes at 1.65 m. Three artist files are named: `worlds/luma/compose.js`, `planting.js`, `cast.js`.
+
+My first hour: `cd worlds`, `pnpm install --frozen-lockfile`, run `node studio/look.mjs /tmp/mine 130 172:-20:4`, inspect `/tmp/mine`, write the one-sentence idea, take before pictures, then change one value in `luma/compose.js`, compare with `studio/pair.sh`, and use `--try`. I would also run `node studio/plan.mjs`, `groups.mjs`, `around.mjs`, and `look.mjs --glasses`. As programmer I would read the part 6 flow, locate `valley.js`, `ridge.js`, `vast.js`, `stage.js`, and run `pnpm test` and `node studio/cost.mjs`.
+
+## 2. First guesses and jumps
+
+**Environment artist**
+
+Early in Rule 1: “`FIXED` in `cast.js`, `sky` in `compose.js`”. I guessed `FIXED` was the single-object list and `sky` was the solar list. I needed `FIXED` introduced with recipe 8 before Rule 3 uses `['crossing', 107, beside(107, -.8, 4), { up: 7.5, lean: -6 }]`. There I guessed `beside` creates a position, `4` is a turn, and `up`/`lean` are offsets; only recipe 8 confirms that.
+
+In Rule 9: “`colors: { sky: '6f93cc', haze: 'ffb387', sun: 'fff0c8' }`” and “what is different from the palette of the chapter”. I did not know whether these are raw hex, palette names, or both, nor where the chapter palette is shown. Rule 10 then says “These are the names that you can use”, followed only by a picture; as a text-only reader I cannot obtain the legal colour names. I would have needed a textual colour-name table and the full `mood` schema before Rule 9.
+
+In Recipe 1: “Its name is the name of the chapter in `CHAPTERS` (`valley.js`).” This conflicts with “Three files are yours”. I guessed the chapter name is the lookup key for an existing chapter, but the artist is told to read a non-owned file. I needed to know whether `CHAPTERS` is editable, where it lives, and why the name must match.
+
+In Recipes 10–11, `planned(...bank)`, `spotOf(m, off)` and “`const zero = planned(0, 0)`” arrive before part 6. I guessed `planned` is terrain height and `zero` corrects for the part origin, but the coordinate frame and why `(0,0)` matters are unexplained. I needed the helper contract before the recipes.
+
+**Programmer**
+
+In part 6, “`toWay(x, z)` … `{ meters, far, side, part }`” gives only the sign of `side`. `far`, `part`, `beyond(x, z, sides)`, `groundAt`'s return shape, and `skyAt(part).air` are undefined. I guessed `far` is distance, `part` is a chapter/region, and `sides` is a direction vector. I needed field types and coordinate conventions.
+
+In “How to add a new word for artists”, `Scenery`, `weld()`, `out.iData`, `d.id`, `SOFT`, `s.z`, `INK`, `PLAIN`, `AIRS`, `weather()` and “uniform in `stage.js`” appear with no signatures or locations. From `out.iData.set([soft ? SOFT : d.id, …])` I guessed `out` is a vertex output, `d.id` identifies the vertex, and `SOFT` is an encoded sentinel; I could not implement the mood path without the call chain and uniform names.
+
+## 3. Terms used before explanation
+
+`COMPOSED`/“composed land” (Rule 1 onward; defined only by Recipe 1 and part 6), `FIXED` (Rule 1 before Recipe 8), `beside`, `facing`, `up`, `lean`, `room`, `seen` (Rule 3 before Recipe 8), `place`, `floor(g)`, `foot(g)`, `off`, `dice`, `size` (Rule 13 before Recipes 6/16 and part 5), `kit`, `fine`, `d`, `layer`, `variants` (Rule 15 before Recipe 6), `planned`, `spotOf`, `zero` (Recipes 10–11 before part 6), `points`, `emit`, `part`, `lift`, `LEAFY`, `.as`, `.tint` (Recipes 9–10; several absent from the word tables), `dusk`, `halo`, `hills`, `leafy` and palette colour names (Rule 9/11/part 5), `coarse ground`/`fine ground` (fault 1 before part 6), `catalogue.mjs … 0/1` (tool table), `test:collection` “visits of the book” (part 6), `Scenery`, `weld`, `SOFT`, `INK`, `PLAIN`, `AIRS`, `weather` (part 6).
+
+## 4. Rules and recipes I could not carry out
+
+- **Rule 2:** the floor columns are only explained in part 5; the relationship between `from`/`to`/`fade` in Recipe 1 and the first and last `floor` lines is not stated. How to view an SVG is also unstated.
+- **Rule 4:** `views` is not fully specified: sign of `turn`, origin of `long`, and whether `wide`/`high` are metric are missing. `plan.mjs` uses `11` in Recipe 4, but the tool table documents no direction argument.
+- **Rule 5 / Recipe 10:** “how far it reaches” is the fourth `live_` value, but `see: 140` is also “distance from which it is drawn”. `.as`, `.size`, `tint`, and the math for `high` are unexplained.
+- **Rule 9 / Recipe 5:** I cannot construct a complete mood. The example ends in `…`; `dusk` and `halo` are described as paired values but listed with scalar ranges; `leafy`, `hills`, and full key names are absent.
+- **Rule 10:** I cannot choose `swap` values because the legal palette names exist only in a picture. The source-colour keys of a model are also not listed.
+- **Rule 13 / Recipe 6:** return semantics of the `where` rule, the syntax of the third `place` argument, and the definitions/locations of `floor`, `foot`, `ledge` are missing. `size` units are unclear.
+- **Rule 14:** no code, model name, or procedure for halving a count, doubling size, and changing leaf/strand count.
+- **Rule 17:** no method to compute where two objects meet or to place moss/ivy/foam at the joint.
+- **Rule 18:** “Paint it bright red” is not actionable with the documented palette.
+- **Recipe 1:** “Only the first five words are needed” is unclear; how planting and light are scoped to the new section, and where to edit them, is missing.
+- **Recipe 2:** the format for adding a walk to `stroll.mjs` is not shown.
+- **Recipe 9:** `points` is never defined; its coordinate origin is unclear, and Recipe 10 uses apparent absolute coordinates where Recipe 9 uses local-looking offsets.
+- **Recipe 11:** finding a ledge, the `zero` correction, `spotOf`, and the two-element `points([[0, 0]])` form are unexplained.
+- **Fault table:** “Give `place` a third number” gives no syntax example.
+- **Performance section:** remedies are described but no file/function locations are given for reflection culling, small-plant omission, or coarse-ground cutaway.
+
+## 5. Wrong, contradictory or repeated
+
+- Camera pose: “Turning to the left is positive here”, with `-20` described as right. Rule 8 says sun `turn: -36` “has moved to the left”, and `rooms: turn: -35` points to it. The map sign convention is therefore opposite or unstated; Recipe 4 asks the artist to find “direction in degrees on the map” without giving the sign.
+- Rule 16: “Every row in `planting.js` has a number called `dice`.” The fault table says: “A row has no `dice`, so it depends on the rows above it.” Direct contradiction.
+- “A new word is neutral if nobody uses it… each of these numbers is 0 by default.” But `SOFT = .033`, and `soft` is used as a boolean in `weld()`, not a zero-valued number.
+- Rule 3 says “Plants give you the front (recipe 7)”, but recipe 7 is “A group that has to be there”; plant kind/place is recipe 6.
+- `walls: true` is said to let people “walk around them, and into them if they have a door”, but no door property or example exists.
+- “Write down what you did” and “write one line about it in your log” specify no file, path, or format; “workshop journal” first appears in part 8.
+- “Three files are yours” conflicts with Recipe 1’s `CHAPTERS` in `valley.js`.
+- `catalogue.mjs <folder> 'First Light' 0/1 <name>` never explains `0/1`.
+- Repeated: 1,663 plants on top of the rock (Rule 4 and part 6); the fault table largely repeats Rules 10, 15, 17, 19; part 7 repeats the rules; part 5 repeats values already given in Rules 8, 9 and 12.
+- `turn`, `room`, and `size` each carry several unrelated meanings (camera, sun, room, view, placement-turn; compose room vs. single-object `room`; model `.size()` vs. planting `size`).
+
+## 6. Shorter and longer
+
+**Shorter:** merge the repeated plant-count and performance paragraphs; make the fault table a cross-reference-only appendix instead of restating rules; move the part 5 value tables next to their first rules so the same ranges are not printed twice; compress Rule 14 or make it concrete; part 7 can be a checklist of links rather than full restatement.
+
+**Longer:** add exact field definitions and complete valid schemas before first use—especially floor columns, `views`, `sky`, `moods` with all keys and types, `pools`, `groves`, and `COMPOSED`; add the full colour-name list and model colour keys as text; document placement helpers (`beside`, `facing`, `points`, `part`, `emit`, `lift`, `live_`) with coordinate frame, turn sign, and anchor height; document `place` and all `g` helpers with signatures and the third argument; document `plan.mjs` direction syntax and SVG viewing; give a complete worked height calculation for Recipes 10–11; show a `stroll.mjs` walk entry; state the log’s location; expand part 6 with actual function/file locations, return types, uniform names, `soft`-to-shader call chain, and performance-edit locations; explain coarse versus fine ground and how to reproduce fault 1.
+
+<summary>
+This turn: Reviewed the guidebook as both a non-programming environment artist and a programmer, answering all six questions without rewriting.
+Session so far: One review response completed against the supplied text only.
+Issues: Found sign-convention ambiguity, a direct `dice` contradiction, missing schemas/helpers/colour lists, undefined API contracts, and unclear log/journal workflow.
+Next steps: Decide which ambiguities to resolve in the next guidebook revision, starting with turn signs, complete mood/floor schemas, and programmer API definitions.
+</summary>

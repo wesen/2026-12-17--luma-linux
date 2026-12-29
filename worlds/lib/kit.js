@@ -219,11 +219,12 @@ export const gourd = asks('kit.gourd', { size: 1 }, ({ size }) => part('gourd')
     .emit(leaf({ length: .8, width: .42, curl: 1.1 }).turn(60).tilt(70).lift(2.6))))
 
 // A house in an empty shell. The light comes out of its mouth.
-export const shell = asks('kit.shell', { size: 1 }, ({ size }) => part('shell')
+// lit: 1 is as if somebody were at home. 0: nobody has lived there for a long time, and the openings are dark.
+export const shell = asks('kit.shell', { size: 1, lit: 1 }, ({ size, lit }) => { const home = p => lit ? p : p.tint('dark').fade('deep').shade('dark').glow(0); return part('shell')
   .shape(coil({ turns: 3.2, growth: 2.2, size: 1.15, open: .52 }).ridges(11, .05)).marks('agate').grain(1.9).tint('stone').fade('petal').shade('bark').lift(.95 * size).size(between(size * .85, size * 1.15))
-  .emit(part('hearth').shape(orb({ size: .86, squash: .9, detail: 2 })).tint('flower').fade('light').glow(.85).lift(-.66), tip())
-  .emit(glow('door', .27).push(.50).lift(-.72).tilt(86))
-  .emit(glow('window', .09), points([[0, 0], [0, 0], [0, 0]]), w => w.push(({ i }) => .46 - .05 * i).roll(0).lift(({ i }) => [-.42, -.02, .36][i]).follow(({ i }) => [[-.74, 0, 0], [-.86, 0, 0], [-.70, 0, 0]][i]).tilt(86)))
+  .emit(home(part('hearth').shape(orb({ size: .86, squash: .9, detail: 2 })).tint('flower').fade('light').glow(.85)).lift(-.66), tip())
+  .emit(home(glow('door', .27)).push(.50).lift(-.72).tilt(86))
+  .emit(home(glow('window', .09)), points([[0, 0], [0, 0], [0, 0]]), w => w.push(({ i }) => .46 - .05 * i).roll(0).lift(({ i }) => [-.42, -.02, .36][i]).follow(({ i }) => [[-.74, 0, 0], [-.86, 0, 0], [-.70, 0, 0]][i]).tilt(86)) })
 
 // The empty shell of the island of chapter 26, as a small one: turns that get smaller as they rise, a mouth that looks to the right, dark openings, and moss on its ledges. wide: how many meters from side to side.
 export const whorl = asks('kit.whorl', { wide: 24, light: 0 }, ({ wide, light }) => {
@@ -293,7 +294,7 @@ export * from './keepers.js'
 export * from './needle.js'
 
 // Chapter 25: what small people have made, used and left behind, and the harp, the bridge and the lift of the last walk.
-export { hat, furrow, cup, bench, fireplace, ropecoil, ladder, pegs, boat, seedflower, feathergrass, glowthread, waymark, neighbor, terraces, harp, halfbridge, lift, ropecorner, nightcamp, lamptail } from './belongings.js'
+export { snowpatch, hat, sunhat, folded, shoes, blankets, furrow, cup, warmcup, teacup, found, holestone, feather, bench, fireplace, ropecoil, ladder, pegs, boat, seedflower, feathergrass, glowthread, waymark, neighbor, terraces, harp, halfbridge, lift, ropecorner, nightcamp, lamptail } from './belongings.js'
 
 // Chapter 18: the small islands that are judged.
 export { islet } from './islets.js'
@@ -301,4 +302,4 @@ export { islet } from './islets.js'
 export { fall } from './torrent.js'
 // What stands on the islet of chapter 27.
 export { chimney, hut, spring, jetty, stilthouse, mill, capling } from './homestead.js'
-export { tussock, broadleaf, fernlet, bramble, blooms, oats, reedbed, mosscushion, litter, shingle, toadring, stump, fallenbranch, creeproot, climber, hangroot, vinespan, crag, crack, mossrock, umbrella, greattree, stilttree, fernpalm, thicket, tubes, bottletree, spire } from './undergrowth.js'
+export { tussock, broadleaf, fernlet, bramble, blooms, oats, reedbed, mosscushion, ledgepair, litter, shingle, toadring, stump, fallenbranch, creeproot, climber, hangroot, vinespan, crag, crack, mossrock, umbrella, greattree, stilttree, fernpalm, thicket, tubes, bottletree, spire } from './undergrowth.js'

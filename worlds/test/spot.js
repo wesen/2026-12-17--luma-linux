@@ -1,11 +1,13 @@
 // Runs in the browser: stands somewhere in the long world and draws it, without the page around it. For parts.mjs and shift.mjs.
 // from: where the program is served. A test can serve several versions of it, each under a folder of its own, and each gets its own drawing context.
 const far = { at: { x: 9999, y: 0, z: 9999 }, on: false }
-export async function spot(from, stops, look = 'ink') {
+// quick: for pictures. Only what stands near the stops is made, and only when it is needed. Do not measure speed with it: the first look at everything new takes longer.
+export async function spot(from, stops, look = 'ink', { quick = false } = {}) {
   const get = p => import(from + p); await get('/lib/even.js')
   const [R, T, { Vast }, V, C, { LOOKS }, { watch }] = await Promise.all(['/lib/reverie.js', '/vendor/three.module.min.js', '/luma/vast.js', '/luma/valley.js', '/luma/cast.js', '/luma/looks.js', '/lib/watch.js'].map(get)); await R.compiler()
-  const stage = new Vast(R.place('Spore Reach').water(0, ({ aslant }) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({ hills: .55 }), { kinds: C.KINDS, table: C.TABLE, fixed: C.FIXED, clear: C.clear })
-  stage.settings.style = LOOKS[look]; for (const _ of stage.scenery.prepare()); stage.scenery.settle()
+  const near = ({ at }) => !quick || stops.some(m => Math.hypot(V.wayAt(m).x - at[0], V.wayAt(m).z - at[1]) < 330)
+  const stage = new Vast(R.place('Spore Reach').water(0, ({ aslant }) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({ hills: .55 }), { kinds: C.KINDS, table: C.TABLE, fixed: C.FIXED.filter(near), clear: C.clear, growth: C.growth })
+  stage.settings.style = LOOKS[look]; if (!quick) for (const _ of stage.scenery.prepare()); stage.scenery.settle()
   for (const p of C.PLACES.filter(p => stops.some(m => Math.abs(p.meters - m) < 300))) stage.add(p.name, p.build(), p)
   const gl = R.Stage.card.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2')
   return {
@@ -17,10 +19,10 @@ export async function spot(from, stops, look = 'ink') {
     },
     /** Lets the land around this place grow, and everything there settle. */
     go(m, view, scale = 1) {
-      if (!this.warm) { this.warm = true; this.go(m > 900 ? m - 700 : m + 700, view, scale); for (const p of stage.places.values()) { const { seen } = p; stage.setSeen(p, !seen); stage.setSeen(p, seen) } }      // the first step of a place puts all of it into the scene, also when it sleeps
+      if (!this.warm) { this.warm = true; if (!quick) this.go(m > 900 ? m - 700 : m + 700, view, scale); for (const p of stage.places.values()) { const { seen } = p; stage.setSeen(p, !seen); stage.setSeen(p, seen) } }      // the first step of a place puts all of it into the scene, also when it sleeps
       const at = V.wayAt(m), head = this.head(m)
       stage.sky = V.skyAt(at.part); for (let q = 23; q >= 0; q--) { const b = V.wayAt(Math.max(0, m - q * .9)); stage.step(b.x, b.z, 0) } while (!stage.grow(50, at.x, at.z))
-      stage.hold(head, view, scale); for (let k = 0; k < 6; k++) stage.tick(2 + k / 60, 1 / 60, far); stage.sun(); stage.world(0); stage.world(1); return head
+      stage.hold(head, view, scale); for (let k = 0; k < 6; k++) { stage.lampsAt = -1e9; stage.tick(2 + k / 60, 1 / 60, far) } stage.sun(); stage.world(0); stage.world(1); return head
     },
     /**
      * Milliseconds on the graphics chip for each pass of `draw`, usually one eye. Gives a function that fetches the answer. Ask for it two pictures later: the chip

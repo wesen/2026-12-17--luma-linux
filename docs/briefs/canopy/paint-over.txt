@@ -1,0 +1,1 @@
+A drawing on top of a picture of the Moss Cathedral: dark at the sides and in front, and one place in the light. It goes with the brief for the shade below crowns and shows how the light should fall. While I drew it, I noticed that our engine could not do this yet, so a programmer went first. Made by the art director (Claude) on a picture by an environment artist persona.

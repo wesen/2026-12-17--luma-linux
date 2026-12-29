@@ -66,7 +66,7 @@ try {
   await page.keyboard.down('w'); const walking = await watch(4); await page.keyboard.up('w'); console.log('walking ', JSON.stringify(walking))
 
   // The menu, and after the page was opened again: the journal, and back to where the photo was taken.
-  await page.keyboard.press('m'); await page.waitForTimeout(200); await shot('menu'); assert.equal(await get(() => window.worlds.mode), 'menu'); await page.keyboard.press('m')
+  await page.keyboard.press('m'); await page.waitForFunction(() => window.worlds.mode === 'menu', null, {timeout: 5000}); await page.waitForTimeout(200); await shot('menu'); await page.keyboard.press('m')
   const files = await readdir(kept); assert.equal(files.filter(f => f.endsWith('.jpg')).length, 1); assert.deepEqual(JSON.parse(await readFile(join(kept, 'journal.json'), 'utf8')).entries.map(e => e.kind), ['met', 'photo', 'note'])
   await open(); await page.keyboard.press('j'); await page.waitForTimeout(300); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(700); await shot('journal')
   const e = await get(() => window.worlds.journal.pages[window.worlds.leaf]); assert.equal(e.kind, 'photo')

@@ -167,7 +167,7 @@ export const berrybush = asks('kit.berrybush', { size: 1, berries: 20 }, ({ size
 
 // #region wick
 // It sits by the water in the dark. A flame grows in its lamp as self.ready goes from 0 to 1, and when it switches on, self.light is 1.
-export const wick = asks('kit.wick', { size: 1, tint: 'light' }, ({ size, tint }) => {
+export const wick = asks('kit.wick', { size: 1, tint: 'light', tip: 'light' }, ({ size, tint, tip }) => {
   const glow = c => of(c, 'light'), fill = c => of(c, 'ready')
   const body = part('body').shape(tube([[0, .15, .17], [0, .19, .07], [0, .15, -.06], [0, .09, -.19]], u => .025 + .1 * hump(u, .14, .98, .8)).sides(14).steps(16)).marks('skin').tone('strokes').tint('slate').fade('stain').shade('dark')
   const leg = part('leg').shape(tube([[.05, .13, 0], [.15, .17, 0], [.19, .02, 0]], u => .013 - .005 * u).sides(5)).tint('ink').turn(({ i }) => [28, -8, -44, 208, 188, 152][i])
@@ -175,14 +175,15 @@ export const wick = asks('kit.wick', { size: 1, tint: 'light' }, ({ size, tint }
   // A dark bulb, and in it a flame that grows until it fills the bulb.
   const bulb = [[.015, .03], [.05, .02], [.1, -.05], [.105, -.12], [.07, -.2], [.02, -.25], [0, -.255]]
   const lamp = part('bulb').shape(turned(bulb).ridges(8, .07).sides(32)).tint('slate').fade('stain').shade('dark').follow([0, .52, -.05])
-    .emit(part('flame').shape(turned(bulb.map(([r, y]) => [r, y + .11])).ridges(8, .07).sides(32)).tint(tint).fade('light').shade('stain').lift(-.11).size(live(c => Math.max(.3 + .4 * fill(c.up.up), 1.16 * ease(0, .5, glow(c.up.up))))).glow(live(c => .06 + .3 * fill(c.up.up) + 1.5 * glow(c.up.up))))
+    .emit(part('flame').shape(turned(bulb.map(([r, y]) => [r, y + .11])).ridges(8, .07).sides(32)).tint(tint).fade(tip).shade('stain').lift(-.11).size(live(c => Math.max(.3 + .4 * fill(c.up.up), 1.16 * ease(0, .26, glow(c.up.up))))).glow(live(c => .06 + .3 * fill(c.up.up) + 1.5 * glow(c.up.up))))
   return part('wick').state({ nimble: 4 }).size(({ rng }) => size * rng(.85, 1.15)).emit(body).emit(leg, times(6)).emit(stalk).emit(lamp).emit(eye({ size: .07 }), pair([.066, .2, .135], 48))
 })
 // #endregion
 
 // #region snuffer
 // It walks slowly, on four stilts, and it cannot bear lights. Where one is lit it lowers its bell over it, and waits.
-export const snuffer = asks('kit.snuffer', { size: 1, seeks: 'wick', within: 6 }, ({ size, seeks, within }) => {
+// It is all black, because one only ever sees its outline. coat: for a place where one stands right in front of it. It has a hide with faint stripes, a coat of long feathers that are pale at their tips, and a bell of old metal with nine eyes. The stripes take their colors from the place. Where they would be yellow it looks like a wasp, and then coat: 'skin' leaves them out.
+export const snuffer = asks('kit.snuffer', { size: 1, seeks: 'wick', within: 6, coat: false }, ({ size, seeks, within, coat }) => {
   const black = p => p.tint('ink').shade('ink').fade('ridge').tone('black')
   const body = black(part('body').shape(turned([[0, 2.1], [.07, 2.16], [.2, 2.5], [.34, 3], [.36, 3.35], [.22, 3.7], [.1, 3.9], [0, 3.92]]).ridges(9, .06).sides(36)))
   const rag = black(part('rag').shape(blade({ length: 1.5, width: .3, curl: -.35, belly: .3, fold: .2 }).steps(10))).fade('range').sway(.5).follow([0, 3.6, 0]).turn(({ i, n }) => 360 * i / n + 14).tilt(({ i }) => 158 - 8 * (i % 3)).size(({ rng }) => rng(.8, 1.15))
@@ -195,7 +196,9 @@ export const snuffer = asks('kit.snuffer', { size: 1, seeks: 'wick', within: 6 }
   const legs = limbs({ hips: around(4, .16, 3.1), feet: around(4, 1.25, .05), bones: [1.75, 1.95], reach: .8, lift: .6, seconds: 1.1 })
   const thigh = black(part('thigh').shape(tube([[0, 0, 0], [0, .9, .03], [0, 1.75, 0]], u => .06 - .025 * u).sides(7)))
   const shin = black(part('shin').shape(tube([[0, 0, 0], [0, .9, -.03], [0, 1.95, 0]], u => .036 - .018 * u).sides(6)))
-  return part('snuffer').size(size).state({ nimble: 1.2 }).act(legs.step).keep(legs.stand).emit(body).emit(rag, times(11)).emit(neck).emit(legs.leg(thigh, shin), legs.all)
+  const it = part('snuffer').size(size).state({ nimble: 1.2 }).act(legs.step).keep(legs.stand).emit(body).emit(rag, times(11)).emit(neck).emit(legs.leg(thigh, shin), legs.all)
+  const dressed = { body: ['#2b2752', '#0f0d22', '#5f5aa6', typeof coat === 'string' ? coat : 'agate'], rag: ['#25214a', '#100e24', '#a49ee0', 'leaf'], stem: ['#1f1b3e', '#0d0b1e', '#4a458c', 'plain'], thigh: ['#1b1836', '#0c0b1c', '#3d3878', 'plain'], shin: ['#3d3878', '#14122a', '#0f0d22', 'plain'], bell: ['#5a5598', '#1a1838', '#b9b3ee', 'metal'] }
+  return coat ? Object.entries(dressed).reduce((all, [name, [tint, shade, fade, marks]]) => all.edit(name, p => p.tint(tint).shade(shade).fade(fade).marks(marks).grain(.55)), it).edit('gaze', p => p.tint('#cfc9f6').glow(.45).size(1.6)) : it
 })
 // #endregion
 

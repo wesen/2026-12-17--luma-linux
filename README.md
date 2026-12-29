@@ -73,7 +73,7 @@ Look at something and press **E** to read about it. **P** takes a photo, **N** l
 
 **[Play it here](https://wesen.github.io/2026-12-17--luma-linux/)**, on a computer with a keyboard and a mouse. The page has sound.
 
-The same program can be built as a single HTML file of about 3 MB. It needs no glasses, no server and no network, so you can open it from the disk, send it to somebody, or put it on any web space:
+The same program can be built as a single HTML file of about 5 MB. It needs no glasses, no server and no network, so you can open it from the disk, send it to somebody, or put it on any web space:
 
 ```sh
 cd worlds
@@ -81,7 +81,7 @@ pnpm install --frozen-lockfile
 pnpm run build:page       # writes dist/the-long-waking.html
 ```
 
-Drag with the left mouse button or use the arrow keys to look around. **W A S D** walks, and a click or **E** tells about what you look at. **Esc** goes back or opens the pause screen. The cursor stays visible and free. Photos and notes stay in your browser. It needs a computer with a keyboard and WebGL 2, and it was tried in Chrome and Firefox on Linux. Phones are not supported.
+Drag with the left mouse button or use the arrow keys to look around. **W A S D** walks, **Shift** runs, and **Space** takes you to another place on the way. A click or **E** tells about what you look at. **Esc** goes back or opens the pause screen. The cursor stays visible and free. Photos and notes stay in your browser. It needs a computer with a keyboard and WebGL 2, and it was tried in Chrome and Firefox on Linux. Phones are not supported.
 
 `worlds/pages.sh` builds the page and puts it online. It needs the right to push to this repository.
 
@@ -139,6 +139,7 @@ The launcher was written for one computer: X11 with the i3 window manager, a lap
 |---|---|
 | W A S D | walk, in the direction you look |
 | Shift | run |
+| Space | jump to another place on the way, by chance |
 | ← → | turn by 30° (the menu can change that) |
 | E | read about what you look at |
 | P | camera: E takes the photo, ↑ ↓ zoom, P puts it away |

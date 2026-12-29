@@ -186,3 +186,55 @@ The branch is on GitHub as pull request 4, on top of pull request 3. Both sites 
 ### Technical details
 
 - `various/rebuilt-visits.txt`, `sources/vault-report-v1.md`, `sources/vault-report-review.txt`.
+
+## Step 4: The book visits move to the shared library
+
+Pull requests 3 and 4 are merged into main. The visits to the book now load `worlds/lib`. The games keep their own libraries.
+
+### Prompt Context
+
+- **User prompt (verbatim):** "you did a good job. do 1. 2. chop chop, no need for testing, we'll test when doing 3. stop before doing 3."
+- **Assistant interpretation:** merge the pull requests, move the book visits, and leave tests and LUMA-017 for later.
+- **Inferred user intent:** one library, quickly.
+
+### What I did
+
+- `BookEyes` in `luma/visits.js` sets noise, motion, glow and shadow timing through methods of the shared stage. `Stage.halos()` is new.
+- `build.mjs` copies `lib/` to `build/visits/lib/`. `import.py` no longer unpacks or patches the book's library.
+- Rebuilt both sites.
+
+### Why
+
+- A fix or a model now reaches the walk and the book visits at once.
+
+### What worked
+
+- Both builds finish.
+
+### What didn't work
+
+- Nothing failed. No test was run, as asked.
+
+### What I learned
+
+- The shared stage renews shadows on a counter. The visits need `darkens()` to skip the second eye, or the eyes could get different shadows.
+
+### What was tricky to build
+
+- The library cannot be bundled for the visits: its workers and its sound are loaded by address.
+
+### What warrants a second pair of eyes
+
+- With `tune=noise`, only programs that pass through `tailor` use the table now. Petals and smoke still compute their noise.
+
+### What should be done in the future
+
+- The open test in `tasks.md`.
+
+### Code review instructions
+
+- `luma/visits.js`, then `build.mjs` and `collection/import.py`.
+
+### Technical details
+
+- Branch `luma-018-visits-shared-library`, from main at 25bfa7c.

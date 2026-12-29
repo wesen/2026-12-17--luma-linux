@@ -6,9 +6,18 @@
 import type {Vec} from '../../reverie/luma/pilot.ts'
 import type {Moment} from './long.ts'
 import type {Happening, Tone} from './story.ts'
-import {landsAt} from './valley.js'
+import {landsAt, planned, spotOf, wayAt} from './valley.js'
+import {places} from './places/index.js'
+import {samplesOf} from '../lib/sound.js'
+import * as library from '../lib/voices.js'
 
 const THEME = [67, 69, 72, 76], ANSWER = [74, 72, 69, 67], hertz = (key:number) => 440 * 2 ** ((key - 69) / 12), clamp = (v:number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a:number, b:number, t:number) => a + (b - a) * t
+type PlaceWhat = 'fire' | 'fall' | 'lap' | 'drops' | 'tea' | 'voices'
+type Placed = {at:Vec, part:number, what:PlaceWhat, near:number, loud:number}
+// near: how far the sound is as loud as it is; rise: how high above the ground it stands, so an ear hears its height as well.
+const NEAR:Record<PlaceWhat, number> = {fire: 10, fall: 16, lap: 7, drops: 4, tea: .5, voices: 7}, RISE:Record<PlaceWhat, number> = {fire: .5, fall: 1, lap: .2, drops: 7, tea: .3, voices: 1.6}
+/** Every sound that the files of the places put somewhere, in meters of the world and in parts of the way. */
+const PLACED:Placed[] = Object.entries(places as unknown as Record<string, {sounds?: {at:number[], what:PlaceWhat, near?:number, loud?:number}[]}>).flatMap(([, p]) => (p.sounds ?? []).map(s => { const [x, z] = spotOf(s.at[0], s.at[1]); return {at: [x, planned(x, z) + RISE[s.what], z] as Vec, part: wayAt(s.at[0]).part, what: s.what, near: s.near ?? NEAR[s.what], loud: s.loud ?? 1} }))
 type Underfoot = 'grass' | 'moss' | 'sand' | 'snow' | 'stone'
 /** chords: two for each part, one for every second breath. All of them carry the theme. The other numbers go from 0 to 1. */
 type Mood = {chords:[number[], number[]], pad:number, plucks:number, wind:number, water:number, crickets:number, birds:number, underfoot:Underfoot}
@@ -36,19 +45,31 @@ export class Sound {
   readonly ctx:BaseAudioContext
   /** Everything that was played, for a test: name and time. */
   readonly log:[string, number][] = []
-  private master:GainNode; private dry:GainNode; private echo:GainNode; private music:GainNode; private noise:AudioBuffer
+  private master:GainNode; private dry:GainNode; private echo:GainNode; private music:GainNode; private noise:AudioBuffer; private bright:AudioBuffer
   private pads:{a:OscillatorNode, b:OscillatorNode, g:GainNode}[] = []
   private padTone:BiquadFilterNode
   private wind:{f:BiquadFilterNode, g:GainNode}; private whistle:{f:BiquadFilterNode, g:GainNode}; private water:{f:BiquadFilterNode, g:GainNode}; private crickets:GainNode; private sleeper:GainNode
   private seed:number; private time = 0; private beat = 0; private walked = 0; private left = false; private spelled = 0; private quiet = 0; private later:{at:number, run:() => void}[] = []; private hopping = 0; private next = {bird: 3, cow: 6, harp: 2, choir: 4}; private loud = 1
+  private active = new Map<Placed, {root:GainNode, loops:AudioBufferSourceNode[], tick:(now:number, dt:number) => void}>()
+  private ambient:boolean; private placed:boolean; private onlyWhat:PlaceWhat | null
+  private lists:{fire:AudioBuffer[], fall:AudioBuffer[], lap:AudioBuffer[], drops:AudioBuffer[]} = {fire: [], fall: [], lap: [], drops: []}
 
-  constructor(ctx:BaseAudioContext, seed = 5) {
-    this.ctx = ctx; this.seed = seed; const gain = (to:AudioNode, value = 0) => { const g = ctx.createGain(); g.gain.value = value; g.connect(to); return g }
+  constructor(ctx:BaseAudioContext, seed = 5, parts:{ambient?:boolean, placed?:boolean, only?:PlaceWhat} = {}) {
+    this.ctx = ctx; this.seed = seed; this.ambient = parts.ambient !== false; this.placed = parts.placed !== false; this.onlyWhat = parts.only ?? null; const gain = (to:AudioNode, value = 0) => { const g = ctx.createGain(); g.gain.value = value; g.connect(to); return g }
     const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -14; limit.knee.value = 10; limit.ratio.value = 6; limit.attack.value = .004; limit.release.value = .3; limit.connect(ctx.destination)
     this.master = gain(limit, .8); this.dry = gain(this.master, 1); const room = ctx.createConvolver(); room.buffer = this.space(2.4); room.connect(gain(this.master, .55)); this.echo = gain(room, 1); this.music = gain(this.dry, 1); const more = gain(this.echo, .5); this.music.connect(more)
     // Four seconds of noise, a little darker than white noise. Wind, water and steps are cut out of it.
     const n = Math.floor(4 * ctx.sampleRate), noise = this.noise = ctx.createBuffer(1, n, ctx.sampleRate), d = noise.getChannelData(0); let a = 0, b = 0; for (let i = 0; i < n; i++) { const w = this.roll() * 2 - 1; a = .985 * a + .12 * w; b = .8 * b + .25 * w; d[i] = .55 * a + .5 * b + .12 * w }
     for (let i = 0; i < 2000; i++) d[i] = mix(d[n - 2000 + i], d[i], i / 2000)                       // the end goes over into the beginning
+    // A second noise with more air in it, for what is bright: embers, spray, steam. The first one is too dark to carry them.
+    const bright = this.bright = ctx.createBuffer(1, n, ctx.sampleRate), bd = bright.getChannelData(0); let ba = 0, bb = 0; for (let i = 0; i < n; i++) { const w = this.roll() * 2 - 1; ba = .975 * ba + .13 * w; bb = .55 * bb + .4 * w; bd[i] = .3 * ba + .55 * bb + .55 * w }
+    for (let i = 0; i < 2000; i++) bd[i] = mix(bd[n - 2000 + i], bd[i], i / 2000)
+    // The sounds of the library are lists of numbers. They are made here, before anybody walks, and never while a step is taken.
+    const want = (k:keyof typeof this.lists) => this.placed && (!this.onlyWhat || this.onlyWhat === k)
+    if (want('fire')) this.lists.fire = [this.fromList(samplesOf(library.fire({lasts: 11}), 1)), this.fromList(samplesOf(library.fire({lasts: 13}), 2))]
+    if (want('fall')) this.lists.fall = [this.fromList(samplesOf(library.brook({wide: 4, lasts: 13}), 1)), this.fromList(samplesOf(library.brook({wide: 2, lasts: 17}), 2))]
+    if (want('lap')) this.lists.lap = [this.fromList(samplesOf(library.shore({every: 2.8, lasts: 17}), 1)), this.fromList(samplesOf(library.shore({every: 3.3, lasts: 13}), 2))]
+    if (want('drops')) this.lists.drops = [this.fromList(samplesOf(library.drip({every: 1.6, large: 4.5, lasts: 23}), 1)), this.fromList(samplesOf(library.drip({every: 2.2, large: 3.2, lasts: 19}), 2))]
     const bed = (type:BiquadFilterType, f:number, q:number, skip:number) => { const s = ctx.createBufferSource(), filter = ctx.createBiquadFilter(); s.buffer = noise; s.loop = true; filter.type = type; filter.frequency.value = f; filter.Q.value = q; s.connect(filter); const g = gain(this.dry); filter.connect(g); s.start(0, skip); return {f: filter, g} }
     this.wind = bed('bandpass', 380, .6, 0); this.whistle = bed('bandpass', 1100, 14, 1.3); this.water = bed('bandpass', 800, .45, 2.1); this.sleeper = bed('lowpass', 150, .8, 3).g
     const c = ctx.createBufferSource(); c.buffer = this.evening(); c.loop = true; this.crickets = gain(this.dry); c.connect(this.crickets); c.start()
@@ -72,7 +93,7 @@ export class Sound {
 
   // ---------------------------------------------------------------- single sounds
   /** A place in the world. Without one, a sound is simply there. */
-  private from(at:Vec | null, near = 3):AudioNode {
+  private from(at:Vec | null, near = 3):GainNode {
     const g = this.ctx.createGain(); if (!at) { g.connect(this.dry); g.connect(this.echo); return g }
     const p = this.ctx.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = near; p.rolloffFactor = 1; p.positionX.value = at[0]; p.positionY.value = at[1]; p.positionZ.value = at[2]; g.connect(p); p.connect(this.dry); const far = this.ctx.createGain(); far.gain.value = .7; p.connect(far); far.connect(this.echo); return g
   }
@@ -85,8 +106,8 @@ export class Sound {
   private pluck(to:AudioNode, key:number, when:number, peak:number, long = 2.4) { const f = hertz(key); this.tone(to, f, when, peak, .004, long); this.tone(to, f * 2.76, when, peak * .22, .002, .28); this.tone(to, f * 5.4, when, peak * .07, .001, .09) }
   /** The voice of the small one: short, round, and with a little bend upwards at the start. */
   private sing(to:AudioNode, key:number, when:number, peak:number, long = .3) { const f = hertz(key); this.tone(to, f * .86, when, peak, .02, long, {glide: f, over: .05, hold: long * .3}); this.tone(to, f * 1.72, when, peak * .24, .02, long * .7, {glide: f * 2, over: .05}) }
-  private hiss(to:AudioNode, when:number, f:number, q:number, long:number, peak:number, type:BiquadFilterType = 'bandpass') {
-    const s = this.ctx.createBufferSource(), b = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); s.buffer = this.noise; b.type = type; b.frequency.value = f; b.Q.value = q
+  private hiss(to:AudioNode, when:number, f:number, q:number, long:number, peak:number, type:BiquadFilterType = 'bandpass', buffer:AudioBuffer = this.noise) {
+    const s = this.ctx.createBufferSource(), b = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); s.buffer = buffer; b.type = type; b.frequency.value = f; b.Q.value = q
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(peak, when + Math.min(.02, long / 4)); g.gain.setTargetAtTime(0, when + long * .3, long * .25); s.connect(b); b.connect(g); g.connect(to); s.start(when, this.roll() * 3, long * 2); s.stop(when + long * 2)
   }
   private bird(at:Vec, when:number) {
@@ -128,11 +149,95 @@ export class Sound {
   private soon(seconds:number, run:() => void) { this.later.push({at: this.time + seconds, run}) }
   private around({position: [x, y, z]}:Ear, far:number, high:number):Vec { const a = this.roll() * 6.28, r = far * (.4 + .6 * this.roll()); return [x + r * Math.sin(a), y + high * this.roll(), z + r * Math.cos(a)] }
 
+  // ---------------------------------------------------------------- sounds that stand somewhere
+  /** A loop of noise through a filter, with a gain of its own. Only a source that is close gets one of these. */
+  private loopTo(to:AudioNode, type:BiquadFilterType, f:number, q:number, gain:number, when:number, buffer:AudioBuffer = this.noise) {
+    const ctx = this.ctx, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = buffer; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = gain; s.connect(b); b.connect(g); g.connect(to); s.start(when, this.roll() * 3); return {s, b, g}
+  }
+  /** A library list is at 48000 numbers in a second; bring it to the rate of this context. */
+  private fromList(data:Float32Array) {
+    const rate = this.ctx.sampleRate, k = rate / 48000, n = Math.max(1, Math.floor(data.length * k)), b = this.ctx.createBuffer(1, n, rate), d = b.getChannelData(0)
+    for (let i = 0; i < n; i++) { const x = i / k, j = Math.floor(x), f = x - j; d[i] = (data[j] ?? 0) * (1 - f) + (data[j + 1] ?? 0) * f }
+    return b
+  }
+  /** One of the library lists, looped from a point of its own, so that two of them never meet in the same place twice. */
+  private loopList(to:AudioNode, b:AudioBuffer, gain:number, when:number) {
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = gain; s.connect(g); g.connect(to); s.start(when, this.roll() * b.duration); return {s, g}
+  }
+  /** The chord that sounds at a place, and has done for the last breath of the music. */
+  private chordAt(part:number) { const {a, b, t} = landsAt(part), M = MOODS[(t < .5 ? a : b).id]; return M.chords[Math.floor(this.time / 22) % 2] }
+  private begin(p:Placed, when:number) {
+    const root = this.from(p.at, p.near); root.gain.setValueAtTime(0, when); root.gain.linearRampToValueAtTime(p.loud, when + .18)
+    if (p.what === 'fire') return this.fire(root, when)
+    if (p.what === 'fall') return this.fall(root, when)
+    if (p.what === 'lap') return this.lap(root, when)
+    if (p.what === 'drops') return this.drops(p, root, when)
+    if (p.what === 'tea') return this.tea(root, when)
+    return this.voices(p, root, when)
+  }
+  private retire(p:Placed, a:{root:GainNode, loops:AudioBufferSourceNode[], tick:(now:number, dt:number) => void}, now:number) {
+    this.active.delete(p); a.root.gain.cancelScheduledValues(now); a.root.gain.setTargetAtTime(0, now, .08)
+    this.soon(.45, () => { for (const s of a.loops) { try { s.stop() } catch { /* already ended */ } } try { a.root.disconnect() } catch { /* already gone */ } })
+  }
+  /** A fire, from the library of this world: a low breath of burning air with small stones that burst in it, in uneven clusters. Two lists of different length (10.6 and 12.6 seconds) start at different points, so the two never return together for minutes. */
+  private fire(root:GainNode, when:number) {
+    const a = this.loopList(root, this.lists.fire[0], .14, when), b = this.loopList(root, this.lists.fire[1], .11, when)
+    return {root, loops: [a.s, b.s], tick: () => {}}
+  }
+  /** Falling water, from the library: two wide brooks with large drops, of different length and begun at different points. Thousands of bubbles close under the water, so nothing repeats like a recording. */
+  private fall(root:GainNode, when:number) {
+    const a = this.loopList(root, this.lists.fall[0], .10, when), b = this.loopList(root, this.lists.fall[1], .08, when)
+    return {root, loops: [a.s, b.s], tick: () => {}}
+  }
+  /** Water that laps against the arches, from the library: small waves, each drawing breath and running out in bubbles. Two lists of different length keep the waves from falling into a rhythm. */
+  private lap(root:GainNode, when:number) {
+    const a = this.loopList(root, this.lists.lap[0], .16, when), b = this.loopList(root, this.lists.lap[1], .14, when)
+    return {root, loops: [a.s, b.s], tick: () => {}}
+  }
+  /** Drops from high crowns into stillness, from the library: bubbles of air that close under the water and ring as they rise. Two lists of different length and large drops of different size keep them sparse and uneven. */
+  private drops(p:Placed, root:GainNode, when:number) {
+    const a = this.loopList(root, this.lists.drops[0], .38, when), b = this.loopList(root, this.lists.drops[1], .32, when)
+    return {root, loops: [a.s, b.s], tick: () => {}}
+  }
+  /** A cup of tea that is still hot is almost nothing: a thin, high, wavering hiss of steam escaping the rim (band noise above four thousand swings), with no stable pitch, and now and then a tiny tick as the cup or the leaves cool. It is meant to be heard only at arm's length. */
+  private tea(root:GainNode, when:number) {
+    const steam = this.loopTo(root, 'bandpass', 5200, 1.5, .215, when, this.bright), thin = this.loopTo(root, 'highpass', 6500, .8, .078, when, this.bright), loops = [steam.s, thin.s]; let drift = when, next = when + 2.8 + 4 * this.roll()
+    return {root, loops, tick: (now:number) => {
+      if (now >= drift) { drift = now + .45 + 1.2 * this.roll(); steam.b.frequency.setTargetAtTime(4500 + 1900 * this.roll(), now, .7); steam.g.gain.setTargetAtTime(.107 + .129 * this.roll(), now, .6); thin.g.gain.setTargetAtTime(.043 + .064 * this.roll(), now, .5) }
+      while (now >= next) { this.hiss(root, next, 3400 + 2800 * this.roll(), 4, .02, .172 + .129 * this.roll(), 'bandpass', this.bright); next = now + 3.5 + 5.5 * this.roll() }
+    }}
+  }
+  /** One syllable behind a door: a voiced hump around a chord tone, coloured by a vowel filter, and sometimes a soft consonant of noise. */
+  private syllable(to:AudioNode, f:number, when:number, dur:number, peak:number, unvoiced:boolean) {
+    const ctx = this.ctx, o = ctx.createOscillator(), form = ctx.createBiquadFilter(), g = ctx.createGain(), f1 = 250 + 330 * this.roll(), f2 = 420 + 360 * this.roll()
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * (.93 + .12 * this.roll()), when); o.frequency.linearRampToValueAtTime(f * (.92 + .16 * this.roll()), when + dur * .55); o.frequency.linearRampToValueAtTime(f * (.86 + .18 * this.roll()), when + dur)
+    form.type = 'bandpass'; form.frequency.setValueAtTime(f1, when); form.frequency.linearRampToValueAtTime(f2, when + dur); form.Q.value = 1.3
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(peak, when + Math.min(.025, dur * .3)); g.gain.setValueAtTime(peak * .8, when + dur * .65); g.gain.linearRampToValueAtTime(0, when + dur)
+    o.connect(form); form.connect(g); g.connect(to); o.start(when); o.stop(when + dur + .02)
+    if (unvoiced) this.hiss(to, when, 320 + 520 * this.roll(), 1.4, dur * .5, peak * .55)
+  }
+  /** People behind a closed door: several low voices talking in short syllables. The door closes a low pass over all of it (about 550 Hz), so one hears only rhythm and the colour of vowels, never a word.
+   * Every syllable is tuned to a chord tone of the place, a little lower than the music; the phrases overlap now and then, pause, and never have the same length twice. */
+  private voices(p:Placed, root:GainNode, when:number) {
+    const door = this.ctx.createBiquadFilter(); door.type = 'lowpass'; door.frequency.value = 560; door.Q.value = .6; door.connect(root)
+    let next = when + .5 + 1.6 * this.roll(); const loops:AudioBufferSourceNode[] = []
+    return {root, loops, tick: (now:number) => {
+      while (now >= next) {
+        const chord = this.chordAt(p.part).slice(0, 4), start = next, n = 3 + Math.floor(this.roll() * 4), extra = this.roll() < .65; let t = start
+        for (let i = 0; i < n; i++) { const dur = .10 + .17 * this.roll(); this.syllable(door, hertz(chord[Math.floor(this.roll() * chord.length)] + (this.roll() < .35 ? 12 : 0)), t, dur, .022 + .016 * this.roll(), this.roll() < .22); t += dur + .04 + .14 * this.roll() }
+        if (extra) { let t2 = start + .14 + .55 * this.roll(); const m = 2 + Math.floor(this.roll() * 3); for (let i = 0; i < m; i++) { const dur = .11 + .16 * this.roll(); this.syllable(door, hertz(chord[Math.floor(this.roll() * chord.length)]), t2, dur, .018 + .015 * this.roll(), this.roll() < .18); t2 += dur + .05 + .11 * this.roll() } t = Math.max(t, t2) }
+        next = Math.max(t, start + 1) + 1.1 + 4 * this.roll()
+      }
+    }}
+  }
+
   // ---------------------------------------------------------------- one step of time
   step(dt:number, ear:Ear) {
-    const {ctx} = this, now = ctx.currentTime, {moment} = ear, {a, b, t} = landsAt(moment.part), A = MOODS[a.id], B = MOODS[b.id], of = (k:'pad' | 'plucks' | 'wind' | 'water' | 'crickets' | 'birds') => mix(A[k], B[k], t), M = t < .5 ? A : B, set = (p:AudioParam, v:number, slow = .5) => p.setTargetAtTime(v, now, slow); this.time += dt
+    const {ctx} = this, now = ctx.currentTime, {moment} = ear, set = (p:AudioParam, v:number, slow = .5) => p.setTargetAtTime(v, now, slow); this.time += dt
     const {listener: l} = ctx, [x, y, z] = ear.position, [fx, fy, fz] = ear.ahead; if (l.positionX) { set(l.positionX, x, .03); set(l.positionY, y, .03); set(l.positionZ, z, .03); set(l.forwardX, fx, .03); set(l.forwardY, fy, .03); set(l.forwardZ, fz, .03) } else l.setPosition(x, y, z)
     for (const s of this.later.filter(s => s.at <= this.time)) s.run(); this.later = this.later.filter(s => s.at > this.time)
+    if (this.ambient) {
+    const {a, b, t} = landsAt(moment.part), A = MOODS[a.id], B = MOODS[b.id], of = (k:'pad' | 'plucks' | 'wind' | 'water' | 'crickets' | 'birds') => mix(A[k], B[k], t), M = t < .5 ? A : B
     const {breath, story} = moment, out = story.phase === 'out', asleep = story.phase === 'asleep'; if (out) this.quiet = 1; else if (story.phase !== 'leads') this.quiet = 0
     // Air and water. They breathe with the world.
     const wind = of('wind') * (out ? .8 : 1); set(this.wind.f.frequency, 240 + 420 * breath * (.5 + wind)); set(this.wind.g.gain, .20 * wind * (.3 + .7 * breath * breath)); set(this.whistle.f.frequency, 850 + 520 * breath, .9); set(this.whistle.g.gain, wind > .6 ? .5 * (wind - .6) * breath * breath : 0)
@@ -157,5 +262,8 @@ export class Sound {
     if (!out) this.spelled = 0
     // The small feet beside one's own.
     const {wick} = story, d = Math.hypot(wick.x - x, wick.z - z); if (wick.hop < .03 && this.hopping >= .03 && d < 12) this.hiss(this.from([wick.x, y - 1.5, wick.z], 1.6), now + .01, 3200, 2, .025, .22); this.hopping = wick.hop
+    }
+    // Sounds that stand somewhere. Far sources are only a subtraction; only within about sixty meters do they get nodes.
+    if (this.placed) for (const p of PLACED) { if (this.onlyWhat && p.what !== this.onlyWhat) continue; const dx = p.at[0] - x, dz = p.at[2] - z, close = dx * dx + dz * dz < 3600, act = this.active.get(p); if (close) { const one = act ?? this.begin(p, now); if (!act) this.active.set(p, one); one.tick(now, dt) } else if (act) this.retire(p, act, now) }
   }
 }
