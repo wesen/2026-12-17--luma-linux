@@ -56,7 +56,7 @@ nine/unpack.sh ~/Downloads/worlds-workspace.zip              # the game goes to 
 git -C .. apply worlds/nine/white.patch                      # the white night, see above
 git add nine/game nine/papers && git commit -m "The game Ninety-Nine, on white paper"      # artists only get what is committed
 node studio/desk.mjs import nine/studio.json                 # six personas, four projects, eight tasks
-node studio/desk.mjs serve 8299                              # your page: pictures, people, briefs, verdicts, tasks. Leave it running
+node studio/desk.mjs serve 8300 --plan nine/plan.md          # your page: pictures, people, briefs, verdicts, tasks. Leave it running. 8299 is the first studio
 ```
 
 ## 5. Three ways to look
@@ -65,6 +65,7 @@ node studio/desk.mjs serve 8299                              # your page: pictur
 | --- | --- | --- |
 | **A drawing,** without a browser. This is where nearly all work happens. | `node studio/ink.mjs ../tmp/try nine/scenes/favourites.js`, or `--thing "eyed(lantern())"`, `--place pillow`, `--list` | 1 to 2 seconds a picture |
 | **The valley,** in a real browser | once `node build.mjs`, after each change `python3 collection/import.py --nine`, then `node studio/night.mjs ../tmp/night 2 --hour 22 queue:9 wardrobe:5`. `--names` lists all places | 15 seconds, and 5 for each picture |
+| **The valley, on another computer** | once `studio/far.sh setup`, then the same call behind `studio/far.sh`: `studio/far.sh studio/night.mjs ../tmp/night 2 --hour 22 queue:9`. Several can run at once, and this computer stays cool | 11 pictures in 40 seconds, in four groups |
 | **The glasses** | `pnpm collection` once, then `./luma.sh --ninety-nine=night-2`, with `--sim` for a simulated head (see the main README) | |
 
 ## 6. Direct

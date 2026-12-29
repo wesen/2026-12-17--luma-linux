@@ -254,20 +254,22 @@ function render(){
 }
 function show(k){const {i,url}=row[k];at=k;big.src=url;big.alt=i.what;const p=person(i.who);box.querySelector('div').replaceChildren(el('p',{},el('b',{textContent:i.id?`${p.title}. `:''}),(i.id?by(p)+'. ':''),...(i.told?i.told.flatMap((t,k)=>[k?' ':'',`${TOLD[t.by]}: ${t.text}`]):[i.what])),i.verdict?labelled('Verdict of the art director',i.verdict):'',...(i.next?i.next.map(t=>labelled(NEXT[t.by],t.text)):i.follows?[labelled('What follows',i.follows)]:[]));box.classList.remove('whole');if(!box.open)box.showModal()}
 big.onclick=()=>box.classList.toggle('whole');addEventListener('keydown',e=>{if(!box.open)return;if(e.key==='ArrowRight'&&at<row.length-1)show(at+1);if(e.key==='ArrowLeft'&&at>0)show(at-1)})
-function news(n){if(+(document.querySelector('.news')?.dataset.n??0)===n)return;document.querySelector('.news')?.remove();document.title=n?`(${n}) The studio`:'The studio';if(n){const b=el('button',{className:'news',textContent:n===1?'Show the new picture':`Show ${n} new pictures`,onclick(){data=waiting??data;waiting=null;news(0);render();scrollTo({top:0})}});b.dataset.n=n;document.body.append(b)}}
+/** Two studios can be open side by side, so the plan may give one a name. */
+const called=()=>data?.name?`${data.name}: the studio`:'The studio'
+function news(n){const h=document.querySelector('header .name');if(h.textContent!==called())h.textContent=called();if(+(document.querySelector('.news')?.dataset.n??0)===n&&document.title.endsWith(called()))return;document.querySelector('.news')?.remove();document.title=n?`(${n}) ${called()}`:called();if(n){const b=el('button',{className:'news',textContent:n===1?'Show the new picture':`Show ${n} new pictures`,onclick(){data=waiting??data;waiting=null;news(0);render();scrollTo({top:0})}});b.dataset.n=n;document.body.append(b)}}
 /** On the walls with pictures, new ones would push away what somebody is looking at, so they wait. While somebody types, everything waits. */
 const busy=()=>box.open||typing()||scrollY>300&&['','who','decided'].includes(route()[0])
 /** Asks the desk what is new. now: show it in any case. */
 async function look(now){
-  let t;try{t=await(await fetch('/state')).text();if(/not running/.test(document.title)){document.title='The studio';counts()}}catch{sum='';document.title='The studio (not running)';document.querySelector('.count').textContent='The desk is not running. Start it with: node studio/desk.mjs serve';return}
+  let t;try{t=await(await fetch('/state')).text();if(/not running/.test(document.title)){document.title=called();counts()}}catch{sum='';document.title=called()+' (not running)';document.querySelector('.count').textContent='The desk is not running. Start it with: node studio/desk.mjs serve';return}
   try{
     if(t!==sum){sum=t;waiting=JSON.parse(t)}if(!waiting)return
     const old=new Set((data?.items??[]).map(i=>i.id+i.at)),n=data?waiting.items.filter(i=>!old.has(i.id+i.at)).length:0
-    if(!data||now||!busy()){data=waiting;waiting=null;news(0);if(route()[0]!=='paper'||!main.firstChild)render();if(n&&document.hidden)document.title=`(${n}) The studio`}else if(n)news(n)
+    if(!data||now||!busy()){data=waiting;waiting=null;news(0);if(route()[0]!=='paper'||!main.firstChild)render();if(n&&document.hidden)document.title=`(${n}) ${called()}`}else if(n)news(n)
   }catch(e){console.error(e)}
 }
 const watch=async()=>{await look();setTimeout(watch,3000)}
 addEventListener('hashchange',()=>{if(waiting){data=waiting;waiting=null;news(0)}render();const [v,,which]=route();if(!((v==='who'||v==='task')&&which))scrollTo(0,0)})
 document.addEventListener('click',e=>{const a=e.target.closest?.('.sheet a[href^="#"]');if(a&&!a.getAttribute('href').startsWith('#/')){e.preventDefault();document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)))?.scrollIntoView()}})
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!waiting)document.title='The studio'});watch()
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!waiting)document.title=called()});watch()
 </script></html>
