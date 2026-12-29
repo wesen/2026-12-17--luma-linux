@@ -4,21 +4,13 @@
 // Everything is made of the sources of sound.js. Whoever lives here says what happens to him (says, in tenants.js), and it is heard where he is. test/nightsound.mjs writes what comes out of the headphones into files, and test/undersound.py measures them.
 import { aloft, live, part, random, stateOf } from './core.js'
 import { source } from './sound.js'
+import { RATE, TAU, hold, soft, fract, lerp, towards, wave, list, noise, hit, CLAY, IRON } from './soundtools.js'
 import { cricket, drift, drops, struck, step, wind } from './voices.js'
 import { clockOf, gaze } from './giants.js'
 import { darkOf, glares, swapped } from './tenants.js'
 import { rainAt } from './ninetynine.js'
 import { hears, looms, OX, writes } from './wake.js'
-
-const RATE = 48000, TAU = 2 * Math.PI, hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), soft = (a, b, v) => { const t = hold((v - a) / (b - a)); return t * t * (3 - 2 * t) }, fract = v => v - Math.floor(v), lerp = (a, b, t) => a + (b - a) * t, towards = (v, goal, dt, rate) => v + (goal - v) * (1 - Math.exp(-rate * dt))
-const SINE = Float32Array.from({ length: 8192 }, (_, i) => Math.sin(TAU * i / 8192)), wave = turns => SINE[Math.floor((turns - Math.floor(turns)) * 8192)]
-// A list that is worked out when somebody hears it for the first time. fill writes numbers from -1 to 1, with every share-th number, and the ones in between lie on straight lines.
-const list = (L, fill, share = 2) => { let made = null; return source('given', { data: () => made ??= (() => { const n = Math.round(L * RATE / share), low = new Float32Array(n), out = new Float32Array(share * n); fill(low, RATE / share, n); for (let k = 0, i = 0; k < n; k++) { const a = low[k], d = ((k + 1 < n ? low[k + 1] : low[0]) - a) / share; for (let j = 0; j < share; j++) out[i++] = a + d * j } return out })() }) }
-// Noise that has gone through a door of a certain width: low and high in hertz.
-const noise = (rng, R) => { let a = 0, b = 0, l = -1, h = -1, p = 0, q = 0; return (low, high) => { if (low !== l) q = 1 - Math.exp(-TAU * (l = low) / R); if (high !== h) p = 1 - Math.exp(-TAU * (h = high) / R); a += p * (rng(-1, 1) - a); b += q * (a - b); return a - b } }
-// Something of wood, clay or iron is hit: a few tones that fade, each with its own pace. Written into a list, from a certain moment on.
-const hit = (out, R, at, f, much, { tones = [[1, 1, 1], [2.76, .6, .4], [5.4, .35, .2]], lasts = .08, rng = null } = {}) => { const o = Math.floor(at * R), n = Math.min(out.length - o, Math.ceil(5 * lasts * R)); for (let i = 0; i < n; i++) { let y = 0; for (const [m, g, d] of tones) y += g * Math.exp(-i / R / (lasts * d)) * wave(f * m * i / R); out[o + i] += much * Math.min(1, i / 14) * (y + (rng ? .3 * rng(-1, 1) * Math.exp(-i / R / .004) : 0)) } }
-const CLAY = [[1, 1, 1], [1.52, .7, .7], [2.31, .5, .45], [3.4, .3, .28]], IRON = [[1, 1, 1], [1.59, .8, .8], [2.33, .7, .6], [3.91, .5, .4], [6.3, .3, .2]]
+import { breath, gorge, held, longnote, OFTEN, SCORES, stroked, strokes, teeth, THINGS } from './onewrong.js'
 
 // ---------------------------------------------------------------- what goes on all the time
 
@@ -110,21 +102,21 @@ export const plop = () => source('drops', { many: 9, small: 3, large: 7, rise: .
 
 // #region events
 // says.push([word, x, y, z]) in a keeper, or says(word) in a brain (somebody.js).
-const WORDS = { slide, clapper, hinge, push, open: opens, opens, clap, flap, hop, fall, pull, snap, patter, clatter, drum, dive, scales, stroke, comb, cough, whisper, windbell, pinwheel, settle, key, sole, plop, leaves: leaves_, arrives, counts }
+const WORDS = { slide, clapper, hinge, push, open: opens, opens, clap, flap, hop, fall, pull, snap, patter, clatter, drum, dive, scales, stroke, comb, cough, whisper, windbell, pinwheel, settle, key, sole, plop, leaves: leaves_, arrives, counts, ...THINGS }
 // What can be heard in a district, how often, and how far away: [word, [seconds from, to], [meters from, to], how high]. At any moment there is only one of them, and then a pause.
 const HERE = {
-  landing: [['hinge', [50, 120], [14, 26], 4]], fen: [['plop', [9, 28], [5, 14], 0]], forest: [['comb', [34, 90], [18, 34], 6], ['pull', [40, 110], [10, 22], 7]], terraces: [['slide', [26, 70], [9, 24], 1], ['windbell', [18, 60], [7, 18], 2.4], ['hinge', [60, 140], [10, 26], 1]],
-  throat: [['plop', [4, 13], [4, 16], 0]], hollow: [['hinge', [45, 120], [12, 30], 3]], whorl: [['settle', [16, 48], [10, 36], 5]], yard: [['key', [34, 90], [22, 50], 1], ['slide', [60, 140], [14, 30], 1]], moor: [['cough', [30, 80], [9, 24], 1.4]], sands: [['pinwheel', [8, 26], [5, 14], .5]],
+  fen: [['plop', [9, 28], [5, 14], 0]], forest: [['pull', [50, 120], [10, 22], 7]], terraces: [['windbell', [24, 70], [7, 18], 2.4], ['hinge', [60, 140], [10, 26], 1]],
+  throat: [['plop', [6, 18], [4, 16], 0]], whorl: [['settle', [22, 60], [10, 36], 5]], yard: [['key', [60, 140], [22, 50], 1]], moor: [['cough', [30, 80], [9, 24], 1.4]], sands: [['pinwheel', [10, 30], [5, 14], .5]],
 }
 // #endregion
 
 // #region nightsound
 // places: { bell: [x, y, z], village: [x, y, z] (where the sticks are), water: (x, z) => the nearest open water [x, y, z] or null, roof: (x, z) => the nearest roof [x, y, z] or null, frogs: (x, z) => a place at the edge of a field [x, y, z] or null }.
 export function nightsound({ world, places = {}, seed = 1 } = {}) {
-  const mute = 1e4, rng = random('nightsound ' + seed), here = aloft([[0, 0, 0]]), S = { last: null, due: {}, pause: 6, clap: rng(20, 40), rain: 1, bed: 0, hush: 1, frogs: 1, x: 0, y: 0, z: 0, still: 0, pace: 0, walks: 0, struck: null, steps: null, next: rng(100, 150), trail: [], croaks: null, on: false }
+  const mute = 1e4, rng = random('nightsound ' + seed), here = aloft([[0, 0, 0]]), S = { last: null, due: {}, pause: 6, clap: rng(20, 40), rain: 1, bed: 0, hush: 1, frogs: 1, x: 0, y: 0, z: 0, still: 0, pace: 0, walks: 0, struck: null, steps: null, next: rng(100, 150), trail: [], croaks: null, on: false, tells: {}, score: [], breath: {}, comb: {}, note: {}, mouths: {} }
   const near = (stage, x, y, z) => { const { from } = gaze(stage); return Math.hypot(from[0] - x, from[1] - y, from[2] - z) }, one = (key_, voice, where) => part('mouth ' + key_).state({ loud: 0, high: 1, open: false }).act(({ self, world: session, t }) => { const stage = session.audience; if (!stage?.graph || !stage.scene) return; swapped(stage, clockOf(session, t)); const h = where(stage), on = self.open = !!h && h[3] > .004 && stateOf(voice).far * h[3] / Math.max(1, near(stage, h[0], h[1], h[2])) > (self.open ? .04 : .07); self.at.x = on ? h[0] : 0; self.at.y = on ? h[1] : -mute; self.at.z = on ? h[2] : 0; self.loud = on ? h[3] : 0; self.high = h?.[4] ?? 1 }).voice(voice.loud(live(({ self }) => self?.loud ?? 0)).higher(live(({ self }) => self?.high ?? 1)))
   let mind = part('nightsound').state({}); for (const [word, make] of Object.entries(WORDS)) mind = mind.voice(word, make()); let all = mind.act(({ self, world: session, t: own }) => {
-    const stage = session.audience; if (!stage?.graph || !stage.scene) return; const t = clockOf(session, own); if (t === S.last) return; const dt = S.last === null ? 0 : hold(t - S.last, 0, .2); S.last = t; swapped(stage, t); const dark = darkOf(world), { from: [x, y, z], look } = gaze(stage), say = (word, a, b, c) => session.ear?.(self.node, word, { x: a, y: b, z: c }), hour = world.now?.hour ?? 0, h = ((hour % 24) + 24) % 24
+    const stage = session.audience; if (!stage?.graph || !stage.scene) return; const t = clockOf(session, own); if (t === S.last) return; const dt = S.last === null ? 0 : hold(t - S.last, 0, .2); S.last = t; swapped(stage, t); const dark = darkOf(world), { from: [x, y, z], look } = gaze(stage), say = (word, a, b, c, loud = 1, higher = 1) => session.ear?.(self.node, word, { x: a, y: b, z: c, loud, higher }), hour = world.now?.hour ?? 0, h = ((hour % 24) + 24) % 24
     const far = Math.hypot(x - S.x, z - S.z), pace = dt && far < 3 ? far / dt : 0; const R = world.now?.ride, cabin = !R ? 1 : R.y || R.phase === 'tunnel' ? 0 : .4; S.pace = R ? 0 : towards(S.pace, pace, dt, 5); if (R) S.steps = null; S.still = S.pace < .25 ? S.still + dt : 0; S.walks = S.pace > .5 ? S.walks + dt : 0; S.x = x; S.y = y; S.z = z; const listens = !!session.ear; if (listens && !S.on) Object.assign(S, { bed: 0, pause: 7 }); S.on = listens
     // The hour of the ox begins with one stroke, and then the rain has stopped.
     const ox = h > OX[0] - .02 && h < OX[1]; if (ox && S.struck !== Math.floor(hour / 24)) { S.struck = Math.floor(hour / 24); if (h < OX[0] + .4) { const p = places.bell ?? [x + 90, y + 20, z - 90]; say('stroke', ...p); writes(dark, 'bell', p, { loud: 1, long: 3.4 }) } } S.rain = towards(S.rain, ox ? 0 : rainAt(h) * (1 - (dark?.clear ?? 0)), dt, ox ? .9 : .25)
@@ -134,10 +126,16 @@ export function nightsound({ world, places = {}, seed = 1 } = {}) {
     // One thing at a time.
     S.pause -= dt; if (!ox && !R && !dark.parade && S.hush > .5) {
       S.clap -= dt; if (S.clap < 0 && S.pause < 0 && h > 14 | h < 10) { const [a, b, c] = places.village ?? [x + 120, y + 10, z - 60], q = rng(TAU), r = rng(0, 45), p = [a + r * Math.sin(q), b + 2, c + r * Math.cos(q)], d = near(stage, ...p); say('clapper', ...p); if (d < 170) writes(dark, 'clapper', p, { loud: .35 * soft(170, 30, d), long: 1.5 }); S.clap = rng(45, 105); S.pause = rng(5, 10) }
-      const region = world.region?.(x, z); for (const [i, [word, [least, most], [r0, r1], up]] of (HERE[region] ?? []).entries()) { const key_ = region + word; S.due[key_] = (S.due[key_] ?? rng(.25, .8) * most) - dt; if (S.due[key_] > 0 || S.pause > 0) continue; S.due[key_] = rng(least, most); S.pause = rng(4, 9); void i
+      // The one thing that is wrong in this district. For a picture of it, night.mjs --now tells=1 asks for it at once.
+      const region = world.region?.(x, z), often = OFTEN[region]; if (often) {
+        const q = S.tells[region] ??= { due: often[0], has: 0 }; q.due -= dt; if (world.now.tells) { q.due = 0; S.pause = -1; world.now.tells = 0 }
+        if (q.due <= 0 && S.pause < 0) { q.due = rng(often[1], often[2]); if (region === 'forest') { strokes(S.comb, { x, z, rng }); S.pause = 20 } else { const one = SCORES[region]({ places, x, y: y - 1.6, z, look: look ? [look[0] - x, 0, look[2] - z] : [0, 0, 1], has: q.has }); if (one) { q.has++; S.score = one.list.map(([at, ...rest]) => [t + at, ...rest]).sort((a, b) => a[0] - b[0]); S.pause = one.long + rng(5, 10); if (one.holds) { const [late, a, b, c, lasts] = one.holds; S.note = { at: [a, b, c], t: -late, lasts } } } } }
+      }
+      for (const [i, [word, [least, most], [r0, r1], up]] of (HERE[region] ?? []).entries()) { const key_ = region + word; S.due[key_] = (S.due[key_] ?? rng(.25, .8) * most) - dt; if (S.due[key_] > 0 || S.pause > 0) continue; S.due[key_] = rng(least, most); S.pause = rng(4, 9); void i
         // Behind him rather than before him, where he does not see that there is nothing.
         const face = look ? Math.atan2(look[0] - x, look[2] - z) : 0, q = face + Math.PI + rng(-1.9, 1.9), r = rng(r0, r1); let p = [x + r * Math.sin(q), 0, z + r * Math.cos(q)]; if (word === 'plop') { const w = places.water?.(p[0], p[2]) ?? places.water?.(x, z); if (!w || near(stage, ...w) > 24) continue; p = w } else if (word === 'slide' || word === 'windbell') { const w = places.roof?.(p[0], p[2]); if (!w || near(stage, ...w) > 34) continue; p = [w[0], w[1] - (word === 'slide' ? 2 : .4), w[2]] } else p[1] = (world.tables?.height?.at?.(p[0], p[2]) ?? y - 1.6) + up; say(word, ...p); const DRAWN = { slide: 'slide', hinge: 'hinge' }[word]; if (DRAWN) writes(dark, DRAWN, p, { loud: .3, long: 1.3 }) }
     }
+    if (R) S.score = []; while (S.score.length && S.score[0][0] <= t) say(...S.score.shift().slice(1)); const own_ = { dt, still: S.still, x, y: y - 1.6, z, places }; S.mouths = R ? {} : { gorge: world.region?.(x, z) === 'throat' ? breath(S.breath, own_) : null, comb: stroked(S.comb, own_), note: held(S.note, own_) }
     // Steps behind him, in his own rhythm, and a little late. When he stands still there is one step more. When he turns round they stop at once, and there is nobody.
     S.trail.push([x, y - 1.55, z]); if (S.trail.length > 400) S.trail.shift(); const lamp = glares(dark.lamp); if (!S.steps) { S.next -= S.walks > 3 && !ox && !dark.parade && !lamp ? dt : 0; if (S.next < 0 && S.walks > 4) { S.steps = { left: rng(16, 30), due: .3, one: 0, goes: 0 }; S.next = rng(90, 170) } }
     if (S.steps) { const q = S.steps; q.left -= dt; let i = S.trail.length - 1, back = 0; while (i > 0 && back < 4.4) { back += Math.hypot(S.trail[i][0] - S.trail[i - 1][0], S.trail[i][2] - S.trail[i - 1][2]); i-- } const p = S.trail[i], l = look ? [look[0] - x, look[2] - z] : [0, 0], n = Math.hypot(...l) || 1, d = Math.hypot(p[0] - x, p[2] - z) || 1, turns = d > .8 && ((p[0] - x) * l[0] + (p[2] - z) * l[1]) / n / d > .15; dark.followed = true; looms(dark, .25)
@@ -146,9 +144,10 @@ export function nightsound({ world, places = {}, seed = 1 } = {}) {
     const c = S.croaks; if (c) { const d = near(stage, ...c); S.frogs = d < 11 || lamp && d < 26 || ox || dark.parade ? Math.min(S.frogs, 0) : S.frogs; if (S.frogs <= 0) { S.frogs -= dt; if (S.frogs < -9 && d > 14 && !ox && !dark.parade) S.frogs = 1e-3 } else S.frogs = towards(S.frogs, 1, dt, .5) }
   })
   const own = (key_, voice, where) => { all = all.emit(one(key_, voice, where), here) }, by = (side, up, front, much) => stage => { const { from: [x, y, z] } = gaze(stage); return [x + side, y + up, z + front, much * S.rain * S.bed] }, glide = { water: null, roof: null }, slowly = (k, p) => { const g = glide[k]; if (!p) return glide[k] = null; return glide[k] = !g || Math.hypot(g[0] - p[0], g[2] - p[2]) > 9 ? [...p] : g.map((v, i) => v + (p[i] - v) * .06) }
-  own('falling', falling('a'), by(-8, 7, -3, .085)); own('falling 2', falling('b'), by(9, 6, 4, .075))
+  own('falling', falling('a'), by(-8, 7, -3, .15)); own('falling 2', falling('b'), by(9, 6, 4, .13))
   if (places.water) own('pond', pond(), stage => { const { from: [x, , z] } = gaze(stage), p = slowly('water', places.water(x, z)); return p && [p[0], p[1], p[2], .32 * S.rain * S.bed] }); if (places.roof) own('roof', roof(), stage => { const { from: [x, , z] } = gaze(stage), p = slowly('roof', places.roof(x, z)); return p && [p[0], p[1], p[2], .30 * S.rain * S.bed] })
   own('leaves', leaves(), stage => { const { from: [x, y, z] } = gaze(stage); return world.region?.(x, z) === 'forest' ? [x + 3, y + 9, z - 4, .24 * S.rain * S.bed] : null }); own('wind', wind({ strong: .35, where: 'open', lasts: 19 }).far(30), stage => { const { from: [x, y, z] } = gaze(stage), k = world.region?.(x, z), much = { hollow: .22, whorl: .16, moor: .20, throat: .14 }[k] ?? .05; return [x - 6, y + 8, z - 7, much * S.bed * S.hush] })
+  for (const [key_, voice] of [['gorge', gorge()], ['comb', teeth()], ['note', longnote()]]) own(key_, voice, () => { const q = S.mouths[key_]; return q && [q[0], q[1], q[2], q[3] * S.hush, q[4]] })
   if (places.frogs) own('frogs', frogs(), stage => { const { from: [x, , z] } = gaze(stage); if (!S.croaks || near(stage, ...S.croaks) > 70) S.croaks = places.frogs(x, z); return S.croaks && [...S.croaks, .8 * Math.max(0, S.frogs) * S.bed * S.hush] })
   own('cricket', cricket({ tone: 4100, beats: 4, every: 1.15, lasts: 9.2 }).far(20), stage => { const { from: [x, , z] } = gaze(stage), k = world.region?.(x, z), p = places.cricket; return (k === 'terraces' || k === 'landing') && p && S.still > -1 ? [...p(x, z), .30 * S.bed * S.hush * (1 - S.rain * .5) * soft(.4, 0, S.pace)] : null })          // one cricket, and it stops as soon as one walks
   // The Hundred. One hears those who are nearest, the flute from the middle of the row, and all of it is loud only for as long as they pass.

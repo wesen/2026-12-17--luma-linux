@@ -159,18 +159,18 @@ export class Listening {
     if (t.far < (dark ? Math.min(1.3, .52 + .22 * t.pace) : .72)) return; t.far = 0; t.side = -p.side; const w = far > 1e-4 ? .10 * t.side / far : 0; this.news.push({ node: null, word: 'tread', sound: ({ on }) => dark ? step({ on: floor ?? on }).far(2.5 + .45 * Math.min(6, t.pace)) : step({ on: floor ?? on }), at: { x: x - w * dz, y, z: z + w * dx } })
   }
 
-  // Something happens: a signal, a step, a click.
+  // Something happens: a signal, a step, a click. at: where, if it is not where he is, and also how loud and how many times as high.
   hear(node, word, at) {
     const sound = this.words?.get(node)?.get(word); if (!sound || this.news.length > 60) return
     const made = this.host.session.made; if (made !== undefined) { const key = `${node.path} ${word} ${made}`; if ((this.heard ??= new Set()).has(key)) return; this.heard.add(key); if (this.heard.size > 400) this.heard = new Set([...this.heard].slice(200)) }          // a shared world goes back and takes some steps again. Nobody hears them twice
-    const [x, y, z, large] = at ? [at.x, at.y, at.z, 0] : this.middle(node); this.news.push({ node, word, sound, at: { x, y, z, large } })
+    const [x, y, z, large] = at ? [at.x, at.y, at.z, 0] : this.middle(node); this.news.push({ node, word, sound, at: { x, y, z, large, loud: at?.loud, higher: at?.higher } })
   }
   // One of them begins. Each time it is another version of the sound, a little higher or lower.
   once({ node, sound: what, at }, head) {
     const sound = typeof what === 'function' ? what({ __proto__: node?.context, at, on: this.groundAt(at), self: node?.self }) : what; if (kindOf(sound) !== 'sound') return
     const s = stateOf(sound), p = [at.x, at.y + .1, at.z, at.large ?? 0], d = Math.hypot(p[0] - head.at[0], p[1] - head.at[1], p[2] - head.at[2]); if (d > 1.3 * s.far || this.active.size > 90) return
-    const n = this.asked++, rng = random(`${node?.path} ${n}`), row = shelved(sound, 1 + Math.floor(rng(4))), own = (random('voice ' + node?.path)() - .5) * 2, id = `${this.id} once ${n}`, late = rng(.02), higher = 2 ** (s.vary * 2 * (own + .5 * (rng() - .5)))
-    this.active.set(id, { sound, node, once: true, until: this.clock + (row.seconds / higher + d / 343 + 3), at: p, far: s.far }); say(['start', id, { list: row.key, at: p, far: s.far, late, higher, ...this.veil(p, head) }]); if (s.far > 24 && this.walls) this.ask(id, p)
+    const n = this.asked++, rng = random(`${node?.path} ${n}`), row = shelved(sound, 1 + Math.floor(rng(4))), own = (random('voice ' + node?.path)() - .5) * 2, id = `${this.id} once ${n}`, late = rng(.02), higher = (at.higher ?? 1) * 2 ** (s.vary * 2 * (own + .5 * (rng() - .5)))
+    this.active.set(id, { sound, node, once: true, until: this.clock + (row.seconds / higher + d / 343 + 3), at: p, far: s.far }); say(['start', id, { list: row.key, at: p, far: s.far, late, higher, loud: at.loud ?? 1, ...this.veil(p, head) }]); if (s.far > 24 && this.walls) this.ask(id, p)
   }
   // What does a foot come down on?
   groundAt({ x, y, z }) {

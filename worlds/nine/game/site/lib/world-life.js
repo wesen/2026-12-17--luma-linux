@@ -1,6 +1,7 @@
 // Everybody who lives in the valley of Ninety-Nine, and where. world-scene.js asks for it once: inhabited(world, all, place) gives the scene back with all of them in it.
 // There are few of them, and each has much room: one in an empty field, one neck in the whole village, one row of birds on one wire. Whoever comes sees them from far away first. Only the parade is many.
 // What they are is told in files of their own: yokai.js (things and backs), heads.js, slide.js (long ones), birds.js, parade.js, and the laws for all of them in wake.js. All places are measured in the districts (regions/), so they are right in every night.
+import { layOf } from './regions/hollow.js'
 import { aloft, part, random, stateOf } from './core.js'
 import { all as done } from './biotope.js'
 import { laws } from './wake.js'
@@ -72,14 +73,22 @@ function bank(world, { gone = 60, side = 1, long = 22 } = {}) {
   P.push(step(-.22, at[1] + .22), belt, step(.30, at[1] + .48), step(1.2, at[1] + .05), step(2.4, -1.1)); for (let k = 1; k <= 5; k++) { const [x, z] = inGorge(gone - 6.4 * k, .6); P.push([x, -2.4, z]) } return { path: P, kneels: belt, to }
 }
 // For whoever wants to know what the rain falls on, and where a sound could come from. All answers are kept for squares of two meters.
-function soundsIn(world) {
+export function soundsIn(world) {
   const { high, place } = groundsOf(world), asked = new Map(), keep = (k, x, z, make) => { const key = `${k} ${Math.round(x / 2)} ${Math.round(z / 2)}`; if (!asked.has(key)) { if (asked.size > 3000) asked.clear(); asked.set(key, make()) } return asked.get(key) }, wet = (x, z) => high(x, z) < -.12
   const water = (x, z) => keep('water', x, z, () => { if (wet(x, z)) return [x, .1, z]; for (let r = 1.5; r < 17; r += 1.5) for (let k = 0; k < 12; k++) { const a = k / 12 * 2 * Math.PI + r, p = [x + r * Math.sin(a), z + r * Math.cos(a)]; if (wet(...p)) return [p[0], .1, p[1]] } return null })
   const roof = (x, z) => keep('roof', x, z, () => { let best = null, far = 19; for (const h of housesOf(world)) { const d = Math.hypot(h.x - x, h.z - z); if (d < far) { far = d; best = [h.x, h.y + 3, h.z] } } return best }), bell = world.wonders.find(w => w.key === 'bell'), village = place('terraces'), fen = place('fen')
   // The frogs sit at the edge of the fields, some way off. The cricket sits somewhere in the grass, and in every square of forty meters there is one.
   const frogs = (x, z) => { if (!fen || Math.hypot(fen.middle[0] - x, fen.middle[1] - z) > fen.radius + 55) return null; const rng = random(`frogs ${Math.round(x / 9)} ${Math.round(z / 9)}`); for (let k = 0; k < 40; k++) { const a = rng(2 * Math.PI), r = rng(17, 38), p = [x + r * Math.sin(a), z + r * Math.cos(a)]; if (wet(...p) && [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([i, j]) => !wet(p[0] + i, p[1] + j))) return [p[0], .2, p[1]] } return null }
   const cricket = (x, z) => { const i = Math.round(x / 40), j = Math.round(z / 40), rng = random(`cricket ${i} ${j}`), p = [40 * i + rng(-13, 13), 40 * j + rng(-13, 13)]; return [p[0], high(...p) + .2, p[1]] }
-  return { water, roof, frogs, cricket, ...bell && { bell: [bell.at[0], (bell.y ?? high(...bell.at)) + 4, bell.at[1]] }, ...village && { village: [village.middle[0], high(...village.middle) + 6, village.middle[1]] } }
+  // For the one thing that is wrong in each district (onewrong.js): the houses around somebody, the nearest one first; the line under the gates, from the tallest to the smallest; the roof of the School; the loudspeaker of the Last Stop; and the middle of the gorge, never farther away than 26 meters.
+  const roofs = (x, z) => housesOf(world).map(h => [h.x, h.y + 3, h.z, Math.hypot(h.x - x, h.z - z)]).filter(q => q[3] < 46).sort((p, q) => p[3] - q[3]), at = (key, u, v, up) => { const p = place(key); if (!p) return null; const [x, z] = p.place(u, v); return [x, high(x, z) + up, z] }, stop = world.wonders.find(w => w.key === 'waitroom')
+  const lay = place('hollow') && layOf(place('hollow'), high), line = lay && (i => { const q = lay.at(i); return [q.x, q.y, q.z, q.size] }), gorge = place('throat'), throat = gorge && ((x, z) => { const [a, b] = gorge.middle, d = Math.hypot(a - x, b - z), k = Math.min(1, 26 / (d || 1)); return [x + (a - x) * k, high(x, z) + 4, z + (b - z) * k] })
+  // The way uphill that begins nine meters behind him and leads past him: so many meters along it, there is this place. Null where nothing rises.
+  const uphill = (x, z, y) => {
+    const { nearest } = groundsOf(world), d = nearest(x, z, 6); if (!d || Math.abs(d.y - y) > 4) return null; const P = d.w.points, go = (i, s, far) => { let left = far; while (left > 0 && P[i + s]) { left -= Math.hypot(P[i + s][0] - P[i][0], P[i + s][2] - P[i][2]); i += s } return i }, up = P[go(d.i, 1, 16)][1] - P[go(d.i, -1, 16)][1]; if (Math.abs(up) < 3.5) return null
+    const s = Math.sign(up), from = go(d.i, -s, 9), walk = [[0, ...P[from]]]; for (let i = from; P[i + s] && walk.at(-1)[0] < 40; i += s) walk.push([walk.at(-1)[0] + Math.hypot(P[i + s][0] - P[i][0], P[i + s][2] - P[i][2]), ...P[i + s]]); return m => { const k = walk.findIndex(q => q[0] >= m); if (k < 0) return null; if (!k) return walk[0].slice(1); const a = walk[k - 1], b = walk[k], u = (m - a[0]) / (b[0] - a[0] || 1); return [1, 2, 3].map(j => a[j] + (b[j] - a[j]) * u) }
+  }
+  return { water, roof, frogs, cricket, high, roofs, uphill, line, throat, school: at('yard', -2, 21.5, 7), speaker: stop && [stop.at[0], (stop.y ?? high(...stop.at)) + 3.2, stop.at[1]], ...bell && { bell: [bell.at[0], (bell.y ?? high(...bell.at)) + 4, bell.at[1]] }, ...village && { village: [village.middle[0], high(...village.middle) + 6, village.middle[1]] } }
 }
 // Around which house do the heads fly? A way that goes once around it, just outside of its eaves, its windows, and places on its ridge where they sit by lantern.
 function houseRound(world, h) {
