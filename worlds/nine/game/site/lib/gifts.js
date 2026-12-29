@@ -47,7 +47,7 @@ export const THINGS = {
 
 // #region places
 // Where are the four? Each of them belongs to a place, and wants a small deed first (first): then it can be taken. A night in which such a place is missing has the thing at another one.
-//   bell     at the feet of the one of the thousand who looks elsewhere. Somebody has lost his cap there: give it back
+//   bell     at the feet of the one of the Thousand who looks elsewhere
 //   mirror   on a shelf of the lost property (written9.js)
 //   comb     in front of the oldest tree. Whoever picks up a comb picks up trouble, so one steps on it first
 //   slips    in front of the doors of paper behind the gates
@@ -56,16 +56,14 @@ export function placesOf(world) {
   // Before a landmark, towards the way: the nearest place there that is level and free.
   const before = (w, least = 3) => { const ways = (world.ways ?? []).flatMap(q => q.points.map(p => [p[0], p.at(-1)])); let best = null, d = 1e9; for (const p of ways) { const q = Math.hypot(p[0] - w.at[0], p[1] - w.at[1]); if (q < d && q > least) { d = q; best = p } } if (!best) return [w.at[0], w.at[1] + least]; const l = Math.hypot(best[0] - w.at[0], best[1] - w.at[1]) || 1, k = Math.min(l - .6, least + 1.2); return [w.at[0] + (best[0] - w.at[0]) / l * k, w.at[1] + (best[1] - w.at[1]) / l * k] }
   const moor = world.places?.find(p => p.key === 'moor'); if (!world.waiting) moor?.moves?.(moor, world)
-  const { one, empty } = world.waiting ?? {}; if (one) { const a = one.turn * RAD; put('bell', one.x + .34 * Math.sin(a) + .10, one.z + .34 * Math.cos(a), 20, .01, { does: 'cap', at: [empty ? empty.x : one.x + .5, H(empty ? empty.x : one.x + .5, empty ? empty.z : one.z), empty ? empty.z : one.z], words: 'Put it back on' }) }
+  const { one } = world.waiting ?? {}; if (one) { const a = one.turn * RAD; put('bell', one.x + .34 * Math.sin(a) + .10, one.z + .34 * Math.cos(a), 20, .01) }
   const lost = found('lost'); if (lost) { const [x, y, z] = at(lost, [.44, 1.60, -1.08]); out.push({ gift: 'mirror', at: [x, y, z, lost.turn], first: null }) }
   const tree = wonder('grandmother', 'eldest'); if (tree) put('comb', ...before(tree, 5), 30, .004, { does: 'step', says: 'Whoever picks up a comb picks up trouble. Step on it first.' })
   const doors = wonder('paperdoors', 'doors'); if (doors) put('slips', ...before(doors, 3.4), 0, .01)
   const spare = (world.finds ?? []).filter(f => f.hidden && f.key !== 'lost'); for (const gift of Object.keys(GIFTS)) if (!out.some(o => o.gift === gift) && spare.length) { const f = spare.splice(Math.abs(gift.length * 7 + (world.seed ?? 1)) % spare.length, 1)[0], [x, , z] = at(f, [.9, 0, (f.room ?? 3) - .8]); put(gift, x, z, 15, .01) }
   return out
 }
-// The cap that somebody has lost, until it is back on its head.
-const capLying = () => inked('a cap', p => p.at({ at: [0, .0, 0], roll: 12 }, p => { p.turned('red', [0, 0, 0], [[.108, 0], [.104, .034], [.080, .068], [.046, .092], [0, .102]], { sides: 14 }); p.turned('red', [0, .10, 0], [[.014, 0], [.016, .010], [0, .020]], { sides: 6 }) }))
-const lying = ({ gift, first }, now) => part('gift').state({ here: 1 }).act(({ self }) => { self.frame = now.has?.[gift] || first?.does === 'cap' && !now.capped ? AWAY : null }).emit(THINGS[gift](), once())
+const lying = ({ gift }, now) => part('gift').state({ here: 1 }).act(({ self }) => { self.frame = now.has?.[gift] ? AWAY : null }).emit(THINGS[gift](), once())
 // #endregion
 
 // #region answers
@@ -77,7 +75,7 @@ const worn = now => part('worn').emit(part('slip').act(({ self, i }) => { const 
 
 // The world with what belongs to the visitor: the things that wait for him, the slips that he has put on something, and what answers him.
 export function furnished(world, [all, where]) {
-  let out = all.emit(answers(world.now), once()).emit(worn(world.now), once()); for (const p of placesOf(world)) { const [x, y, z, turn = 0] = p.at; out = out.emit(lying(p, world.now), once(x, y, z, turn)); if (p.first?.does === 'cap') out = out.emit(part('cap').act(({ self }) => { self.frame = world.now.cap ? AWAY : null }).emit(capLying(), once()), once(...p.first.at, 0)) } return [out, where]
+  let out = all.emit(answers(world.now), once()).emit(worn(world.now), once()); for (const p of placesOf(world)) { const [x, y, z, turn = 0] = p.at; out = out.emit(lying(p, world.now), once(x, y, z, turn)) } return [out, where]
 }
 
 // ---------------------------------------------------------------- how they sound
@@ -138,10 +136,8 @@ export class Gifts {
 
   // A few times in every second: is there something to be taken, or to be done first?
   look() {
-    const { walk } = this, { at: v, feet: F, world } = walk, by = ([x, y, z]) => Math.hypot(x - v.x, z - v.z) + 1.5 * Math.max(0, Math.abs(y - F.y) - 1.9), now = world.now
+    const { walk } = this, { at: v, feet: F } = walk, by = ([x, y, z]) => Math.hypot(x - v.x, z - v.z) + 1.5 * Math.max(0, Math.abs(y - F.y) - 1.9)
     for (const p of this.places) { if (this.has(p.gift)) continue; const { first } = p
-      if (first?.does === 'cap' && !now.cap) { if (by(first.at) < 1.7) return { key: 'cap', words: first.words, act: () => { now.cap = 1; this.hear(paper, .3) } }; continue }
-      if (first?.does === 'cap' && !now.capped) continue
       if (first?.does === 'step' && !first.done) { const d = by(p.at); if (d < .34 && !F.air) { first.done = true; this.hear(pop, .3) } else { if (d < 1.7) return { key: `look ${p.gift}`, words: 'Take', act: () => walk.say(first.says, 6) }; continue } }
       if (by(p.at) < 1.7) return { key: `take ${p.gift}`, words: 'Take', act: () => this.receive(p.gift) } }
     return null

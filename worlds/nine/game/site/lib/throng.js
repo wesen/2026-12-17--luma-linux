@@ -7,7 +7,7 @@ import { filming } from './filming.js'
 import { Stage } from './stage.js'
 import { NUMBERED, THRONGS } from './planted.js'
 import { color, shadowOf } from './palettes.js'
-import { MARKS, onlyMarks, pruned, toneOf, FIGURE } from './press.js'
+import { MARKS, onlyMarks, pruned, toneOf, darkerOf, FIGURE } from './press.js'
 
 const uni = value => ({ value })
 
@@ -140,7 +140,7 @@ export class Throng {
     const { stage, U } = this; this.on = on && amount > 0 && !this.late; if (!this.on) { for (const m of this.casters ?? []) m.visible = false; return } this.materials(); const land = stage.charted?.U; if (land) { U.heights.value = land.heights.value; U.sheet.value.copy(land.sheet.value) }
     U.gone_.value = gone; U.hour_.value = hour; if (guest) U.guest_.value.set(...guest); const n = Math.max(1, Math.round(this.many * Math.min(1, amount))); this.form = Math.min(form, this.meshes.length - 1); if (this.lane) this.sizes = [Math.min(count, n), Math.floor((n - Math.min(count, n)) / skip)]; else if (!this.lists) this.sizes = this.meshes.map((_, k) => k === this.form ? n : 0); if (this.lane) { this.first[0].value = first; this.first[1].value = (first + this.sizes[0]) % this.many; this.skip[1].value = skip } let before = THRONGS + 8192 * this.number; this.meshes.forEach((m, k) => { m.visible = this.sizes[k] > 0; m.geometry.instanceCount = this.sizes[k]; this.who[k].value = before; before += this.sizes[k] })
     // The colors of its region, at this hour.
-    const pal = stage.palettes?.[Math.min(this.region, stage.palettes.length - 1)] ?? stage.palette; if (pal !== this.pal) { this.pal = pal; U.lit_.value.set(...color('light', pal)); this.bodies[0].paints.forEach((p, k) => { [color(p.tint, pal), p.shade !== undefined ? color(p.shade, pal) : shadowOf(p.tint, pal), color(p.fade ?? p.tint, pal)].forEach((c, i) => U.dyes.value[3 * k + i].set(...c)); U.hows.value[k].set(p.grain, typeof p.glow === 'number' ? p.glow : p.glow[0], typeof p.glow === 'number' ? 0 : p.glow[1] * (p.lit ? -1 : 1), MARKS[p.marks] + 32 * (stage.dark && this.body && !(typeof p.glow === 'number' ? p.glow : p.glow[0]) && !['white', 'bare'].includes(p.tone) ? FIGURE : toneOf(p.tone)) + .25) }) }
+    const pal = stage.palettes?.[Math.min(this.region, stage.palettes.length - 1)] ?? stage.palette; if (pal !== this.pal) { this.pal = pal; U.lit_.value.set(...color('light', pal)); this.bodies[0].paints.forEach((p, k) => { [color(p.tint, pal), p.shade !== undefined ? color(p.shade, pal) : shadowOf(p.tint, pal), color(p.fade ?? p.tint, pal)].forEach((c, i) => U.dyes.value[3 * k + i].set(...c)); U.hows.value[k].set(p.grain, typeof p.glow === 'number' ? p.glow : p.glow[0], typeof p.glow === 'number' ? 0 : p.glow[1] * (p.lit ? -1 : 1), MARKS[p.marks] + 32 * (stage.dark && this.body && !(typeof p.glow === 'number' ? p.glow : p.glow[0]) && !['white', 'bare'].includes(p.tone) ? FIGURE : toneOf(p.tone)) + 512 * darkerOf(p.darker ?? 0) + .25) }) }
     // Only whoever is near throws a shadow.
     const fine = this.lane || this.lists ? 0 : this.form; if (this.casts && near && stage.poured && this.sizes[fine]) { this.casters ??= ['sun', ...stage.dark ? ['lamp'] : []].map(k => { const m = new T.Mesh(this.meshes[fine].geometry, this.shade); m.frustumCulled = false; m.matrixAutoUpdate = false; stage.poured[k].add(m); return m }); for (const m of this.casters) { m.geometry = this.meshes[fine].geometry; m.material = this.shade; m.visible = this.group.visible } } else for (const m of this.casters ?? []) m.visible = false
   }

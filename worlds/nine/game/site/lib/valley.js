@@ -42,7 +42,7 @@ export function damOf(place) { const { from, long } = axisOf(place), l = Math.hy
 
 // #region valley
 // How far the edge of the valley lies from the Heap, in every direction: [degrees, how wide, how much farther]. 0 is south, 90 east, 180 north, 270 west. The side valley of the dry arm goes out in the west.
-export const RIM = 199, OUT = [[0, 24, 5], [58, 14, 9], [90, 12, -4], [128, 14, 7], [180, 12, 26], [222, 12, 6], [250, 8, 24], [292, 14, -3], [322, 12, 6]]
+export const RIM = 199, OUT = [[0, 24, 5], [58, 14, 9], [90, 12, -4], [128, 14, 7], [180, 12, 26], [222, 12, 6], [250, 8, 24], [271, 13, 20], [292, 14, -3], [322, 12, 6]]
 // The slopes begin some meters before this edge, first like a meadow. Then somebody has cut a bank into them, higher than anybody can climb, and behind it they go up evenly. They are smooth, so that each of them is one flat shape. Behind them the world is drawn as ridges (vault.js).
 const FOOT = 17, BANK = 2.6, RISE = .95, TOP = 52
 export const slopes = seed => (y, x, z, inside) => { const s = FOOT - inside + 5 * wavy(x, z, 55, seed + 80); return s > 0 ? y + Math.min(TOP, s < 8 ? .055 * s * s : 3.52 + BANK * soft(8, 8.6, s) + (s - 8) * RISE) : y }

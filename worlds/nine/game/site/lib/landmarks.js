@@ -16,10 +16,10 @@ export const FOOT = {
   train: { room: 9, near: 22, high: 4, stays: true }, signal: { room: 1.5, near: 18, high: 8 }, waitroom: { room: 0, near: 16, high: 3, stays: true },
   fieldhand: { room: 2.5, near: 30, high: 17, free: true }, grandmother: { stays: true, room: 0, near: 28, high: 8, free: true },
   listener: { stays: true, room: 5, near: 20, high: 11 }, bell: { stays: true, room: 4, near: 18, high: 8 }, paperdoors: { room: 11, near: 28, high: 12 }, smalllight: { room: 1.5, near: 9, high: 3 },
-  tenpasttwo: { room: 14, near: 30, high: 13, stays: true }, warden: { room: 4, near: 24, high: 7, faces: 'shell' }, ringing: { room: 2, near: 14, high: 3 },
+  tenpasttwo: { room: 14, near: 30, high: 13, stays: true }, ringing: { room: 2, near: 14, high: 3 },
   ferry: { room: 5, near: 20, high: 4, free: true }, drying: { room: 6, near: 24, high: 14, free: true },
 }
-const OWN = { train: { title: 'The Last Train', says: 'One car. The light in it goes on in all windows at once.' }, warden: { title: 'The Tall One', says: 'He is of stone like the others, and has the same face. Only he looks at whoever comes.' }, hairfall: { title: 'The Waterfall', says: 'From far away it is water.' } }
+const OWN = { train: { title: 'The Last Train', says: 'One car. The light in it goes on in all windows at once.' }, hairfall: { title: 'The Waterfall', says: 'From far away it is water.' } }
 export const saysOf = key => { const c = called(key, 'marks'); return c ? { title: c.name, says: c.told } : OWN[key] ?? { title: key, says: '' } }
 export const SAYS = new Proxy({}, { get: (_, key) => typeof key === 'string' ? saysOf(key) : undefined })
 // #endregion
@@ -28,7 +28,7 @@ export const SAYS = new Proxy({}, { get: (_, key) => typeof key === 'string' ? s
 // What nobody walks through, in the measures of the landmark. box: half as wide and half as deep as its walls, and so many meters ahead of its middle. round: [x, z, radius], for posts and trunks.
 const SOLID = {
   signal: { round: [[0, 0, .55]] }, fieldhand: { round: [[0, 0, .4]] }, listener: { box: [3, 3.2, 0] }, bell: { box: [2.85, 3.35, .5] },
-  paperdoors: { box: [11, 6.6, -4] }, tenpasttwo: { round: WALLS }, warden: { round: [[0, 0, 1.9]] }, ringing: { box: [.6, .6, 0] }, smalllight: { box: [.7, .6, 0] }, ferry: { box: [4.7, .9, 0] }, drying: { round: [[0, 0, .9]] },
+  paperdoors: { box: [11, 6.6, -4] }, tenpasttwo: { round: WALLS }, ringing: { box: [.6, .6, 0] }, smalllight: { box: [.7, .6, 0] }, ferry: { box: [4.7, .9, 0] }, drying: { round: [[0, 0, .9]] },
 }
 // Walls as a row of round posts, close together, because feet know how to go around those: [x, z, radius], …, around [x, z], turned by so many radians. full: and inside of them as well.
 export function walled([x, z], turn, [w, d, ahead = 0], full = false, r = .5) {
@@ -54,7 +54,6 @@ export const MAKE = {
   paperdoors: blocks('paperdoors', h => { box(h, 'black', -11.6, 0, -10, 11.6, .5, .4); for (const x of [-11, -5.6, -.2, 5.2, 10.6]) box(h, 'black', x, .5, -.3, x + .4, 11.4, .3); box(h, 'white', -10.8, .5, -.2, 10.8, 11.2, 0); for (let i = 1; i < 6; i++) box(h, 'black', -11, .5 + 1.8 * i, -.05, 11, .62 + 1.8 * i, .08); box(h, 'black', -11.6, 11.2, -10, 11.6, 12, .4); box(h, 'black', -11.6, .5, -10, -11, 11.2, 0); box(h, 'black', 11, .5, -10, 11.6, 11.2, 0); h.at({ at: [0, 0, -4.8] }, k => roof(k, 23, 11, 12, 5, 1.8)) }),
   smalllight: blocks('smalllight', h => { box(h, 'black', -.8, 0, -.7, .8, .5, .7); box(h, 'lit', -.6, .5, -.5, .6, 1.5, .5); roof(h, 1.4, 1.2, 1.5, .9, .4) }),
   tenpasttwo: () => school(),          // school.js
-  warden: blocks('warden', h => { h.lathe('bone', [0, 0, 0], [0, 1, 0], [[0, 1.9], [.7, 1.9], [.7, 1.3], [4.4, 1.05], [4.7, .5], [5, .95], [6, 1.05], [6.8, .5], [7, 0]], 16); h.quad('red', [-.95, 3.2, 1.2], [.95, 3.2, 1.2], [.8, 4.6, 1.0], [-.8, 4.6, 1.0]) }),
   ringing: blocks('ringing', h => { box(h, 'black', -.55, 0, -.55, .55, .3, .55); box(h, 'lit', -.45, .3, -.45, .45, 2.2, .45); for (const [x, z] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) box(h, 'black', x - .06, .3, z - .06, x + .06, 2.2, z + .06); box(h, 'black', -.6, 2.2, -.6, .6, 2.5, .6) }),
   ferry: blocks('ferry', h => { h.at({ roll: 14 }, k => { k.quad('black', [-1.2, 0, -4.4], [-1.5, 1.1, -5], [-1.5, 1.1, 5], [-1.2, 0, 4.4]); k.quad('black', [1.2, 0, 4.4], [1.5, 1.1, 5], [1.5, 1.1, -5], [1.2, 0, -4.4]); k.quad('black', [-1.2, 0, 4.4], [-1.5, 1.1, 5], [1.5, 1.1, 5], [1.2, 0, 4.4]); k.quad('black', [1.2, 0, -4.4], [1.5, 1.1, -5], [-1.5, 1.1, -5], [-1.2, 0, -4.4]); k.box('black', [-1.2, 0, -4.4], [1.2, .2, 4.4]) }); box(h, 'black', -.1, 0, -3.4, .1, 4, -3.2) }),
   drying: blocks('drying', h => { h.lathe('black', [0, 0, 0], [0, 1, 0], [[0, 1], [2, .5], [9, .3], [14, 0]], 9); for (let i = 0; i < 40; i++) { const a = i * 2.4, r = 1 + 4.6 * Math.sqrt((i * .618) % 1), y = 13 - 1.6 * r + 1.2 * Math.sin(5 * i); h.lathe(i % 5 ? 'bone' : 'red', [r * Math.sin(a), y, r * Math.cos(a)], [0, 1, 0], [[0, .62], [.3, .34], [.46, 0]], 9) } }),

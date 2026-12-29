@@ -462,7 +462,7 @@ export const LANDMARKS = {
   fieldhand: mark('fieldhand', { in: { fen: 1, landing: .5, sands: .5, yard: .3 }, on: 'plain', faces: 'way', at: { fen: [-24, 33.5, 180] } }), bigfield: mark('bigfield', { at: { fen: [23.5, 6.5, 90] }, late: true }),
   grandmother: mark('grandmother', { at: { forest: [2.2, .1, 236] } }), listener: mark('listener', { at: { terraces: [-0.1, -8.3, 136] } }), bell: mark('bell', { in: { terraces: 1, moor: .6, yard: .5, landing: .3 }, on: 'crest', faces: 'way', at: { terraces: [48.5, 51.4, 180] } }),
   braid: mark('braid', { at: { throat: [6, 26, 90] } }), hairfall: mark('hairfall', { at: { throat: [3, 72, 0] }, high: 32 }), paperdoors: mark('paperdoors', { at: { hollow: [-22, -13, 90] } }),
-  tenpasttwo: mark('tenpasttwo', { at: { yard: [-2, 15.6, 180] } }), warden: mark('warden', { in: { moor: 1, sands: .4, forest: .4 }, on: 'crest', faces: 'shell', at: { moor: [0.0, 30.2, 180] } }),
+  tenpasttwo: mark('tenpasttwo', { at: { yard: [-2, 15.6, 180] } }),
   ringing: mark('ringing', { in: { moor: .8, landing: .8, sands: .7, fen: .6, yard: .5 }, on: 'glade', faces: 'way', late: true, at: { moor: [46, -26, 180] } }),
   ferry: mark('ferry', { in: { sands: 1, fen: .6, landing: .5 }, on: 'shore', faces: 'way', at: { sands: [-26, 6, 20] } }), drying: mark('drying', { in: { sands: .9, yard: .7, landing: .6, moor: .5, fen: .4 }, on: 'plain', faces: 'way', at: { sands: [33, -28, 0] } }),
 }
@@ -797,7 +797,7 @@ function startOf(p, heart, shore, facts, isFirst) {
 const HOME = {
   landing: [['train', 2, 3, 180, 4], ['signal', 31.5, 1.5, 270, 8], ['waitroom', 10, -6.35, 0, 3]], fen: [['fieldhand', -24, 33.5, 180, 17], ['bigfield', 23.5, 6.5, 90, 3]], forest: [['grandmother', 2.2, .1, 236, 8]],
   terraces: [['listener', -0.1, -8.3, 136, 11], ['bell', 48.5, 51.4, 180, 8]], throat: [['braid', [.5, -166], 90, 6], ['hairfall', [3, -212], 0, 32]], hollow: [['paperdoors', [8, -78], 270, 12]], whorl: [['whorl', [0, 0], 0, 90], ['smalllight', [6.469922150630664, 6.469795589178797], 0, 3]],
-  yard: [['tenpasttwo', -2, 15.6, 180, 13]], moor: [['ringing', 46, -26, 180, 3], ['warden', 0.0, 30.2, 180, 7]], sands: [['ferry', -26, 6, 20, 4], ['drying', 33, -28, 0, 14]],
+  yard: [['tenpasttwo', -2, 15.6, 180, 13]], moor: [['ringing', 46, -26, 180, 3]], sands: [['ferry', -26, 6, 20, 4], ['drying', 33, -28, 0, 14]],
 }
 const homeWonders = places => places.flatMap(p => (HOME[p.name] ?? []).map(([key, ...how]) => {
   const world = Array.isArray(how[0]), [at, turn, high] = world ? how : [placeOf(p)(how[0], how[1]), how[2] + degrees(squared(p.out)), how[3]], t = LANDMARKS[key]

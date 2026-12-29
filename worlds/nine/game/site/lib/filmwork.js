@@ -11,7 +11,7 @@ const hold = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) 
 // A real head (visage.js) for a figure in a film: numbers for the face, and it sits on the neck in every pose. The hair falls down, wherever the head looks. open(f): how far its eyes are open in pose number f.
 const lidded = (b, v, a, open, o = [0, 0, 0]) => { const l = b.limb[4 * v + 3], p = [a[3 * v], a[3 * v + 1], a[3 * v + 2]]; if (l !== 21 && l !== 22) return p; const t = -(l === 21 ? lerp(-.122, .593, open) : lerp(-.122, -.349, open)), c = Math.cos(t), s = Math.sin(t), y = p[1] - o[1], z = p[2] - o[2]; return [p[0], o[1] + y * c - z * s, o[2] + z * c + y * s] }          // as VISAGE does it on the card
 // REACH: how wide the pen may be, in meters at the face, before it leaves a stroke out (PENNED, in throng.js). At a distance of four meters it is about four millimeters wide. rings: the fine ones in an iris. ring: its edge.
-const REACH = { mouthline: .020, noseline: .0090, brows: .0085, nostrils: .0050, strokes: .0021, upper: .026, lower: .0022, pupil: .026, rings: .0006, ring: .0026 }
+const REACH = { mouthline: .020, noseline: .0090, brows: .0085, hairline: .014, strands: .0044, nostrils: .0050, strokes: .0021, upper: .026, lower: .0022, pupil: .026, rings: .0006, ring: .0026 }
 // The number for the pen, for each corner of a piece of the head.
 function penned({ name, dye, limb }, mesh) {
   const { along } = mesh, n = along.length, all = v => new Float32Array(n).fill(v), stroke = (what, kind = 2) => kind + 10 * REACH[what]; if (name === 'skin') return along.map(u => 16 * u < 3.15 ? 5 : 4); if (dye === 1) return all(name === 'hair' ? 1 : name === 'neck' ? 5 : 4);          // the head begins at the jaw. What is below it belongs to the neck, so nobody has a line around his throat
@@ -33,8 +33,8 @@ export function headed(face, { open = () => face.open ?? 0 } = {}) {
     const { b, parts } = made.get(key), s = size / .24, wide = open(f), to = (a, i, still) => { const q = lidded(b, i, a, wide, still ? undefined : [...b.limb.subarray(4 * i, 4 * i + 3)]); return [0, 1, 2].map(c => q[0] * x[c] + q[1] * y[c] + q[2] * z[c]) }; return parts.map(({ paint, pen, corners, index }) => { const n = corners.length, position = new Float32Array(3 * n), normal = new Float32Array(3 * n), along = new Float32Array(n), across = new Float32Array(n); corners.forEach((v, i) => { position.set(to(b.position, v).map((q, c) => at[c] + s * q), 3 * i); normal.set(to(b.normal, v, true), 3 * i); along[i] = b.raw[2 * v]; across[i] = b.raw[2 * v + 1] }); return { paint, pen, shape: { position, normal, along, across, index } } })
   }, { told: frames => ({ face, open: Array.from({ length: frames }, (_, f) => open(f)) }) })
 }
-// The same head as if it looked straight ahead, whatever the body does, for whoever has it turned by the program. plus: pieces that belong to it, always the same ones.
-export const ahead = (head, plus = []) => Object.assign((b, ...a) => [...head({ ...b, head: { ...b.head, look: [0, 0, 1], up: [0, 1, 0] } }, ...a), ...plus], { told: frames => ({ ...head.told(frames), ahead: true, plus }) })
+// The same head as if it looked straight ahead, whatever the body does, for whoever has it turned by the program. plus: pieces that belong to it, always the same ones. also(f, fine): others that pose number f has for itself, for example a thread.
+export const ahead = (head, plus = [], also = null) => Object.assign((b, fine, f = 0) => [...head({ ...b, head: { ...b.head, look: [0, 0, 1], up: [0, 1, 0] } }, fine, f), ...plus, ...also?.(f, fine) ?? []], { told: (frames, forms) => ({ ...head.told(frames), ahead: true, plus, ...also && { extra: forms.map(fine => Array.from({ length: frames }, (_, f) => also(f, fine))) } }) })
 // #endregion
 
 // #region shoot
