@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {kit, part, place, points} from '../lib/reverie.js'
 import type {Quat, Vec} from '../../reverie/luma/pilot.ts'
-import {FIXED, GIANT, KINDS, NOTES, PLACES, TABLE, clear, growth} from './cast.js'
+import {FIXED, GIANT, KINDS, NOTES, PLACES, TABLE, clear, friend, growth} from './cast.js'
 import {pageOf, things} from './guide.js'
 import type {Land, Note, Realm, Spot} from './realm.ts'
 import {PINS, pinned, solids, type Graph, type Told} from './regions.js'
@@ -57,7 +57,7 @@ export function long(front:T.Scene):Realm {
     for (const _ of scenery.prepare()) yield
     scenery.settle(); yield
     for (const p of PLACES) { home(p.name, p.build(), p); yield }
-    const near = 'Lantern Marsh', friend = home('companion', part('companion place').emit(kit.wick({size: 1.5}).act(() => null), points([[0, 0]])), {at: [0, 0], radius: 5, palette: near, always: true}); wick = friend.graph.find('wick')[0]; yield
+    const near = 'Lantern Marsh', comes = home('companion', part('companion place').emit(friend(), points([[0, 0]])), {at: [0, 0], radius: 5, palette: near, always: true}); wick = comes.graph.find('wick')[0]; yield
     home('pins', part('pins place').emit(...pinned(told, high(0, 0)) as [unknown, unknown]), {at: [0, 0], radius: 5, palette: near, always: true}); yield
     tall = byName.get('tall')?.graph.find('snuffer')[0]; lure = byName.get('tall')?.graph.find('wick')[0]; watcher = byName.get('sleeper')?.guests[0]; walker = byName.get('porter')?.graph.find('porter')[0]; follower = byName.get('porter')?.graph.find('small porter')[0]
     hill = new Hill(scenery, 'hill', GIANT, {palette: 'Coral Sky'})

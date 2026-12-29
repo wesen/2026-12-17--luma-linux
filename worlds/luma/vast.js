@@ -481,7 +481,10 @@ export class Vast extends TwoEyes {
     const dark = smooth(7.5, 7.8, this.sky?.part ?? 0) * (1 - smooth(8.5, 8.75, this.sky?.part ?? 0)); if (dark > .02) for (const s of (this.trail_ ?? []).slice(0, 5)) { const m = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, s.x, this.heights.at(s.x, s.z) + .25, s.z, 1]; all.push({ d: Math.hypot(s.x - f.x, s.z - f.z), node: { matrix: m, paint: { glow: .55 * dark, tint: 'light' } } }) }
     all.sort((a, b) => a.d - b.d); const chosen = []
     for (const o of all) { if (chosen.length === 12) break; const m = o.node.matrix; if (!chosen.some(({ node: { matrix: q } }) => Math.hypot(q[12] - m[12], q[13] - m[13], q[14] - m[14]) < .9)) chosen.push(o) }
-    this.lit = chosen.map(({ d, node }) => ({ node, strength: Math.min(1.6, chosen.length ? 1.1 : 1) * (1 - smooth(16, 26, d)) })); this.U.lamps.value.forEach((v, i) => { if (i >= this.lit.length) v.set(0, 0, 0, 0) }); this.U.lampColor.value.set(...color('light', this.palette)); this.shine()
+    this.lit = chosen.map(({ d, node }) => ({ node, strength: Math.min(1.6, chosen.length ? 1.1 : 1) * (1 - smooth(16, 26, d)) })); this.U.lamps.value.forEach((v, i) => { if (i >= this.lit.length) v.set(0, 0, 0, 0) }); 
+    // All lamps share one color, the one of this place. But the small one brings its own light along, and the closer it is, the more of it one sees on the ground.
+    const usual = color('light', this.palette), [first] = this.lit, own = typeof first?.node.paint.tint === 'string' && first.node.paint.tint[0] === '#' ? color(first.node.paint.tint, this.palette) : null, share = own ? first.strength / this.lit.reduce((s, l) => s + l.strength, 0) : 0
+    this.U.lampColor.value.set(...usual.map((v, i) => own ? v + (own[i] - v) * share : v)); this.shine()
   }
   /** The ground remembers for a while where somebody has stepped. */
   step(x, z, now) {

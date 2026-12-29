@@ -3,3 +3,4 @@ export type Living = {name:string, title?:string, meters:number, at:[number, num
 export declare const KINDS:Record<string, unknown>, TABLE:Record<string, unknown[]>, PLACES:Living[], FIXED:{kind:string, meters:number, at:number[]}[], NOTES:{meters:number, at:number[], text:string}[], GIANT:[number, number, number]
 export declare function clear(x:number, z:number):number
 export declare function growth(heights:unknown):unknown
+export declare function friend():unknown

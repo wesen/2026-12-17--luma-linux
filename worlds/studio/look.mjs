@@ -20,7 +20,7 @@ try {
   const stops = [...new Set(poses.map(p => +p.split(':')[0]))]
   await b.page.evaluate(async stops => { window.S = await (await import('/test/spot.js')).spot('', stops, 'ink', { quick: true }) }, stops)
   if (friend) await b.page.evaluate(async () => {
-    const [{ part, points }, kit] = await Promise.all(['/lib/core.js', '/lib/kit.js'].map(p => import(p))), place = window.S.stage.add('companion', part('companion place').emit(kit.wick({ size: 1.5 }).act(() => null), points([[0, 0]])), { at: [0, 0], radius: 5, palette: 'Lantern Marsh', always: true }); window.friend = place.graph.find('wick')[0]
+    const [{ part, points }, { friend }] = await Promise.all(['/lib/core.js', '/luma/cast.js'].map(p => import(p))), place = window.S.stage.add('companion', part('companion place').emit(friend(), points([[0, 0]])), { at: [0, 0], radius: 5, palette: 'Lantern Marsh', always: true }); window.friend = place.graph.find('wick')[0]
   })
   ready = Date.now() - t0
   for (const pose of poses) {

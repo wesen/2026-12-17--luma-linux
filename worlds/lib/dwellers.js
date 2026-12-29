@@ -167,7 +167,7 @@ export const berrybush = asks('kit.berrybush', { size: 1, berries: 20 }, ({ size
 
 // #region wick
 // It sits by the water in the dark. A flame grows in its lamp as self.ready goes from 0 to 1, and when it switches on, self.light is 1.
-export const wick = asks('kit.wick', { size: 1, tint: 'light' }, ({ size, tint }) => {
+export const wick = asks('kit.wick', { size: 1, tint: 'light', tip: 'light' }, ({ size, tint, tip }) => {
   const glow = c => of(c, 'light'), fill = c => of(c, 'ready')
   const body = part('body').shape(tube([[0, .15, .17], [0, .19, .07], [0, .15, -.06], [0, .09, -.19]], u => .025 + .1 * hump(u, .14, .98, .8)).sides(14).steps(16)).marks('skin').tone('strokes').tint('slate').fade('stain').shade('dark')
   const leg = part('leg').shape(tube([[.05, .13, 0], [.15, .17, 0], [.19, .02, 0]], u => .013 - .005 * u).sides(5)).tint('ink').turn(({ i }) => [28, -8, -44, 208, 188, 152][i])
@@ -175,7 +175,7 @@ export const wick = asks('kit.wick', { size: 1, tint: 'light' }, ({ size, tint }
   // A dark bulb, and in it a flame that grows until it fills the bulb.
   const bulb = [[.015, .03], [.05, .02], [.1, -.05], [.105, -.12], [.07, -.2], [.02, -.25], [0, -.255]]
   const lamp = part('bulb').shape(turned(bulb).ridges(8, .07).sides(32)).tint('slate').fade('stain').shade('dark').follow([0, .52, -.05])
-    .emit(part('flame').shape(turned(bulb.map(([r, y]) => [r, y + .11])).ridges(8, .07).sides(32)).tint(tint).fade('light').shade('stain').lift(-.11).size(live(c => Math.max(.3 + .4 * fill(c.up.up), 1.16 * ease(0, .26, glow(c.up.up))))).glow(live(c => .06 + .3 * fill(c.up.up) + 1.5 * glow(c.up.up))))
+    .emit(part('flame').shape(turned(bulb.map(([r, y]) => [r, y + .11])).ridges(8, .07).sides(32)).tint(tint).fade(tip).shade('stain').lift(-.11).size(live(c => Math.max(.3 + .4 * fill(c.up.up), 1.16 * ease(0, .26, glow(c.up.up))))).glow(live(c => .06 + .3 * fill(c.up.up) + 1.5 * glow(c.up.up))))
   return part('wick').state({ nimble: 4 }).size(({ rng }) => size * rng(.85, 1.15)).emit(body).emit(leg, times(6)).emit(stalk).emit(lamp).emit(eye({ size: .07 }), pair([.066, .2, .135], 48))
 })
 // #endregion

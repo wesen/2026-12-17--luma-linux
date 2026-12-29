@@ -242,6 +242,8 @@ export const PLACES = (() => {
   return list
 })()
 export const GIANT = giant
+/** The small one that comes along. Its lamp is warm everywhere, also in the snow, where all other lights are blue. */
+export const friend = () => kit.wick({ size: 1.5, tint: '#ffcf4d', tip: '#fff0a6' }).act(() => null)
 const ROOMS = [...PLACES.flatMap(p => p.room), ...FIXED.filter(f => f.room).map(f => [f.at[0], f.at[1], f.room * f.size])]
 Object.assign(KINDS, growing())
 /** What grows by itself. The landmarks keep their rooms, and stay in view. */
