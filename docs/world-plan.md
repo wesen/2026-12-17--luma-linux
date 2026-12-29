@@ -31,7 +31,7 @@ Nobody can win, lose or miss anything.
 
 | | Chapter | Metres | Hour | State |
 | --- | --- | --- | --- | --- |
-| 1 | [The Hollow](#1-the-hollow) | 0 to 90 | 4:36 | light and draft are there, and an artist is at work on it |
+| 1 | [The Hollow](#1-the-hollow) | 0 to 90 | 4:36 | composed |
 | 2 | [First Light](#2-first-light) | 90 to 330 | 6:12 | composed |
 | 3 | [The Open Pasture](#3-the-open-pasture) | 330 to 670 | 8:30 | composed |
 | 4 | [The Moss Cathedral](#4-the-moss-cathedral) | 670 to 1000 | 11:30 | composed around the clearing |
@@ -56,7 +56,7 @@ The metres are the middle between two chapters. They go over into each other for
 
 **What stays with you:** a small lamp in the blue, and that you were small yourself.
 
-**Land and light.** A blue bowl with walls all around. Nothing in it is warm, and then the small one wakes up, and its lamp is the first warm light of the world. The things that everybody knows are as large here as they are for a beetle: a toadstool that one walks under, and an empty snail shell with a dark door. The first house of this world is empty, and the last one, the tower of Thirty Doors, is a snail shell as well, and all of its lights are on.
+**Land and light.** A blue bowl with walls all around. Nothing in it is warm, and then the small one wakes up, and its lamp is the first warm light of the world. The things that everybody knows are as large here as they are for a beetle: a toadstool that one walks under, grass that closes above one's head, a feather as long as a boat, and an empty snail shell with a dark door. The first house of this world is empty, and the last one, the tower of Thirty Doors, is a snail shell as well, and all of its lights are on.
 
 ### 2. First Light
 
@@ -176,8 +176,8 @@ Twelve strong colours. And, except for First Light, always the same picture: a t
 
 ## The order of the work
 
-1. **The Hollow.** *An artist is at work on it.*
-2. **The Shore:** what grows on the dunes, and what the sea has brought.
+1. **The Shore:** what the sea has brought. *An artist is at work on it.*
+2. **The Night Bloom** needs a middle. It is lush, but it looks the same for 300 metres.
 3. **Three visitors** walk through all of it. Do they notice the cup? Do they know who is missing?
 4. **Sound** for every chapter, and a look in the glasses.
 5. **Make it fast,** all of it together ([the list](#what-may-be-expensive)).

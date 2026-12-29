@@ -117,6 +117,18 @@ export const cup = asks('kit.cup', { size: 1, full: false, tint: 'petal', shade:
     .emit(steam, times(2))
 })
 // Somebody has made tea for one who has not come yet. Its colors are its own and do not follow the place, so that one recognizes it: it is the same cup each time.
+// A feather that somebody has lost. It stands on its quill, and bends a little. It has dark bars, a few places where it has come apart, and down at the lower end.
+export const feather = asks('kit.feather', { length: 1, wide: .19, bars: 7, tint: 'foam', bar: 'slate', quill: 'straw', bend: .5 }, ({ length: L, wide, bars, tint, bar, quill, bend }) => {
+  const from = .2, spine = u => [bend * .12 * L * Math.sin(2.2 * u), L * u, bend * .3 * L * u * u], splits = [[.37, 1], [.58, -1], [.8, 1]]
+  const reach = (u, side) => { const t = clamp((u - from) / (1 - from)), body = wide * L * Math.min(1, 2.4 * t ** .6) * Math.sqrt(1 - t ** 5) * (side > 0 ? 1 : .62); return body * splits.reduce((w, [at, s]) => s === side ? w * (1 - .75 * clamp(1 - Math.abs(u - at) / .014)) : w, 1) }
+  const vane = (side, a, b) => sheet((v, w) => {          // the barbs do not stand straight out from the quill. They point upwards
+    const u = a + (b - a) * v, [x, y, z] = spine(u), r = reach(u, side) * w; return [x + side * r, y + .55 * r, z - .22 * r - .006 * L * Math.sin(150 * u) * w]
+  }, { rows: 16, columns: 5 })
+  const n = 2 * bars + 1, piece = i => [from + (1 - from) * i / n, from + (1 - from) * (i + 1) / n]
+  let all = part('feather').emit(part('quill').marks('plain').tint(quill).shade('stain').shape(tube(spine, u => .014 * L * (1.1 - u)).sides(7).steps(24)))
+  for (let i = 0; i < n; i++) for (const side of [1, -1]) all = all.emit(part(i % 2 ? 'bar' : 'vane').marks('leaf').tint(i % 2 ? bar : tint).shade(i % 2 ? 'dark' : bar).fade(i % 2 ? bar : tint).shape(vane(side, ...piece(i))).sway(.25))
+  return all.emit(part('down').marks('plain').tint(tint).shade(bar).fade(tint).shape(blade({ length: .17 * L, width: .016 * L, curl: 1.9 })).sway(1), aloft(Array.from({ length: 14 }, (_, i) => { const [x, y, z] = spine(.09 + .011 * i); return [x, y, z, i % 2 ? 90 + 9 * i : -90 - 7 * i] })))
+})
 // Something that the sea has brought: it lies on its side, half in the sand, and sand has washed up against it.
 // colors go over everything that it is made of, one after the other. In quotation marks with a # they come from where it has been, and not from here. Nothing on it shines any more.
 export const found = (thing, how = {}) => {
