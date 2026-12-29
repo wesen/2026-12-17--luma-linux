@@ -98,7 +98,7 @@ export class Gifts {
   get list() { return Object.keys(GIFTS).filter(k => this.has(k)) }
   get left() { return SLIPS - (this.walk.world.now.dark?.bound?.length ?? 0) }
   // What has a button and a key: [{ key, letter, words, act, on }].
-  tools() { const all = { bell: { act: () => this.ring() }, mirror: { words: this.behind ? GIFTS.mirror.off : GIFTS.mirror.words, act: () => this.hold(), on: this.behind }, comb: { act: () => this.comb() }, slips: { words: `${GIFTS.slips.words}. ${this.left} left`, act: () => this.stick() } }; return this.list.filter(k => all[k]).map(k => ({ key: k, letter: GIFTS[k].key, words: GIFTS[k].words, ...all[k] })) }
+  tools() { const all = { bell: { act: () => this.ring() }, mirror: { words: this.behind ? GIFTS.mirror.off : GIFTS.mirror.words, act: () => this.hold(), on: this.behind }, comb: { act: () => this.comb() }, slips: { words: GIFTS.slips.words, act: () => this.stick() } }; return this.list.filter(k => all[k]).map(k => ({ key: k, letter: GIFTS[k].key, words: GIFTS[k].words, ...all[k] })) }
   key(letter) { const it = this.walk.mode === 'walk' && this.tools().find(q => q.letter.toLowerCase() === letter); if (!it) return false; it.act(); return true }
   // Somebody has got one of them. quiet: without a word, for tests and for the next visit.
   receive(key, quiet = false) {

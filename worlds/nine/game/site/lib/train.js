@@ -2,7 +2,6 @@
 // Nothing says how long it will take. As soon as the valley is there, the train stops at the real one, and the window becomes as large as the page.
 // Everything that moves is moved by the browser itself (transforms), so it goes on while the page works. Outside there is one movement, the way of the train, and everything follows it at its own share.
 import { el, calm } from './lab.js'
-import { RIDE } from './underwords.js'
 import { STATIONS } from './signage.js'
 import { cut } from './ninelook.js'
 import { drops, hills, stationOf, wires } from './trainby.js'

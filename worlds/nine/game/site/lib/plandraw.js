@@ -3,7 +3,6 @@
 import { sheetOf } from './drawnmap.js'
 import { random } from './core.js'
 import { INK, PAPER, stroke } from './inkpen.js'
-import { kanji } from './kanji.js'
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 
@@ -49,12 +48,11 @@ export function planOn(canvas, world, { quick = false, known: found = null, fram
     if (kind !== 'trodden' && kind !== 'ride' && !found?.includes(key)) continue; g.beginPath(); points.forEach((p, i) => { const [a, b] = at([p.x, p.z]); i ? g.lineTo(a, b) : g.moveTo(a, b) }); g.setLineDash([]); g.strokeStyle = PAPER; g.lineWidth = (ring ? 8.5 : 5) * u; g.stroke(); g.strokeStyle = INK
     if (ring) { g.lineWidth = 4.2 * u; g.stroke(); g.strokeStyle = PAPER; g.lineWidth = 1.9 * u; g.stroke() } else { g.setLineDash(kind === 'ride' ? [1 * u, 5 * u] : [6 * u, 4.6 * u]); g.lineWidth = 1.7 * u; g.stroke(); g.setLineDash([]) }
   }
-  if (frame) edge(g, W, u, world, rng); g.restore(); return canvas
+  if (frame) edge(g, W, u, rng); g.restore(); return canvas
 }
-// The edge of the sheet, cut by hand, and a field that says which night it is.
-function edge(g, W, u, world, rng) {
+// The edge of the sheet, cut by hand.
+function edge(g, W, u, rng) {
   const d = 14 * u, side = (a, b, wide) => { const p = []; for (let i = 0; i <= 12; i++) p.push([a[0] + (b[0] - a[0]) * i / 12 + rng(-.7, .7) * u, a[1] + (b[1] - a[1]) * i / 12 + rng(-.7, .7) * u]); stroke(g, p, wide * u, { ends: [1, 1], rough: .2, rng }) }; g.fillStyle = PAPER; for (const [x, y, w, h] of [[0, 0, W, d], [0, W - d, W, d], [0, 0, d, W], [W - d, 0, d, W]]) g.fillRect(x, y, w, h)
   for (const [q, wide] of [[d, 3.4], [d + 7 * u, 1]]) { side([q, q], [W - q, q], wide); side([W - q, q], [W - q, W - q], wide); side([W - q, W - q], [q, W - q], wide); side([q, W - q], [q, q], wide) }
-  const text = [...`第${kanji(world.seed ?? 1)}夜`], size = 30 * u, w = 46 * u, h = (text.length * 1.12 * 30 + 22) * u, x = W - d - 30 * u - w, y = d + 26 * u; g.fillStyle = INK; g.fillRect(x, y, w, h); g.fillStyle = PAPER; g.font = `400 ${size}px Cut,"Ninety Cut",serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; text.forEach((c, i) => g.fillText(c, x + w / 2, y + (13 + 26 + 1.12 * 30 * i) * u))
 }
 // #endregion
