@@ -98,6 +98,7 @@ And these open the finished page, as a player does. From `worlds/`:
 | Program | What it does |
 | --- | --- |
 | `studio/far.sh nine/game/checks/page.mjs ../tmp/page` | opens it in Chrome and Firefox, takes the train, and walks |
+| `studio/far.sh nine/game/checks/phone.mjs ../tmp/phone android` | opens it on a phone, walks with the ring, looks around, opens the map and the settings, and turns the phone on its side. `iphone` does the same in WebKit, which is what Safari is made of. `slow=4` is a phone with a slow processor |
 | `studio/far.sh nine/game/checks/stays.mjs ../tmp/stays` | stays in the ring in the rice field, comes back on another day, and looks into the next night |
 | `studio/far.sh nine/game/checks/everyplace.mjs ../tmp/every` | walks to the free place of every district, stays there, and then takes the last train past all of them. With a name at the end, such as `1 fen`, only this one. About three and a half minutes |
 

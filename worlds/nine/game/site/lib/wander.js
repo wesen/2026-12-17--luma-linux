@@ -160,8 +160,8 @@ const keepsIt = e => e.stopPropagation()
 
 // The small buttons in the corner: [name, key, drawing]. The lantern is an empty drawing, and it is yellow as long as it burns. Somebody who goes ahead is there only in a black night.
 const TOOLS = { lamp: [LABELS.lantern[0], 'F', 'M7 2h4M9 2v3M5.500 5h7l1.500 8H4zM6 16h6M9 13v3'], lead: ['Lead me', 'T', 'M3 16c0-5 9-3 9-8M12 8l-3.4 1.4M12 8l1.6 3.2M12 3.5a1.6 1.6 0 1 0 .01 0'], map: ['Map', 'M', 'M2 4l5-2 4 2 5-2v12l-5 2-4-2-5 2zM7 2v12M11 4v12'], journal: ['Album', 'J', 'M4 2h10v14H4zM7 2v14M9.5 6h2.5M9.5 9h2.5'], shot: ['Take a picture', 'P', 'M1.500 9C4 5.200 6.500 3.500 9 3.500S14 5.200 16.500 9C14 12.800 11.500 14.500 9 14.500S4 12.800 1.500 9zM9 6.400a2.600 2.600 0 1 0 .01 0'], more: ['More', '', 'M4 9h.01M9 9h.01M14 9h.01'], sit: ['Sit down', 'X', 'M2 12h14M4 12v4M14 12v4M6 9h6M9 3.5a1.8 1.8 0 1 0 .01 0'], sound: ['Sound', '', 'M2 7v4h3l4 3V4L5 7zM12 6.5c1.4 1.4 1.4 3.6 0 5M14 4.5c2.6 2.6 2.6 6.4 0 9'], wide: ['Full screen', '', 'M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4'], set: ['Settings', '', 'M2 5h14M2 9h14M2 13h14M6 3.4v3.2M12 7.4v3.2M8 11.4v3.2'], desk: ['Leave', 'Esc', 'M8 4L3 9l5 5M3 9h13'] }
-// The first ones are there as soon as the mouse moves, and those behind "more" only when somebody asks for them.
-const BELT = Object.keys(TOOLS).filter(k => !WHITE || k !== 'lead'), FIRST = BELT.indexOf('more') + 1
+// The first ones are there as soon as the mouse moves, and those behind "more" only when somebody asks for them. On an iPhone no page may fill the screen, so there is no sign for it.
+const FILLS = !globalThis.document || !!document.fullscreenEnabled, BELT = Object.keys(TOOLS).filter(k => (!WHITE || k !== 'lead') && (FILLS || k !== 'wide')), FIRST = BELT.indexOf('more') + 1
 
 export class Wander extends Visit {
   constructor(host, desk) { host.desk_ = desk; super(actorOf(host)); this.wish.speed = 2.4; this.paused = false;          // whoever wants less motion gets a lamp that does not swing, and not a world that stands still

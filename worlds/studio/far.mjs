@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process'
 import {existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {createInterface} from 'node:readline'
-import {chromium, firefox} from 'playwright-core'
+import {chromium, firefox, webkit} from 'playwright-core'
 const tools = resolve(import.meta.dirname, '../../.tools'), executablePath = `${tools}/chrome/chrome`, more = (process.env.CHROME_ARGS ?? '').split(' ').filter(Boolean)
 const {launch, launchPersistentContext} = chromium, there = ({channel, ...o} = {}) => ({...o, executablePath, args: [...o.args ?? [], ...more]})
 chromium.launch = o => launch.call(chromium, there(o)); chromium.launchPersistentContext = (dir, o) => launchPersistentContext.call(chromium, dir, there(o))
@@ -17,3 +17,6 @@ firefox.launch = async (o = {}) => {
   // Its list of graphics cards does not know a screen like this one.
   try { const browser = await opens.call(firefox, {...o, headless: false, env, firefoxUserPrefs: {'webgl.force-enabled': true, ...o.firefoxUserPrefs}}), {close} = browser; browser.close = async (...a) => { try { await close.apply(browser, a) } finally { await ends() } }; return browser } catch (e) { await ends(); throw e }
 }
+
+// WebKit is what Safari is made of. Here it draws with the processor, about one picture in a second. It would ask the system for libraries that far.sh setup has put into its own folder, so it does not ask.
+const starts = webkit.launch; webkit.launch = o => { process.env.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = '1'; return starts.call(webkit, o) }
