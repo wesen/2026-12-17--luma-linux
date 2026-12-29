@@ -211,6 +211,8 @@ export default {
         dense: ({ meters, water }) => ((meters > 1340 && meters < 1384) || (meters > 1644 && meters < 1708)) && water < 2 ? .6 : 0, name: 'seaweed' })
       .cover(kit.tussock({ height: .34, blades: 8, heads: 0, tint: 'straw' }), { apart: 1.1, size: [.7, 1.15], patches: 6, share: .4, wet: 0, clear: .25, reach: 25,
         dense: ({ meters, water }) => meters > 1328 && meters < 1379 && water > 1.5 ? .4 : 0, name: 'dry tuft' })
+      // Real snow lies on the white patches: single heaps at first, and from 1690 on so many that they touch each other.
+      .cover(kit.snowpatch({ wide: 1.25 }), { apart: 1.25, size: [.45, 1.5], dense: f => f.meters > 1652 && f.meters < 1716 ? f.noise ? Math.min(1, 1.5 * Math.max(snowA(f), snowB(f))) * ease(1652, 1664, f.meters) : .5 * ease(1656, 1700, f.meters) : 0, clear: .12, thick: 1, reach: 60, triangles: 1500, name: 'first snow' })
   },
   // The small one stands beside the shoes, and looks at them.
   shows: [{ from: 1356, to: 1377, at: [1376.6, 3.3], looks: [1377.2, 1.75] }],

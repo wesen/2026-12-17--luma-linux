@@ -242,6 +242,15 @@ export const blankets = asks('kit.blankets', { slept: [true, true, true, false],
 // #endregion
 // #region bench
 // A plank on two stones, for so many people.
+// #region snowpatch
+// Snow that has begun to lie, or that is nearly gone: round lobes, white, and blue in the shade.
+export const snowpatch = asks('kit.snowpatch', { wide: 1.2 }, ({ wide }) => {
+  const lobe = (size, seed) => part('lobe').shape(orb({ size, squash: .17, bumps: .1, detail: 2, seed })).marks('plain').tint('#f4f6ff').shade('#a3aee8')
+  return part('snowpatch').emit(lobe(.62 * wide, 3), points([[0, 0, 0]])).emit(lobe(.42 * wide, 5), points([[.4 * wide, .12 * wide, 50], [-.42 * wide, .1 * wide, 130]]))
+    .emit(lobe(.28 * wide, 8), points([[.14 * wide, -.36 * wide, 20], [-.7 * wide, -.06 * wide, 80], [.66 * wide, -.1 * wide, 200]]))
+})
+// #endregion
+
 // of: 'stone' is a slab that somebody has found. 'wood' is a plank that somebody has sawn off, with blunt ends.
 export const bench = asks('kit.bench', { seats: 2, of: 'stone' }, ({ seats, of }) => {
   const long = .35 + .62 * seats
