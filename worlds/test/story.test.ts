@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {CHAPTERS, LENGTH, MIDDLES, quietAt, toWay, wayAt} from '../luma/valley.js'
+import {CHAPTERS, LENGTH, MIDDLES, quietAt, showsAt, toWay, wayAt} from '../luma/valley.js'
 import {MARKS, Story, type Happening} from '../luma/story.ts'
 import {GIANT} from '../luma/cast.js'
 
@@ -37,6 +37,18 @@ test('beside somebody who cannot bear light it turns its lamp down, and afterwar
   const at = Array.from({length: Math.floor(LENGTH)}, (_, m) => m).find(m => m > MARKS.again && quietAt(m) < .37)!; assert.ok(at, 'nobody asks for it any more')
   const s = new Story(); s.place(at - 40); let least = 1, where = 0; walk(s, at - 40, at + 40, 1.4, m => { if (s.wick.light < least) { least = s.wick.light; where = m } })
   assert.ok(least > .25 && least < .5, `light ${least} at ${where} m`); assert.ok(Math.abs(where - at) < 16, `at ${where} m, and not at ${at} m`); assert.ok(s.wick.light > .9)
+})
+test('it stops at what it has found, looks at it, and goes on when the visitor does', () => {
+  let found = 0
+  for (let m = 1; m < LENGTH - 20; m++) { const place = showsAt(m); if (!place || showsAt(m - 1)) continue; found++
+    const s = new Story(); s.place(place.from - 12); walk(s, place.from - 12, place.to - 1); assert.ok(Math.hypot(s.wick.x - place.x, s.wick.z - place.z) < 1, `at ${place.from} m it is ${Math.hypot(s.wick.x - place.x, s.wick.z - place.z)} m away`)
+    const off = Math.atan2(Math.sin(s.wick.heading - place.heading), Math.cos(s.wick.heading - place.heading)); assert.ok(Math.abs(off) < .3, `at ${place.from} m it looks past it by ${off}`)
+    walk(s, place.to - 1, place.to + 22); assert.ok(Math.hypot(s.wick.x - place.x, s.wick.z - place.z) > 6, `it stays at ${place.from} m`) }
+  assert.ok(found >= 3, `only ${found}`)
+})
+test('at the end it stands beside the visitor, looks at the sun and not back, and its lamp is out', () => {
+  const s = new Story(); s.place(LENGTH - 60); walk(s, LENGTH - 60, LENGTH - 1); stand(s, LENGTH - 1, 6); const w = wayAt(LENGTH - 1), ahead = -Math.sin(s.wick.heading) * Math.sin(w.turn) - Math.cos(s.wick.heading) * Math.cos(w.turn)
+  assert.ok(ahead > .95, `it looks ${ahead} ahead`); assert.ok(s.wick.light < .2, `light ${s.wick.light}`); assert.ok(Math.hypot(s.wick.x - w.x, s.wick.z - w.z) < 2.5)
 })
 test('whoever leaves the way is followed, and whoever stands still gets a visit', () => {
   const s = new Story(); s.place(MIDDLES[2]); const w = wayAt(MIDDLES[2]), x = w.x + 40, z = w.z; for (let t = 0; t < 30; t += .05) s.step({dt: .05, x, z, turn: 0, meters: toWay(x, z).meters, far: 40, part: w.part, still: 0, sees: false})

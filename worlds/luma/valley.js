@@ -213,6 +213,9 @@ export const wadesAt = meters => { const s = shapeAt(meters); return !!s && [-24
 /** How bright the lamp of the small one may be, 1 is as usual. It turns it down beside somebody who cannot bear light: living: { …: { at: [3266, -2.6], hush: 13 } }, so many meters before and after (places/). */
 const HUSHED = Object.values(places).flatMap(p => Object.values(p.living ?? {})).filter(q => q.hush)
 export const quietAt = meters => HUSHED.reduce((q, { at: [m], hush }) => Math.min(q, .36 + .64 * smooth(.4 * hush, hush, Math.abs(meters - m))), 1)
+/** Where the small one waits, and what it looks at, while the visitor is between `from` and `to`: shows: [{ from: 1360, to: 1378, at: [1376.4, 2.9], looks: [1377.2, 1.75] }] in a file of places/. looks: 'ahead' is along the trail. light: how bright its lamp is there, 1 is as usual. Everywhere else it runs ahead and looks back at the visitor: then this is null. */
+const SHOWS = Object.values(places).flatMap(p => p.shows ?? []).map(({ from, to, at, looks, light = 1 }) => { const [x, z] = spotOf(...at), [p, q] = looks === 'ahead' ? [] : spotOf(...looks); return { from, to, x, z, light, heading: looks === 'ahead' ? wayAt(at[0]).turn + Math.PI : Math.atan2(p - x, q - z) } })
+export const showsAt = meters => SHOWS.find(s => meters >= s.from && meters <= s.to) ?? null
 /** How thick plants stand between the groups here, from 0 to 1. In the groups it is always 1. */
 export const thickAt = meters => shapeAt(meters)?.thick ?? .3
 /** How many meters beyond the place where one can still walk this is. Below 0 everything is fine. sides: how far one gets up the sides of the usual land. */

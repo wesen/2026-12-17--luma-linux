@@ -13,6 +13,7 @@ export declare function printsAt(part:number):number
 export declare function wideAt(part:number):number
 export declare function wadesAt(meters:number):boolean
 export declare function quietAt(meters:number):number
+export declare function showsAt(meters:number):{x:number, z:number, heading:number, light:number, from:number, to:number} | null
 export declare function planned(x:number, z:number):number
 export declare function landsAt(part:number):{a:Chapter, b:Chapter, t:number}
 export declare class Heights { static SIDE:number; at(x:number, z:number):number }

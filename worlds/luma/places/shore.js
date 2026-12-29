@@ -36,6 +36,12 @@ export default {
       sunlight: [1.14, .98, .82], shade: [.66, .66, .98], dusk: ['93a7da', .85], halo: [0, 0], leafy: 1, hills: 0 },
   },
   // The only place besides First Light where oats grow. They hold the sand.
+  shows: [
+    // It stands beside the blanket that nobody has slept in.
+    { from: 3617, to: 3631, at: [3624.4, 5.5], looks: [3626.4, 6.5] },
+    // The whole way it has looked back, as if somebody was missing. Nobody is missing any more. It looks at the sun, and it needs no lamp.
+    { from: 3661, to: 3700, at: [3670, .85], looks: 'ahead', light: .1 },
+  ],
   plants: ({ book, kit, ease, finds, cup }) => book.shore.without('umbrella', 'bottletree', 'tubes', 'thicket', 'mossrock', 'stack tree', 'stack fern', 'reedbed', 'stack')
     // Dune grass holds the dunes. On the beach there is less and less of it, and at the water there is none.
     .change('oats', { apart: .8, patches: 9, share: .75, dense: ({ meters, wall }) => meters < 3572 ? 1 : ease(3636, 3580, meters) * .5, clear: .1, reach: 110 })

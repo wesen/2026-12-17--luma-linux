@@ -159,6 +159,8 @@ export default {
       .cover(kit.tussock({ height: .34, blades: 8, heads: 0, tint: 'straw' }), { apart: 1.1, size: [.7, 1.15], patches: 6, share: .4, wet: 0, clear: .25, reach: 25,
         dense: ({ meters, water }) => meters > 1328 && meters < 1379 && water > 1.5 ? .4 : 0, name: 'dry tuft' })
   },
+  // The small one stands beside the shoes, and looks at them.
+  shows: [{ from: 1356, to: 1377, at: [1376.6, 3.3], looks: [1377.2, 1.75] }],
   // Three have gone into the water here, and left their shoes. One of them is a child. The note at 1664 meters, on the other side, is about these shoes.
   things: [
     ['shoes', [1377.2, 1.75, 200], { size: 1.3, seen: 70, room: 1.1 }],

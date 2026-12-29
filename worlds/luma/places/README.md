@@ -155,7 +155,7 @@ A function that gives a biotope: a list of layers, from the largest to the small
 
 `by(far, reach)` is 1 right at something and 0 so many meters away. `ease(a, b, x)` goes from 0 at `a` to 1 at `b`. `front()` are large leaves right beside the trail. It is a ready layer, so write `.bushes(...front())`, and change it with the words of a layer: `...front({ size: [.7, 1.3], share: .3 })`. `finds(…)` puts one small thing beside it every thirty steps.
 
-## `things`, `models`, `living`, `landmarks`
+## `things`, `models`, `living`, `shows`, `landmarks`
 
 `things` are single things that you place yourself: `[kind, [meters, aside, turn], how]`. For things, and only for them, a larger `turn` turns to the *left*, seen from above. You rarely need it, because of `faces`.
 
@@ -190,6 +190,19 @@ living: {
 | `room` | Nothing grows so many meters around it |
 | `tells` | What one reads about somebody there: `tells: { neighbor: { title: 'The reader', text: '…' } }` |
 | `hush` | It cannot bear light. So many meters before and after, the small one with the lamp turns its light down |
+
+`shows` is what the small one with the lamp has found. It runs ahead of every visitor and looks back at them. Here it stops, and looks at something, until the visitor has seen it as well. This is the gentlest way to say "look over there", so use it once or twice in a chapter, and not more often.
+
+```js
+shows: [{ from: 1356, to: 1377, at: [1376.6, 3.3], looks: [1377.2, 1.75] }],          // it stands beside the shoes
+```
+
+| Word | What it means |
+| --- | --- |
+| `from`, `to` | While the visitor is between these meters |
+| `at` | There it stands: `[meters, aside]`. Beside the thing, as seen from the trail, and not in front of it |
+| `looks` | It looks at this place, or `'ahead'`: along the trail |
+| `light` | How bright its lamp is there. 1 is as usual, .1 is out |
 
 `node studio/look.mjs <folder> --friend 3258:-20:6` takes pictures with the small one in them. It runs ahead of every visitor, so look at each of your places with it at least once.
 

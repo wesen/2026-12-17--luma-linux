@@ -3,7 +3,7 @@
 // Before dawn, a small animal with a lamp wakes up beside the wearer and comes along. In the dark, a tall one that cannot bear lights puts it out, and the
 // wearer goes on alone, while the ground glows under each step. When the night opens, the small one is there again, with a thousand others. At dawn, by the
 // sea, the hill that lay on the horizon opens its eyes. Nothing has to be done for any of this except to walk, and nothing can be missed for good.
-import {LENGTH, MIDDLES, CHAPTERS, chapterAt, quietAt, wayAt} from './valley.js'
+import {LENGTH, MIDDLES, CHAPTERS, chapterAt, quietAt, showsAt, wayAt} from './valley.js'
 
 export type Spot = {x:number, z:number, heading:number}
 /** Where the wearer is and what they do. far: how far from the way. turn: the direction they look in, 0 is -z. still: for how many seconds they have been standing. */
@@ -65,8 +65,8 @@ export class Story {
     else if (this.phase === 'out') this.alone(now, news)
     else this.lead(now, near, news)
     // It has learned something in the dark: beside somebody who cannot bear light it turns its lamp down, until it has gone past.
-    const quiet = this.phase === 'again' ? quietAt(meters + (near < 9 ? 5 * this.ahead : 0)) : 1
-    if (this.phase !== 'out') { wick.light = ease(wick.light, this.out ? 0 : quiet, dt, this.out ? 1.4 : 2.2); if (this.phase === 'again') wick.ready = ease(wick.ready, .3 + .7 * quiet, dt, 1.6) }
+    const later = this.phase === 'again' || this.phase === 'morning', quiet = later ? Math.min(quietAt(meters + (near < 9 ? 5 * this.ahead : 0)), showsAt(meters)?.light ?? 1) : 1
+    if (this.phase !== 'out') { wick.light = ease(wick.light, this.out ? 0 : quiet, dt, this.out ? 1.4 : 2.2); if (later) wick.ready = ease(wick.ready, .3 + .7 * quiet, dt, 1.6) }
     if (this.phase === 'again') {
       if (meters > MARKS.crowd) news.push(...this.once('crowd', {tone: 'crowd'}))
       if (meters > MARKS.giant) { this.phase = 'morning'; news.push(...this.once('giant', {tone: 'giant'}, {title: 'You thought it was a hill.', text: 'Good morning.', at: wayAhead(meters, 14, 2.6)})) }
@@ -77,16 +77,18 @@ export class Story {
 
   /** It runs ahead, waits, looks back. Whoever leaves the way is followed. Whoever stands for long gets a visit. */
   private lead(now:Now, near:number, news:Happening[]) {
-    const {dt, meters} = now, off = now.far > 9, visits = now.still > 7
+    // Sometimes it has found something, and stands there until you have seen it as well.
+    const {dt, meters} = now, off = now.far > 9, shows = off ? null : showsAt(meters), visits = !shows && now.still > 7
     let to:Spot
-    if (visits) to = {x: now.x - 1.7 * Math.sin(now.turn - .35), z: now.z - 1.7 * Math.cos(now.turn - .35), heading: 0}
+    if (shows) to = shows
+    else if (visits) to = {x: now.x - 1.7 * Math.sin(now.turn - .35), z: now.z - 1.7 * Math.cos(now.turn - .35), heading: 0}
     else if (off) to = {x: now.x - 3 * Math.sin(now.turn - .6), z: now.z - 3 * Math.cos(now.turn - .6), heading: 0}
     else to = beside(Math.max(0, Math.min(LENGTH, meters + this.ahead * 6)), 1.35 * this.side)
     const far = Math.hypot(to.x - this.wick.x, to.z - this.wick.z); this.waits -= dt
     // It does not walk all the time. It waits until it is worth it, and then it goes at once.
-    const {wick} = this; if (!wick.going && (far > (visits ? .5 : 3.2) || near < 1.1) && this.waits < 0) { wick.going = true; if (Math.floor(this.clock) % 5 === 0) this.side = -this.side }
+    const {wick} = this; if (!wick.going && (far > (shows || visits ? .5 : 3.2) || !shows && near < 1.1) && this.waits < 0) { wick.going = true; if (Math.floor(this.clock) % 5 === 0) this.side = -this.side }
     if (wick.going) { this.go(to, dt, near > 7 ? QUICK * 2.2 : near > 4 ? QUICK * 1.5 : QUICK); if (far < .35) { wick.going = false; this.waits = .5 } }
-    else { wick.hop = 0; wick.heading = turnTo(wick.heading, Math.atan2(now.x - wick.x, now.z - wick.z), dt * 5) }        // it looks at whom it waits for
+    else { wick.hop = 0; wick.heading = turnTo(wick.heading, shows ? shows.heading : Math.atan2(now.x - wick.x, now.z - wick.z), dt * (shows ? 2.5 : 5)) }        // it looks at whom it waits for, or at what it has found
     if (this.clock - this.spoke > (visits ? 6 : 14) && !wick.going && near < 9) { this.spoke = this.clock; news.push({tone: visits ? 'ask' : 'chirp', at: {...wick}}) }
   }
   /** It runs into the dark, towards something that it takes for a tree. */
