@@ -1,12 +1,12 @@
 // Who stands on the white plain from all the other nights (site/lib/earlier.js)? Without a page and without a picture: we fill what a browser keeps, get on the last train, and look after each of them until the last light is out.
 // Everybody has his spot for good, nobody from this night is among them, whatever is broken or absurd gives nobody, and their heads turn round once, from the oldest night to the newest. From nine/game:
 //   node checks/earlier.mjs
-let kept = null; Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { if (kept === 'refuses') throw Error('this browser keeps nothing'); return kept === 'missing' ? undefined : { getItem: k => k === 'ninety-nine-stays' ? kept : null, setItem() {} } } })
+let kept = null; Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { if (kept === 'refuses') throw Error('this browser keeps nothing'); return kept === 'missing' ? undefined : { getItem: k => k === 'ninety-nine-stays' ? kept : null, setItem(_, v) { kept = v } } } })
 import * as T from '../site/vendor/three.module.min.js'
 import { APART, asideOf, BEHIND, fromOtherNights, FRONT, NIGHTS, othersOf, ROWS, spotOf } from '../site/lib/earlier.js'
 import { REGIONS } from '../site/lib/regions/index.js'
 import { carOf, carried, PLAIN } from '../site/lib/ride.js'
-import { lookOf } from '../site/lib/stays.js'
+import { lookOf, stays, staysOf } from '../site/lib/stays.js'
 import { Guest } from '../site/lib/tenants.js'
 
 let failed = 0; const ok = (name, yes, says = '') => { if (!yes) failed++; console.log((yes ? 'ok   ' : 'FAIL ') + name, says) }, nights = Array.from({ length: NIGHTS }, (_, i) => i + 1), near = (a, b, e = 1e-6) => Math.abs(a - b) < e
@@ -26,6 +26,9 @@ const one = { high: 1.6 }, NOTHING = ['missing', 'refuses', null, '', '{', 'null
   ...[{ 0: { fen: one } }, { 100: { fen: one } }, { '-3': { fen: one } }, { 3.5: { fen: one } }, { '03': { fen: one } }, { 3: { nobody: one, constructor: one, toString: one } }, { constructor: { fen: one } }, { fen: one }, { 7: everywhere() }].map(v => JSON.stringify(v)), '{"__proto__":{"3":{"fen":{"high":1.6}}}}', '{"3":{"__proto__":{"fen":{"high":1.6}}}}']
 { const wrong = []; for (const v of NOTHING) { kept = v; try { const l = othersOf(worldOf(7)); if (l.length) wrong.push(`${v} gives ${l.length}`) } catch (e) { wrong.push(`${v}: ${e.message}`) } } ok('a storage that is empty, missing, broken or absurd gives nobody', !wrong.length, wrong[0] ?? `${NOTHING.length} of them`) }
 kept = JSON.stringify({ 3: { fen: one, nobody: one, sands: 5 }, 4: 'x', 5: { rails: { high: 1e9 }, yard: { high: -4 } }, 100: { fen: one } }); { const l = othersOf(worldOf(7)); ok('and whoever stands between the rubbish is still found', l.map(p => p.night + p.key).join() === '3fen,5rails,5yard' && l.every(p => p.high >= .9 && p.high <= 2.2), l.map(p => `${p.key} ${p.high} m`).join(', ')) }
+// Whoever stays is kept, whatever has been there before. Once a single number in it was enough, and nobody could stay any more, for good.
+{ const wrong = []; for (const v of NOTHING.filter(v => v !== 'refuses' && v !== 'missing')) { kept = v; const w = worldOf(3), before = Object.values(staysOf(w)).filter(me => !Number.isFinite(me?.high)).length; stays(w, 'yard', { high: 1.7 }); const now = othersOf(worldOf(8)).filter(p => p.night === 3 && p.key === 'yard'); if (before || now.length !== 1 || !staysOf(w).yard) wrong.push(v) } ok('whoever stays is kept, whatever was in the storage before', !wrong.length, wrong[0] ?? '') }
+kept = JSON.stringify({ 3: { fen: one, sands: 5 }, 4: 'x', 9: { moor: one } }); { stays(worldOf(3), 'yard', { high: 1.7 }); const l = othersOf(worldOf(8)); ok('and nobody who was there before is lost', l.map(p => p.night + p.key).join() === '3fen,3yard,9moor', l.map(p => p.night + p.key).join()) }
 // #endregion
 
 // #region ride

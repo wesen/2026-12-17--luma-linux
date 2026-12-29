@@ -7,8 +7,10 @@ import { gazeFrom, personOf, standingOn, turned } from './standing.js'
 import { unseen } from './wake.js'
 
 const KEY = 'ninety-nine-stays', hold = (v, a, b) => Math.min(b, Math.max(a, v))
-// Everybody of all nights, as the browser has kept them: { "3": { fen: { high: 1.62, yaw: .3 }, … }, … }. It can be anything, so whoever reads it has to look at every single thing (earlier.js).
-export const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {} } catch { return {} } }
+// Everybody of all nights, as the browser has kept them: { "3": { fen: { high: 1.62, yaw: .3 }, … }, … }. It can be anything: whatever is no night, or nobody with a height, is left out here. Otherwise one wrong thing in it would keep everybody from staying, for good.
+const isList = v => !!v && typeof v === 'object' && !Array.isArray(v), only = (list, is) => Object.fromEntries(Object.entries(list).filter(([, v]) => is(v)))
+export const sound = all => isList(all) ? Object.fromEntries(Object.entries(only(all, isList)).map(([night, list]) => [night, only(list, me => isList(me) && Number.isFinite(me.high))])) : {}
+export const read = () => { try { return sound(JSON.parse(localStorage.getItem(KEY))) } catch { return {} } }
 // #region kept
 // Who has stayed in this night: { fen: { high: 1.62, yaw: .3 }, … }. world.now.stays is the same list, for whoever wants to know.
 export const staysOf = world => world.now.stays ??= { ...read()[world.seed ?? 1] }
