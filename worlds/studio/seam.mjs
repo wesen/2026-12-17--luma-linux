@@ -1,13 +1,14 @@
 // Walks over the line in the corridor of the School where one is put back by 22 meters, and looks at every single refresh: does anything jump there? From worlds/:
 //   node studio/seam.mjs <folder> glasses|window|page [north]      glasses: two eyes, in turns, as on the display of the glasses. window: the same page with one eye. page: the web page (nine.html)
 //   --speed <meters>                                                how fast, in meters a second, usually 1.4
+//   --now <name>=<value>                                            as in night.mjs, such as stayed=1 or rounds=-5
 // It says how much each picture differs from the one before, in the middle and at most, and keeps the pictures around the line as a strip.
 import './help.mjs'
 import {chromium} from 'playwright-core'
 import {mkdirSync, writeFileSync} from 'node:fs'
 import {readFile} from 'node:fs/promises'
 import {extname, resolve} from 'node:path'
-const args = process.argv.slice(2), option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }, speed = +(option('--speed') ?? 1.4), [folder, how, side] = args; if (!['glasses', 'window', 'page'].includes(how)) { console.log('usage: node studio/seam.mjs <folder> glasses|window|page [north]'); process.exit(1) }
+const args = process.argv.slice(2), option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }, speed = +(option('--speed') ?? 1.4), state = option('--now')?.split('='), [folder, how, side] = args; if (!['glasses', 'window', 'page'].includes(how)) { console.log('usage: node studio/seam.mjs <folder> glasses|window|page [north]'); process.exit(1) }
 const web = how === 'page', root = resolve(web ? 'nine/game/site' : 'web'), types = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg'}, north = side === 'north'
 const browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist']}); mkdirSync(folder, {recursive: true})
 try {
@@ -26,7 +27,7 @@ try {
   await page.evaluate(([web, x, z, turn]) => {
     if (web) { const {walk} = ninetynine.view; Object.assign(walk.at, {x, z, turn: turn * Math.PI / 180 + Math.PI}); walk.at.y = walk.floor(x, z, walk.height(x, z) + 2.5) + walk.wish.high; walk.world.now.hour = 22; walk.light_(false); return }
     worlds.enter(worlds.land.name, {x, z, turn: turn * Math.PI / 180}); worlds.land.things = []; worlds.land.world.now.hour = 22
-  }, [web, x, z, turn]); await page.waitForTimeout(3500)
+  }, [web, x, z, turn]); if (state) await page.evaluate(([web, name, value]) => { (web ? ninetynine.view.walk.world : worlds.land.world).now[name] = value }, [web, state[0], isNaN(state[1]) ? state[1] : +state[1]]); await page.waitForTimeout(3500)
   if (!web) await page.evaluate(speed => { const {pilot} = worlds, walk = pilot.walk; pilot.walk = (dt, wish, ground, pace) => walk.call(pilot, dt, window.goes ? {ahead: 1, aside: 0, rise: 0, fast: false} : wish, ground, speed / 1.4) }, speed)
   if (web) await page.keyboard.down('KeyW'); const got = await page.evaluate(web => new Promise(done => {
     const all = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height), c = all[0], w = c.width > 3 * c.height ? 960 : 480, h = Math.round(w * c.height / c.width), small = Object.assign(document.createElement('canvas'), {width: w, height: h}), g = small.getContext('2d', {willReadFrequently: true}), rows = []; let last = null, n = 0

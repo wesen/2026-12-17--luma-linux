@@ -77,7 +77,7 @@ void bend(inout vec3 p,inout vec3 n,vec3 hip,float limb,Body b){
 
 // #region satchel
 // A satchel on its hook: a strap, a black body, and a white line where its flap ends. z runs from the wall into the corridor.
-const hook = (h, x, y = PEG) => h.lathe('black', [x, y, ROOMS - .01], [0, 0, 1], [[0, .026], [.020, .026], [.024, .020], [.024, 0]], 14).pipe('black', [[x, y, ROOMS], [x, y, ROOMS + .080], [x, y + .010, ROOMS + .097], [x, y + .042, ROOMS + .102]], .009, 6)
+const hook = (h, x, y = PEG) => h.lathe('black', [x, y, ROOMS - .01], [0, 0, 1], [[0, .019], [.016, .019], [.020, .014], [.020, 0]], 14).pipe('black', [[x, y, ROOMS], [x, y, ROOMS + .076], [x, y + .010, ROOMS + .094], [x, y + .030, ROOMS + .102], [x, y + .062, ROOMS + .102]], .009, 6)
 const satchel = (h, x) => h.box('black', [x - .15, PEG - .58, ROOMS + .02], [x + .15, PEG - .22, ROOMS + .15])
 const strap = (h, x) => h.pipe('black', [[x - .09, PEG - .24, ROOMS + .06], [x - .004, PEG + .009, ROOMS + .06], [x + .004, PEG + .009, ROOMS + .06], [x + .09, PEG - .24, ROOMS + .06]], .006, 6)
 const flap = (h, x) => h.box('white', [x - .15, PEG - .405, ROOMS + .145], [x + .15, PEG - .395, ROOMS + .1525])
@@ -177,7 +177,8 @@ export function corridorOn(stage, world, { at: [X, Z], y: Y, turn }) {
       wall.put([B], i => { const x = B[4 * i] - 7, d = Math.abs(x - S.u); return !on && (x < -END || x > END) ? -1 : d < 9 ? 0 : d < 27 ? 1 : 2 }); return { near: false }
     } },
     standingOn(stage, Array.from({ length: 2 * PEOPLE + 1 }, () => [X, Y, Z, 0, 0]), { person: oneself, name: 'stays yard', through: text, near: 9, middle: 24, does(q, now) {
-      think(now); const o = S.home + q.i - PEOPLE; q.size = 0; if (!S.night || !S.inside || !S.mine || !S.there.has(o - 1 + S.R)) return; const [x, z] = from(EVERY * o + FREE, ROOMS + STANDS); Object.assign(q, { x, y: Y, z, turn: turn + Math.PI, size: S.mine.high / EYES, far: Math.hypot(x - now.eye[0], z - now.eye[2]) })
+      // Whoever stands in a piece keeps his number for as long as one sees him, so nothing about him changes while one walks.
+      think(now); q.size = 0; if (!S.night || !S.inside || !S.mine) return; const m = S.home - 1 + S.R, n = 2 * PEOPLE + 1, k = ((q.i - m + PEOPLE) % n + n) % n - PEOPLE, o = S.home + k; if (!S.there.has(m + k)) return; const [x, z] = from(EVERY * o + FREE, ROOMS + STANDS); Object.assign(q, { x, y: Y, z, turn: turn + Math.PI, size: S.mine.high / EYES, far: Math.hypot(x - now.eye[0], z - now.eye[2]) })
     } }),
   ]
 }
