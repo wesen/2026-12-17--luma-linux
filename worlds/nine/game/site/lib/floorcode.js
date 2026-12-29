@@ -2,6 +2,7 @@
 // After the number comes a piece for everything that somebody has changed: a letter and a whole number. m stands for minus.
 import { atlas } from './atlas.js'
 import { WORDS } from './deskplan.js'
+import { valleyOf } from './valleys.js'
 
 const USUAL = atlas.options, RANGES = atlas.ranges, clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 // name: [letter, how many of it make one]
@@ -9,9 +10,9 @@ const PIECES = { water: ['w', 10], growth: ['g', 100], rhythm: ['r', 100], wind:
 const whole = v => (v < 0 ? 'm' : '') + Math.abs(Math.round(v)), read = t => t[0] === 'm' ? -t.slice(1) : +t
 let keys_ = null; const keys = () => keys_ ??= (({ places, lines }) => ({ regions: places.map(p => p.key), wonders: lines.get('marks').map(w => w.key).sort((a, b) => b.length - a.length) }))(atlas({}))
 
-// Every floor but the first one can have a plan of its own (layout.js: the number chooses a shape and districts). With OTHERS = false all of them are laid out like the first one.
+// Every floor but the first one can have a plan of its own (valleys.js). With OTHERS = false all of them are laid out like the first one.
 export const OTHERS = true
-const usual = seed => OTHERS && seed !== 1 ? 'any' : null
+const usual = seed => OTHERS && valleyOf(seed).shape || null
 // The floor with this number, as nobody has changed it.
 export const floorOf = seed => ({ seed, ...usual(seed) && { shape: usual(seed) } })
 

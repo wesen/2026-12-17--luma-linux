@@ -115,7 +115,7 @@ export const tunnelmouth = ({ r = 2.7, seed = 1 } = {}) => cast('tunnelmouth', (
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) k.in(rng() < .3 ? G : D).box([s * (r + .32 + .02 * rng()), -.15 + .6 * i, -.05], [.31, 0, 0], [0, .285, 0], [0, 0, .36]); const h = 1.4 + r + .75; k.in(D).box([0, h + .22, -.05], [r + 1.4, 0, 0], [0, .2, 0], [0, 0, .42])
 }, [[.4, 60]])
 // One span of a low bridge: two girders on a pier of stones, which stands at its western end.
-const SPAN = 7.2, span = ({ deep = 2.4 } = {}) => cast('span', (k, share) => {
+export const SPAN = 7.2, span = ({ deep = 2.4 } = {}) => cast('span', (k, share) => {
   const near = share > .5; for (const s of [-1, 1]) k.in(B).beam([-SPAN / 2, -.24, s * GAUGE], [SPAN / 2, -.24, s * GAUGE], .30, .46); if (near) for (let x = -SPAN / 2 + 1.2; x < SPAN / 2; x += 1.2) k.in(D).beam([x, -.24, -GAUGE], [x, -.24, GAUGE], .10, .10)
   const h = deep + .4, m = near ? 4 : 1; for (let i = 0; i < m; i++) { const y0 = -.47 - h * (i + 1) / m, y1 = -.47 - h * i / m, w = 1.25 + .10 * (i + 1); k.in(i % 2 ? D : B).box([-SPAN / 2, (y0 + y1) / 2, 0], [.55 + .05 * i, 0, 0], [0, (y1 - y0) / 2 - .008, 0], [0, 0, w]) }
 }, [[.4, 40]])
