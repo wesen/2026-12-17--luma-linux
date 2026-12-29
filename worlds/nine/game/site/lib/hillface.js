@@ -58,7 +58,9 @@ export function hillface(world) {
     seen.eyes.push(at); const wide = () => { const q = soft(0, 1, seen.open); return Math.max(.012, q * (seen.blink < .16 && seen.open > .99 ? .06 : 1)) }, look = () => { const g = seen.at; if (!g) return [0, .55]; const d = [g.x - at[0], g.y + 1.5 - at[1], g.z - at[2]], l = Math.hypot(...d) || 1, on = v => (d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / l; return [hold(2.6 * on(r), -1.5, 1.5), .5 + hold(1.2 * (on(u) + .55), -.5, .35)] }
     const iris = part('iris').emit(disc('ring', B, 1.5), once).emit(disc('ring', W, 1.28, { tone: 'white', ring: .05 }), aloft([[0, 0, .03]])).emit(disc('ring', W, 1.02, { tone: 'white', ring: .045 }), aloft([[0, 0, .03]])).emit(disc('ring', W, .78, { tone: 'white', ring: .04 }), aloft([[0, 0, .03]])).emit(disc('light', W, .17, { tone: 'white', sides: 12 }), aloft([[-.42, .5, .04]]))
     const eye = part('eye').emit(disc('socket', B, 4.7), once).emit(shutLine.size(live(() => { const q = lids(); return [Math.max(.001, q), Math.max(.001, q * (1 - .98 * soft(0, .3, seen.open))), 1] })), aloft([[0, 0, .10]])).emit(white.size(live(() => { const q = lids() > .01; return [q ? 1 : .001, q ? wide() : .001, 1] })), aloft([[0, 0, .14]])).emit(iris.follow(live(() => { const [x, y] = look(); return [x, y * wide(), .22] })).size(live(() => { const q = wide(); return q < .12 ? [.001, .001, 1] : [1, q, 1] })), once)
-    face = face.emit(eye.size(size).tilt(-tilt / TAU * 360), aloft([[...at, turn]])); void k
+    // The way up the hill goes right through both of them. A snail draws its eyes in when somebody comes near, and so does the hill: whoever walks up there sees something black and round grow smaller before him, and behind his back it is there again.
+    const near = () => { const g = seen.at; return g ? soft(8, 27, Math.hypot(g.x - at[0], g.y + 1.5 - at[1], g.z - at[2])) : 1 }
+    face = face.emit(eye.size(live(() => Math.max(.001, size * near()))).tilt(-tilt / TAU * 360), aloft([[...at, turn]])); void k
   }
   return face
 }

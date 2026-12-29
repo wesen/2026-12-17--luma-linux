@@ -1,5 +1,5 @@
 // Single hairs, as long as trees. They grow out of the ground of the Combed Wood, and lie on it, combed. Around whoever walks there they stand up, as on an arm when one is cold, and behind him they lie down again.
-//   hairsOn(stage, world, roots)            roots: [[x, z, the direction in which it is combed, in radians, how long, how thick], …]
+//   hairsOn(stage, world, roots)            roots: [[x, z, the direction in which it is combed, in radians, how long, how thick], …]. With { stands: true } they never lie down
 //   headOfHair(stage, { at, r, … })          all the hair of a head that is larger than a house
 //   lineOfHair(stage, points, { many })     a lock that somebody has left on the ground, from the head to wherever it goes. points: [[x, y, z], …]. shows(): is it there at the moment?
 import { random } from './core.js'
@@ -25,14 +25,15 @@ void bend(inout vec3 p,inout vec3 n,vec3 hip,float limb,Body b){
   n=normalize(s1*n.x+r*n.z);p=vec3(at.x,g+v*L+.012,at.y)+(s1*p.x+r*p.z)*thick;}`
 // WAKES: from so near they stand up, and all the way at the second number. up and down: how fast.
 const WAKES = [13, 5.4], UP = 1.7, DOWN = .30
-export function hairsOn(stage, world, roots, { name = 'hairs' } = {}) {
+// stands: these do not lie down at all
+export function hairsOn(stage, world, roots, { name = 'hairs', stands = false } = {}) {
   const n = Math.max(1, roots.length), rng = random('hairs'), who = roots.map(([x, z, a, long, thick = .022], i) => ({ i, x, z, a, long, thick, luck: rng(), up: 0, far: 1e9 })), [A, B] = [0, 1].map(() => new Float32Array(4 * n)), S = { lean: 0, heard: 0 }
   const t = new Throng(stage, { name, bodies: [strand(15, 5), strand(11, 3), strand(6, 3)].map(shape => bodyOf([{ shape, limb: 1, ...INKED }])), many: n, motion: RISES, rows: 2, luck: Float32Array.from({ length: 4 * n }, () => rng()) }); let mx = 0, mz = 0, wide = 0; if (who.length) { mx = who.reduce((s, q) => s + q.x, 0) / n; mz = who.reduce((s, q) => s + q.z, 0) / n; wide = Math.max(...who.map(q => Math.hypot(q.x - mx, q.z - mz))) }
   return { t, who, tend(_, now) {
     const { guest: g, dt, fresh } = now; if (Math.hypot(g.x - mx, g.z - mz) > wide + 230) return { on: false }
     // While he stands still, they bend over to him.
     S.lean += ((g.still > 3 ? 1 : 0) - S.lean) * (fresh ? 1 : 1 - Math.exp(-.35 * dt)); let woken = null
-    for (const q of who) { const d = q.far = Math.hypot(q.x - g.x, q.z - g.z), want = world.now.combed ? 1 : soft(WAKES[0] + 2 * q.luck, WAKES[1] + 1.5 * q.luck, d), was = q.up, k = fresh ? 1 : 1 - Math.exp(-(want > q.up ? UP * (.7 + .8 * q.luck) : DOWN * (.7 + .9 * q.luck)) * dt); q.up += (want - q.up) * k; if (was < .3 && q.up >= .3 && !fresh) woken = q; A.set([q.x, q.z, q.a, q.long], 4 * q.i); B.set([q.up, q.thick, q.luck, S.lean * soft(12, 4, d)], 4 * q.i) }
+    for (const q of who) { const d = q.far = Math.hypot(q.x - g.x, q.z - g.z), want = stands || world.now.combed ? 1 : soft(WAKES[0] + 2 * q.luck, WAKES[1] + 1.5 * q.luck, d), was = q.up, k = fresh ? 1 : 1 - Math.exp(-(want > q.up ? UP * (.7 + .8 * q.luck) : DOWN * (.7 + .9 * q.luck)) * dt); q.up += (want - q.up) * k; if (was < .3 && q.up >= .3 && !fresh) woken = q; A.set([q.x, q.z, q.a, q.long], 4 * q.i); B.set([q.up, q.thick, q.luck, S.lean * soft(12, 4, d)], 4 * q.i) }
     if (woken && now.t - S.heard > 1.6) { S.heard = now.t; now.says.push(['comb', woken.x, world.tables.height.at(woken.x, woken.z) + 1, woken.z]) }
     t.put([A, B], i => i >= who.length ? -1 : who[i].far < 14 ? 0 : who[i].far < 45 ? 1 : 2); return {}
   } }

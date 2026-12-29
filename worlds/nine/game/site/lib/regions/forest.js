@@ -32,13 +32,11 @@ const flowersIn = part_ => (place, world) => { const end = 52 * place.size, out 
 // #endregion
 
 // #region aside
-// Off the ring, on the trail above the wood: young ferns that unroll when somebody passes, and a grove of bamboo through which one has to squeeze.
+// Off the ring, on the trail above the wood: young ferns that unroll when somebody passes, and hair as tall as trees that closes over the steps (THICKET in combed.js).
 const trailOf = (world, key) => world.trails.all.find(w => w.key === key)?.points ?? [], beside = (P, i, r) => { const a = P[Math.max(0, i - 2)], b = P[Math.min(P.length - 1, i + 2)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [P[i].x + r * (b.z - a.z) / l, P[i].z - r * (b.x - a.x) / l] }
 const fernsIn = (place, world) => { const P = trailOf(world, 'above'), H = world.tables.height, { water } = world.options, out = []; for (let i = 32, k = 0; i < P.length - 6; i += 9 + (k * 5) % 4, k++) { if (world.region(P[i].x, P[i].z) !== 'forest') continue; const [x, z] = beside(P, i, (k % 2 ? 1 : -1) * 1.25); out.push([x, H.at(x, z) + water, z, Math.atan2(P[i].x - x, P[i].z - z), 1.35 + .5 * Math.abs(Math.sin(2.1 * k))]) } return out }
-const GROVE = [-46, 24], groveIn = (place, world) => { const P = trailOf(world, 'above'), H = world.tables.height, { water } = world.options, [gx, gz] = place.place(...GROVE); let k = 0, far = 1e9; P.forEach((p, i) => { const d = Math.hypot(p.x - gx, p.z - gz); if (d < far) { far = d; k = i } }); if (far > 14) return []; const out = []; for (let j = 0; j < 5; j++) for (const r of [-6.4, -4.1, -1.95, 1.95, 4.1, 6.4]) { const i = k - 5 + Math.round(2.3 * j + (Math.abs(r) > 3 ? 1.1 : 0)); if (i < 0 || i >= P.length) continue; const [x, z] = beside(P, i, r); out.push([x, H.at(x, z) + water - .05, z, 1.7 * j + r, .92 + .16 * Math.abs(Math.sin(3 * j + r))]) } return out }
 // Where the trail begins, somebody sits beside it.
 const sitterIn = (place, world) => { const P = trailOf(world, 'above'), i = P.length - 17; if (i < 8 || world.region(P[i].x, P[i].z) !== 'forest') return []; const H = world.tables.height, [x, z] = [3.6, -3.6].map(r => beside(P, i, r)).sort((a, b) => Math.abs(H.at(...a) - P[i].y) - Math.abs(H.at(...b) - P[i].y))[0]; return [[x, H.at(x, z) + world.options.water, z, Math.atan2(P[i].x - x, P[i].z - z) + .35, 1]] }
-const BAMBOO = kit.fingergrove({}), of = (thing, k) => { const V = stateOf(thing).set.shape.variants; return thing.shape(V[k % V.length]) }
 // #endregion
 
 export const forest = {
@@ -63,7 +61,6 @@ export const forest = {
   stands: [
     ['lily row', FLOWERS.shape(BEDS[0]), .6, 0, flowersIn(0), { triangles: 7000, room: 0, reach: 110, shadow: false, why: 'Where they stand in a row, there was a way.' }],
     ['lily row', FLOWERS.shape(BEDS[2]), .6, 0, flowersIn(1), { triangles: 7000, room: 0, reach: 110, shadow: false, why: 'Where they stand in a row, there was a way.' }],
-    ['bamboo', [0, 1, 2].map(k => of(BAMBOO, k)), 11, .8, groveIn, { triangles: 5200, room: 0, reach: 64, why: 'It grows a hand\'s breadth in a night, and stands closer every time.' }],
   ],
   moves: (place, world) => { const y = world.options.water, put = (key, list, make) => list.length ? [{ key, at: Array.isArray(list[0]) ? [list[0][0], list[0][2]] : [list[0].at[0], list[0].at[2]], y, turn: 0, part: make(list, { world }), still: false }] : []; return [...combedIn(place, world), ...put('fingerfern', fernsIn(place, world), shoots), ...put('crossroot', sitterIn(place, world), crossed)] },
   // Whoever stands there, for feet.
