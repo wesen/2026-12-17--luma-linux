@@ -5,6 +5,9 @@ import assert from 'node:assert/strict'
 
 const browser=await chromium.launch({channel:'chrome',chromiumSandbox:true,args:['--use-angle=gl','--enable-gpu','--ignore-gpu-blocklist']})
 const urls=process.argv.slice(2)
+// The collection holds a copy of the built page. If that is an old one, this test says something about yesterday.
+const copies=await Promise.all(['web/build/world.js','collection/ready/walk/build/world.js'].map(f=>readFile(f,'utf8')))
+if(copies[0]!==copies[1]){console.log('The copy in collection/ready is not the page that was built last. First run: cp dist/the-long-waking.html collection/ready/ && cp -R web/build web/cover.jpg web/visit.html collection/ready/walk/');process.exit(1)}
 const chapters=JSON.parse(await readFile('web/build/visits/book/chapters.json','utf8'))
 const defaults=[
   'ready/index.html',
