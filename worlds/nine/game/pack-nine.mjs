@@ -2,7 +2,6 @@
 // node pack-nine.mjs          writes site/nine.html (to try it out) and dist-nine/ (to publish); with the word page only the first one
 import fs from 'node:fs'
 import path from 'node:path'
-import { rollup } from 'rollup'
 import { powers } from './site/lib/exact.js'
 import { COVER } from './site/lib/ninelook.js'
 import { COVER as WORDS_ } from './site/lib/underwords.js'
@@ -10,7 +9,7 @@ import * as INKS from './site/lib/inkpen.js'
 
 const from = 'site', to = 'dist-nine', lib = path.resolve(from, 'lib'), page = fs.readFileSync('src/nine.html', 'utf8').replace('/*COVER*/', () => COVER.trim()).replace(/\{\{(\w+)\}\}/g, (_, k) => WORDS_[k] ?? INKS[k]);          // the words stand in underwords.js, the styles in ninelook.js, the colors in inkpen.js
  if (process.argv[2] === 'page') { fs.writeFileSync(`${from}/nine.html`, page); process.exit(0) } fs.writeFileSync(`${from}/nine.html`, page)
-fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(`${to}/lib`, { recursive: true }); fs.writeFileSync(`${to}/index.html`, page)
+const { rollup } = await import('rollup'); fs.rmSync(to, { recursive: true, force: true }); fs.mkdirSync(`${to}/lib`, { recursive: true }); fs.writeFileSync(`${to}/index.html`, page)
 
 // The browsers round a ** b in different ways, so the library says Math.pow(a, b), for which there is a function of its own (exact.js).
 const evenly = (code, file) => /\/lib\/[\w-]+\.js$/.test(file) && !file.endsWith('/exact.js') ? powers(code) : code
@@ -26,7 +25,7 @@ const made = await rollup({ input: Object.fromEntries([...named].filter(f => !wh
 const { output } = await made.write({ dir: `${to}/lib`, format: 'es', entryFileNames: '[name].js', chunkFileNames: 'with-[name].js', paths: f => (f.includes('/vendor/') ? '../vendor/' : './') + path.basename(f) }); await made.close(); for (const f of whole) fs.copyFileSync(`${lib}/${f}`, `${to}/lib/${f}`)
 // Three.js, the fonts, and their licenses.
 fs.cpSync(`${from}/vendor`, `${to}/vendor`, { recursive: true }); fs.mkdirSync(`${to}/fonts`); for (const [, f] of page.matchAll(/fonts\/([\w-]+\.woff2)/g)) fs.copyFileSync(`${from}/fonts/${f}`, `${to}/fonts/${f}`)
-fs.mkdirSync(`${to}/licenses`); for (const f of ['NotoSerif.txt', 'Literata.txt', 'Roboto.txt', 'JetBrainsMono.txt', 'three.txt']) fs.copyFileSync(`licenses/${f}`, `${to}/licenses/${f}`)
+fs.cpSync(`${from}/pictures`, `${to}/pictures`, { recursive: true }); fs.mkdirSync(`${to}/licenses`); for (const f of ['NotoSerif.txt', 'Literata.txt', 'Roboto.txt', 'JetBrainsMono.txt', 'three.txt']) fs.copyFileSync(`licenses/${f}`, `${to}/licenses/${f}`)
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])
 
 const all = walk(to); console.log(`${all.length} files, ${(all.reduce((s, f) => s + fs.statSync(f).size, 0) / 1e6).toFixed(1)} MB in ${to}/, ${output.length + whole.size} of them the library`); if (all.length > 500) throw new Error('too many files for one version')

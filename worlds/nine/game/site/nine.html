@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ninety-Nine</title>
-<meta name="claude:search" content="A walking simulator in a mountain village where people have thrown away their things in the ninety-ninth year, before they could get a soul. The last train brings you there at night, in the rain. Everything is drawn live like the ink of a horror manga, black, white and one flat color. Walk with a paper lantern past houses, red gates and a hill of thrown-away things, put the light out, and see what is somebody after all. Every number is another night, with another valley, other yokai and other secrets.">
-<meta name="theme-color" content="#0b0a0a">
+<meta name="description" content="A valley at night, on white paper. One walks, and is looked at.">
+<meta property="og:title" content="Ninety-Nine">
+<meta property="og:description" content="A valley at night, on white paper. One walks, and is looked at.">
+<meta name="claude:search" content="A quiet horror world in pure black and white. The last train brings you into a large valley at night, and you walk through it: past black fields, red gates and a hill of thrown-away things. Everybody who lives there is an ordinary person, and one measure is wrong. Nothing has to be done, nobody hurts you, and nobody explains anything. Everything is drawn live, like ink on white paper.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' d='M0 0h16v16H0z'/%3E%3Cpath fill='%230b0a0a' d='M8 1.500a2 2.300 0 1 0 .01 0M5.300 6.400h5.400l1.500 7.200H3.800zM6 13h1.600v2H6zM8.400 13H10v2H8.400z'/%3E%3C/svg%3E">
 <style>
 @font-face{font-family:Cut;src:url(fonts/cut.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Literata;src:url(fonts/literata.woff2) format("woff2");font-weight:200 900;font-display:swap}
@@ -14,37 +18,30 @@
 @font-face{font-family:Narrow;src:url(fonts/narrow.woff2) format("woff2");font-weight:300 800;font-display:swap}
 :root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--paper:#ffffff;--ink:#0b0a0a;--red:#d8231a;--yellow:#d9a92e;--soft:#555555;--tint:#ececea;--bg:var(--paper);--panel:var(--paper);--rule:var(--ink);--night:var(--ink);--code:var(--ink);--teal:var(--soft);--live:var(--red)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--ink);color:var(--ink);overflow:hidden}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);overflow:hidden}
 body{font:400 17px/1.5 Literata,Georgia,serif;-webkit-text-size-adjust:100%}
 h1,h2,h3{font-family:Cut,Georgia,serif;font-weight:400;line-height:1}
 a{color:inherit}
 code{font:.86em/1.5 Mono,ui-monospace,Menlo,monospace}
 button,select,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.n-cover{--m:clamp(20px,5vmin,64px);position:fixed;inset:0;z-index:40;background:#0b0a0a;color:#ffffff;overflow:hidden;transition:opacity .7s .25s}.n-cover.gone{opacity:0;pointer-events:none}.n-cover[hidden]{display:none}
-.n-picture{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
-.n-cover h1{position:absolute;left:var(--m);top:calc(var(--m) - .1em);margin:0;font:400 min(7.8vw,13vh)/1 Cut,"Noto Serif JP",Georgia,serif;white-space:nowrap;pointer-events:none}
-.n-says{position:absolute;left:var(--m);top:calc(var(--m) + min(7.8vw,13vh) + .3em);margin:0;max-width:21em;font:400 clamp(15px,min(1.3vw,2.3vh),19px)/1.5 Literata,Georgia,serif;color:#adadad;text-wrap:pretty;pointer-events:none}
-.n-cover>:is(h1,.n-says,.n-words){mix-blend-mode:difference}.n-seal{position:absolute;right:var(--m);bottom:var(--m);margin:0;width:27px;padding:5px 0 4px;background:#d8231a;color:#ffffff;font:400 19px/1.12 Cut,"Noto Serif JP",Georgia,serif;display:grid;justify-items:center;clip-path:polygon(4% 1%,96% 0,100% 98%,52% 99%,1% 100%,0 40%);pointer-events:none}.n-seal span{display:block;height:1.12em}
-.n-words{position:absolute;left:var(--m);bottom:calc(var(--m) - 8px);display:grid;justify-items:start;gap:clamp(8px,1.6vh,16px)}
-.n-night{display:flex;align-items:flex-end;gap:.28em;font:400 clamp(26px,4.4vh,38px)/1 Cut,"Noto Serif JP",Georgia,serif;user-select:none;cursor:ns-resize;outline-offset:8px;touch-action:none}.n-night span{line-height:.86}.n-night b{font-weight:400;font-size:2.5em;line-height:.78;min-width:.56em}.n-night i{font-style:normal;font-size:.40em;line-height:1.1;color:#707070;display:grid;padding-bottom:.1em}.n-night i em{font-style:normal;display:block;height:1.1em}
-.n-called{margin:-6px 0 0;font:italic 400 clamp(16px,1.45vw,21px)/1.3 Literata,Georgia,serif;color:#adadad}.n-turn{display:grid;gap:6px;align-self:end}.n-turn button{width:36px;height:30px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}.n-turn svg{width:20px;height:16px;fill:#ffffff}.n-turn button:hover svg{fill:#d8231a}
-.n-go{border:0;background:none;color:#ffffff;cursor:pointer;font:400 clamp(24px,min(2.9vw,5vh),42px)/1 Cut,"Noto Serif JP",Georgia,serif;padding:.34em .5em .28em 0;white-space:nowrap;min-height:46px;box-shadow:inset 0 -3px 0 #ffffff;transition:padding .18s}.n-go:hover,.n-go:focus-visible{background:#ffffff;color:#0b0a0a;padding-left:.45em;padding-right:.05em}.n-go:disabled{cursor:progress;color:#707070;box-shadow:inset 0 -3px 0 #707070;background:none}
-.n-more{display:flex;flex-wrap:wrap;gap:2px 22px;margin:0}.n-link{border:0;background:none;padding:7px 0;cursor:pointer;color:#adadad;font:400 16px/1.2 Literata,Georgia,serif;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}.n-link:hover{color:#ffffff}
-.n-note{position:absolute;left:var(--m);top:44vh;z-index:4;margin:0;max-width:30em;background:#ffffff;color:#0b0a0a;padding:12px 16px}.n-lost{position:fixed;z-index:99}.n-cover :focus-visible{outline-color:#ffffff}
-@media(max-aspect-ratio:1/1){.n-cover h1{font-size:calc((100vw - 2*var(--m))/4.98)}.n-says{top:calc(var(--m) + (100vw - 2*var(--m))/4.98 + .2em);font-size:clamp(14px,min(3.9vw,2.1vh),19px);max-width:none;right:var(--m)}.n-turn{grid-auto-flow:column;gap:8px}.n-turn button{width:46px;height:44px}.n-go{font-size:clamp(24px,min(7.6vw,4.6vh),46px)}}
+.n-cover{position:fixed;inset:0;z-index:40;background:#ffffff;color:#0b0a0a;overflow:hidden;transition:opacity .6s;cursor:default;user-select:none;-webkit-user-select:none}.n-cover.gone{opacity:0;pointer-events:none}.n-cover[hidden]{display:none}
+.n-cover h1{position:absolute;left:0;right:0;top:17vh;margin:0;text-align:center;font:400 clamp(34px,min(5vw,9vh),80px)/1 Cut,"Noto Serif JP",Georgia,serif;letter-spacing:.05em;text-indent:.05em;white-space:nowrap}
+.n-row{position:absolute;left:50%;bottom:22vh;width:max(100vw,880px);aspect-ratio:2880/620;transform:translateX(-50%);pointer-events:none}.n-row img{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}.n-cover:not(.looks,.full) img:nth-child(1),.looks:not(.full) img:nth-child(2),.full:not(.looks) img:nth-child(3),.full.looks img:nth-child(4){visibility:visible}
+.n-words{position:absolute;left:0;right:0;bottom:8vh;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 56px}
+.n-go{border:0;background:none;color:#0b0a0a;cursor:pointer;font:400 clamp(21px,min(2vw,3.6vh),32px)/1 Cut,"Noto Serif JP",Georgia,serif;letter-spacing:.03em;padding:12px 2px 9px;min-height:46px;white-space:nowrap;box-shadow:inset 0 -2px 0 #0b0a0a}.n-go:hover{box-shadow:inset 0 -4px 0 #0b0a0a}.n-go:disabled{cursor:default}
+.n-note{position:absolute;left:0;right:0;top:32vh;margin:0 auto;max-width:30em;padding:0 24px;text-align:center}.n-lost{position:fixed;z-index:99}
+@media(max-aspect-ratio:1/1){.n-cover h1{font-size:11.5vw}.n-row{width:max(100vw,136vh);bottom:24vh}.n-words{bottom:10vh}.n-go{font-size:clamp(23px,6.6vw,38px)}}
 </style>
 </head>
 <body>
 <main class="n-cover" id="cover">
-  <canvas class="n-picture" role="img" aria-label="A black page. Somebody stands there, and his head is a large red eye that looks at you. Where your light falls there is white paper, and on it somebody with a red umbrella."></canvas>
   <h1 aria-label="Ninety-Nine"><span aria-hidden="true">NinETY-nINe</span></h1>
-  <p class="n-says">After a hundred years a thing gets a soul. So people throw it away in the ninety-ninth. This is where they threw it.</p>
-  <p class="n-seal" lang="ja" aria-hidden="true"><span>九</span><span>十</span><span>九</span></p>
+  <div class="n-row" role="img" aria-label="White paper. Eight people stand in a row, with their backs to you. One place between them is free."><img src="pictures/waits.webp" alt=""><img src="pictures/looks.webp" alt=""><img src="pictures/waits-too.webp" alt=""><img src="pictures/looks-too.webp" alt=""></div>
   <div class="n-words"></div>
 </main>
-<noscript><p style="position:fixed;left:24px;bottom:24px">This place is made by a program, and the program needs JavaScript.</p></noscript>
+<noscript><p style="position:fixed;left:0;right:0;bottom:24px;text-align:center">This place is made by a program, and the program needs JavaScript.</p></noscript>
 <script type="module" src="lib/nine.js"></script>
 </body>
 </html>

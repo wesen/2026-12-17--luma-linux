@@ -7,17 +7,9 @@ import { STATIONS, TICKET } from './signage.js'
 
 // #region cover
 export const COVER = {
-  title: 'Ninety-Nine', sign: '九十九',
-  below: 'After a hundred years a thing gets a soul. So people throw it away in the ninety-ninth. This is where they threw it.',
-  go: n => n === 1 ? 'Take the last train' : `Take the last train, to night ${n}`,
-  small: 'Better with sound, and in the evening.',
-  floor: 'Night', any: 'Any night', next: 'One night more', same: 'The same number is always the same night.',
-  again: n => `Go back to night ${n}`,                                     // for whoever has been here before
-  less: 'An earlier night', more: 'A later night', map: 'The map',
-  store: 'The storeroom', storeSays: 'Take something from a shelf, and see what can happen to it.',
-  about: 'Everything here is made by a program, on this computer, from the number of the night. There are no pictures in it and no recordings.',
-  tab: n => `Night ${n} · Ninety-Nine`, says: 'A valley at night, in the rain. One walks, and is looked at.',          // the title of the window, and the line that is shown where somebody shares the page
-  seen: 'A black page. Somebody stands there, and his head is a large red eye that looks at you. Where your light falls there is white paper, and on it somebody with a red umbrella.',          // for whoever does not see the picture
+  title: 'Ninety-Nine', go: 'Take the last train', floor: 'Night',
+  says: 'A valley at night, on white paper. One walks, and is looked at.',          // the line that is shown where somebody shares the page
+  seen: 'White paper. Eight people stand in a row, with their backs to you. One place between them is free.',          // for whoever does not see the picture
 }
 // #endregion
 
