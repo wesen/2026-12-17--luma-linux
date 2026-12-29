@@ -30,6 +30,7 @@ import { INK, PAPER, RED } from './inkpen.js'
 import { Cues } from './cues.js'
 import { shelf } from './shelf.js'
 import { Parting, isOn } from './parting.js'
+import { carried } from './ride.js'
 import { nightName } from './nights.js'
 import { COVER, END, LABELS, JOURNAL, PLAN } from './underwords.js'
 
@@ -264,6 +265,7 @@ export class Wander extends Visit {
   move(dt) {
     if (this.mode === 'turn' || this.mode === 'follow') return super.move(dt)
     if (this.shows) return this.slide(dt)
+    const ride = carried(this.world, dt); if (ride) return this.rides(ride, dt)
     const { stage, wish, held, stick, world } = this, v = this.at, flies = this.mode === 'fly', on = (...keys) => +keys.some(k => held.has(k)), fast = on('ShiftLeft', 'ShiftRight') ? 2.3 : 1, F = this.feet
     v.turn += (on('ArrowLeft') - on('ArrowRight')) * 1.7 * dt
     let ahead = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') + (stick ? -stick[1] : 0), side = on('KeyD') - on('KeyA') + (stick ? stick[0] : 0); const up = on('KeyE') - on('KeyQ'), long = Math.hypot(ahead, side); if (long > 1) { ahead /= long; side /= long }
@@ -284,7 +286,13 @@ export class Wander extends Visit {
     if (!flies && !F.air) this.been.step(v.x, v.z)
     this.gaze({ from: [v.x, v.y, v.z], turn: v.turn, tilt: v.tilt, floor: y ?? 0 }); const now = [v.x, v.y, v.z, v.turn, v.tilt, wish.lens].map(q => q.toFixed(4)).join(), moved = now !== this.stood; this.stood = now; return moved || !!this.lights?.bright
   }
-  gaze({ from, turn, tilt, floor }) { const d = [Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)], ahead = clamp(from[1] - floor, 2, 14) + 5; this.stage.eyes = { from, look: from.map((q, i) => q + d[i] * ahead), lens: this.wish.lens * (1 - .6 * this.close), exact: true } }
+  // Whoever sits in the last train is carried by it (ride.js). He can look around, and that is all. When the last light is out, it is another night.
+  rides({ eye: [x, y, z], turned, over }, dt) {
+    const { world, held, session, wish } = this, v = this.at, on = k => +held.has(k), F = this.feet; if (turned) { v.turn += Math.PI; this.offer(null); this.lead_(false); this.sit(false); this.el.classList.add('x-wordless') } v.turn += (on('ArrowLeft') - on('ArrowRight')) * 1.7 * dt
+    Object.assign(v, { x, y, z }); Object.assign(F, { x, z, y: y - wish.high, air: false, rise: 0, dip: 0, low: 0 }); this.way = { x: 0, y: 0, z: 0 }; this.low = 0; if (world.now) world.now.at = [x, z]; if (session?.guest) Object.assign(session.guest, { at: { x, y: y - wish.high, z }, heading: v.turn })
+    if (over && !this.ends_) { this.ends_ = true; setTimeout(() => { this.el.classList.remove('x-wordless'); this.explore.further() }) } this.gaze({ from: [x, y, z], turn: v.turn, tilt: v.tilt, floor: y - wish.high, under: true }); return true
+  }
+  gaze({ from, turn, tilt, floor, under = false }) { const d = [Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)], ahead = clamp(from[1] - floor, 2, 14) + 5; this.stage.eyes = { from, look: from.map((q, i) => q + d[i] * ahead), lens: this.wish.lens * (1 - .6 * this.close), exact: true, under } }
   // To look closely: as long as the right button is held, or two fingers lie on the glass. What the wheel has done stays until one walks on.
   close = 0; peers = false; pulled = 0
   zoom(k) { if (this.mode !== 'walk' && this.mode !== 'fly') return super.zoom(k); this.pulled = clamp(this.pulled + 1.3 * (1 - k)); this.drawn = performance.now(); this.actor.touch() }
@@ -342,7 +350,7 @@ export class Wander extends Visit {
 
   // Some times in a second: what does the picture show? A wonder is found by whoever comes near it, and everything else by whoever sees it large enough, twice in a row.
   notice(now) {
-    if (!this.welcomed) return          // the gate is still shut
+    if (!this.welcomed || this.world.now?.ride) return          // the gate is still shut, or he sits in the last train
     if (now - (this.met_ ?? -1e9) > 900) { this.met_ = now; for (const { name } of this.creatures_()) this.book.meets(name) }
     const { stage, world, book, at: v } = this, got = this.glance.answer; if (got) this.recognize(got)
     if (now - (this.looked ?? 0) > 420 && this.glance.ask(stage)) this.looked = now

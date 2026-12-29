@@ -64,7 +64,7 @@ const SITS = { hips: [0, STOOL.high + .13, -.05], lean: [5, 0], feet: [[.09, 0, 
 
 // #region everybody
 // It does not rain on her. Whoever comes near hears that before he sees it.
-const silent = (world, lay) => { const [x, , z] = lay.at(0); return { t: { tend() {} }, who: [], tend(_, now) { const { guest: g } = now, dark = world.now?.dark; if (dark) dark.still = soft(72, 46, Math.hypot(g.x - x, g.z - z)); return {} } } }
+const silent = (world, lay) => { const [x, , z] = lay.at(0); return { t: { tend() {} }, who: [], tend(_, now) { const { guest: g } = now, dark = world.now?.dark; if (dark && !world.now.ride) dark.clear = soft(72, 46, Math.hypot(g.x - x, g.z - z)); return {} } } }
 export function combedIn(place, world) {
   const lay = layOf(place, world), sea = world.options.water, [mx, my, mz] = lay.at(0), [s, r] = stoolAt(lay), [x, y, z] = lay.at(s, r), away = lay.way(-1, 0), P = laid(lay, [s, r], away + Math.PI, 1.02, [[s + .7, r + .5], [s - .6, r + 1.1], [s - 6, r + .4], [s - 14, 1.0], [HEAD.r + 5, .9], [HEAD.r - 3, 1.5]])
   const hers = stage => TELLERS.flatMap(({ side, m }, i) => { const [a, b, c] = besideEar(lay, side), turn = lay.way(0, -side); return [standingOn(stage, [[a, b, c, turn * DEG]], { person: personFor(`tells ${i}`, m, TELLS), name: `tells ${i}`, near: 9, middle: 28, far: 260, does: telling(world, lay, side) })] })
@@ -73,7 +73,7 @@ export function combedIn(place, world) {
     ...earsOf(lay, sea),
     { key: 'who tells her', at: [mx, mz], y: my + sea, turn: 0, part: keeper('who tells her', hers, world) },
     { key: 'stool', at: [x, z], y: y + sea, turn: away * DEG, part: stoolPart() },
-    { ...staysAt(world, { key: 'forest', at: [x, z], y, facing: away, pose: SITS, size: high => hold(high / 1.6, .86, 1.12), measure: { face: face({ hair: 'long', hang: 1.0, seed: 5 }) }, wide: .75 }), y: y + sea },
+    { ...staysAt(world, { key: 'forest', at: [x, z], y, facing: away, pose: SITS, size: high => hold(high / 1.6, .86, 1.12), measure: { face: face({ hair: 'long', hang: 1.0, seed: 5 }) }, wide: .75, thing: stoolPart }), y: y + sea },
     { key: 'whose hair it is', at: [x, z], y: y + sea, turn: 0, part: keeper('whose hair it is', stage => [lineOfHair(stage, P, { seed: 9, wide: [.17, 1.2], many: 19, shows: () => !!(staysOf(world).forest || world.now.stayed) })], world) },
   ]
 }

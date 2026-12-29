@@ -1344,7 +1344,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     if (c.aspect < 1.25) c.fov = Math.min(75, s.lens * Math.sqrt(1.5 / c.aspect))      // keep the subject in frame on tall screens
     c.position.set(s.look[0] + r * Math.sin(turn) * Math.cos(tilt), s.look[1] + r * Math.sin(tilt), s.look[2] + r * Math.cos(turn) * Math.cos(tilt))
     const floor = s.ground ?? (v ? s.base : null)
-    if (floor !== null) c.position.y = Math.max(c.position.y, (this.eyes || kindOf(floor) === 'field' && stateOf(floor).decks ? this.footing(c.position.x, c.position.z, c.position.y) : reader(floor)(c.position.x, c.position.z)) + .35)          // whoever stands below a bridge does not stand on it
+    if (floor !== null && !this.eyes?.under) c.position.y = Math.max(c.position.y, (this.eyes || kindOf(floor) === 'field' && stateOf(floor).decks ? this.footing(c.position.x, c.position.z, c.position.y) : reader(floor)(c.position.x, c.position.z)) + .35)          // whoever stands below a bridge does not stand on it. eyes.under: he is in the mountain, and has to be there
     if (s.water !== null) c.position.y = Math.max(c.position.y, s.water + .25)
     c.lookAt(...s.look); if (s.roll) c.rotateZ(s.roll); c.updateMatrixWorld(); c.updateProjectionMatrix()          // roll: whoever flies a curve leans into it
     this.U.eye.value.copy(c.position)

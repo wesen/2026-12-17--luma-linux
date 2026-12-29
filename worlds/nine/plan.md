@@ -9,11 +9,11 @@ The pictures are from night 1 at `--hour 22`. For the districts that are not com
 
 | | District | Where | Hour | State |
 | --- | --- | --- | --- | --- |
-| 1 | [The Last Stop](#1-the-last-stop) | In the south | night | drawn: six people who face the wall, and all of them look at one. Not yet in the valley |
+| 1 | [The Last Stop](#1-the-last-stop) | In the south | night | composed: in the waiting room six people face the wall, and all of them look at one. At the platform, the last train comes back |
 | 2 | [The Black Fields](#2-the-black-fields) | In the southeast | night | composed: the whole village stands in the rice field, and one ring on the water is free |
-| 3 | [The Combed Wood](#3-the-combed-wood) | In the east | night | as the makers of the first night have left it, on white paper |
+| 3 | [The Combed Wood](#3-the-combed-wood) | In the east | night | composed: single hairs stand up around whoever walks there, and at each of her ears stands somebody and tells her something |
 | 4 | [The Village](#4-the-village) | In the northeast | night | composed: a head looks over the roof into the lane, and in the house at the end of the long steps one window is free |
-| 5 | [The Throat](#5-the-throat) | In the north | night | as the makers of the first night have left it, on white paper |
+| 5 | [The Throat](#5-the-throat) | In the north | night | composed: six people stand across the way, and make themselves as narrow as a hand to let one through |
 | 6 | [The Red Gates](#6-the-red-gates) | Between the Throat and the Heap | night | composed: a line of people, each a tenth smaller than the one behind them, and the place at its end is free |
 | 7 | [The Heap](#7-the-heap) | In the middle | night | composed: somebody is folded in a suitcase, in a drawer, in a washtub, and at the top one suitcase is empty |
 | 8 | [The School](#8-the-school) | In the northwest | night | drawn: a corridor that has no end. Not yet in the real school |
@@ -36,7 +36,15 @@ So the valley gets fuller with every night, and it is always oneself. At some po
 
 **The Thousand are the exception.** There, too, one place is free. But whoever stands in it gets a small figure of stone with a red bib, and nothing about it is wrong. It is the only one of all of them that is on one's side.
 
-**The end.** The last train stands at the platform with light in all its windows, and in every window sits somebody. One window is free. Whoever gets on sees the whole valley once more from there, and everybody who has stayed.
+**The end.** When one arrives, the last train is empty. It waits for a while and leaves without anybody. When one has been away for some time, it stands there again, with light in all its windows, and in every window sits somebody from one of the districts. One window is free, and its light lies on the platform.
+
+1. **Whoever stands still in this light, sits in the window a moment later.** It is a cut, as in a film: one looks in, and then one looks out. On the platform, in the light, stands somebody in one's own coat, and looks where one looks.
+2. **The doors close, and he stays.** One sees the whole valley once more, in one colour.
+3. **In the mountain it is dark outside.** There is nothing else to look at now, so all of them look at one. They bend forward to do it, because they cannot see past each other.
+4. **Behind the mountain is only white paper.** There stands everybody who has stayed in this night, in the order in which one has left them, each with his wrong measure. They look away over the plain. When the train is there, they turn round, and for the first time one sees a face. It is the same one each time, and it is a friendly one. The last of them is the one from the platform. He lifts an arm.
+5. **Then the train stands still, and the light goes out,** one window after the other, and those who sat there are gone with it. The last window is one's own. Then it is another night.
+
+Whoever has never stood still in a free place meets only one person there: the one from the platform.
 
 ## The ten districts
 
@@ -74,13 +82,13 @@ So the valley gets fuller with every night, and it is always oneself. At some po
 
 ![The Combed Wood](pictures/districts/combed-wood.jpg)
 
-**What stays with you:** that the white way between the trees was a parting, and that one has walked over the top of somebody’s head.
+**What stays with you:** that the white way over the hill was a parting, and that one has walked over the top of somebody’s head.
 
-**Land and light.** Trees as thick as houses, of combed and braided hair. A stair with a small figure on every step. There is no colour.
+**Land and light.** A white hill with goose bumps. On both sides of the way lies combed hair, as long as trees, and it stands up around whoever walks there. Farther up the hill has ears. There is no colour, and it does not rain.
 
-**The wrong measure.** The hair. It is so long that it goes up into the trees, and somebody up there holds the other end.
+**The wrong measure.** The hair. It belongs to somebody who is larger than a house, and all of it is combed. At each of her ears stands somebody, with a hand at his mouth, and tells her something. When one looks at him, he stops.
 
-**The free place.** A step on the stair, between two small figures. Whoever stands there gets a parting.
+**The free place.** A stool with a comb on it, on the knoll behind her head. Whoever stands still before it sits there later, and his hair goes down to her.
 
 ### 4. The Village
 
@@ -102,13 +110,13 @@ So the valley gets fuller with every night, and it is always oneself. At some po
 
 ![The Throat](pictures/districts/throat.jpg)
 
-**What stays with you:** a waterfall that is hair when one stands before it.
+**What stays with you:** six people who stand across the way, shoulder to shoulder, and make themselves narrow, one after the other, to let one through. They look past one, because that is polite.
 
-**Land and light.** A narrow gorge with ribs, a river at its bottom, and a bridge of ropes high above. There is no colour.
+**Land and light.** A narrow gorge between two flat white walls. In the walls are black cracks, and in some of the cracks is somebody. A river runs beside the way, and a bridge of ropes hangs high above. There is no colour.
 
-**The wrong measure.** The width. The gorge is narrow, and whoever lives in it is as narrow as a hand.
+**The wrong measure.** The width. From the side they are quite ordinary. From the front they are a black line with a face.
 
-**The free place.** A gap in the rock, as wide as one is when one turns sideways.
+**The free place.** A cleft as wide as a door, full of people who stand in it like books on a shelf. When one stops before it, they move together, until there is room for one more.
 
 ### 6. The Red Gates
 

@@ -15,7 +15,7 @@ import { onLedge, ledge, axis, angleOf } from './whorl.js'
 import { heapstair } from './midden.js'
 import { hillface } from './hillface.js'
 import { landlord } from './landlord.js'
-import { lasttrain } from './lasttrain.js'
+import { behindTheMountain, lasttrain } from './lasttrain.js'
 import { stonesteps, gatesOver, ropebridge, trestle, plankway, railway } from './footways.js'
 import { stepstones, cave, hollowlog, leaningtrunk, ropeway } from './wayside.js'
 import { boards, rootway, pipeline, covered, chamber, stairway } from './spans.js'
@@ -152,7 +152,7 @@ export const sceneOf = (world, how) => done(sceneSlowly(world, how))
 export function* sceneSlowly(world, { about = 'traveler', grows = null } = {}) {
   const { land, start, options } = world, down = -options.water, grown = grows ? growthOf(world, grows) : world.grown
   let all = part('world').emit(kit.traveler(), points([[start.at[0], start.at[1], start.turn]]))
-  yield; all = all.emit(watersOf(world), still); yield; all = all.emit(spansOf(world), still).emit(railway(world), still).emit(lasttrain(world), still).emit(landlord(world), still); if (world.places.some(p => (p.like ?? p.key) === 'hollow')) all = all.emit(gatesOver(world), still); if (!world.chart) all = all.emit(hillface(world), still); yield; all = all.emit(largeOf(world, about)); yield
+  yield; all = all.emit(watersOf(world), still); yield; all = all.emit(spansOf(world), still).emit(railway(world), still).emit(lasttrain(world), still).emit(landlord(world), still); if (world.places.some(p => (p.like ?? p.key) === 'hollow')) all = all.emit(gatesOver(world), still); if (!world.chart) all = all.emit(hillface(world), still); yield; all = all.emit(largeOf(world, about)).emit(behindTheMountain(world), still); yield
   all = all.emit(foundIn([...world.finds, ...world.hideouts, ...world.relics, ...world.guests], Object.assign((x, z) => world.tables.height.at(x, z), { region: world.region, secrets: world.hideouts.map(h => h.at) }), { about, hour: () => world.now.hour, breath: breathOf(world), dark: () => world.now.dark, floorNo: world.seed ?? 7 }), still)
   for (const [thing, spots] of livingOf(world)) all = all.emit(thing, aloft(spots))
   // What a page that is laid over the island has put there. A few single things may move and act, and all others are drawn with the plants.
