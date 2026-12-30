@@ -65,7 +65,7 @@ export class Mouse implements Device {
 }
 
 const KEYS:[string, string][] = [
-  ['W A S D', 'walk'], ['Drag or arrows', 'look around'], ['Shift', 'run'], ['E or click', 'read about what you look at'], ['P', 'camera'],
+  ['W A S D', 'walk'], ['Drag or arrows', 'look around'], ['Shift', 'run'], ['Space', 'jump to another place'], ['E or click', 'read about what you look at'], ['P', 'camera'],
   ['N', 'write a note'], ['J', 'journal'], ['L', 'change the look'], ['M', 'menu'], ['Esc', 'back or pause'],
 ]
 type Words = {title:string, text:string, other:string, visit?:boolean}
@@ -76,23 +76,41 @@ export class Gate {
   private box = document.createElement('main')
   private go = document.createElement('button')
   private anew = document.createElement('button')
+  private some = document.createElement('button')
   private dot = document.createElement('i')
-  /** begin: called once, with true if one wants to start from the beginning. other: opens the other world. */
-  constructor(words:Words, known:boolean, begin:(anew:boolean) => void, other:() => void) {
+  /** begin: called once. on: where one was the last time, or at the beginning if there was no last time. dawn: at the beginning. chance: anywhere. other: opens the other world. chance: whether one can start anywhere. */
+  constructor(words:Words, known:boolean, begin:(how:'on' | 'dawn' | 'chance') => void, other:() => void, chance = false) {
     const make = (tag:string, text = '', parent:HTMLElement = this.box) => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e }
     this.box.id = 'gate'; this.dot.id = 'dot'
     make('h1', words.title); make('p', words.text)
-    const row = make('div'), keys = make('dl'), third = make('button', words.other, row); row.prepend(this.go, this.anew); third.className = this.anew.className = 'quiet'
+    const row = make('div'), keys = make('dl'), third = make('button', words.other, row); row.prepend(...known ? [this.go, this.some, this.anew] : [this.some, this.go, this.anew]); third.className = this.anew.className = 'quiet'; this.go.className = 'go'; this.some.className = 'some'; this.some.hidden = !chance; this.some.textContent = 'Surprise me'
     for (const [key, what] of KEYS) { if (words.visit && key === 'L') continue; const pair = make('div', '', keys); make('dt', key, pair); make('dd', what, pair) }
     if (matchMedia('(hover: none)').matches) make('p', 'You need a keyboard to walk. On this device you can only look around.').className = 'small'
-    this.anew.textContent = 'Start from the beginning'; this.anew.hidden = !known; this.go.textContent = known ? 'Go on where you were' : 'Begin'
-    const start = (anew:boolean) => { if (!this.begun) { this.begun = true; begin(anew) } this.anew.hidden = true; this.show(false) }
-    this.go.onclick = () => start(false); this.anew.onclick = () => start(true); third.onclick = other
-    document.body.append(this.box, this.dot); this.show(true); this.go.focus()
+    this.anew.textContent = 'Start from the beginning'; this.anew.hidden = !known; this.go.textContent = known ? 'Go on where you were' : chance ? 'Start before dawn' : 'Begin'
+    const start = (how:'on' | 'dawn' | 'chance') => { if (!this.begun) { this.begun = true; begin(how) } this.anew.hidden = this.some.hidden = true; this.show(false) }
+    this.go.onclick = () => start(known ? 'on' : 'dawn'); this.anew.onclick = () => start('dawn'); this.some.onclick = () => start('chance'); third.onclick = other
+    const built = document.querySelector<HTMLMetaElement>('meta[name=built]')?.content, when = built ? new Date(built) : null; if (when && !isNaN(+when)) make('p', 'Version of ' + when.toLocaleString('en-GB', {dateStyle: 'long', timeStyle: 'short'})).className = 'version'
+    document.body.append(this.box, this.dot); this.show(true); (known || !chance ? this.go : this.some).focus()
   }
   show(open:boolean) { this.open = open; this.box.hidden = !open; document.body.classList.toggle('waiting', open); document.body.classList.toggle('begun', this.begun); if (open && this.begun) { this.go.textContent = 'Go on'; this.go.focus() } }
   /** part: how much of the land is there, from 0 to 1. */
   ready(part:number) { this.box.style.setProperty('--ready', String(part)); this.box.classList.toggle('ready', part >= 1) }
   /** aim: whether the middle of the picture is marked. */
   mark(aim:boolean) { this.dot.hidden = !aim || this.open }
+}
+
+/** While it is dark: where one is going, how much of it has grown, and something worth knowing. */
+const HINTS = ['Shift: run', 'Space: jump to another place', 'E or click: read about what you look at', 'P: take a photo', 'N: write a note that stays where you stand', 'M: go to a chapter, walk faster, turn the sound down', 'Follow the small one with the lamp', 'L: see the same place in another ink']
+export class Growing {
+  private box = document.createElement('aside')
+  private name = document.createElement('strong')
+  private rail = document.createElement('i')
+  private hint = document.createElement('span')
+  private now = 0
+  constructor() { this.box.id = 'growing'; this.box.hidden = true; this.box.setAttribute('role', 'status'); this.box.append(this.name, this.rail, this.hint); document.body.append(this.box) }
+  show(title:string, part:number) {
+    if (this.box.hidden) { this.box.hidden = false; this.now = 0; this.hint.textContent = HINTS[Math.floor(Math.random() * HINTS.length)] }
+    this.now = Math.max(this.now, part); if (this.name.textContent !== title) this.name.textContent = title; this.rail.style.setProperty('--part', String(this.now))
+  }
+  hide() { this.box.hidden = true }
 }

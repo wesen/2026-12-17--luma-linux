@@ -15,7 +15,7 @@ try {
       }
     })
     await page.goto('http://127.0.0.1:8251/'+url+'&perf=1')
-    if(mode==='mouse') await page.locator('#gate button').first().click()
+    if(mode==='mouse') await page.locator('#gate button.go').click()
     await page.waitForFunction(()=>window.worlds?.dashboard.latest?.count>60,null,{timeout:90000})
     const s=await page.evaluate(()=>worlds.dashboard.latest)
     console.log(mode,JSON.stringify({...s,gaps:undefined}))

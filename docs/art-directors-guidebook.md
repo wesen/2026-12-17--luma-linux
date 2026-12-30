@@ -17,7 +17,7 @@ This book explains how to compose a place in this world. Everything in it was tr
 **Contents**
 
 1. [The world in ten minutes](#1-the-world-in-ten-minutes)
-2. [Twenty-six rules](#2-twenty-six-rules)
+2. [Twenty-seven rules](#2-twenty-seven-rules)
 3. [Recipes](#3-recipes)
 4. [When something looks wrong](#4-when-something-looks-wrong)
 5. [All words and their numbers](#5-all-words-and-their-numbers)
@@ -151,6 +151,8 @@ Everything after the metres can be left out.
 | `node studio/groups.mjs map.png <from> <to>` | A map of everything that grows, with a legend that counts all kinds. On composed land you also see groups and free lines of sight. |
 | `node studio/sky.mjs <metres> …` | The light at a place, as lines that you can copy, and on which side of the visitor the sun stands. |
 | `node studio/names.mjs <metres> [x,y]` | By which names the colours in this view are painted, or at one point of it. With `--sheet out.jpg` you see what each name paints. |
+| `node studio/what.mjs <pose> [<from the left> <from the top>]` | What is this in my picture? For any point, in per cent, it names the layer and its file, and says where the plant stands and how close it comes to your eyes. Without a point it lists everything that covers the picture, the largest first. |
+| `studio/ask.sh [--crop 40x40+20+30] <picture> "<question>" [how many]` | What strangers see in your picture. Each of them looks at it once and answers one question. `--crop` cuts out a part first, in per cent: width, height, from the left, from the top. ([Rule 27](#rule-27-a-thing-is-what-a-stranger-sees-in-it)) |
 | `node studio/catalogue.mjs --names [text]` | The names of all 238 models, with their options. |
 | `node studio/catalogue.mjs --colors <name> …` | Which colours a model uses. |
 | `node studio/catalogue.mjs <folder> 'First Light' <name> …` | A picture of each model. Instead of `'First Light'` you can write any palette, such as `'Moss Cathedral'`. |
@@ -171,6 +173,7 @@ Every change went through the same six steps. `studio/round.sh` does the first a
 1. **Look.** Take the same pictures from the same places as last time.
 2. **Say in one sentence what is wrong.** "Everything is equally bright." "There is nothing close to me." If you cannot say it, look longer.
 3. **Change one thing.** Two changes at once hide each other.
+   Then write down what you want to see now, *before* you look. "One should come into gold here, and pink begins ten steps later." Otherwise you will find something nice in any picture, and take that for your plan.
 4. **Take the same pictures again,** and put them next to the old ones.
 5. **Put your best picture next to one of the six above,** with `pair.sh`. Which one would you hang on your wall? Write down three reasons, and repair the first one.
 6. **Write down** what you did and what came of it, also when it did not work. A text file next to your pictures is enough. We call it the log.
@@ -195,7 +198,7 @@ studio/pair.sh /tmp/three.jpg "now" /tmp/a/142.jpg "darker" /tmp/b/142.jpg "ligh
 
 ---
 
-## 2. Twenty-six rules
+## 2. Twenty-seven rules
 
 ### Space
 
@@ -283,6 +286,22 @@ Think of things overhead as well. Before the gate of First Light, a fallen tree 
 ['crossing', [107, -.8, 4], { seen: 110, up: 7.5, lean: -6 }]    // at 107 metres, .8 to the left, and 7.5 above the ground. It leans, so it has fallen, and nobody has built it
 ```
 
+**Close beside people, but never in front of them.** They walk here with glasses on. A leaf that hangs across the trail is a hand's breadth away from their eyes.
+
+![One place three times: a leaf in the face, a free trail without a roof, and a hall](pictures/guidebook/face.jpg)
+
+*2890 metres, in the thicket of the Night Bloom.*
+
+On the left, the plants had a `clear` below 0, so they reached over the trail, and one leaf covers half of the world. In the middle, all of them stand farther away from it. Now one can see where one is going, but the thicket has become a flower bed. On the right is what we kept:
+
+- **What is taller than your knee stands beside the trail.** `clear` is .4 to .8 there.
+- **A roof begins above your outstretched hand.** The trees are 4.5 metres tall or more, and their crowns are wide enough to reach over the trail.
+- **It closes from both sides.** Trees stand closest to each other in a group, so put one on each side first (`groves`).
+
+If a single bush spoils a view, you do not need to change any rule. Find out with `what.mjs` which layer it belongs to, and give that layer another name. Then it throws its dice again ([rule 19](#rule-19-you-write-the-rules-chance-makes-suggestions-and-you-choose)).
+
+**Check.** `node studio/what.mjs 2890:0:4` lists what covers a picture. The leaf that bothered us most covered 13 per cent of it, from 2.1 metres away. In the finished thicket, no bush covers more than 8.
+
 **Check.** In each picture, name one thing in front, one in the middle and one far away. The numbers `near` and `middle` should not be below 5 and 9.
 
 #### Rule 4. Keep the lines of sight free
@@ -301,6 +320,18 @@ views: [{ from: [168, 0], to: [214, 15], wide: 5, high: .8 },              // fr
 ```
 
 Within `wide` metres to each side of the line, nothing grows taller than `high` metres. Eyes are 1.65 metres high, so .8 is safe. Farther to the side, plants may be taller, by 6 metres for each metre.
+
+**A line of sight does not end where your chapter ends.**
+
+![The same thicket with the old line of sight, and with a raised one](pictures/guidebook/sight-line.jpg)
+
+*2880 metres. In both pictures, the same trees are asked for on both sides.*
+
+On the left side of this thicket, nothing tall wanted to grow. An artist tried it with taller trees. Then the art director tried it with larger groups. The reason stood in the file of the chapter before: a line from the edge of the Dark to the great flower, 230 metres long, and it went right through here. Up to the thicket it still allows 1.1 metres, and inside of it 5. So from the edge of the Dark one sees only the upper half of the flower now, above golden fronds, and that is enough to walk towards it.
+
+![The plan of the thicket, with two lines that come from another chapter](pictures/guidebook/passing-line.jpg)
+
+So if nothing tall wants to grow on one side, look at the plan first. It shows every line that passes, and says where it comes from.
 
 **Check.** `node studio/groups.mjs /tmp/map.png 100 270`. This map also shows you what no picture can, such as plants on top of the rock that nobody can ever see.
 
@@ -370,7 +401,15 @@ And **turn around** at every place that has become good. This is what one sees w
 - Clear the air. In `sky`, give the exit a line of its own with little `mist`. We went from .85 to .35 within 34 metres.
 - Let the rock open in that direction.
 
-**Check.** Take a picture from the exit. Without knowing it, would you walk there?
+**And look at the place where you stop.** Each of our artists had one chapter, and took pictures of it from its first metre to its last one. Nobody had ever looked at what lies between two chapters.
+
+![Three places between the evening and the night, before and now](pictures/guidebook/day-goes-back.jpg)
+
+*2476, 2500 and 2524 metres. Above, before: late evening, bright day, dusk. Below, now.*
+
+The light of one chapter ended at 2480 metres, and that of the next one began at 2600. Where nobody says anything about the light, the colours come back that the chapter had on its first day. There are eleven such seams on the walk, and four of them were broken. So shake hands with your neighbour: end where they begin, with the same numbers in `sky`, and with their mood in `moods`, such as `'dark/gloom'`.
+
+**Check.** Take three pictures of each of your ends: 25 metres before it, right there, and 25 metres behind it. Does one hour follow the other? And from the exit, without knowing it, would you walk on?
 
 ### Light
 
@@ -494,6 +533,16 @@ In such a place `look.mjs` says that nearly everything is blue. That is right he
 
 We had suspected the mist. It was the clouds in the sky, and the shade. At night the clouds are mixed in with only 13 per cent, but in front of black that is a lot. Now there is the word `starry` for a clear night: the clouds step back, and more stars come out. And a `shade` of about `[.13, .24, .22]` makes every lamp count. (With `--try`, such an experiment needs one line and changes nothing: `--try luma/places/ladder.js "sky: '0a1f24'" "sky: '000000'"`.)
 
+**Before something can glow, it has to be dark around it.**
+
+![Four places of the Night Bloom before, and four places now](pictures/guidebook/dark-first.jpg)
+
+*Above, before: 2880, 2960, 3000 and 3120 metres. Below, now: 2938, 2952, 3018 and 3112.*
+
+At 2932 metres, nine hundred lamps rise from the grass. It is the most beautiful moment of the walk, and one hardly noticed it, because mushrooms and leaves shone just as brightly everywhere around them. We have not changed a single lamp. We have taken away everything else that glows for eighty metres (`dense`), and given this stretch a darker mood.
+
+Right before it, there is now the brightest place of the whole night, a meadow of glowing caps. Within twenty metres one walks from there into the dark. So before you make something brighter, look at what people have seen ten steps before.
+
 **Check.** Make the picture as small as a stamp. Can you still tell what stands there? And count three steps: black in front, dark in the middle, pale at the end.
 
 #### Rule 12. Let a second colour answer the first
@@ -507,6 +556,20 @@ We had suspected the mist. It was the clouds in the sky, and the shade. At night
 | The Hollow | blue | orange mushrooms | yellow lights |
 | The Night Bloom | violet | turquoise leaves | pink flowers |
 | First Light | violet rock | the orange trail and the sun | coral: the old tree, and the one who lives there |
+
+**A fire is a second colour that lights up the first.**
+
+![The camp under the ribs, before and after, from close and from the trail](pictures/guidebook/firelight.jpg)
+
+*2289 and 2286 metres. On the left the fire glows, and on the right it gives light. Nothing else has changed.*
+
+A visitor wrote about the picture on the left: "It glows without casting warmth, and the gear looks laid on top of the floor." They were right. Everything around the fire was as blue as if there was none. Now a warm circle lies on the ground, the inside of the tent shines, and from far away one sees at once where one would like to be.
+
+```js
+models: { fire: ({ kit }) => kit.fireplace().edit('flame', flame => flame.reach(2)) },
+```
+
+`reach` says how far the light of a glowing part goes: 1 is four metres, and every lamp has that. More than 1 is a fire. It takes the colour of its flame, it flickers, and close to it even blue sand turns orange. It needs dusk or night around it, because in bright sunlight a fire lights nothing. One fire in a place is enough.
 
 An artist once laid a yellow straw hat on a yellow-green lawn, in the middle of a clearing. It was the heart of the place, and one could hardly find it.
 
@@ -523,6 +586,20 @@ An artist once laid a yellow straw hat on a yellow-green lawn, in the middle of 
 **How.** For crowns, set `leafy: 1` in the mood. On the ground, let tall thin grass grow, and let it begin exactly where the visitor steps out of the shade. In First Light that is at 215 metres. A rule in `dense` can ask for `meters`, so a layer can begin exactly there.
 
 ![The meadow at 232 metres](pictures/guidebook/meadow.jpg)
+
+**At night there is no sun behind the leaf.** Its dark side becomes black, and a large black leaf looks like a wall.
+
+![A night thicket with black leaves, and with leaves that let a little light through](pictures/guidebook/lit-leaf.jpg)
+
+*2878 metres, before and after.*
+
+Two words help, and any plant can have them:
+
+```js
+.trees(kit.parasol({ height: 4.6, wide: 2.5 }).shade('mint').glow(.4), { apart: 2, dense: thicket, clear: .5, name: 'parasol roof' })
+```
+
+`.shade('mint')` gives the dark side of the plant a colour, and `.glow(.4)` lets a little light shine through it. We use .2 to .45. Some leaves should stay dark, or one does not see that the others shine.
 
 **Check.** Stand so that the plants are between you and the sun. They should be brighter than from the other side.
 
@@ -557,6 +634,17 @@ mirror: [[100, 0], [112, 1], [236, 1], [250, 0]],
 - Everything counts twice here, so half as many things are enough. What is round above the water is a ring now, what stands upright is twice as tall, and a crowded shore is crowded twice.
 - In a mirror one looks at everything from *below*. A thing that has no lower side, because nobody has ever seen it, has a hole there now.
 - It costs a second drawing of everything that one sees. That is fine for a chapter that is about it, and not for a puddle.
+
+**In the dark, water is what one sees first.** The sky is the only light thing in a night, so its reflection is the second one. Where a dark floor looks like a cloth, water a finger deep turns it into a second sky.
+
+![Black water with foam and without, and rings around one's own steps](pictures/guidebook/still-water.jpg)
+
+*Above: 2664 metres in the Dark. On the left there are pale spots on the water, on the right the mood says `still: 1`. Below: looking back at one's own steps, at 1560 and 2690 metres.*
+
+- `still: 1` in a mood means water that nobody has ever touched. There is no ripple and no foam, and one sees the stars in it right below one's feet. Use it once in the whole walk, where it matters.
+- Without `still`, the engine draws fine lines of foam wherever water is about 5, 17 or 33 centimetres deep. Along a shore that is right. On a floor that is flooded a finger deep, it is everywhere.
+- Let the visitor see the water one step before they stand in it. A tree that lies across the gorge, and once more in the floor, says it better than any shore.
+- **Rings run outwards from every step,** and what is mirrored there trembles. You do not have to do anything for it. `look.mjs --walked` shows them, and footprints as well. Look back once in every place that is wet, sandy or white. Visitors do that.
 
 **Check.** Do heights agree? A reflection shows at once if something does not stand where it seems to stand (see [fault 5](#4-when-something-looks-wrong)).
 
@@ -659,6 +747,12 @@ node studio/look.mjs /tmp/b --try luma/places/hollow.js "name: 'parasol' }" "nam
 
 If something grows `around` this layer, it has to ask for the new name.
 
+**Single things have no dice.** They stand where you write them, and so they easily get a rhythm. Somebody laid out nine finds on the last beach, one for each place that one has walked through. All of them were beautiful. But they lay left and right in turn, every five and a half metres.
+
+![The finds of the beach from above, as the brief had it, and as the sea does it](pictures/guidebook/row.jpg)
+
+Put two of them close together, and then nothing for ten metres. Put one of them farther away from the trail than the others. Nobody will notice why it is better. In the first version, everybody noticed that somebody had been counting.
+
 #### Rule 20. Where two things touch, something has to happen
 
 ![Water, stones, ferns and foam](pictures/guidebook/shade.jpg)
@@ -667,7 +761,46 @@ If something grows `around` this layer, it has to ask for the new name.
 
 **How.** Put something over the joint: ivy, moss, stones, a fern or foam. Lines in `things` are enough ([recipe 8](#recipe-8-a-single-thing)). `node studio/cut.mjs 107` tells you at which height the rock begins on each side. At the waterfall, two stones hide where the water begins, and foam hides where it ends.
 
-**Check.** Follow the outline of each large thing with your eyes. Wherever it meets the ground or the rock, there should be something small.
+**For something heavy, ivy is not enough.** We had hung roots and ivy over this tree and over another one, and two strangers still wrote that the one above the water was "floating". What carries a weight has to be seen. Now all three fallen trees lie on ledges:
+
+![A fallen tree in First Light and the one above the still water, before and after](pictures/guidebook/ledges.jpg)
+
+*On the left before, on the right after. In the lower pair somebody has also hung up a lamp, because three of six strangers had asked for a light at this place.*
+
+```js
+['crossing', [2694, .4, -14], { seen: 130, up: 9.5, lean: 8 }],
+['ledges', [2694, .4, -14], { seen: 130, up: 9.5, lean: 8 }],          // the same place, turn and lean as the tree
+...
+models: { ledges: ({ kit }) => kit.ledgepair({ left: 7.2, right: 7.7 }) },          // so many metres from the middle of the tree, a little less than where the rock begins
+```
+
+**The longest joint of the world is the edge of the trail,** and we overlooked it for a long time. Everything beside it was drawn with a pen, and the trail itself was a pale band with a blurred edge.
+
+![The trail before and after: in the garden, in First Light, and in the Night Bloom](pictures/guidebook/trail-edge.jpg)
+
+*1108, 142 and 2866 metres. On the left as it was, on the right as it is.*
+
+Now the engine does this everywhere. You only decide what kind of a trail it is, with `chapter`:
+
+```js
+chapter: { trail: .6, prints: .3 },          // trodden earth, 1.2 metres wide, and it keeps some footprints
+chapter: { trail: false, prints: 1 },        // nobody has made a trail here. There are only footprints
+chapter: { trail: .7, paved: .92 },          // somebody has laid flat stones, and 8 of 100 are missing
+```
+
+- **The edge is uneven, and now and then a tuft of grass hangs over it.** Our first attempt was a row of teeth, all alike, and it looked like a saw. Grass grows in tufts: a few blades here, and then none for a while.
+- **There is a dark rim only where the trail has another colour than the ground.** On the beach, the rim was all that one saw of the trail, and it looked like the tracks of a cart.
+- **A trail can tell who has been here.** "Somebody planted this, and then let go" is the sentence of the Hanging Gardens. So whoever built the walls has also laid a path, and since then nobody has put back a stone.
+
+**Two chapters touch as well.** Every artist thinks about the middle of their own chapter, and the places in between belong to nobody. We noticed it only when we took a picture every 75 metres and put all 49 next to each other.
+
+![The whole walk, a picture every 75 metres](pictures/guidebook/whole-way.jpg)
+
+*Before we worked on it. The bare pictures are where one chapter ends and the next one begins.*
+
+Do not mix two places evenly. Let the visitor see how one becomes the other, step by step: between the warm water and the snow, the leaves become ice floes, then the reeds get a collar of ice, then there is frost, then single heaps of snow (`kit.snowpatch`), and then they touch each other. At the other end of the snow, three patches are left, each smaller than the one before, and a flower comes up through the third.
+
+**Check.** Follow the outline of each large thing with your eyes. Wherever it meets the ground or the rock, there should be something small. Then take pictures of the last hundred metres of your chapter, and of the first hundred of the next one.
 
 ### Craft
 
@@ -784,6 +917,31 @@ The word for it is `hush: 13`, thirteen metres before and after the tall one ([r
 
 **Check.** `studio/round.sh` puts the small one into every picture, because no visitor ever sees a place without it. Does it stand in front of what one should see? Is its lamp brighter than yours?
 
+#### Rule 27. A thing is what a stranger sees in it
+
+![Three hats and three cups, and what strangers said about them](pictures/guidebook/what-strangers-see.jpg)
+
+*838 and 1938 metres. Below each picture stands what somebody said who knew nothing about this world. The hat in the middle was our second try, and we liked it better than the first.*
+
+**Why.** In this world the story is told by things: a hat in a clearing, a cup of tea in the snow. We had built both, and we saw a hat and a cup whenever we looked. Then five visitors walked through all of it. None of them saw a cup, and only one saw a hat that somebody had lost. For the others, the cup was a spinning top, a spool or a bowl with something growing out of it. We had never noticed, because we knew what it was. Nobody can forget what they know.
+
+**How.** Ask somebody who does not know it. It takes less than a minute.
+
+```sh
+studio/ask.sh ../persona/pictures/r3-1938_-12_-6.jpg "What is the small object that stands in the snow, left of the middle? At most five words." 5
+```
+
+- **Say where it is, and ask what it is.** Never ask "Do you see the cup?" Then everybody sees one.
+- **Take the picture from where the visitor first sees it,** and not from close up. That is where they decide whether they walk over to it.
+- **Build the most ordinary one there is.** For the hat, we had taken a flat cone with coloured rings, because it was beautiful. A straw hat with a round crown and a red ribbon was recognised by all eight. The place where something stands may be strange. The thing itself may not be.
+- **One part says what it is.** For a cup, it is the handle, and it has to stand out against what is behind it. Turn it so that the visitor sees it from the side: in `['cupwarm', [1944, -1.1, -90], { faces: 'way' }]`, the third number does that.
+- **Its size is part of its name.** A cup as wide as a bucket is a bucket, and it helps nothing to paint it differently. If it is too small to be seen at its real size, do not make it larger. Put something under it: a folded blanket, a flat stone, a patch of light.
+- **What stands around it says what it is as well.** On bare snow, a cup is an object. On a blanket, it is a cup of tea that somebody has put there.
+
+**When most of them know it, stop asking.** One potter wanted to win over the last stranger too, and gave the cup a second handle. Then it was a pot. Strangers can tell you whether something is recognised. Whether it is beautiful, you have to see yourself.
+
+**Check.** Five strangers, one question, from the place where the visitor stands. At least four of them name it.
+
 ---
 
 ## 3. Recipes
@@ -840,6 +998,8 @@ rooms: [{ at: [198, 16], r: 23 },                               // round: 23 met
         { at: [236, -8], turn: -35, long: 88, r: 6.5 }],        // long: a gorge that leads 88 metres in one direction
 ```
 
+`turn` is a direction on the map here, and not an angle to the way. `node studio/sky.mjs 2612` says: "The trail goes towards -81". So -81 leads straight ahead, -140 leads away to the left, and -20 to the right. The same holds for `views` and `mounds`. An artist wanted a narrow gap with a piece of sky in the left wall, wrote -52, and photographed that wall in seven rounds without finding it. The gap was there, but it lay inside the gorge itself. This book had not said how the number is meant.
+
 A room must overlap the floor, or nobody gets in. Here the middle of the round room is 16 metres from the way, and it reaches 23 metres far. People can walk wherever the floor is. `node studio/stroll.mjs "172,0 180,24 194,27"` walks from place to place and says whether it arrives.
 
 ### Recipe 3. Water
@@ -874,6 +1034,15 @@ The pool lies along a line between two places. `r` is how far it reaches on each
 3. **Or use a number,** if the sun should come from the side. It is a direction on the map. `node studio/plan.mjs /tmp/p.png 90 280 11@164` draws a line in the direction 11 through the place at 164 metres, and `node studio/sky.mjs 164` says on which side of the visitor the sun stands there.
 4. **Write a line for this place,** and one before it and one after it.
 5. **Run `check.mjs`.** It says where the light changes too fast: more than 2.2 degrees, or more than .06 of mist, within one metre. Between two lines the light starts slowly, runs in the middle, and arrives slowly, so in the middle it is half as fast again as on average. Plan with 1.4 degrees for each metre.
+
+6. **Give each change of colour at least 15 metres.** One walks a metre in less than a second. Our forest got dark within two of them, as if somebody had pressed a switch, and no picture had shown it, because a picture is always before it or behind it. `check.mjs` calculates this for you.
+7. **Do not mix opposites.** If a green night goes over into a pink morning, both cancel each other out in the middle, and everything is grey. Put a third mood in between that gets along with both of them. Here it is the blue hour. It has to be a little lighter than the night, because shortly before morning it gets lighter:
+   ```js
+   moods: [[3226, 'bottle'], [3434, 'bottle'], [3462, 'bluehour'], [3500, 'shore/before']],
+   ```
+   ![From a green night over a blue hour to the first pink](pictures/guidebook/blue-hour.jpg)
+
+   *3436, 3450, 3460, 3472, 3484 and 3496 metres.*
 
 If something feels wrong along a whole stretch, look for the places where you have *not* written a line. There, the lines before and after decide for you.
 
@@ -955,6 +1124,20 @@ models: { oldbell: ({ kit }) => kit.oldbell({ size: .9 }) },
 ```
 
 **Then ask whether one sees it.** `node studio/look.mjs /tmp/a --find oldbell 500 512` answers for each picture: "1.4% of the picture, 38% from the left", or "one does not see it from here". Somebody had laid a hat beside the trail, as the heart of a clearing. From the place where the clearing opens, it was a disc of 50 points in the color of the grass. If you know where it is, you see it. Nobody else does.
+
+**Something that lies there, and has been somewhere else before.** `kit.found` takes any model, lays it on its side, half into the sand, and paints it in colours that you give it:
+
+```js
+models: { foundjug: ({ kit }) => kit.found(kit.jug({ ribs: 6 }).size(.26), { colors: ['#ffd392', '#ff7c33', '#a2774b'], turn: 150, sunk: -.05, wide: .28 }) },
+```
+
+Colours with a `#` come from where the thing has been, and do not follow the light of this place. That is how one recognises it. `turn` is where it points, `sunk` is how deep it lies, and `wide` is the size of the sand that has washed up against it.
+
+![A flat stone with a hole, upright in the sand](pictures/guidebook/stone.jpg)
+
+*The last beach, 3648 metres.*
+
+If a thing should remind people of a place, take what they remember, and not what was there. For First Light there was first a grey stone, "a stone that the first sun had touched". Nobody could know that. What stays with you from First Light is the sun in a gate. So now it is a stone with a hole (`kit.holestone`), and in its long shadow lies a window of light.
 
 ### Recipe 9. A thing made of several models
 
@@ -1048,6 +1231,9 @@ The upper place lies on the edge of the ledge, and the lower one in a pool, two 
 | The trail is brown or dark, and no light helps | It is painted with `wood`, and in the shade with `stone` | Make these two lighter in your mood. For everything else, `names.mjs` tells you which name it is. |
 | A night is grey | Pale clouds, or shade that is too light | [Rule 11](#rule-11-in-the-dark-make-the-air-lighter-and-not-the-things) |
 | Everything is equally bright | There is no dark thing | [Rule 10](#rule-10-a-dark-frame-makes-a-bright-picture) |
+| Everything glows, and nothing shines | What should shine has no dark around it, or people come from a place that is just as bright | [Rule 11](#rule-11-in-the-dark-make-the-air-lighter-and-not-the-things) |
+| Something dark hangs right before your eyes | A plant reaches over the trail | `what.mjs` tells you which layer it is. Then `clear: .4` or more, or another name for the layer ([rule 3](#rule-3-put-something-at-every-distance-and-something-overhead)) |
+| On one side of the trail, nothing tall wants to grow | A line of sight passes there, often from another chapter | `plan.mjs` shows it, and says where it begins ([rule 4](#rule-4-keep-the-lines-of-sight-free)) |
 | `--try` says that a text stands 0 or 2 times in a file | It has to stand there exactly once | Copy it from the file, and take a longer piece of the line |
 
 ---
@@ -1144,11 +1330,14 @@ The places of the pools are in `POOLS` in `valley.js`.
 
 `Growth` in `ecology.js` cuts the land into squares of 64 metres. `squareOf()` in `lib/biotope.js` lets one of them grow, with a margin of 18 metres around it. The dice of a plant belong to its place and to the name of its layer, so two neighbours find the same plants in their common margin. It is a `function*` that pauses often, and the large layers come first. The scenery asks for the giants of a square from 190 metres away, and for its moss only from 44.
 
+A kind of plant is made when the first square needs it (`need()` in `vast.js`). Whatever nobody has needed so far is made while somebody walks, in the order in which they will come to it (`rest()`). So everything that makes a plant is a `function*` too, and each of its steps should take less than 8 milliseconds. `node test/pieces.mjs` measures that. If you write something that takes longer, let it pause.
+
 ### What must stay true
 
 - **A new word is neutral if nobody uses it.** All other chapters must look exactly as before. A number is 0 then, and a switch is off. Prove it: take the same five pictures before and after your change, and let `studio/same.sh` compare them.
 - **Nothing sticks to the display.** Grain, paper, dots and strokes must be fixed to things in the world. If they are fixed to the screen, both eyes see them at the same place, and they float like dirt on the glasses.
 - **Nothing is worked out for what nobody sees.** The mirror asks whether water is in view. Plants on top of the rock end 14 metres behind its edge.
+- **What is reserved gets painted.** Before anything is painted, a first round notes how far away everything is (`depths()` in `stage.js`). If the second round leaves out a point (`discard`), nobody paints it. It stays black, and it counts as one metre away. Trees had gaps between their leaves, and because of them their crowns were torn apart whenever somebody walked. Paint a gap dark. If you need a real hole, leave the whole surface out of the first round, as `torn()` does.
 - **Chance is always the same.** The same numbers give the same world, today and on another computer. Never use `Math.random()`.
 
 ### When it looks good: making it fast
@@ -1165,6 +1354,30 @@ What we found in First Light, and what helped:
 | Water that mirrors draws the whole world a second time. A pond that was hardly visible once took 40 ms. | From 20 to 30 metres away the reflection fades out (`poolInView()` in `vast.js`). Small plants are left out of it, and the others take a simpler form (`sift()` in `vast.js`). |
 | 1,663 plants stood on top of the rock, where nobody sees them. | Plants up there end 14 metres behind the edge. |
 | The coarse ground was also drawn below the fine one. | It is cut away there (`Ground.show()` in `vast.js`). |
+
+And in the whole walk, when all chapters were built:
+
+| What was slow | What helped |
+| --- | --- |
+| Trees with thousands of leaves stayed far above their limit, whatever was joined in them. The Moss Cathedral had 5.3 million triangles in one picture. | They are made again with fewer and larger leaves until they fit (`fit` in `vast.js`). There is a lower end: ivy that lost its leaves was noticed at once. 1.8 million are left, and we see no difference. |
+| A thin leaf vanishes if one joins corners that are close together. | From afar it gets a few rows of corners instead (`gridded()`), so it stays a leaf. |
+| Large built things were as detailed from 200 metres as from two. | Three coarser lists of triangles between the same corners (`roughly()`). |
+| The dry walls of the gardens stayed when one had left, and were drawn behind the horizon for the rest of the walk. | They are taken away, and only drawn where one looks. The beach went from 1.6 million triangles to 400,000. |
+| The processor asked every plant several times for each picture whether it is visible. It was busy for 91 of 100 milliseconds. | Only what one sees is in the list, and whole squares are left out first (`present()`, `ballOver()`). Now it is busy for 51. |
+| Before one could enter, all 550 kinds were made, and one tree was made five times for each of its three forms because it does not know what less detail means. | See [above](#how-plants-grow-while-somebody-walks). 17 seconds instead of 26. |
+
+| Command | What it tells you |
+| --- | --- |
+| `node studio/heavy.mjs 838 1108` | What is drawn at a place, by name, the heaviest first |
+| `node test/weights.mjs 30` | The heaviest plants, and how far they are above their limit |
+| `PROFILE=1 node test/visit.mjs web <folder> 142:3,w6` | Which functions take the time of the processor while somebody walks. `PROFILE=start`: until one may enter |
+| `node studio/moved.mjs ../tmp/moved 300:-10:4` | What one sees between two new pictures while walking |
+
+**Test it in motion.** The last row is the newest one, and we should have had it from the beginning. All our other tools stand still when they take a picture. So nobody in the workshop had ever seen this:
+
+![Crowns at 300 and 398 metres, as one sees them between two new pictures](pictures/guidebook/torn-crowns.jpg)
+
+*On the left before, on the right after. The first visitor online saw it at once.*
 
 ### Tests
 
@@ -1193,6 +1406,8 @@ What we found in First Light, and what helped:
 - [ ] There is a place where nothing happens.
 - [ ] I have walked to everything that looks as if one could walk to it (`stroll.mjs`).
 - [ ] No view stutters. What seemed slow to me is in the log.
+- [ ] I have walked through it, in the browser or with the glasses, and nothing jumps while I walk (`moved.mjs` shows it).
+- [ ] I have looked at the last hundred metres before my chapter, and at the first hundred after it.
 - [ ] `pnpm test` passes.
 - [ ] The chapters before and after mine look as they did.
 - [ ] I have written down what I tried, also what did not work.
@@ -1203,7 +1418,7 @@ What we found in First Light, and what helped:
 
 ## 8. How this book stays true
 
-This is the fourth version, from 28 December 2026, corrected after somebody has read it for the first time and found twelve places where they got stuck. The first one was read by two critical readers. The second one was given to three people who had never seen this project: an environment artist, a lighting artist and a programmer. Each of them had a task and nobody to ask. This is what they built:
+This is the fifth version, from 28 December 2026. The fourth one was corrected after somebody had read it for the first time and found twelve places where they got stuck. In this one there is what the night has taught us, in the rules 3, 4, 11, 13 and 19. The first one was read by two critical readers. The second one was given to three people who had never seen this project: an environment artist, a lighting artist and a programmer. Each of them had a task and nobody to ask. This is what they built:
 
 ![What three people built with the second version of this book](pictures/guidebook/first-pass.jpg)
 

@@ -91,12 +91,16 @@ export default {
     ['jetty', [195, 23], { faces: 'way', seen: 160, room: 2 }],
     ['rootspan', [256, -3], { seen: 200 }],
     ['crossing', [107, -.8, 4], { seen: 110, up: 7.5, lean: -6 }],                 // a tree that has fallen across the narrow part
+    ['rock under it', [107, -.8, 4], { seen: 110, up: 7.5, lean: -6 }],
     // Stones and ferns at both edges that the water falls over, so that nobody sees where it begins.
     ...[[182.4, -15, 1.5, 20], [184.9, -15.1, 1.3, 130], [182.1, -19.4, 1.3, 70], [184, -19.5, 1.5, 200]].map(([m, off, size, turn]) => ['mossrock', [m, off, turn], { size, seen: 120 }]),
     ...[[182, -14.7, 1.3], [185.4, -14.8, 1.5], [184.6, -19, 1.4]].map(([m, off, size]) => ['fernlet', [m, off], { faces: 'way', size, seen: 100 }]),
     // Ivy in the narrow part. rim: it hangs over the first edge of the rock that is higher than so many meters.
     ...[[100, -1, 8, 1.1], [116, -1, 9, 1], [119, 1, 11, 1.2], [131, 1, 7, .9], [140, -1, 8, 1.1]].map(([m, side, rim, size]) => ['ivy', [m, side], { rim, seen: 95, size }]),
   ],
+  models: { 'rock under it': ({ kit }) => kit.ledgepair({ left: 6, right: 7.3 }) },
+  // The waterfall on the left, from the upper ledge into its small pool.
+  sounds: [{ at: [183, -14], what: 'fall' }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [132, -1.8, 'There was a small one with a lamp in the hollow. It did not want to come with us. It kept looking back the way we had come, as if somebody was missing.'],

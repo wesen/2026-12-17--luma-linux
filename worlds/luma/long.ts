@@ -39,12 +39,15 @@ export interface LongLand extends Land {
 /** Where one stands after so many meters, looking along the way. */
 export function spotAt(meters:number):Spot { const w = wayAt(meters), ahead = wayAt(Math.min(LENGTH, meters + 14)); return {x: w.x, z: w.z, turn: Math.hypot(ahead.x - w.x, ahead.z - w.z) > 1 ? Math.atan2(w.x - ahead.x, w.z - ahead.z) : w.turn} }
 
+/** Places worth arriving at, in metres along the way. All of them lie on the trail, and one sees something from each of them at once. Whoever jumps gets one after the other in a random order, and none comes back before all have been there. */
+export const SIGHTS = [3, 28, 142, 178, 210, 398, 452, 560, 700, 760, 838, 1060, 1108, 1172, 1240, 1450, 1500, 1552, 1638, 1932, 2200, 2275, 2340, 2664, 2742, 2810, 2866, 2938, 3010, 3280, 3330, 3500, 3524, 3655]
+
 export function long(front:T.Scene):Realm {
   const where = place('Spore Reach').water(0, ({aslant}:{aslant:{power(n:number):{mix(a:string, b:string):unknown}}}) => aslant.power(5).mix('water', 'haze')).lens(50).extent(24).motes(200).skyline({hills: .55})
   const stage = new Vast(where, {kinds: KINDS, table: TABLE, fixed: FIXED, clear, growth}), {scenery} = stage, high = (x:number, z:number) => stage.heights.at(x, z); stage.front = front
   const story = new Story(), told:Told = {pins: []}, homes:Home[] = [], byName = new Map<string, Home>()
   let hill:Hill, swarm:Swarm, wick:Copy | undefined, small:Copy | undefined, tall:Copy | undefined, lure:Copy | undefined, watcher:Copy | undefined, walker:Copy | undefined, follower:Copy | undefined
-  let notes:Thing[] = [], happened:Happening[] = [], still = 0, seen = 0, lately = 0, here = toWay(0, 0), sky = skyAt(0), was:Vec = [0, 0, 0], speed = 0, everything:Thing[] = []
+  let around = {x: 0, z: 0, all: 1}, notes:Thing[] = [], happened:Happening[] = [], still = 0, seen = 0, lately = 0, here = toWay(0, 0), sky = skyAt(0), was:Vec = [0, 0, 0], speed = 0, hopped = 0, everything:Thing[] = []
 
   // ---------------------------------------------------------------- putting it together, a piece at a time
   function home(name:string, thing:unknown, more:{at:number[], radius?:number, palette:string, seed?:number, always?:boolean, see?:number, title?:string, tells?:Record<string, Partial<Page>>}) {
@@ -54,9 +57,9 @@ export function long(front:T.Scene):Realm {
     homes.push(h); byName.set(name, h); return h
   }
   function* build() {
-    for (const _ of scenery.prepare()) yield
-    scenery.settle(); yield
-    for (const p of PLACES) { home(p.name, p.build(), p); yield }
+    // The story needs these two from the beginning. Every other kind is made when somebody comes near it, or while nobody is waiting for anything.
+    for (const kind of ['hill', 'spark']) for (const _ of scenery.need(kind)) yield 0
+    for (const [i, p] of PLACES.entries()) { home(p.name, p.build(), p); yield .4 + .6 * i / PLACES.length }
     const near = 'Lantern Marsh', comes = home('companion', part('companion place').emit(friend(), points([[0, 0]])), {at: [0, 0], radius: 5, palette: near, always: true}); wick = comes.graph.find('wick')[0]; yield
     home('pins', part('pins place').emit(...pinned(told, high(0, 0)) as [unknown, unknown]), {at: [0, 0], radius: 5, palette: near, always: true}); yield
     tall = byName.get('tall')?.graph.find('snuffer')[0]; lure = byName.get('tall')?.graph.find('wick')[0]; watcher = byName.get('sleeper')?.guests[0]; walker = byName.get('porter')?.graph.find('porter')[0]; follower = byName.get('porter')?.graph.find('small porter')[0]
@@ -64,7 +67,7 @@ export function long(front:T.Scene):Realm {
     // The thousand: some at the place where they wake up, and the others along the way to the sea.
     swarm = new Swarm(scenery, 'spark', lampsOf(MARKS.crowd, clear)); yield
   }
-  const work = build(), all = Object.values(KINDS).reduce((n:number, k) => n + 2 * ((k as {variants?:number}).variants ?? 2), 0) + PLACES.length; let done = 0, ready = false
+  const work = build(); let share = 0, ready = false, rest:Generator<unknown> | null = null
 
   // ---------------------------------------------------------------- what one can look at
   const seenOnce = new WeakMap<Copied, Thing | null>()
@@ -97,8 +100,8 @@ export function long(front:T.Scene):Realm {
     greet() { happened.push({tone: 'ask', at: {...story.wick}}) },
     load(ms) {
       if (ready) return 1
-      const end = performance.now() + ms; while (performance.now() < end) { if (work.next().done) { ready = true; for (const p of papers) p.at = [p.at[0], high(p.at[0], p.at[2]) + .4, p.at[2]]; return 1 } done++ }
-      return Math.min(.99, done / all)
+      const end = performance.now() + ms; while (performance.now() < end) { const {done, value} = work.next(); share = Math.max(value || 0, share < .4 ? Math.min(.39, share + .001) : share); if (done) { ready = true; for (const p of papers) p.at = [p.at[0], high(p.at[0], p.at[2]) + .4, p.at[2]]; return 1 } }
+      return Math.min(.99, share)
     },
     ground: {
       floorY: high,
@@ -121,17 +124,22 @@ export function long(front:T.Scene):Realm {
       here = toWay(x, z); sky = skyAt(here.part); stage.sky = sky as never; still = 0; seen = 0; was = [x, high(x, z), z]; happened = []
       story.place(here.meters); swarm.reset(); hill.step(x, high(x, z) + 1.6, z)
       const p = PLACES.find(p => p.walks); if (walker?.self && p?.walks) { const w = wayAt(p.walks.from); Object.assign(walker.self.at, {x: w.x + p.walks.side * Math.cos(w.turn), z: w.z - p.walks.side * Math.sin(w.turn)}) }
-      while (!stage.grow(50, x, z));
+      around = {x, z, all: 1}; rest = stage.scenery.rest(here.meters)
     },
-    spare(ms, x, z) { stage.grow(ms, x, z) },
+    grow(ms) { if (stage.grow(ms, around.x, around.z)) return 1; around.all = Math.max(around.all, stage.waiting); return Math.min(.99, 1 - stage.waiting / around.all) },
+    spare(ms, x, z, more = 2) {
+      if (!stage.grow(ms, x, z) || !rest) return
+      const end = performance.now() + more; do if (rest.next().done) { rest = null; break } while (performance.now() < end)
+    },
 
     // ---------------------------------------------------------------- one step of time
     step(dt, [x, y, z], turn, way) {
       here = toWay(x, z); sky = skyAt(here.part); stage.sky = sky as never; const moved = Math.hypot(x - was[0], z - was[2]); speed += (moved / Math.max(dt, .001) - speed) * Math.min(1, dt * 6); was = [x, y, z]; still = moved > .25 * dt ? 0 : still + dt
-      if (moved > 0 && moved < 3 && high(x, z) > -.05) stage.step(x, z, land.clock)
+      if (moved > 0 && moved < 3) high(x, z) > -.05 ? stage.step(x, z, land.clock) : stage.wade(x, z, land.clock)
       const {wick: w, tall: t} = story, dx = w.x - x, dz = w.z - z, far = Math.hypot(dx, dz) || 1; seen = far < 12 && (dx * way[0] + dz * way[2]) / far > .94 ? seen + dt : 0
       happened.push(...story.step({dt, x, z, turn, meters: here.meters, far: here.far, part: here.part, still, sees: seen > .4}))
       if (wick?.self) { Object.assign(wick.self, {heading: w.heading, light: w.light * (.42 + .58 * smooth(2, 8, far)), ready: w.ready}); Object.assign(wick.self.at, {x: w.x, y: Math.max(high(w.x, w.z), -.05) + w.hop, z: w.z}) }
+      if (w.hop < .03 && hopped >= .03 && high(w.x, w.z) < -.05) stage.wade(w.x, w.z, land.clock, .5); hopped = w.hop          // and small feet make small rings
       const dim = byName.get('tall'); if (dim) dim.hidden = !t.there
       if (tall?.self) { tall.self.heading = t.heading; Object.assign(tall.self.at, {x: t.x, y: high(t.x, t.z), z: t.z}); if (dim) dim.at = [t.x, t.z] }
       if (lure?.self) Object.assign(lure.self.at, t.bends > 0 ? {x: w.x, y: high(w.x, w.z), z: w.z} : {x: 0, y: -90, z: 0})

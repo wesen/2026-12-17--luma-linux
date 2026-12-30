@@ -189,7 +189,7 @@ export class DryWalls {
   }
   look(x, z) {
     if (Math.hypot(x - this.spot[0], z - this.spot[1]) <= 3) return
-    const m = toWay(x, z).meters; if (!Object.values(COMPOSED).some(s => s.walls && s.ledges && m > s.from - 120 && m < s.to + 120)) { this.spot = [x, z]; return }
+    const m = toWay(x, z).meters; if (!Object.values(COMPOSED).some(s => s.walls && s.ledges && m > s.from - 120 && m < s.to + 120)) { this.spot = [x, z]; this.queue = []; for (const m of this.tiles.values()) { this.group.remove(m); m.geometry.dispose() } this.tiles.clear(); return }          // far away nothing of them is left
     this.spot = [x, z]; this.ensure(); this.queue = []
     for (const [key, tile] of this.byTile) { const d = Math.hypot((tile.ti + .5) * TILE - x, (tile.tj + .5) * TILE - z); if (d < FAR + 14 && !this.tiles.has(key)) this.queue.push({ key, d }) }
     for (const [key, m] of this.tiles) if (Math.hypot(m.ti * TILE + TILE / 2 - x, m.tj * TILE + TILE / 2 - z) > FAR + TILE * 1.6) { this.group.remove(m); m.geometry.dispose(); this.tiles.delete(key) }
@@ -230,8 +230,9 @@ export class DryWalls {
     const attr = (name, arr, s, norm = false) => g.setAttribute(name, new T.BufferAttribute(new Float32Array(arr), s, norm))
     attr('position', batch.pos, 3); attr('normal', batch.nor, 3); attr('along', batch.al, 1); attr('across', batch.ac, 1); attr('pace', batch.pa, 2); attr('iData', batch.dat, 4); attr('iTint', batch.ti, 3); attr('iShade', batch.sh, 3); attr('iTip', batch.tp, 3)
     for (const [name, list] of [['iA', [1, 0, 0, 0]], ['iB', [0, 1, 0, 0]], ['iC', [0, 0, 1, 0]], ['iRise', [0, 0, 0, 0]], ['iSway', [0, 0]]]) g.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(list), list.length))
-    g.boundingSphere = new T.Sphere(new T.Vector3((ti + .5) * TILE, 0, (tj + .5) * TILE), TILE * .75 + 8)
-    const mesh = new T.Mesh(g, this.stage.surface); mesh.frustumCulled = false; mesh.ti = ti; mesh.tj = tj; mesh.ktile = key
+    g.computeBoundingSphere()
+    const mesh = new T.Mesh(g, this.stage.surface); mesh.frustumCulled = true;          // what lies behind one's back is not drawn
+    mesh.ti = ti; mesh.tj = tj; mesh.ktile = key
     this.tiles.set(key, mesh); this.group.add(mesh)
   }
 }

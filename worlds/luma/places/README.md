@@ -63,12 +63,13 @@ export default {
 | `terraces` | The steps of `ledges` look as if somebody had dug them: this share of each step is flat, and the edges run straight | .5 to .7, with `ledges` 3 or 4 and a `wall` of 3 to 4 meters for each step | The walls between them get too steep for plants |
 | `walls` | `true`: a wall of dry stone stands along the front of each step, from its foot to its upper edge, and hides the rock behind it. `.hanging(…, { on: 'rim' })` then hangs over its top stones, and nothing else grows on it | `true`, with `terraces` and `ledges` | It stands in front of the land where there are no steps |
 | `thick` | How thick plants stand *between* the groups. In a grove it is always 1. | .3 if you do not say it. A meadow has 1. | There are no gaps |
-| `rooms` | Room beside the way: `at`, `r`. With `turn` and `long`, a side gorge that leads in one direction. | `r` 6 to 23 | The walls no longer hold the place |
+| `rooms` | Room beside the way: `at`, `r`. With `turn` and `long`, a side gorge that leads in one direction. This `turn` is a direction on the map and not an angle to the trail: `node studio/sky.mjs 2612` says that the trail goes towards -81 there, so -140 leads away to the left, and -20 to the right. The same holds for `views` and `mounds`. | `r` 6 to 23 | The walls no longer hold the place |
 | `pools` | Still water from one place to another: `at` two places, `r` to each side, `deep`, and `bank`, the width of the shore | `r` 3 to 8, `deep` .8 to 1.3, `bank` 4 | There is more shore than water |
 | `mounds` | Round hills: `at`, `r`, `high`, and `flat`, how wide the top is. With `turn` and `long` it is a long one that lies in this direction, such as a drift of snow or a dune | `high` a sixth of `r` | It looks like a heap |
 | `groves` | Here there has to be a group of plants. `deep: 1`: tall ones may stand in its middle. | `r` 3 to 7 | It becomes a wall of plants |
 | `open` | A clearing: nothing that grows here is taller than `high`, and the sun reaches the ground whole | `r` 8 to 18 | It looks forgotten |
 | `views` | Free lines of sight: `from`, then `to` or `turn` and `long`. Within `wide` meters of it, nothing is taller than `high`. | `wide` 2 to 9, `high` .3 to 1 | The place becomes bare |
+| `boards` | Here the trail is a walk of boards: `[[3444, 3559, .9]]` is from where, to where, and how many of them are still there. Sand drifts over them. Good on dunes and in a marsh. For a path of stones, see `chapter.paved` | share .7 to .95 | |
 | `grows` | What grows where, if the chapters do not say it: `[[2798, 'dark'], [2811, 'bloom']]` | 10 to 30 meters between two names | Both mix for a long time |
 
 ## `light`
@@ -101,6 +102,7 @@ A mood paints everything that stands where it holds, and it colors the light. A 
 | `hills` | 1 if rock and hills far away throw shade. For a low sun you always want this. | 0 or 1 |
 | `clouds` | How dark the shade of passing clouds is. It drifts over the land in large patches and gives depth to a wide view. | 0, or .5 to .8 |
 | `starry` | A clear night. The drawn clouds in the sky step back, and one sees many more stars, down to the horizon and in still water. It does nothing by day. Without it, the pale clouds make each night grey. | 0, or .7 to 1 |
+| `still` | Water that nobody has ever touched. No ripple, no line of foam along its edge, and one sees the sky in it even right below. Needs `mirror`. Without it, the engine draws fine foam wherever water is about 5, 17 or 33 centimeters deep, and a flooded floor is covered with pale spots. | 0, or 1 |
 | `canopy` | How much of the sunlight the crowns of a forest take. What is left comes through in small, slow flecks. In a clearing (`open` in `land`), the sun comes in completely. Give the mood a dark shade as well, about `[.42, .55, .52]`, or the forest stays bright. | .7 to .95, and 12 meters to go over |
 
 **Which name paints what?** Most models say it themselves (`node studio/catalogue.mjs --colors lily`). For the land you have to know it:
@@ -114,6 +116,8 @@ A mood paints everything that stands where it holds, and it colors the light. A 
 | `stone` | the trail in the shade, and rock |
 | `sky`, `haze`, `sun` | the sky above, the air at the horizon and in the distance, and the sun or the moon |
 | `light` | what glows: lamps, windows, the lamp of the small one that runs ahead of the visitor. Keep it warm. |
+
+What glows also lights what is around it, up to four meters away. For a fire this is too little. `.reach(2)` on the part that burns lets its light go eight meters, gives it the color of the flame, and lets it flicker: `kit.fireplace().edit('flame', flame => flame.reach(2))`. One sees it at dusk and at night.
 
 A name holds for everything that stands in this mood. If a stretch needs another ground, such as a beach before a meadow, give it a mood of its own, and let it go over into the next one where nobody sees the ground.
 
@@ -208,11 +212,31 @@ shows: [{ from: 1356, to: 1377, at: [1376.6, 3.3], looks: [1377.2, 1.75] }],    
 
 `landmarks` moves what a programmer has built, such as the wheel or the ship: `landmarks: { village: { at: [530, -32], turn: 20, size: 1.45, see: 400 } }`. `check.mjs` lists their names.
 
+## `sounds`
+
+What stands somewhere and can be heard before one sees it. Each sound has a place, and gets quieter with distance from there.
+
+```js
+sounds: [
+  { at: [2290, -18], what: 'fire' },
+  { at: [1944, -1.1], what: 'tea', near: .5 },
+],
+```
+
+| Word | What it means |
+| --- | --- |
+| `at` | `[meters along the way, meters to the right]`, as everywhere |
+| `what` | One of `fire`, `fall` (falling water), `lap` (water that laps against something), `drops` (drops from high crowns into stillness), `tea` (a cup that is still hot), or `voices` (people behind a closed door) |
+| `near` | The distance in meters at which it is as loud as it is; farther away it gets quieter, as in the real world |
+| `loud` | How loud it is at `near`, when the usual is not right for an exception |
+
+A sound with a tone in it is tuned to the chord that sounds at its place. Two sounds never stand on top of each other. In the snow there is nothing but wind and steps, and then, very close, the tea. In the Dark there is nothing.
+
 ## The rest
 
 | Word | What it means |
 | --- | --- |
 | `notes` | What those who went ahead have left behind: `[meters, aside, text]` |
-| `chapter` | `horizon: [hills, plants]`, what stands on the horizon, each from 0 to 1. `trail`: half the width of the trail, or `false`: there is none, only the footprints. `prints`: how well the ground keeps footprints. |
+| `chapter` | `horizon: [hills, plants]`, what stands on the horizon, each from 0 to 1. `trail`: half the width of the trail, or `false`: there is none, only the footprints. `prints`: how well the ground keeps footprints. `paved: .92`: somebody has laid a path of flat stones here, and 92 of 100 are still there. It keeps no footprints. |
 | `dress` | For a model, by its own name: `feathergrass: { soft: true }`. The ink of many thin blades then fades from ten meters on. |
 | `colors` | Palettes of your own, each with a name and all 29 colors: `colors: { 'My valley': { sky: '7fb0e2', … } }`. A mood begins with it if you write `of: 'My valley'`. To change only a few colors, use the `colors` of a mood. |

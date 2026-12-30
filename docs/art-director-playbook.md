@@ -98,6 +98,10 @@ So glm draws, and deepseek builds. For building, medium thinking has been enough
 
 **Look at the model before you draw it.** We drew a herd with long necks on the pasture, and called it by the name of an animal from our library. That animal is a mossy turtle. The artist put it exactly where our drawing showed it, and from the hill it looked like a row of stones. Five minutes in the catalogue would have shown us the right one.
 
+**Search for a thing before you order it.** In a [brief](briefs/sounds.md) we wrote about "six sounds that do not exist yet", a fire, falling water, drops. An hour later we stumbled over them. The library had a file with a fire, a brook, drops, a shore and rain, built like the real things, with bubbles that close under water. By then the artist had made all six of them anew, out of noise, in eight rounds. Nobody who builds asks whether it exists already. They believe the brief. So before a brief goes out, search the project for each noun in it. It takes a minute.
+
+**Somebody has to order the places in between.** Every artist gets a chapter, and thinks about its middle. Nobody gets the hundred metres between two of them, so they stay bare, and the artists cannot know it, because it is not theirs. Take a picture every 75 metres through the whole walk, and look at all of them at once. We found three bare places like that. One was good as it was, one we could mend ourselves, and one got an artist of its own (experiment 28).
+
 ## 4. The persona
 
 A persona is five or six sentences. It says what somebody has done for years, how they look at things, and what they do not know.
@@ -236,9 +240,53 @@ Then turn around in it (`around.mjs`), and walk through it. A place that only wo
 
 So they cannot replace the first look of the director, because they do not know what we want. The Dark came last with all three of them, and there it belongs, since nobody should *like* to be there. But they see what one no longer sees after a week.
 
+**And check that they have seen anything at all.** In our second visit through the whole walk, one of six described a cloaked figure who sits by a fire. The picture showed a forest at noon. All sixteen of their answers were like that: well written, and about pictures that do not exist. Whoever only reads the last lines ("wall", "unfinished", "story") does not notice it. So compare two or three answers with their pictures before you believe the rest, and leave somebody out if they do not fit.
+
+**Send the same people through again.** After the first visit we changed the cup, the hat and the seams between the chapters. An evening later the same people walked through it again, and we could count: the cup from nobody to all five, the hat from one to all five, the snow from "unfinished" by three to "unfinished" by one. And because the loudest complaint was gone, one could hear the next one: the fire that gives no warmth, and the tall one that looks like a cutout. Write down your bets before. Of four, we lost two.
+
 **When a visitor describes something that cannot be there, first look whether it is there.** A botanist wrote about our snow: "the way the tracks simply stop in the water". We took it for a remark about the colors. It was a river, made by a wrong sign in the engine, and it had been there for four days. Then four of five visitors asked what floats above the pasture. We wanted to move it to the side. It did not belong there at all, and in its real place there was nobody. Both times we had first looked for a matter of taste.
 
+**If a thing carries the story, ask what it is.** In the snow of the Long White stands a cup of tea that somebody has left for you, and the whole story hangs on it. Of our first five visitors, nobody recognised it. We had never noticed, because we knew what it was. Since then there is `studio/ask.sh`: strangers look at one picture and answer one question.
+
+```sh
+studio/ask.sh picture.jpg "What is the small object that stands in the snow, left of the middle? At most five words." 5
+```
+
+| | What strangers said |
+| --- | --- |
+| A bowl with stripes, without a handle | spinning top (3), pot (3), bowl (3) |
+| The cup of the second potter, in the snow and on a bench at night | "a steaming striped mug", and all thirteen who answered said something like it |
+| A pointed hat, flat on the grass | hat (3), hut (2), a pile of stones |
+| The same hat, leaning against a stone. *That was my idea, and I liked it.* | snail shell (5), mushroom (5) |
+| A straw hat with a round crown and a red ribbon | straw hat, all eight |
+
+Three rules for the question:
+
+- **Ask what it is, and not whether they see it.** Whoever is asked for a cup will find one.
+- **Ask before you change anything.** Then you know whether you have made it better. My second hat was worse than the first one, and without asking I would have kept it.
+- **Take two different models.** They make different mistakes.
+
+**Let the artist ask, and not only yourself.** We wrote the question into the brief, and with it the sentence "You do not ask me, and you do not ask yourself. You ask strangers." The first potter made fifteen cups in thirty minutes, and each of them answers what the strangers had said about the one before.
+
+![Fifteen cups by the same potter](pictures/playbook/fifteen-cups.jpg)
+
+*What the potter wrote between them: "four of five strangers called round 1 a striped pot: it was too round and too striped". Later: "the red loop of the ear is the lifebuoy". And then: "The honey-dark glaze made it worse: tin can, metal mug, bucket on a sled." From round 12 on, it stands on our blanket.*
+
+**And then say when it is enough.** Look at the last cup. In the snow, four of five spoke of a mug at last, but on the bench only two did. So the potter gave it a second ear, so that one sees an ear from every side. It worked, and it was a pot. A test like this is a floor. Whoever goes on to please the last stranger as well makes the thing uglier with every round. When the word comes, stop asking, and look again with your own eyes.
+
+**If all of them make the same mistake, look at what is around the thing.** Stranger after stranger said "bucket" and "barrel", and the potter changed the cup again and again. But I had made it half as large again in the snow, so that one finds it: 57 centimetres wide, beside footprints. That *was* a bucket. We made it smaller, turned its handle towards the trail, and put it on a folded blanket. "A cup of tea on a blanket", said the next one. None of that stood in the file that the potter was allowed to change.
+
 **Look out for your own questions.** At first we asked "what disturbs you?", and got something disturbing in nearly every picture. And "where would you like to stay?" measures comfort and not quality. Now we ask "if you could change one thing in this picture, what would it be?", and "which picture would you hang on your wall?" With these, we get wishes instead of complaints, and four of five put the same picture first.
+
+**If several of them ask for the same thing without knowing of each other, build it.** Four of six called the still water in the Dark unfinished, the picture that its artist had put first. "I'd hang a lantern on that bridge so it doesn't look so empty", wrote one. "I would add one point of warm light", wrote another, and a third one: "I'd put a light on that bridge so it looks used." We hung one up. Afterwards two of six called it unfinished, and two hung it first on their wall.
+
+![The still water before and after](pictures/playbook/one-light.jpg)
+
+What they want to have *changed* is usually not worth much, since everybody wants something else. What three of them want is.
+
+**Write down what you expect before you read them.** In our last visit, four of six bets were wrong. We had bet that the garden is among everybody's favourites (it was nobody's), and that people find the beach unfinished (nobody did). Without the bets we would have read the answers and thought that we had known it all along.
+
+**Pictures stand still, and visitors walk.** All our tools take a picture from a place where somebody stands. The first visitor online walked, and saw at once that the trees tore apart between two pictures. Neither an artist nor a stranger nor we had seen it before, because nobody had moved. So somebody has to walk through it, in the real page, before you call anything done.
 
 **A picture has no before.** We had bet that at least half of the visitors would take the misty pond for a morning. One of five did. Whoever walks there comes out of the night, and then it is a morning. So show them the place that comes before as well.
 
@@ -262,13 +310,36 @@ Our notes have five parts. These are the ones for the mist ([the whole text](bri
 
 *On the left are their pictures. On the right we have painted mist on them.*
 
-**Say it while they are still at work.** Look at their pictures after the first three rounds. If you see something then, do not wait for the report: `studio/crew.sh tell <name> "…" picture.jpg` shows them your message with their next round, and `studio/crew.sh mend <name>` gives them everything that you have repaired in the meantime. The photographer of the Long White got one message in the middle of the work: the river is repaired, the strings throw shadows, and what if one came through a short piece of your second idea first? Two rounds later the chapter was finished. As notes after the report, this would have been a second session.
+**Say it while they are still at work.** Look at their pictures after the first three rounds. If you see something then, do not wait for the report: `studio/crew.sh tell <name> "…" picture.jpg` stops their next round until they have read and answered your message, and `studio/crew.sh mend <name>` gives them everything that you have repaired in the meantime. The photographer of the Long White got one message in the middle of the work: the river is repaired, the strings throw shadows, and what if one came through a short piece of your second idea first? Two rounds later the chapter was finished. As notes after the report, this would have been a second session.
 
 But only interrupt somebody for something that they cannot see themselves, and say it once.
+
+**A message has only arrived when somebody has answered it.** A potter had made nineteen cups, and four times we had written to them. "Stop asking the strangers now." They asked the strangers again. "Go back to the cup with one handle." The next one had two. We were about to write down that this model does not listen. Then we searched their record for our words, and not one of the four messages was in it.
+
+This is what had happened. `round.sh` printed our message in the middle of its other output, and marked it as read. But hardly anybody reads all of that output. In 171 of 224 rounds, the artist had put `| tail -3` or something like it behind the command, to save themselves the reading, and had cut our words away before they saw them. Of 23 messages, six never arrived, and of one only a part did. We had not noticed, because the other sixteen worked so well.
+
+Now a message stops the next round. It stands in one single line, it is the last one, and nothing goes on until the artist has said what they make of it:
+
+```
+THE ART DIRECTOR HAS WRITTEN TO YOU, and this command was not carried out. At 22:38: "Stop asking the strangers now. ..."
+-> First answer: studio/round.sh --heard "what I make of it, and what I will do now". Then go on.
+```
+
+The answer appears below our message on the desk. If it says something else than what we meant, we know it after a minute, and not after the report.
+
+So if somebody does not do what you have said, first look whether they have heard it. This is true for every channel between you and them: a note, a picture, a file that you have repaired. `sessions/` holds everything that an artist has ever seen. Search it for your own words before you judge.
 
 **Whatever you hand over in the middle of the work has to work there.** We gave two artists a better camera while they were working. It needed a function that was missing in their copies, so it failed. One of them helped themselves. The other one believed that a drop of water was to blame, which they had just built, and searched for ten minutes. Now `crew.sh mend <name>` brings everything that belongs together, and tries out the camera before it says that it is done.
 
 **If your own note was wrong, say so at once.** We told an artist to take the model `whorl` for the snail shell, because its description fitted. Then we looked at it. It lies flat on the ground, and nobody recognizes it. The artist had already built it. So try out a hint before you give it, even if it takes three minutes. And if it was wrong, write "this was my mistake", or they will try to save it.
+
+**If somebody has tried something twice and it does not work, look into the files that they may not open.** In the Night Bloom, nothing tall wanted to grow on one side of the trail. The artist tried it with taller trees, and with trees that may stand on steeper ground. It could not work: a line of sight from another chapter went through there, and I had drawn it myself. An artist sees one file. You see all of them, so this search is your work. When I had found it, I raised the line, `crew.sh mend` brought it to them, and in the next round the roof was closed. (Both maps now show every line that passes, so that nobody has to search for this again.)
+
+**Read every sentence of your note once more, as somebody who does not know what you mean.** I had written about a thicket: "And then, at 2898, it is over." I meant its roof. The artist took away the glowing meadow behind it as well, which had been the best part of the work before. Name the thing, and not "it". And write down what has to stay, also when it lies next to what you are talking about.
+
+![Four of the ten rounds in the Night Bloom](pictures/playbook/four-rounds.jpg)
+
+*From top to bottom: the last round before the notes, the first one after them, the one after two short messages, and the last one. From left to right: 2866, 2878, 2890 and 2900 metres.*
 
 **Send your note together with a sketch from the engine.** It is worth more than a drawing, because it is certain that it can be done. Two lines in your own copy of the file, one picture, and the file goes back to what it was.
 
@@ -300,7 +371,7 @@ studio/crew.sh take evening                                 # their changes come
 ![The wall](pictures/playbook/wall.jpg)
 
 - **Commit first.** They get the last commit, and not what you are working on.
-- **Look after two rounds, and say what they cannot see.** `studio/crew.sh tell evening "…" picture.jpg` puts a message under their next round. A good message says what is right and has to stay, names one or two things, and shows them in a picture. It takes us three minutes, and it has replaced a whole second session.
+- **Look after two rounds, and say what they cannot see.** `studio/crew.sh tell evening "…" picture.jpg` puts a message in front of their next round. A good message says what is right and has to stay, names one or two things, and shows them in a picture. It takes us three minutes, and it has replaced a whole second session.
 - **If the ground under them changes, bring it to them.** `studio/crew.sh mend evening <file>` puts our newest version of a file into their copy. A tower has to be built where it will stand.
 - **Read the frame and the brief as one text, as they do.** Our brief said "after three rounds you are done", and the frame around it said "at least eight rounds". The artist noticed it, and did both. We had already begun to write down that this model does not listen.
 - Everybody can write only into their own copy, and sees neither this project nor the others. For an honest experiment this is important. The copies of the second pass could still read the old reports. They did not do it. We looked at all of their steps to be sure.
@@ -324,7 +395,7 @@ studio/crew.sh take evening                                 # their changes come
 | 8 | Three visitors look at twelve pictures without any explanation | They found all that we had found, and three things that we had missed. |
 | 9 | The same brief for a stage designer on deepseek-4.1-flash, once with little and once with much thinking | 28 minutes and 10 million tokens, against 63 minutes and 45 million. With little thinking it was *clear*: a gate of two trunks, a bright path, the hat where the eye arrives. With much thinking it was *deep*: an old, dark, overgrown forest. But fifteen rounds of details had cost the light. We took the deep one, and its light from the clear one. |
 | 10 | The same brief for a programmer on deepseek-4.1-flash and on glm-5.3-flash | deepseek built walls that are in the world now, in 54 minutes. glm took the natural rock for its own walls, and described courses and joints that nobody else could see. After 56 minutes we sent a message with two pictures side by side: there is no wall in any of them. It found that its stones had never been drawn, repaired that, and went on calculating how rows begin and end. We had told it to colour the stones red. It never did. After 100 minutes there was still no wall in any picture, and we stopped it. |
-| 11 | Two photographers, deepseek-4.1-flash and glm-5.3-flash, both with much thinking, show three ideas first | The ideas of glm were farther apart, and one of them is the boldest of all six. The finished work of deepseek is much stronger: it threw nearly everything away, and found the cup of tea. deepseek also found a fault of the engine by reading it. 33 and 40 minutes. |
+| 11 | Two photographers, deepseek-4.1-flash and glm-5.3-flash, both with much thinking, show three ideas first | The ideas of glm were farther apart, and one of them is the boldest of all six. The finished work of deepseek is much stronger: it threw nearly everything away, and found the cup of tea. deepseek also found a fault of the engine by reading it. 33 and 40 minutes. *Added later: this comparison was not fair. Both got a message from us in the middle of the work, and only the one for deepseek arrived. The other one had been cut away, with the idea about the shadows of the harp in it.* |
 | 12 | A message in the middle of the work | It was read, understood and used within two rounds. It has replaced a second session. |
 | 13 | Five visitors with better questions, one of them on glm-5.3-flash | Four of five agree on the best picture. Two remarks about odd things led to two old faults of the engine. |
 | 14 | An illustrator on glm-5.3-flash sketches three nights, we choose, and deepseek builds | Three sketches in ten minutes. They showed us that the land was wrong. The best small ideas of the place are also from them: a tall one that has put out a lamp and still stands over it, and a cup that is still full. Somebody has yet to build it. |
@@ -335,8 +406,13 @@ studio/crew.sh take evening                                 # their changes come
 | 19 | The Hollow for a set builder of a puppet theatre: one question instead of a list, and three answers before anything is built. glm, medium thinking | Eleven rounds in 34 minutes. The question brought the best idea of the evening, a snail shell as large as a house. The artist rejected it, and then built a roof for three rounds that was not there. What it can do is carry out a sketch: after our picture, one walked below the toadstool in the next round. So for this model, ask for ideas and look at all of them yourself, and let somebody else build. |
 | 20 | What grows below the toadstools, for the same persona on deepseek with little thinking, with a strong draft and a list with states | Six rounds in 25 minutes, and a power cut in the middle that cost nothing. It is in the world. The large grass is better than anything that we had in mind. At the end there was too much of everything close to the eye, and the surprise (an acorn cup with rain in it) looked like a striped bowl. The artist said so in the list: "though it reads partly as a striped bowl". We thinned it out in ten minutes and built a feather instead. With a strong draft, little thinking is enough. |
 | 21 | The Shore for somebody who has never drawn: a night nurse who walks home at sunrise. deepseek, medium thinking. The brief had nine camera poses, a target in percent, eleven things at given metres, and a budget of 16 pictures | Stopped after 15 minutes (a power cut in between). 170 steps, 374,000 characters of thought, and not one thing on the beach. The brief could not be met: a snail shell that fits into a hand covers .4 percent of a picture from two metres away, and we had asked for three. Four of the eleven spots were not to be seen in any of the nine pictures from closer than 12 metres. The artist saw that things would be "out of frame", found one more contradiction (give the beach its waves, but do not touch the land), had nobody to ask, and tried to calculate a way out. |
-| 22 | The same person, model and thinking, and a brief without a camera: the walk is taken by the tool, `bend.mjs` looks at things from close, two finds lie there already, and they may contradict us | *running* |
-| 23 | The Night Bloom for a retired postman who counts fireflies: how does one come out of the light into the dark? deepseek, little thinking, no camera in the brief | *running* |
+| 22 | The same person, model and thinking, and a brief without a camera: the walk is taken by the tool, `bend.mjs` looks at things from close, two finds lie there already, and they may contradict us | Six rounds in 21 minutes, and all nine finds are in the world. 224,000 characters of thought instead of 380,000, and the word "camera" occurs four times in them instead of 105. The artist found the last fault of the brief as well: "The finds lie one per five and a half metres, the count the brief asks me not to make." We had said "one per place, left and right", and that is exactly what we got. We moved them ourselves in five minutes: two together, and then nothing for ten metres. |
+| 23 | The Night Bloom for a retired postman who counts fireflies: how does one come out of the light into the dark? deepseek, little thinking, no camera in the brief | Five rounds in 20 minutes. The most difficult part was right after two of them: within twenty metres one walks out of a sea of light into real darkness. In round 4 they hung small lights everywhere, and in round 5 they took them away again, because they would have given away what comes next. The thicket itself was not good: leaves in one's face, and everything in one pink. The report said both before we did. Then the second part, with notes, two pictures of a try, and medium thinking: five more rounds in ten minutes. They made three rooms of it, gold, pink and mint, which was only a sentence in our notes. Three short messages reached them between the rounds. Two of them were about mistakes of ours. It is in the world, and we have moved a single bush. |
+| 24 | A second world with opposite laws, black figures on empty white paper. A camera that draws in two seconds without a browser, one page with all words, and three artists at once for a few minutes: deepseek with little and with medium thinking, glm with much | We stopped them after eight minutes, because only the instructions had to be tested. deepseek with little thinking had a whole round by then, and it was good. glm had written a corridor with a very good idea ("Five satchels. The sixth thing is not a satchel.") and had not looked at it once. deepseek with medium thinking was still reading. A fast camera and a page of examples that have all been tried out are worth more than thinking. |
+| 25 | One thing instead of a place: a cup, for a potter who has made nothing else for forty years. The same brief for deepseek and for glm, both with medium thinking. Not the artist and not the director decides whether it is good, but strangers after each round | deepseek thought for twenty minutes, and then its first cup was right. Six rounds, and in the end all thirteen strangers saw a mug. glm made twenty-six cups in the same time, and wrote after each of them what the strangers had taught it. From close, its cup is the more beautiful one. Our four messages had not reached it, and it circled around the last stranger for ten rounds. Both cups are in the world: one is for the visitor, and the three who go ahead drink from the other. |
+| 26 | Sounds that stand somewhere, for somebody who has recorded forests at night for thirty years and has learned to program for it. deepseek, much thinking | 17 rounds in 66 minutes. Eight places have a sound of their own now. The artist cannot hear, and neither can we. So a tool drew each walk as a picture, time to the right and high tones at the top, and they measured where a sound rises above the others. Six of the sounds existed already in the library. That was our fault. |
+| 27 | The Dark for somebody who has led people through a cave for forty years, and switches off the light at its deepest point. glm, medium thinking | 16 rounds in 53 minutes. "One walks between two nights" is their sentence, and it is what one sees. Fourteen rounds went into a gap in the wall, because our handbook did not say what the turn of a room is measured from. |
+| 28 | Between the water and the snow, for somebody who has measured the ice on a lake for twenty-six winters. deepseek, medium thinking | 11 rounds in 30 minutes. The ice is the best water that an artist has built here. On land it stayed a painting, because there was no word for snow that lies somewhere. All six strangers saw ice. |
 
 ## 13. What we do not know
 

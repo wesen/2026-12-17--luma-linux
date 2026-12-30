@@ -73,8 +73,9 @@ void main(){
   o=vec4(most-here>.02+.12*here?most:here,0.,0.,1.);
 }`,
     })
+    // What nobody has painted has no direction either. It counts as very far away. Otherwise it would lie one meter in front of the eye, and pull everything around it along when somebody walks.
     this.half = new T.WebGLRenderTarget(1, 1, { format: T.RedFormat, type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false })
-    this.halve = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: this.nearest.uniforms, vertexShader: this.nearest.vertexShader, fragmentShader: 'precision highp float;out vec4 o;uniform highp sampler2D shapes;void main(){o=vec4(texelFetch(shapes,ivec2(gl_FragCoord.xy)*2,0).w);}' })
+    this.halve = new T.ShaderMaterial({ glslVersion: T.GLSL3, depthTest: false, depthWrite: false, uniforms: this.nearest.uniforms, vertexShader: this.nearest.vertexShader, fragmentShader: 'precision highp float;out vec4 o;uniform highp sampler2D shapes;void main(){vec4 q=texelFetch(shapes,ivec2(gl_FragCoord.xy)*2,0);o=vec4(dot(q.xyz,q.xyz)<.01?1e3:q.w);}' })
     this.asking = new T.Scene(); const page = new T.Mesh(new T.PlaneGeometry(2, 2), this.nearest); page.frustumCulled = false; this.asking.add(this.asker = page)
     /** Things that are shown over the world at every refresh, such as a menu: drawn with the newest pose, at their true place in the world. */
     this.front = new T.Scene(); this.frontCamera = new T.PerspectiveCamera(); this.frontCamera.matrixAutoUpdate = this.frontCamera.matrixWorldAutoUpdate = false

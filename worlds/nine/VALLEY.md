@@ -24,7 +24,7 @@ studio/far.sh studio/night.mjs ../tmp/try 1 --hour 22 4,168:0 38.67,144.6:0
 | know a number while you look | `--tell 'now.ride?.glide'` writes it next to every picture |
 | see the page as a player without glasses does | `studio/play.mjs`. `--keys KeyW:4` walks, `--size 0` is the lowest quality |
 | know which object one sees at a point | `studio/whatis.mjs ../tmp/what 1 23.8,-1.4:20 720,450`. The last two numbers are a point of the picture, which is 1440 wide and 900 high |
-| hear a place | `studio/hear.mjs`, and `studio/heard.py` draws what came out. With `--now tells=1` the one wrong sound of the district comes at once |
+| hear a place | `studio/hear-nine.mjs`, and `studio/heard.py` draws what came out. With `--now tells=1` the one wrong sound of the district comes at once |
 | walk in it with the glasses | `./luma.sh --ninety-nine=night-1` |
 | have the page as files, for any web server | `nine/ship.sh <empty folder>` |
 

@@ -7,7 +7,7 @@ Your current folder is your own copy of the project. You may change everything i
 1. The pictures in `tmp/brief/`. They are the most important part of this brief.
 2. `worlds/luma/places/README.md`. It explains every word that you can write.
 3. The file of your chapter in `worlds/luma/places/`. It is **the only file that you change.** If something cannot be done there, do not look for a way around it in the engine. Write it into your report, and a programmer will build it.
-4. In `docs/art-directors-guidebook.md` part 1 and part 2, "Twenty-six rules". Look into the recipes only when you need one.
+4. In `docs/art-directors-guidebook.md` part 1 and part 2, "Twenty-seven rules". Look into the recipes only when you need one.
 
 **One round,** always in this order:
 1. Change one thing.

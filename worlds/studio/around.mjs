@@ -15,7 +15,7 @@ try {
       const c = document.createElement('canvas'); c.width = 8 * W; c.height = H; const x = c.getContext('2d')
       for (let q = 0; q < 8; q++) {
         const head = s.head(m, {turn: (157.5 - 45 * q) * Math.PI / 180, tilt: 0, aside}); if (aside) head.position.y = stage.heights.at(head.position.x, head.position.z) + 1.65
-        for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.tick(3 + (3 * q + k) / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
+        for (let k = 0; k < 3; k++) { stage.hold(head, view, 1); stage.lampsAt = -1e9; stage.tick(3 + (3 * q + k) / 60, 1 / 60, {at: {x: 9999, y: 0, z: 9999}, on: false}); stage.sun(); stage.world(0) }
         const {w, h} = stage.held_, d = new Uint8Array(4 * w * h); R.Stage.card.readRenderTargetPixels(stage.pairs[0].sides[0].page, 0, 0, w, h, d)
         const p = new ImageData(w, h); for (let y = 0; y < h; y++) p.data.set(d.subarray(4 * w * (h - 1 - y), 4 * w * (h - y)), 4 * w * y); for (let i = 3; i < p.data.length; i += 4) p.data[i] = 255
         const one = new OffscreenCanvas(w, h); one.getContext('2d').putImageData(p, 0, 0); const part = Math.tan(Math.PI / 8) * stage.camera.projectionMatrix.elements[0], cw = w * part, ch = h * part; x.drawImage(one, (w - cw) / 2, (h - ch) / 2, cw, ch, q * W, 0, W, H)          // the window of the glasses is a little wider than asked for: exactly 45 degrees of it

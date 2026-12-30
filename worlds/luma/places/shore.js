@@ -6,6 +6,7 @@ export default {
   // Dunes hide the sea. In the gap at 3562 meters it is there, all at once. From there the land sinks and gets narrower, with water on both sides, and the trail ends in the sea.
   land: {
     from: 3488, to: 3800, fade: 22, ledges: 1, thick: .6,
+    boards: [[3444, 3559, .9]],          // from the marsh over the dunes, up to where one sees the sea. Somebody from the tower goes down there every morning
     //        m    left right rise wall  low  rough
     floor: [[ 3488, 40,  40,  30,   8,  2.4, 1.2],
             [ 3516,  4,   5,  17,   7,  3.0, .5],
@@ -46,20 +47,20 @@ export default {
     foundjug: ({ kit }) => kit.found(kit.jug({ ribs: 6 }).size(.26), { colors: ['#ffd392', '#ff7c33', '#a2774b'], turn: 150, sunk: -.05, wide: .28 }),          // the Hanging Gardens: a small jug out of the beds
     foundmoss: ({ kit }) => kit.found(kit.cushion({ size: .36, cups: 2 }), { colors: ['#9fc744', '#63a448', '#12473f'], turn: 20, sunk: -.02, wide: .34 }),          // the Moss Cathedral: a clump of the moss, with its cups
     foundgourd: ({ kit }) => kit.found(kit.gourd({ size: .09 }), { colors: ['#ffe390', '#fa6046', '#997369'], turn: 250, sunk: -.03, wide: .24 }),          // the Open Pasture: one of the small houses of the village that turns
-    foundstone: ({ kit }) => kit.found(kit.boulder({ size: .28 }), { colors: ['#f0d8c0', '#c2a08e', '#91808a'], turn: 90, sunk: -.04, wide: .26, side: -1 }),          // First Light: a stone that the first sun had touched
+    foundstone: ({ kit }) => kit.found(kit.holestone({ size: .46 }), { colors: ['#ecd2ba', '#9c7f92', '#ecd2ba'], lies: 5, turn: 6, sunk: .07, wide: .34, side: 1 }),          // First Light: a stone with a hole. The sun stood in a gate this morning, and now a small window of light lies in the shadow of this stone
     foundshell: ({ kit }) => kit.found(kit.shell({ size: .26, lit: 0 }), { lies: 24, sunk: .04, wide: .3, side: -1 }),          // the Hollow: it was as large as a house, because one was as small as a beetle
   },
   things: [
     ['foundlamp', [3599, -1.3, 50], { seen: 60 }],
-    ['foundbloom', [3604.4, 1.4, 30], { seen: 60, room: .5 }],
-    ['foundpale', [3609.8, -1.8, 60], { seen: 60, room: 1.1 }],
-    ['foundskull', [3615.2, 1.5, 20], { seen: 60, room: .6 }],
-    ['foundsnow', [3620.6, -1.4, 90], { seen: 60, room: .5 }],
-    ['foundchime', [3626.0, 1.6, 110], { seen: 60, room: .5 }],
-    ['foundjug', [3631.4, -1.5, 40], { seen: 60, room: .5 }],
-    ['foundmoss', [3636.8, 1.6, 200], { seen: 60, room: .5 }],
-    ['foundgourd', [3642.2, -1.3, 150], { seen: 60, room: .5 }],
-    ['foundstone', [3647.6, 1.4, 250], { seen: 60, room: .5 }],
+    ['foundbloom', [3603.4, 1.5, 30], { seen: 60, room: .5 }],
+    ['foundpale', [3604.9, 2.3, 60], { seen: 60, room: 1.1 }],
+    ['foundskull', [3613.4, -2.1, 20], { seen: 60, room: .6 }],
+    ['foundsnow', [3617.2, -1.1, 90], { seen: 60, room: .5 }],
+    ['foundchime', [3627.4, 1.9, 110], { seen: 60, room: .5 }],
+    ['foundjug', [3628.6, 1.2, 40], { seen: 60, room: .5 }],
+    ['foundmoss', [3636, -1.8, 200], { seen: 60, room: .5 }],
+    ['foundgourd', [3643.6, 2.4, 150], { seen: 60, room: .5 }],
+    ['foundstone', [3648.4, -1.1, 0], { seen: 60, room: .5 }],
     ['foundshell', [3653, 1.2, -30], { seen: 60 }],
   ],
   // The only place besides First Light where oats grow. They hold the sand.
@@ -81,4 +82,6 @@ export default {
       slate: ({ high, noise }) => .38 * ease(.5, .02, high) * ease(.5, .62, noise(9, 3)) })       // where it is wettest
     .herbs(cup, { apart: 1, patches: 8, share: .24, dense: ({ water }) => ease(4, 8, water), name: 'cup' })
     .rocks(...finds(kit.shell({ size: 1.3 }), kit.boat(), kit.bone({ thick: .09, end: .8 }))),
+  // The fire on the last beach, and the cup beside the fourth blanket.
+  sounds: [{ at: [3628.4, 6.3], what: 'fire' }, { at: [3626.4, 7], what: 'tea' }],
 }

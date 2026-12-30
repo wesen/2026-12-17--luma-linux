@@ -62,6 +62,8 @@ export default {
     ['dryleaf', [49.5, 1.5, 250], { seen: 80, room: 1 }],
     ['bigfeather', [50.5, -2.6, 0], { up: -.3, seen: 160, room: 1.6 }],
   ],
+  // Drops fall from leaves as large as roofs into the still blue morning.
+  sounds: [{ at: [30, 2.5], what: 'drops' }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [40, 1.9, 'We left before it was light. If the stones are still warm, you are not far behind. Come after us.'],

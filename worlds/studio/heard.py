@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws what studio/hear.mjs has recorded, and measures it.   python3 studio/heard.py <folder> [picture.png]
+"""Draws what studio/hear-nine.mjs has recorded, and measures it.   python3 studio/heard.py <folder> [picture.png]
 Above: how loud it is over time (0 is as loud as a loudspeaker can be, a quiet room at home is about -50). Below: which tones, from 60 hertz at the bottom to 11,000 at the top.
 For every place it says: loud (the middle), quiet (the tenth quietest moment), peak, how many samples would be cut off, and how bright the sound is in the middle, in hertz."""
 import json, sys, wave

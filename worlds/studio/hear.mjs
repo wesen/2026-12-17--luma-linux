@@ -1,41 +1,120 @@
-// Listens to the page of Ninety-Nine as a player hears it: walks a few seconds at every place, and records all that would come out of the loudspeakers. From worlds/:
-//   node studio/hear.mjs <folder> <night> <seconds at each place> x,z:turn[=name] ...     writes sound.wav (one channel, 24 kHz) and places.json: when he was where. studio/heard.py draws it and measures how loud it is
-//   --hour <n>  --now <name>=<value>[;<name>=<value>]                                     as in play.mjs, and again at every place: tells=1 asks for the one wrong sound of the district (onewrong.js) at once
-//   --stands                                                                              he stands still at every place, except where the name ends with +. Otherwise he walks straight on
-// Nobody hears anything meanwhile: the browser has no loudspeaker there.
+// Writes a walk on the long way into a sound file that one can listen to (walk.wav), and a picture of where its place sounds are heard (walk.png).
+// Somebody walks at 1.4 meters a second, stops for a moment where a sound stands, and goes on. Time runs to the right, high tones are at the top.
+// The walk without the place sounds is grey. Over it, each kind of place sound is painted in one warm colour, but only where it is within 3 dB of the
+// rest in the same band of tones: that is roughly where an ear can still pick it out. Below stand the meters and, for each sound, from which to which
+// meter it can be heard (a run of at least 8 columns and 3 bands counts). The wind and chords run for 6 seconds before the first meter,
+// so the walk does not begin in a false silence. From worlds/:
+//   node studio/hear.mjs <folder> <from> <to>          for Ninety-Nine there is studio/hear-nine.mjs
 import './help.mjs'
+import {mkdir, writeFile} from 'node:fs/promises'
+import {build} from 'esbuild'
 import {chromium} from 'playwright-core'
-import {mkdirSync, writeFileSync} from 'node:fs'
-import {readFile} from 'node:fs/promises'
-import {createServer} from 'node:http'
-import {extname, resolve} from 'node:path'
-const args = process.argv.slice(2), option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }, flag = n => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true }, hour = option('--hour'), state = option('--now')?.split(';').map(s => s.split('=')) ?? [], stands = flag('--stands'), [folder, night, seconds, ...wanted] = args
-if (!wanted.length || !(+night >= 1) || !(+seconds > 0)) { console.log('usage: node studio/hear.mjs <folder> <night> <seconds> x,z:turn[=name] ...'); process.exit(1) }
-const root = resolve('nine/game/site'), types = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg'}, began = Date.now(), says = (...a) => console.log(((Date.now() - began) / 1000).toFixed(1).padStart(5), 's ', ...a)
-// The files come from a server, as they do for a player: a thread for the sound cannot be started from files that Playwright hands over
-const server = createServer(async (q, r) => { const f = resolve(root, decodeURIComponent(new URL(q.url, 'http://x').pathname.slice(1))); try { if (!f.startsWith(root + '/')) throw 0; const body = await readFile(f); r.writeHead(200, {'content-type': types[extname(f)] ?? 'application/octet-stream'}); r.end(body) } catch { r.writeHead(404); r.end() } }); await new Promise(done => server.listen(0, '127.0.0.1', done))
-const browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-audio-output', '--autoplay-policy=no-user-gesture-required']}); mkdirSync(folder, {recursive: true})
+import {pathToFileURL} from 'node:url'
+import {resolve} from 'node:path'
+const [out, fromArg, toArg] = process.argv.slice(2), from = +fromArg, to = +toArg
+if (!out || !Number.isFinite(from) || !Number.isFinite(to) || to <= from) { console.error('usage: node studio/hear.mjs <folder> <from> <to>'); process.exit(1) }
+await mkdir(out, {recursive: true})
+const root = new URL('..', import.meta.url).pathname, load = f => import(pathToFileURL(resolve(f))), V = await load('luma/valley.js'), {places} = await load('luma/places/index.js')
+const SPEED = 1.4, HOLD = 3, PRE = 6          // PRE: seconds before the walk begins, so that wind and chords are already there at the first meter
+// Every sound that stands in this stretch, and one pause for sounds that stand close together.
+const here = Object.entries(places).flatMap(([id, p]) => (p.sounds ?? []).map((s, i) => ({id, i, ...s}))).filter(s => s.at[0] >= from - .5 && s.at[0] <= to + .5).sort((a, b) => a.at[0] - b.at[0])
+const holds = []
+for (const s of here) { const last = holds.at(-1); if (last && s.at[0] - last.m < 4) { last.m = (last.m + s.at[0]) / 2; last.names.push(s.what) } else holds.push({m: s.at[0], hold: HOLD, names: [s.what]}) }
+const segs = []
+{ let m = from, t = 0, i = 0; for (;;) { if (i < holds.length && m >= holds[i].m - 1e-9) { const h = holds[i++]; segs.push({t0: t, t1: t + h.hold, m0: h.m, m1: h.m, speed: 0}); t += h.hold; continue } if (m >= to) break; const next = i < holds.length ? Math.min(to, Math.max(m, holds[i].m)) : to; if (next > m + 1e-9) { const dt = (next - m) / SPEED; segs.push({t0: t, t1: t + dt, m0: m, m1: next, speed: SPEED}); t += dt; m = next } else { const h = holds[i++]; segs.push({t0: t, t1: t + h.hold, m0: h.m, m1: h.m, speed: 0}); t += h.hold } } }
+const duration = segs.length ? segs.at(-1).t1 + .8 : (to - from) / SPEED + .8
+const marks = here.map(s => ({what: s.what, at: s.at, id: s.id})), kinds = [...new Set(here.map(s => s.what))]
+const code = (await build({stdin: {contents: "export {Sound} from './luma/sound.ts'; export * as V from './luma/valley.js'", resolveDir: root}, bundle: true, write: false, format: 'iife', globalName: 'S', target: 'chrome120', logLevel: 'silent'})).outputFiles[0].text
+const browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true}); let failed = true
 try {
-  const page = await browser.newPage({viewport: {width: 640, height: 400}}); page.on('pageerror', e => says('MISTAKE', String(e.stack ?? e).slice(0, 400)))
-  // Whatever is joined to the loudspeakers is joined to a second node, too, on the thread of the sound, and that one writes everything down.
-  await page.addInitScript(() => {
-    const heard = window.heard_ = {chunks: [], rate: 0, all: 0}, join = AudioNode.prototype.connect, made = new WeakMap(), code = `registerProcessor('writes', class extends AudioWorkletProcessor { constructor() { super(); this.b = new Float32Array(9600); this.n = 0 } process([i]) { const c = i[0]; for (let k = 0; k < 128; k++) { let s = 0; for (const q of i) for (const x of [q[k] ?? 0]) s += x; this.b[this.n++] = c ? s / i.length : 0; if (this.n === this.b.length) { this.port.postMessage(this.b.slice()); this.n = 0 } } return true } })`
-    AudioNode.prototype.connect = function (to, ...rest) {
-      if (to instanceof AudioDestinationNode) { const c = this.context; if (!made.has(c)) made.set(c, c.audioWorklet.addModule(URL.createObjectURL(new Blob([code], {type: 'text/javascript'}))).then(() => { const w = new AudioWorkletNode(c, 'writes'); heard.rate = c.sampleRate; w.port.onmessage = ({data}) => { heard.chunks.push(data); heard.all += data.length }; join.call(w, c.destination); return w })); made.get(c).then(w => join.call(this, w)) }
-      return join.call(this, to, ...rest)
+  const page = await browser.newPage(); await page.addScriptTag({content: code})
+  const got = await page.evaluate(async ({segs, duration, from, to, marks, kinds, PRE}) => {
+    const {Sound, V} = window.S, rate = 32000, step = .05, began = performance.now()
+    const at = t => { let s = segs[segs.length - 1]; for (const q of segs) if (t >= q.t0 && t < q.t1) { s = q; break } const k = s.t1 > s.t0 ? Math.max(0, Math.min(1, (t - s.t0) / (s.t1 - s.t0))) : 0; return {m: s.m0 + (s.m1 - s.m0) * k, speed: s.speed} }
+    const render = async opts => {
+      const ctx = new OfflineAudioContext(2, Math.ceil((PRE + duration) * rate), rate), sound = new Sound(ctx, 5, opts), story = {phase: 'leads', wick: {x: 1e4, z: 1e4, hop: 0}}
+      const tick = t => {
+        const tw = t - PRE, {m, speed} = at(Math.max(0, tw)), w = V.wayAt(m), [x, z] = [w.x, w.z], y = V.planned(x, z) + 1.65, part = w.part, w2 = V.wayAt(Math.min(V.LENGTH, m + 2)), dx = w2.x - w.x, dz = w2.z - w.z, l = Math.hypot(dx, dz) || 1
+        story.phase = part >= 8 && part < 9 ? 'out' : 'leads'
+        const ear = {position: [x, y, z], ahead: [dx / l, 0, dz / l], where: () => null, moment: {meters: m, part, breath: .5 + .5 * Math.sin(tw * 2 * Math.PI / 11), speed, water: Math.max(0, -V.planned(x, z)), far: 0, story, swarm: 0}}
+        sound.step(step, ear)
+      }
+      tick(0); for (let t = step; t < PRE + duration - .05; t += step) ctx.suspend(t).then(() => { tick(t); ctx.resume() })
+      const b = await ctx.startRendering(); return [b.getChannelData(0), b.getChannelData(1)]
     }
-  })
-  await page.goto(`http://localhost:${server.address().port}/nine.html#night-${night}`); await page.waitForSelector('.n-go'); await page.waitForTimeout(1500); await page.click('.n-go')
-  await page.waitForFunction(() => { const v = window.ninetynine?.view; return v?.walk && !v.making && !v.lift }, null, {timeout: 120000, polling: 200}); says('one has arrived. The sound has', await page.evaluate(async () => { const {state, why} = (await import(new URL('lib/listen.js', location.href).href)).sounding(); return why ? `${state}, because: ${why}` : state })); await page.waitForTimeout(1500)
-  const now = () => page.evaluate(() => heard_.all / (heard_.rate || 1)), places = [{name: 'the way there', from: 0}]
-  for (const w of wanted) {
-    const [where, title = where] = w.split('='), walks = title.endsWith('+') || !stands, name = title.replace(/\+$/, ''), [place, turn = '0'] = where.split(':'), [x, z] = place.split(',').map(Number)
-    await page.evaluate(([x, z, turn, hour]) => { const {walk} = ninetynine.view; Object.assign(walk.at, {x, z}); walk.at.y = walk.floor(x, z, walk.height(x, z) + 2.5) + walk.wish.high; walk.at.turn = turn; if (hour !== null) walk.world.now.hour = +hour }, [x, z, turn * Math.PI / 180 + Math.PI, hour]); places.push({name, from: await now()})
-    await page.waitForTimeout(700); await page.evaluate(list => { for (const [name, v] of list) ninetynine.view.walk.world.now[name] = Number.isNaN(+v) ? v : +v }, state); if (walks) await page.keyboard.down('KeyW'); await page.waitForTimeout(1000 * seconds); if (walks) await page.keyboard.up('KeyW'); says(name)
-  }
-  const {rate, count} = await page.evaluate(() => ({rate: heard_.rate, count: heard_.chunks.length})); places.push({name: 'end', from: await now()}); if (!count) { says('nothing was heard: the sound never began'); process.exit(1) }
-  // Half as many samples, as whole numbers, in pieces that a page can hand over
-  const pieces = []; for (let i = 0; i < count; i += 200) pieces.push(Buffer.from(await page.evaluate(i => { const all = heard_.chunks.slice(i, i + 200), n = all.reduce((a, c) => a + c.length, 0) >> 1, out = new Int16Array(n); let k = 0; for (const c of all) for (let j = 0; j + 1 < c.length; j += 2) out[k++] = Math.max(-32768, Math.min(32767, Math.round(16384 * (c[j] + c[j + 1]) / 2))); let s = ''; const b = new Uint8Array(out.buffer); for (let q = 0; q < b.length; q += 32768) s += String.fromCharCode(...b.subarray(q, q + 32768)); return btoa(s) }, i), 'base64'))
-  const data = Buffer.concat(pieces), head = Buffer.alloc(44), half = rate / 2; head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(1, 22); head.writeUInt32LE(half, 24); head.writeUInt32LE(2 * half, 28); head.writeUInt16LE(2, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(data.length, 40)
-  writeFileSync(`${folder}/sound.wav`, Buffer.concat([head, data])); writeFileSync(`${folder}/places.json`, JSON.stringify({rate: half, full: 16384, places})); says(`${(data.length / 2 / half).toFixed(0)} seconds of sound`)
-} finally { await browser.close(); server.close() }
+    // The walk as one hears it, without the place sounds, and each kind of place sound alone.
+    const full = await render({ambient: true, placed: true}), base = await render({ambient: true, placed: false}), alone = []
+    for (const k of kinds) alone.push(await render({ambient: false, placed: true, only: k}))
+    const [l, r] = full, all = l.length, skip = Math.round(PRE * rate), n = all - skip, pcm = new Int16Array(n * 2); let peak = 0, odd = 0
+    for (let i = 0; i < n; i++) { for (const [c, d] of [[0, l], [1, r]]) { const v = d[skip + i]; if (!Number.isFinite(v)) odd++; peak = Math.max(peak, Math.abs(v)); pcm[2 * i + c] = Math.max(-1, Math.min(1, v)) * 32767 } }
+    const bytes = new Uint8Array(pcm.buffer); let text = ''; for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768))
+    // ---- the picture
+    const W = 1600, L0 = 62, R0 = 18, T0 = 40, SH = 455, AH = 224, H = T0 + SH + AH, canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H
+    const g = canvas.getContext('2d'), specW = W - L0 - R0
+    g.fillStyle = '#0b0d12'; g.fillRect(0, 0, W, H)
+    const N = 2048, half = N / 2, win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / (N - 1))
+    const re = new Float32Array(N), im = new Float32Array(N), mA = new Float32Array(half), mS = kinds.map(() => new Float32Array(half)), re2 = new Float32Array(N), im2 = new Float32Array(N)
+    const fft = (R, I) => { const n = N; for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let q = R[i]; R[i] = R[j]; R[j] = q; q = I[i]; I[i] = I[j]; I[j] = q } } for (let len = 2; len <= n; len <<= 1) { const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang); for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let k = 0; k < len / 2; k++) { const ur = R[i + k], ui = I[i + k], vr = R[i + k + len / 2] * cr - I[i + k + len / 2] * ci, vi = R[i + k + len / 2] * ci + I[i + k + len / 2] * cr; R[i + k] = ur + vr; I[i + k] = ui + vi; R[i + k + len / 2] = ur - vr; I[i + k + len / 2] = ui - vi; const ncr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = ncr } } } }
+    const spectrum = (pair, out, start) => {
+      for (let i = 0; i < N; i++) { re[i] = pair[0][start + i] * win[i]; im[i] = 0 } fft(re, im)
+      for (let k = 0; k < half; k++) out[k] = Math.hypot(re[k], im[k]) * 2 / N
+      for (let i = 0; i < N; i++) { re2[i] = pair[1][start + i] * win[i]; im2[i] = 0 } fft(re2, im2)
+      for (let k = 0; k < half; k++) out[k] = Math.sqrt(.5 * (out[k] ** 2 + (Math.hypot(re2[k], im2[k]) * 2 / N) ** 2))
+    }
+    const AUDIBLE = -75.5, fmin = 40, fmax = 11000, top = -26, floorDb = -78, cols = [40, 60, 0], WARM = {fire: [255, 105, 35], fall: [255, 175, 45], lap: [255, 135, 70], drops: [255, 95, 120], tea: [255, 225, 100], voices: [255, 75, 105]}
+    const img = g.createImageData(specW, SH), pix = img.data, range = Object.fromEntries(kinds.map(k => [k, null])), heardCols = kinds.map(() => [])
+    const bin = new Int32Array(SH), fAt = new Float32Array(SH); for (let y = 0; y < SH; y++) { const f = fmin * Math.pow(fmax / fmin, (SH - 1 - y) / (SH - 1)); fAt[y] = f; bin[y] = Math.round(f / (rate / 2) * half) }
+    const maxAt = (m, k) => Math.max(m[Math.max(0, k - 1)], m[k] ?? 0, m[Math.min(half - 1, k + 1)])
+    const bandAt = (m, k, f) => { const bw = rate / 2 / half, lo0 = Math.floor(f / 1.122 / bw), hi0 = Math.ceil(f * 1.122 / bw); let lo = Math.max(0, lo0), hi = Math.min(half - 1, hi0); if (hi - lo < 2) { lo = Math.max(0, k - 1); hi = Math.min(half - 1, k + 1) } let sum = 0; for (let b = lo; b <= hi; b++) sum += m[b] * m[b]; return Math.sqrt(sum / (hi - lo + 1)) }
+    for (let x = 0; x < specW; x++) {
+      const t = x / (specW - 1) * duration, start = Math.max(0, Math.min(all - N, Math.round((PRE + t) * rate) - half))
+      spectrum(base, mA, start); for (let j = 0; j < kinds.length; j++) spectrum(alone[j], mS[j], start)
+      const rows = kinds.map(() => 0)
+      for (let y = 0; y < SH; y++) {
+        const k = bin[y], aA = bandAt(mA, k, fAt[y]), dbA = 20 * Math.log10(aA + 1e-9), vA = Math.max(0, Math.min(1, (dbA - floorDb) / (top - floorDb))), q = 255 * Math.pow(vA, 1.0)
+        let rr = q * .98, gg = q * .98, bb = q * .98
+        for (let j = 0; j < kinds.length; j++) {
+          const aS = bandAt(mS[j], k, fAt[y]); if (aS < Math.pow(10, AUDIBLE / 20) || aS < aA * .708) continue
+          rows[j]++; const margin = 20 * Math.log10(aS / (aA + 1e-12)), op = Math.min(1, .12 + .88 * Math.max(0, (margin + 3) / 9)), dbS = 20 * Math.log10(aS + 1e-9), vS = Math.max(0, Math.min(1, (dbS - floorDb) / (top - floorDb))), lum = Math.max(.30, Math.min(1, Math.max(vA, Math.pow(vS, .75) * 1.15))), c = WARM[kinds[j]]
+          rr = rr * (1 - op) + c[0] * lum * op; gg = gg * (1 - op) + c[1] * lum * op; bb = bb * (1 - op) + c[2] * lum * op
+        }
+        const o = (y * specW + x) * 4; pix[o] = rr; pix[o + 1] = gg; pix[o + 2] = bb; pix[o + 3] = 255
+      }
+      const mNow = at(t).m
+      for (let j = 0; j < kinds.length; j++) if (rows[j] >= 3) heardCols[j].push([x, mNow])
+    }
+    g.putImageData(img, L0, T0)
+    // Only a run of at least 8 columns (a quarter of a second) counts as heard: a single gap in the background for 30 ms is not a sound.
+    for (let j = 0; j < kinds.length; j++) { const list = heardCols[j]; let lo = Infinity, hi = -Infinity, len = 0, was = -9, m0 = 0, m1 = 0; const close = () => { if (len >= 8) { lo = Math.min(lo, m0, m1); hi = Math.max(hi, m0, m1) } }; for (const [x, m] of list) { if (x !== was + 1) { close(); len = 0; m0 = m } m1 = m; len++; was = x } close(); if (lo <= hi) range[kinds[j]] = [Math.round(lo * 10) / 10, Math.round(hi * 10) / 10] }
+    // frequency scale on the left
+    g.font = '13px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'right'; g.fillStyle = '#b9c0cc'; g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1
+    for (const f of [100, 250, 500, 1000, 2000, 4000, 8000]) { const y = T0 + SH - 1 - Math.log(f / fmin) / Math.log(fmax / fmin) * (SH - 1); g.beginPath(); g.moveTo(L0 - 4, y); g.lineTo(W - R0, y); g.stroke(); g.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), L0 - 8, y) }
+    // title
+    const title = V.chapterAt(V.wayAt((from + to) / 2).part).title
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '600 18px sans-serif'; g.fillStyle = '#f2f0e8'; g.fillText(`${title} · ${from}–${to} m`, L0, 25); g.font = '12px sans-serif'; g.fillStyle = '#aeb6c4'; g.fillText('grey: without place sounds · warm: heard over the rest (within 3 dB)', W - R0 - 380, 25)
+    // the stops as a soft band at the foot of the spectrogram
+    for (const s of segs) if (!s.speed) { const x0 = L0 + s.t0 / duration * (specW - 1), x1 = L0 + s.t1 / duration * (specW - 1); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x0, T0 + SH - 8, Math.max(2, x1 - x0), 8) }
+    // meters and the names of the sounds, below the picture
+    const cross = m => { for (const s of segs) if (m >= s.m0 - 1e-6 && m <= s.m1 + 1e-6 && (s.m1 - s.m0 > 1e-6 || Math.abs(m - s.m0) < 1e-6)) return s.m1 > s.m0 ? s.t0 + (m - s.m0) / (s.m1 - s.m0) * (s.t1 - s.t0) : s.t0; return 0 }
+    const xOf = t => L0 + Math.max(0, Math.min(1, t / duration)) * (specW - 1), y0 = T0 + SH + 24
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(L0, T0 + SH + 12); g.lineTo(W - R0, T0 + SH + 12); g.stroke()
+    const stepM = [1, 2, 5, 10, 20, 25, 50, 100].find(q => (to - from) / q <= 9) ?? 100, first = Math.ceil(from / stepM) * stepM
+    g.font = '13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#b9c0cc'
+    for (let m = first; m <= to + 1e-6; m += stepM) { const x = xOf(cross(m)); g.strokeStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(x, T0 + SH + 12); g.lineTo(x, T0 + SH + 19); g.stroke(); g.fillText(String(Math.round(m * 10) / 10), x, y0) }
+    const last = [0, 0, 0], lineY = y0 + 28
+    for (const s of marks) {
+      const x = xOf(cross(s.at[0])), rg = range[s.what], span = rg ? `${rg[0] === rg[1] ? `at ${rg[0]}` : `${rg[0]}–${rg[1]}`} m` : 'not heard', text = `${s.what} [${s.at[0]}, ${s.at[1]}] · heard ${span}`
+      let row = 0; while (row < 4 && x - last[row] < 170) row++; last[row] = x; const y = lineY + row * 24, c = WARM[s.what]
+      g.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},.65)`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, T0); g.lineTo(x, T0 + SH + 12); g.stroke()
+      g.font = '600 12px sans-serif'; g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; g.textAlign = 'center'; g.fillText(text, Math.max(L0 + 80, Math.min(W - R0 - 95, x)), y)
+    }
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '12px sans-serif'; g.fillStyle = '#7f8796'; g.fillText(`time →  (${duration.toFixed(1)} s, peak ${peak.toFixed(2)})`, L0, H - 6)
+    return {peak: +peak.toFixed(3), odd, duration, took: Math.round(performance.now() - began), pcm: btoa(text), png: canvas.toDataURL('image/png'), range}
+  }, {segs, duration, from, to, marks, kinds, PRE})
+  const data = Buffer.from(got.pcm, 'base64'), head = Buffer.alloc(44); head.write('RIFF', 0); head.writeUInt32LE(36 + data.length, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(2, 22); head.writeUInt32LE(32000, 24); head.writeUInt32LE(32000 * 4, 28); head.writeUInt16LE(4, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(data.length, 40)
+  await writeFile(out + '/walk.wav', Buffer.concat([head, data])); await writeFile(out + '/walk.png', Buffer.from(got.png.split(',')[1], 'base64'))
+  console.log(`${from}–${to} m, ${got.duration.toFixed(1)} s, computed in ${(got.took / 1000).toFixed(1)} s. The loudest sample is ${got.peak}.` + (here.length ? ' ' + here.map(s => `${s.what} [${s.at[0]}, ${s.at[1]}] heard ${got.range[s.what] ? (got.range[s.what][0] === got.range[s.what][1] ? 'at ' + got.range[s.what][0] : got.range[s.what].join('–')) + ' m' : 'nowhere'}`).join('; ') : ' No sound stands here.'))
+  if (got.odd) throw new Error('there are samples that are no numbers'); if (!(got.peak < .99)) throw new Error('too loud')
+  failed = false
+} finally { await browser.close() }
+process.exit(failed ? 1 : 0)

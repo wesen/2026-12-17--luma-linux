@@ -53,16 +53,19 @@ export default {
   light: {
     mirror: [[2262, 0], [2274, 1], [2308, 1], [2320, 0]],
     //        m    turn   high power mist
-    sky:   [[2160, 64.83, 10.17, .94, .67],
+    // It begins with the light of the snow and ends with the light of the Dark, so that the day never goes back.
+    sky:   [[2090, 61, 8.5, .98, .66],
+            [2160, 64.83, 9, .94, .67],
             [2255, -70,   6,     .95, .8],
             [2380, -70,   5.8,   .95, .85],
             [2420, -25,   5.5,   .62, 1.1],
             [2455, 22,    5.2,   .36, 1.4],
             [2470, 40,    6.5,   .18, 1.58],
-            [2480, 49.52, 15.18, .18, 1.19]],
-    moods: [[2160, 'usual'], [2170, 'warm'], [2205, 'warm'], [2230, 'violet'], [2260, 'violet'],
+            [2525, 24,    24,    .11, 2.1],
+            [2560, 12,    29,    .07, 2.45]],
+    moods: [[2090, 'white/line'], [2140, 'warm'], [2205, 'warm'], [2230, 'violet'], [2260, 'violet'],
             [2290, 'evening'], [2375, 'evening'], [2410, 'late'], [2440, 'late'],
-            [2470, 'nightfall'], [2480, 'nightfall']],
+            [2470, 'nightfall'], [2520, 'nightfall'], [2560, 'dark/gloom']],
   },
   moods: {
     warm: { of: 'Vermilion Basin', colors: {
@@ -118,17 +121,26 @@ export default {
     .cover(kit.shingle(), { apart: 1.4, size: [.6, .9], dense: ({ way }) => .5 * by(way, 3), name: 'pebbles', triangles: 420 })
     .rocks(...finds(kit.skull({ size: 1.2 }), kit.jug(), kit.monolith({ height: 1.8 }), kit.shell())),
   models: {
-    bedrolls: ({ kit }) => kit.blankets({ slept: ['rolled', 'rolled', 'rolled', false], wide: 40 }),
+    // The last snow lies in the long shadows behind the white plain. Each patch is smaller than the one before, and a flower comes up through the third one.
+    snow1: ({ kit }) => kit.snowpatch({ wide: 1.7 }),
+    snow2: ({ kit }) => kit.snowpatch({ wide: 1 }),
+    snow3: ({ kit, part, points }) => part('lastsnow').emit(kit.snowpatch({ wide: .6 })).emit(kit.blooms({ height: .4, stems: 3, tint: 'flower', heart: 'sun' }).lift(.05), points([[.05, .02, 40]])),
+    bedrolls: ({ kit }) => kit.blankets({ slept: ['rolled', 'rolled', 'rolled', false], wide: 40, handle: 90 }),
     cart: ({ kit }) => kit.cart(),
     theirhat: ({ kit, part, points }) => part('theirhat').emit(kit.boulder({ size: .5 })).emit(kit.hat({ ribbon: 'red' }).lift(.4), points([[0, 0, 0]])),
   },
   things: [
+    ['snow1', [2116.5, -2.7, 12], { seen: 90 }],
+    ['snow2', [2123.5, 2.2, -30], { seen: 80 }],
+    ['snow3', [2130.5, -1.6, 20], { seen: 70 }],
     // The three who are always one step ahead have stopped here. Their fire still burns (cast.js), and one should see from the trail that they cannot be far.
     ['cart', [2293.5, -16.9, 215], { seen: 130, room: 1.2 }], ['theirhat', [2290.7, -15.4, 30], { seen: 70, room: .6 }], ['bedrolls', [2287.6, -16.4, 40], { seen: 100, room: 1.6 }],          // three are rolled up. The fourth one lies there, and beside it stands the cup from the snow
     ['hull', [2208, -27, 60], { seen: 220, room: 8 }],
     ['ribs', [2290, -18, 28], { size: .9, seen: 240, room: 5 }],
     ['fewribs', [2368, 21, 110], { seen: 180, room: 4 }],
   ],
+  // The fire still burns under the ribs, and the cup from the snow stands beside the fourth blanket.
+  sounds: [{ at: [2292.2, -15.7], what: 'fire' }, { at: [2287.1, -14.2], what: 'tea' }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [2262, 2, 'They did not die here by accident. Each of them walked here when it was time, to lie with the others. The oldest of us stood before them for long, and then asked us to go slowly for a while.'],

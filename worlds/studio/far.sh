@@ -2,15 +2,18 @@
 # Runs a tool that needs a browser on another computer, in a mirror of this folder at the same path, and brings its pictures back. From worlds/:
 #   studio/far.sh setup                                                              once: makes the mirror, with the Node and the Chrome of this computer in .tools/, and brings a Firefox for Playwright. Nothing is installed in its system
 #   studio/far.sh studio/night.mjs ../tmp/night 2 --hour 22 queue:9 wardrobe:5       the tool, the folder for its pictures below ../tmp, and everything else as usual
+#   studio/far.sh run test/page.mjs                                                  a test without pictures. What it needs from dist/ has to be built here first (node build.mjs)
 # Several of them can run at the same time, each with a folder of its own. HOST is the other computer (uu).
 # Only for tools in which the pictures count. What measures time (test/hitches.mjs, test/visit-cost.mjs) says something about the other graphics card there.
 set -e -o pipefail; cd "$(dirname "$0")/.."; W=$PWD; ROOT=$(dirname "$W"); HOST=${HOST:-uu}; far() { ssh -o BatchMode=yes -o ConnectTimeout=10 "$HOST" "$@"; }; R=$(printf %q "$ROOT")
 mirror() { mkdir -p "$ROOT/tmp"; flock "$ROOT/tmp/.far" rsync -a --delete --exclude=/.git --exclude=/.studio --exclude=/tmp --exclude=/.tools "$ROOT/" "$HOST:$ROOT/"; }
 case $1 in
   ''|-h|--help) sed -n '2,/^set -e/p' "$0" | grep '^#'; exit 1;;
+  run)
+    shift; mirror; far "cd $R/worlds && PATH=$R/.tools/node/bin:\$PATH PYTHONPATH=$R/.tools/py CHROME_ARGS=--use-angle=gl-egl nice -n 10 node --no-warnings --import ./studio/far.mjs $(printf '%q ' "$@")"; exit;;
   setup)
     far "[ ! -e $R ] || [ -d $R/.tools ]" || { echo "$HOST has a folder $ROOT that is no mirror. Look at it first: a mirror deletes what is not here."; exit 1; }
-    far "mkdir -p $R/.tools/node/bin $R/tmp"; rsync -a --delete "$(dirname "$(readlink -f "$(command -v google-chrome)")")/" "$HOST:$ROOT/.tools/chrome/"; rsync -a "$(node -p process.execPath)" "$HOST:$ROOT/.tools/node/bin/node"; mirror
+    far "mkdir -p $R/.tools/node/bin $R/.tools/py $R/tmp"; rsync -a --exclude='*.so' --exclude=__pycache__ "$(python3 -c 'import os, websockets; print(os.path.dirname(websockets.__file__))')" "$HOST:$ROOT/.tools/py/"; rsync -a --delete "$(dirname "$(readlink -f "$(command -v google-chrome)")")/" "$HOST:$ROOT/.tools/chrome/"; rsync -a "$(node -p process.execPath)" "$HOST:$ROOT/.tools/node/bin/node"; mirror
     # A Firefox that a program can lead lies in ~/.cache/ms-playwright. To draw with the graphics card it needs a library of NVIDIA that is not there, so it is unpacked beside it.
     far "cd $R/worlds && PATH=$R/.tools/node/bin:\$PATH node node_modules/playwright-core/cli.js install firefox && cd $R/.tools && { [ -d egl-wayland ] || { apt-get download -qq libnvidia-egl-wayland1 && dpkg-deb -x libnvidia-egl-wayland1_*.deb egl-wayland && rm libnvidia-egl-wayland1_*.deb; }; }"
     # WebKit is what Safari is made of. Four small libraries are missing there, so they are unpacked, too, and put where it looks for them.

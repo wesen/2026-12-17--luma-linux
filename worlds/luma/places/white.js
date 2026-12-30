@@ -42,15 +42,29 @@ export default {
   },
   light: {
     //        m   turn high power mist
-    sky:   [[1702, 'usual'],
+    sky:   [[1716, 50.4, 20.8, .93, .81],
             [1740, 51, 15, .95, .80],
             [1775, 56, 9,  1,   .68],
             [1954, 58, 8,  1,   .60],
             [2050, 60, 8.5, .98, .66],
-            [2128, 'usual']],
-    moods: [[1702, 'usual'], [1730, 'line'], [2090, 'line'], [2128, 'usual']],
+            [2090, 61, 8.5, .98, .66]],          // from here on the next chapter has the light (basin.js)
+    moods: [[1716, 'arrival'], [1724, 'arrival'], [1740, 'line'], [2090, 'line']],
   },
   moods: {
+    // A paler, greyer snow at the threshold, so the cold arrives from the shallows before the blue of the Long White takes over.
+    arrival: {
+      of: 'Glass Tundra',
+      colors: {
+        sky: '9bb8d2', haze: 'eee7e4', sun: 'fff4e0',
+        far: 'b9b7d0', cliff: 'a1a3c1', range: '8086a9', ridge: '5e648d', dark: '343a61', ink: '21264a',
+        lawn: 'd6dce8', turf: 'b8c0d6', under: '7884a6',
+        stone: 'eef1f6', foam: 'f8fafc', slate: '9fa9c0', wood: 'cfd4de',
+        moss: 'd3dbe4', mint: 'eef3f8', petal: 'e6cfd7', flower: 'd49aa8', straw: 'e9e0c9', light: 'fbf8ef',
+      },
+      sunlight: [1.08, .98, .90], shade: [.72, .78, 1.0],
+      dusk: ['929bc2', .58], halo: [-.04, -.08],
+      leafy: 1, hills: 0, clouds: 0,
+    },
     line: {
       of: 'Glass Tundra',
       colors: {
@@ -80,11 +94,16 @@ export default {
   },
   models: {
     darkrock: { make: ({ kit }) => kit.mossrock({ size: 1 }), swap: { stone: 'ink' } },
-    cupwarm: ({ kit }) => kit.warmcup({ size: 1.9 }),          // it stands again at the camp under the ribs, on the bench of Thirty Doors, and beside the fourth blanket
+    // It stands again at the camp under the ribs, on the bench of Thirty Doors, and beside the fourth blanket, and it has the same size everywhere. Here it was half as large again, and strangers saw a bucket.
+    cupwarm: ({ kit, part, points }) => part('served').emit(kit.folded({ wide: .8, deep: .62 }), points([[0, 0, 74]])).emit(kit.warmcup({ size: 1.25 }).lift(.118), points([[.02, 0]])),
   },
   // One sees the harp from the way in, tiny, in the gap at the end of the fold.
   landmarks: { note: { see: 260 } },
   things: [
+    // The last bare footprints come up from the shallows and end at the edge of the white plain.
+    ['barewalk', [1702, .95], { size: 1.0, seen: 60, room: 0, up: .012 }],
+    ['barewalk', [1710, .95], { size: 1.0, seen: 60, room: 0, up: .012 }],
+    ['barewalk', [1718, .85], { size: 1.0, seen: 60, room: 0, up: .012 }],
     // Half-buried dark stones just right of the footprints, a broken seam in the snow.
     ['darkrock', [1754, 3.0], { size: 1.0, seen: 130, room: 1.0 }],
     ['darkrock', [1794, 4.0], { size: 1.3, seen: 150, room: 1.2 }],
@@ -93,8 +112,10 @@ export default {
     ['darkrock', [1910, 3.2], { size: 1.2, seen: 170, room: 1.0 }],
     ['darkrock', [1938, 5.6], { size: 1.4, seen: 170, room: 1.2 }],
     ['darkrock', [1950, 7.2], { size: 1.1, seen: 170, room: 1.0 }],
-    ['cupwarm', [1944, -1.1], { faces: 'way', seen: 190, room: 1.4 }],
+    ['cupwarm', [1944, -1.1, -90], { faces: 'way', seen: 190, room: 1.4 }],
   ],
+  // Nothing but wind and steps, and then, from very close, the tea.
+  sounds: [{ at: [1944, -1.1], what: 'tea', near: .5 }],
   notes: [
     [2078, -1.8, 'Nobody has said a word since yesterday. We are not angry. There is only nothing that has to be said.'],
   ],

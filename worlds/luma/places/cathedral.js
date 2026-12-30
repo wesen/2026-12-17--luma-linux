@@ -26,8 +26,8 @@ export default {
   },
   light: {
     //      m    turn high power mist
-    sky:   [[800, 'usual'], [900, 'usual']],
-    moods: [[800, 'usual'], [802, 'beneath'], [832, 'beneath'], [838, 'glade'], [860, 'glade'], [866, 'beneath'], [894, 'beneath'], [900, 'usual']],
+    sky:   [[778, 'usual'], [920, 'usual']],
+    moods: [[778, 'usual'], [806, 'beneath'], [830, 'beneath'], [840, 'glade'], [858, 'glade'], [868, 'beneath'], [890, 'beneath'], [920, 'usual']],          // the crowns close over twenty-five meters, and not between two steps
   },
   moods: {
     // The crowns close over the path. The shade is dark green; only flecks and the clearing let the sun through.
@@ -56,7 +56,8 @@ export default {
     .herbs(kit.toadstool({ height: .5 }), { around: 'elder', within: 3.4, apart: 1.5, size: [.6, 1.7], dense: .6, reach: 60, name: 'toadstool' })
     .rocks(...finds(kit.nurselog({ length: 5 }), kit.stump({ high: 1.4, wide: 1.3 }), kit.offering(), kit.oldbell({ size: .9 }), kit.shell())),
   models: {
-    hat: { make: ({ kit }) => kit.hat({ ribbon: 'red' }), walls: false },
+    // It is yours ("You forgot your hat"), so it does not look like the pointed ones of the others. Those were taken for a hut, a mushroom or a snail when they lay in the grass. This one everybody recognises. It lies on a stone, a little raised, so that one sees below its brim: nobody is there.
+    hat: { make: ({ kit, part, points }) => part('lost').emit(kit.mossrock({ size: .55 }), points([[-.08, 0, 40]])).emit(kit.sunhat().roll(13).lift(.235), points([[-.03, 0, 160]])), walls: false },
     slate: { make: ({ kit }) => kit.slate({ size: 2.6 }), swap: { stone: 'sun' }, walls: false },
   },
   dress: { litter: { swap: { red: 'stain', wine: 'stain' } }, toadring: { swap: { red: 'flower' } } },
@@ -73,6 +74,8 @@ export default {
   ],
   // The small one has found the hat, and waits there until you have seen it.
   shows: [{ from: 833, to: 848, at: [844.4, 2.5], looks: [846, 4] }],
+  // Under the great crowns before the clearing, water falls into stillness from far above.
+  sounds: [{ at: [808, -3], what: 'drops' }],
   // What those who went ahead have left behind, under small piles of stones.
   notes: [
     [841, 1.9, 'You forgot your hat. We have put it where the sun finds it.'],

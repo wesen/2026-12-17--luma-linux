@@ -28,6 +28,29 @@ export const hat = asks('kit.hat', { size: 1, ribbon: null }, ({ size, ribbon })
     .emit(tied(part('ribbon').shape(band(.205, .022))).lift(.115))
     .emit(tied(end).follow(({ i }) => [.03 - .06 * i, .11, -.2]).tilt(212), times(2))
 })
+// A blanket that somebody has folded three times, so that something can stand on it. high is where its top lies.
+export const folded = asks('kit.folded', { wide: .62, deep: .5, layers: 3, tint: '#c8412c', shade: '#6e2038', fade: '#f0a04c' }, ({ wide, deep, layers, tint, shade, fade }) => {
+  const thick = .038, lay = i => part('fold' + i).marks('agate').grain(.35).tint(tint).shade(shade).fade(fade)
+    .shape(sheet((v, w) => {          // one fold: it goes over the top, around the front edge, and back below
+      const u = w * 2 - 1, over = u < 0 ? 1 : 0, along = Math.abs(u), z = deep * (.5 - along) + .02 * Math.sin(3 * i + 5 * v), soft = .010 * noise(6 * v + 4 * i, 5 * along + i), edge = Math.min(1, 9 * along)
+      return [wide * (v - .5) * (1 - .03 * i) + .012 * Math.sin(7 * along + 2 * i), thick * (i + .5) + (over ? 1 : -1) * .5 * thick * Math.sqrt(1 - (1 - edge) ** 2) + soft, z + (1 - edge) * .012]
+    }, { rows: 14, columns: 22 }))
+  let all = lay(0); for (let i = 1; i < layers; i++) all = all.emit(lay(i).turn(2.5 * (i % 2 ? 1 : -1)))
+  return part('folded').emit(all)
+})
+// A straw hat with a round crown and a wide brim that has been in the rain. Everybody knows it at first sight, also from the side, and also when nobody is below it. Its colors are its own.
+export const sunhat = asks('kit.sunhat', { size: 1, ribbon: '#d8432f', straw: '#f3dca4', dark: '#a8793f' }, ({ size, ribbon, straw, dark }) => {
+  const turn = 2 * Math.PI, wave = a => .022 * Math.sin(2 * a + .7) + .012 * Math.sin(3 * a + 2)          // the brim is not flat any more
+  const brim = sheet((v, w) => { const a = turn * v, r = .17 + .31 * w; return [r * Math.cos(a) * 1.04, .05 - .035 * w * w + wave(a) * w * w, r * Math.sin(a)] }, { rows: 40, columns: 6 })
+  const under = sheet((v, w) => { const a = -turn * v, r = .17 + .31 * w; return [r * Math.cos(a) * 1.04, .036 - .035 * w * w + wave(a) * w * w, r * Math.sin(a)] }, { rows: 40, columns: 6 })
+  const crown = turned([[.182, .04], [.186, .1], [.178, .17], [.15, .222], [.1, .246], [.05, .24], [0, .232]]).sides(30)          // somebody always takes it by the same place, so there is a small dent on top
+  const end = part('streamer').marks('plain').tint(ribbon).shade('wine').fade(ribbon).shape(blade({ length: .3, width: .055, curl: .5, belly: .5 })).sway(1.2)
+  return part('sunhat').size(size).marks('plain').tint(straw).shade(dark).fade(straw).shape(crown)
+    .emit(part('brim').marks('plain').tint(straw).shade(dark).fade(straw).shape(brim)).emit(part('underside').marks('plain').tint(dark).shade('stain').fade(dark).shape(under))
+    .emit(part('lining').marks('plain').tint(dark).shade('stain').fade('stain').shape(turned([[.174, .034], [.155, .15], [.1, .2], [0, .2]]).sides(30)))
+    .emit(part('ribbon').marks('plain').tint(ribbon).shade('wine').fade(ribbon).shape(band(.19, .034)).lift(.085))
+    .emit(end.follow(({ i }) => [.03 - .06 * i, .08, -.2]).tilt(200), times(2))
+})
 // #endregion
 // #region furrow
 // Something long and heavy has been dragged along a walk. It has left a groove, with a bank of loose ground on both sides.
@@ -116,7 +139,6 @@ export const cup = asks('kit.cup', { size: 1, full: false, tint: 'petal', shade:
       .tint(tea).fade('straw').glow(.25).lift(.13))
     .emit(steam, times(2))
 })
-// Somebody has made tea for one who has not come yet. Its colors are its own and do not follow the place, so that one recognizes it: it is the same cup each time.
 // A feather that somebody has lost. It stands on its quill, and bends a little. It has dark bars, a few places where it has come apart, and down at the lower end.
 export const feather = asks('kit.feather', { length: 1, wide: .19, bars: 7, tint: 'foam', bar: 'slate', quill: 'straw', bend: .5 }, ({ length: L, wide, bars, tint, bar, quill, bend }) => {
   const from = .2, spine = u => [bend * .12 * L * Math.sin(2.2 * u), L * u, bend * .3 * L * u * u], splits = [[.37, 1], [.58, -1], [.8, 1]]
@@ -128,6 +150,15 @@ export const feather = asks('kit.feather', { length: 1, wide: .19, bars: 7, tint
   let all = part('feather').emit(part('quill').marks('plain').tint(quill).shade('stain').shape(tube(spine, u => .014 * L * (1.1 - u)).sides(7).steps(24)))
   for (let i = 0; i < n; i++) for (const side of [1, -1]) all = all.emit(part(i % 2 ? 'bar' : 'vane').marks('leaf').tint(i % 2 ? bar : tint).shade(i % 2 ? 'dark' : bar).fade(i % 2 ? bar : tint).shape(vane(side, ...piece(i))).sway(.25))
   return all.emit(part('down').marks('plain').tint(tint).shade(bar).fade(tint).shape(blade({ length: .17 * L, width: .016 * L, curl: 1.9 })).sway(1), aloft(Array.from({ length: 14 }, (_, i) => { const [x, y, z] = spine(.09 + .011 * i); return [x, y, z, i % 2 ? 90 + 9 * i : -90 - 7 * i] })))
+})
+// A flat stone with a hole in it, as one finds them on beaches. It stands on its edge. If the sun is low, its long shadow has a window of light in it.
+export const holestone = asks('kit.holestone', { size: .4, hole: .3, tint: 'stone', shade: 'ridge' }, ({ size: s, hole, tint, shade }) => {
+  const around = 2 * Math.PI
+  return part('holestone').marks('stone').tint(tint).shade(shade).fade(tint).shape(sheet((v, w) => {
+    const a = around * v - Math.PI / 2, c = Math.cos(a), q = Math.sin(a), out = .5 * s * (1 + .13 * Math.sin(a + .9) + .11 * Math.sin(2 * a + 2.4) + .05 * Math.sin(3 * a + .4)), r = .5 * s * hole * (1 + .1 * Math.sin(2 * a + 1)), up = .12 * s          // the hole is never quite in the middle
+    const inner = [r * c * 1.12, up + r * q], outer = [out * c * 1.15, out * q], mid = [0, 1].map(i => (inner[i] + outer[i]) / 2), half = [0, 1].map(i => (outer[i] - inner[i]) / 2), k = Math.cos(around * w), thick = .11 * s * (1 + .2 * Math.sin(2 * a + 1))
+    return [mid[0] + half[0] * k, .44 * s + mid[1] + half[1] * k, thick * Math.sign(Math.sin(around * w)) * Math.abs(Math.sin(around * w)) ** .8]
+  }, { rows: 40, columns: 14 }))
 })
 // Something that the sea has brought: it lies on its side, half in the sand, and sand has washed up against it.
 // colors go over everything that it is made of, one after the other. In quotation marks with a # they come from where it has been, and not from here. Nothing on it shines any more.
@@ -141,7 +172,42 @@ export const found = (thing, how = {}) => {
   return part('found').emit(part('laid').lift(-sunk).emit(washed.turn(turn).roll(0).tilt(lies)))
     .emit(heap(wide * .75, wide * .13).size([1.35, 1, .8]), points([[side * wide * .5, wide * .1]]))
 }
-export const warmcup = asks('kit.warmcup', { size: 1 }, ({ size }) => cup({ size, full: true, tint: '#f2e3c6', shade: '#c8452a', fade: '#ee9a45', tea: '#ff9b42' }))
+// Steam above something hot, as one draws it: three strokes side by side that swing, thin at both ends. It is white everywhere, also where everything else is green. Each is a coil that turns slowly around itself, so the swing climbs upwards.
+const vapour = (high, wide) => part('steam').marks('plain').tint('#fdf8ec').shade('#e6e2de').fade('#fdf8ec').glow(.35)
+  .shape(tube(Array.from({ length: 13 }, (_, k) => { const u = k / 12, r = .02 + .012 * u; return [r * Math.sin(7.5 * u), high * u, r * Math.cos(7.5 * u)] }), u => .0015 + .0085 * Math.sin(Math.PI * u) ** .8).sides(6).steps(30))
+  .follow(({ i }) => { const a = 2.1 * i + .5; return [wide * Math.sin(a), .03 * (i % 2), wide * Math.cos(a)] })
+  .turn(live(({ t, i }) => 140 * i - 46 * t)).size(live(({ t, i }) => [1, .84 + .16 * Math.sin(.9 * t + 2.1 * i), 1]))
+// Somebody has made tea for one who has not come yet. Its colors are its own and do not follow the place, so that one recognizes it: it is the same cup each time.
+// Tall, with a handle that stands out from it, because one has to recognize it from twenty steps away.
+export const warmcup = asks('kit.warmcup', { size: 1 }, ({ size }) => {
+  const a = .61, u = [Math.cos(a), Math.sin(a)]
+  const handle = [[.09, .075], [.17, .082], [.235, .105], [.245, .135], [.21, .168], [.15, .188], [.105, .19]].map(([d, y]) => [d * u[0], y, d * u[1]])
+  const wall = turned([
+    [0, 0], [.084, 0], [.099, .013], [.104, .04], [.106, .058], [.113, .08], [.11, .098], [.12, .12], [.124, .142], [.119, .162], [.128, .184], [.131, .207], [.129, .223],
+    [.141, .233], [.142, .242], [.132, .248], [.116, .242], [.109, .22], [.103, .185], [.099, .145], [.09, .095], [.075, .062], [0, .05],
+  ]).rough(.009, .08).sides(30)
+  return part('cup').size(size).marks('agate').grain(.55).tint('#f2e3c6').shade('#c8452a').fade('#ee9a45')
+    .shape(weld(wall, tube(handle, k => .026 - .008 * Math.sin(Math.PI * k)).sides(10).steps(22).rough(.007, .05)))
+    .emit(part('lip').marks('plain').tint('#b63b25').shade('#7e2a1c').fade('#c8452a').shape(band(.131, .011, { sides: 8 }).rough(.008, .05)).lift(.242))
+    .emit(part('foot').marks('plain').tint('#8f5536').shade('#5e3524').fade('#b06a3a').shape(band(.085, .011, { sides: 8 }).rough(.008, .05)).lift(.009))
+    .emit(part('tea').shape(orb({ size: .21, squash: .06, detail: 2 })).tint('#ff9b42').fade('straw').glow(.3).lift(.221))
+    .emit(vapour(.3, .05).lift(.25), times(3))
+})
+// The cup of somebody who goes ahead of you, by another potter: low and wide, matte cream with a brown lip. full: 1 is full and warm, .2 is what one leaves at the bottom, and 0 is empty.
+export const teacup = asks('kit.teacup', { size: 1, full: 0 }, ({ size, full }) => {
+  const body = turned([[0, .008], [.07, .008], [.075, 0], [.095, 0], [.128, .02], [.138, .06], [.14, .1], [.142, .13], [.156, .155], [.166, .168], [.148, .174], [.14, .158], [.132, .1], [.058, .06], [0, .055]]).rough(.015, .7).sides(22)
+  // The ends of the handle widen and sink into the wall, so it has grown there and does not hang on it.
+  const ear = tube([[.126, .168, 0], [.19, .172, 0], [.218, .11, 0], [.21, .045, 0], [.126, .03, 0]], u => .032 + .012 * (Math.exp(-24 * u) + Math.exp(-24 * (1 - u))) + .005 * Math.sin(u * Math.PI)).sides(8).steps(16)
+  const deep = .062 + .03 * full, across = .13 + .09 * full
+  return part('teacup').size(size).marks('plain').grain(.8).tint('#efdcc0').shade('#c9a06a').fade('#efe0c0').shape(body)
+    .emit(part('handle').tint('#efdcc0').shade('#a97e46').fade('#efe0c0').marks('agate').grain(.8).shape(ear))
+    // Where the thumb has pressed for years, the glaze is worn smooth. And one drop of glaze has run down from the lip.
+    .emit(part('thumbprint').marks('plain').tint('#fff3da').shade('#c9a06a').shape(orb({ size: .05, squash: .3, detail: 2 })).lift(.196).follow(() => [.185, 0, 0]))
+    .emit(part('drip').marks('plain').tint('#fff3da').shade('#c9a06a').shape(tube([[.158, .164, .05], [.156, .12, .048], [.151, .075, .046]], u => .006 * (1 - .6 * u)).sides(6).steps(8)))
+    .emit(part('lip').marks('plain').tint('#a4713c').shade('#7a4a28').shape(turned([[.126, .157], [.152, .157], [.152, .176], [.126, .176]]).sides(22)))
+    .emit(part('tea').where(() => full > 0).shape(orb({ size: across, squash: .09, detail: 2 })).tint('#ff9b42').fade('straw').glow(.3 * full).lift(deep))
+    .emit(vapour(.26, .045).lift(.15).where(() => full > .6), times(3))
+})
 // #endregion
 // #region shoes
 // The shoes of people who have gone on barefoot: one pair for each size. Whoever is small has not put them down properly.
@@ -155,8 +221,8 @@ export const shoes = asks('kit.shoes', { sizes: [1.15, .95, .6], tints: ['stain'
 })
 // #endregion
 // #region blankets
-// Blankets around a fire, with the feet towards it. slept says in which of them somebody has slept. The others lie there as somebody has spread them out, with a warm cup beside them.
-export const blankets = asks('kit.blankets', { slept: [true, true, true, false], sizes: [1, .7, .95, 1], tints: ['red', 'mint', 'slate', 'flower'], wide: 150 }, ({ slept, sizes, tints, wide }) => {
+// Blankets around a fire, with the feet towards it. slept says in which of them somebody has slept. Beside those stands a cup that somebody has drunk. The others lie there as somebody has spread them out, with a warm cup beside them. beside: on which side of the blanket it stands, and handle: where its handle points, so that one sees both from the trail.
+export const blankets = asks('kit.blankets', { slept: [true, true, true, false], sizes: [1, .7, .95, 1], tints: ['red', 'mint', 'slate', 'flower'], wide: 150, beside: .66, handle: 180 }, ({ slept, sizes, tints, wide, beside, handle }) => {
   const mat = box({ width: .84, height: .05, depth: 1.9, edge: .02 }), roll = tube([[-.3, .13, 1.7], [0, .12, 1.72], [.3, .13, 1.7]], .1).sides(10).steps(6)
   // u runs from the feet to the head, and v from one side to the other.
   const used = i => sheet((u, v) => { const far = 1.42 - .62 * v, z = .02 + u * far, out = .2 * u * u * (1 - v), fold = .05 + .11 * Math.abs(Math.sin(5.2 * u + 3.1 * v + 2 * i)) * (.35 + .65 * u) + .05 * noise(4 * u + 9 * i, 5 * v)
@@ -165,21 +231,33 @@ export const blankets = asks('kit.blankets', { slept: [true, true, true, false],
   // Rolled up and tied, ready to go on.
   const rolled = i => part('rolled').size(sizes[i % sizes.length]).marks('agate').grain(.4).tint(tints[i % tints.length]).shade('wine').fade('straw').shape(turned([[0, -.44], [.12, -.44], [.17, -.4], [.18, 0], [.17, .4], [.12, .44], [0, .44]]).sides(20)).lift(.18).tilt(90)
     .emit(part('strap').tint('stain').shade('dark').shape(turned([[.175, -.03], [.195, -.03], [.195, .03], [.175, .03]]).sides(20)), points([[0, 0], [0, 0]]), s => s.lift(({ i }) => [-.22, .22][i]))
+  // The others have drunk theirs, and each cup says whose it is: one leaves a sip at the bottom, the smallest one has knocked it over, and one has rinsed it and turned it over to dry.
+  const drunk = i => [part('a sip left').emit(teacup({ size: 1, full: .2 }).turn(150)), part('knocked over').emit(teacup({ size: 1 }).turn(-110).roll(94).lift(.15)), part('rinsed').emit(teacup({ size: 1 }).turn(200).roll(180).lift(.176))][i % 3]
   return slept.reduce((all, was, i) => { const a = (slept.length > 1 ? i / (slept.length - 1) - .5 : 0) * wide, s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180)
     if (was === 'rolled') return all.emit(rolled(i), points([[-.62 + .1 * (i % 2), .3 + .46 * i, 84 + 9 * (i % 3)]]))
     const bed = part('bed').size(sizes[i % sizes.length]).emit(part('mat').marks('agate').grain(.5).tint('straw').shade('stain').shape(mat).push(.95))
       .emit(part('roll').marks('agate').tint('foam').shade('stone').shape(roll)).emit(part('blanket').marks('agate').grain(.3).tint(tints[i % tints.length]).shade('wine').fade('straw').shape(was ? used(i) : neat))
-    return all.emit(was ? bed : bed.emit(part('edge').tint('foam').shade('stone').shape(turned_)).emit(warmcup({ size: 1.25 }), points([[.66, 1.3]])), points([[.85 * s, .85 * c, a]])) }, part('blankets'))
+    return all.emit(was ? bed.emit(drunk(i), points([[.66, 1.3]])) : bed.emit(part('edge').tint('foam').shade('stone').shape(turned_)).emit(warmcup({ size: 1.25 }), points([[beside, 1.3, handle]])), points([[.85 * s, .85 * c, a]])) }, part('blankets'))
 })
 // #endregion
 // #region bench
 // A plank on two stones, for so many people.
-export const bench = asks('kit.bench', { seats: 2 }, ({ seats }) => {
+// #region snowpatch
+// Snow that has begun to lie, or that is nearly gone: round lobes, white, and blue in the shade.
+export const snowpatch = asks('kit.snowpatch', { wide: 1.2 }, ({ wide }) => {
+  const lobe = (size, seed) => part('lobe').shape(orb({ size, squash: .17, bumps: .1, detail: 2, seed })).marks('plain').tint('#f4f6ff').shade('#a3aee8')
+  return part('snowpatch').emit(lobe(.62 * wide, 3), points([[0, 0, 0]])).emit(lobe(.42 * wide, 5), points([[.4 * wide, .12 * wide, 50], [-.42 * wide, .1 * wide, 130]]))
+    .emit(lobe(.28 * wide, 8), points([[.14 * wide, -.36 * wide, 20], [-.7 * wide, -.06 * wide, 80], [.66 * wide, -.1 * wide, 200]]))
+})
+// #endregion
+
+// of: 'stone' is a slab that somebody has found. 'wood' is a plank that somebody has sawn off, with blunt ends.
+export const bench = asks('kit.bench', { seats: 2, of: 'stone' }, ({ seats, of }) => {
   const long = .35 + .62 * seats
-  const plank = stone({ width: long, height: .11, depth: .42, cuts: 7, block: 7, soft: .03, seed: 5 }).steps(4)
+  const sawn = 1.04 * long, plank = of === 'wood' ? box({ width: .085, height: sawn, depth: .44, edge: .02 }) : stone({ width: long, height: .11, depth: .42, cuts: 7, block: 7, soft: .03, seed: 5 }).steps(4)
   const foot = stone({ width: .34, height: .34, depth: .38, cuts: 10, block: 4, seed: 8 }).steps(3)
   return part('bench')
-    .emit(wooden(part('plank')).shape(plank).lift(.3).roll(-1.5))
+    .emit(of === 'wood' ? wooden(part('plank')).shape(plank).follow(() => [sawn / 2, .36, 0]).roll(88.5) : wooden(part('plank')).shape(plank).lift(.3).roll(-1.5))          // the grain runs along it
     .emit(stony(part('foot')).shape(foot), points([[-long * .34, 0, 20], [long * .34, .02, 80]]))
 })
 // #endregion

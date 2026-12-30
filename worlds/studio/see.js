@@ -2,17 +2,21 @@
 import * as T from '/vendor/three.module.min.js'
 import { Stage, pass, screenPass } from '/lib/stage.js'
 
-const W = 96, H = 60, LAND = .021, WATER = .013
+const W = 96, H = 60; export const LAND = .021, WATER = .013
 const SMALL = `precision highp float;in vec2 xy;out vec4 o;uniform highp sampler2D shapes;uniform vec3 up;
 vec3 unpack(vec2 e){vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x>=0.?1.:-1.,n.y>=0.?1.:-1.);return normalize(n);}
 void main(){vec4 s=texture(shapes,xy);o=vec4(s.z,s.w,dot(unpack(s.xy),up),1.);}`
 const HUES = [[15, 'red'], [44, 'orange'], [68, 'yellow'], [165, 'green'], [198, 'turquoise'], [252, 'blue'], [300, 'violet'], [345, 'pink'], [361, 'red']]
 const hueOf = (r, g, b) => { const most = Math.max(r, g, b), least = Math.min(r, g, b), d = most - least; if (most < 26) return 'black'; if (d / most < .13) return most > 170 ? 'white' : 'grey'; const h = 60 * (most === r ? ((g - b) / d + 6) % 6 : most === g ? (b - r) / d + 2 : (r - g) / d + 4); return HUES.find(([to]) => h < to)[1] }
-let target, program
+let program; const targets = new Map()
+/** What the engine knows about each point of the last picture, from its lower edge to the upper one: the number of what stands there, how far away it is, how much it faces up, and 1. */
+export function known(stage, wide = W, high = H) {
+  const card = Stage.card, e = stage.camera.matrixWorldInverse.elements, raw = new Float32Array(4 * wide * high), size = wide + 'x' + high; if (!targets.has(size)) targets.set(size, new T.WebGLRenderTarget(wide, high, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false })); program ??= screenPass(SMALL, { shapes: { value: null }, up: { value: new T.Vector3() } })
+  pass(program, targets.get(size), { shapes: stage.drawn.B.main.texture[1], up: new T.Vector3(e[4], e[5], e[6]) }); card.readRenderTargetPixels(targets.get(size), 0, 0, wide, high, raw); card.setRenderTarget(null); return raw
+}
 /** pixels: the finished picture, 4 numbers for each point, from top to bottom. Gives shares in percent, and what is remarkable about them. */
 export function see(stage, pixels, w, h) {
-  const card = Stage.card, e = stage.camera.matrixWorldInverse.elements, raw = new Float32Array(4 * W * H); target ??= new T.WebGLRenderTarget(W, H, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false }); program ??= screenPass(SMALL, { shapes: { value: null }, up: { value: new T.Vector3() } })
-  pass(program, target, { shapes: stage.drawn.B.main.texture[1], up: new T.Vector3(e[4], e[5], e[6]) }); card.readRenderTargetPixels(target, 0, 0, W, H, raw); card.setRenderTarget(null)
+  const raw = known(stage)
   const n = { ground: 0, rock: 0, water: 0, near: 0, middle: 0, far: 0, sky: 0 }, hues = {}
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     const q = 4 * (j * W + i), [who, far, flat] = [raw[q], raw[q + 1], raw[q + 2]], p = 4 * (Math.floor((H - 1 - j + .5) / H * h) * w + Math.floor((i + .5) / W * w)), hue = hueOf(pixels[p], pixels[p + 1], pixels[p + 2]); hues[hue] = (hues[hue] ?? 0) + 1

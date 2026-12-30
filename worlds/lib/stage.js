@@ -147,7 +147,7 @@ float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.1+7.)+.13*noise(p*4.3+3.)+.0
 const SHARED = `
 precision highp float;
 uniform vec3 ${NAMES.map(n => 'c_' + n).join(',')};
-uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
+uniform float time,mist,wind,far,waterY,gap;uniform vec4 lamps[12];uniform float reaches[12];uniform vec3 lampHues[12];uniform vec3 lampColor;uniform vec4 planet;uniform float ringed,skySeed,sunPower;uniform vec3 sunDir,eye;
 uniform float lowmist;uniform vec4 pond[16];
 // The hue of a low sun. All of these are 0 by default, and then nothing changes. sunHue and shadeHue: how much redder, greener and bluer than white the sunlight and the shade are.
 // leafy: how much of the sun behind a crown shines through its leaves. dusk: the color of the horizon on the side away from the sun, and how much of it there is. halo: how much more light there is around the sun, far from it and close to it.
@@ -398,12 +398,36 @@ void main(){
     turf=mix(turf,vShade,.30*(1.-smoothstep(.02,.02+fwidth(vP.y*3.)*1.2,abs(fract(vP.y*3.+.4*k)-.5)))*step(.38,noise(g*1.7+20.)));
     turf=mix(turf,mix(c_mint,c_moss,.5),.75*smoothstep(.34,.60,wet));
     tint=mix(turf,rock,bare);shade=mix(vShade,mix(c_ridge,c_slate,.35),bare);
-    float walked=clamp(vAt.x-1.,0.,1.),pressed=0.;
+    float walked=clamp(vAt.x-1.,0.,1.),pressed=0.,torn=0.,laid=0.,gap=0.,own=0.,rimmed=0.;
     // In the long world (../luma/vast.js) a corner says how far the way is, 100 + meters to the right, how wide it is, and after how many meters it comes. The width stands where other land has its wetness, so nothing is wet there. All of these are
     // straight lines between the corners, so the edge of the trail is smooth although the corners are a meter apart. vPace.y: how well the ground keeps footprints. More than 3 meters from the way nobody needs these two. There they are the two numbers of climbAt() in ../luma/valley.js, and 10 is added to the second one.
     if(vAt.x>50.){
-      float off=vAt.x-100.,far_=length(eye-vP),fine=1.-smoothstep(9.,24.,far_);walked=clamp(.46-(abs(off)+vAt.y)*.62,0.,.95);
-      if(vPace.y>.01&&abs(off)<2.2)for(int i=0;i<3;i++){           // three have walked here before, each in a line of their own
+      bool planks=vAt.x>600.;float off=vAt.x-(planks?1100.:100.),far_=length(eye-vP),fine=1.-smoothstep(9.,24.,far_);walked=clamp(.46-(abs(off)+vAt.y)*.62,0.,.95);
+      { float side_=2.+5.*step(0.,off),tuft=smoothstep(.50,.74,noise(vec2(vPace.x*.9,side_*3.1))),q=vPace.x*(8.+3.*noise(vec2(vPace.x*.5,side_)))+3.2*(abs(off)+vAt.y)*(noise(vec2(vPace.x*1.3,side_+4.))-.5)*8.,h=hash(vec2(floor(q),side_));
+        torn=fine*(.62*tuft*step(.25,h)*h*(1.-2.*abs(fract(q)-.5))+.55*noise(g*2.7+2.)+.30*noise(g*8.1+4.)-.42); }          // here and there a tuft of grass hangs over the edge, and the rest of it is worn by feet
+      // A walk of boards over sand. Each lies a little askew, some are gone (vPace.y: how many are left), and the sand drifts over them.
+      if(planks&&abs(off)<1.4){
+        float q=vPace.x/.215,id0=floor(q),aa=fwidth(vPace.x)+.004;vec2 on=vec2(0.);
+        for(int i=-1;i<2;i++){
+          float id=id0+float(i),y=(q-id-.5)*.215+off*(hash(vec2(id,1.5))-.5)*.085,x=off-(hash(vec2(id,2.5))-.5)*.20,half_=.60+.13*hash(vec2(id,3.5));
+          float in_=(1.-smoothstep(.088-aa,.088+aa,abs(y)))*(1.-smoothstep(half_-aa,half_+aa,abs(x)))*step(hash(vec2(id,4.5)),vPace.y);
+          if(in_>laid){laid=in_;own=hash(vec2(id,5.5));on=vec2(x,y);}
+        }
+        float drift=smoothstep(.52,.60,noise(g*.62+3.)+.34*smoothstep(.45,1.15,abs(off)/.66)-.10+.05*noise(g*9.));laid*=1.-drift;
+        gap=(1.-smoothstep(.60,.70,abs(off)))*(1.-laid)*(1.-drift)*.9;
+        rimmed=laid*fine*(.55*step(.60,noise(vec2(on.y*95.,on.x*1.7+own*37.)))+1.5*(1.-smoothstep(.010,.017,length(vec2(abs(abs(on.x)-.46),abs(on.y)-.035)))));
+      }
+      // A path that somebody has paved, and that nobody has repaired since. How many of its stones are still there: -vPace.y
+      if(vPace.y<-.01&&abs(off)<2.4){
+        vec2 s=vec2(vPace.x,off)/vec2(.66,.52)+.16*(vec2(noise(g*2.7),noise(g*2.7+9.))-.5),c=floor(s),mine=vec2(0.),spot=vec2(0.);float d1=9.,d2=9.;
+        for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 id=c+vec2(i,j),at=id+.5+.33*(2.*vec2(hash(id+.5),hash(id+7.5))-1.);float d=length(at-s);if(d<d1){d2=d1;d1=d;mine=id;spot=at;}else d2=min(d2,d);}
+        // Whether a stone is there is decided once for the whole stone, with the width that the trail has in its middle (the same waves as in Hill of ../luma/vast.js).
+        vec4 waves=sin(vec4(vPace.x,spot.x*.66,vPace.x,spot.x*.66)*vec4(.35,.35,.83,.83));float half_=floor(20.*-vAt.y/(1.+.3*waves.x+.2*waves.z)+.5)/20.*(1.+.3*waves.y+.2*waves.w);
+        float edge=d2-d1,aa=fwidth(edge)+.01,out_=abs(spot.y)*.52/max(half_,.1);
+        float there=step(hash(mine+3.5),min(1.,-vPace.y*(1.04-.62*smoothstep(.55,1.05,out_))))*step(out_,1.12);
+        laid=there*smoothstep(.085-aa,.085+aa,edge);rimmed=laid*(1.-smoothstep(.105,.125+aa,edge))*fine;gap=there*(1.-smoothstep(.085-aa,.085+aa,edge));own=hash(mine+11.5);
+      }
+      if(vPace.y>.01&&!planks&&abs(off)<2.2)for(int i=0;i<3;i++){           // three have walked here before, each in a line of their own
         float k=float(i),m=vPace.x/.74+k*.37,id=floor(m),line=(k-1.)*.46+.30*sin(vPace.x*.045+k*2.1)+.10*sin(vPace.x*.23+k*5.);
         vec2 d=vec2((fract(m)-.5)*.74,off-line-(mod(id,2.)-.5)*.19),sole=(d-vec2(.045,0.))/vec2(.092,.047),heel=(d+vec2(.088,0.))/vec2(.044,.034);
         pressed=max(pressed,mix(.5*(1.-smoothstep(.12,.30,abs(d.y))),(1.-smoothstep(.7,1.2,min(dot(sole,sole),dot(heel,heel))))*step(.07,hash(vec2(id,k+3.))),fine)*vPace.y);
@@ -415,8 +439,14 @@ void main(){
       }
     }
     if(walked>.05){                                         // without it, chance alone never makes a trail
-    float worn=walked*(1.-side)+(vAt.x>50.?.24*(noise(g*.40+9.)-.5)+.02*(noise(g*7.+4.)-.5):.20*(noise(g*2.3+9.)-.5)+.10*(noise(g*7.+4.)-.5)),dust=smoothstep(.34,.52,worn)*(1.-smoothstep(.58,.62,wet));   // a trail: pale and trodden, with a dark rim
-    vec3 way=mix(c_wood,vTip,.30);way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn))*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);}
+    float worn=walked*(1.-side)+(vAt.x>50.?.24*(noise(g*.40+9.)-.5)+.02*(noise(g*7.+4.)-.5):.20*(noise(g*2.3+9.)-.5)+.10*(noise(g*7.+4.)-.5)),dust=smoothstep(.34,.52,worn)*(1.-smoothstep(.58,.62,wet)),rim=smoothstep(.24,.32,worn)*(1.-smoothstep(.34,.44,worn));   // a trail: pale and trodden, with a dark rim
+    vec3 way=mix(c_wood,vTip,.30);
+    if(vAt.x>50.){worn-=.17*torn;float aa=max(.012,fwidth(worn));dust=smoothstep(.43-aa,.43+aa,worn);rim=smoothstep(.36,.42,worn)*(1.-dust)*smoothstep(.05,.20,dot(abs(way-tint),vec3(.3333)));{ float bare_=1.-min(1.,-1.4*min(vPace.y,0.));dust*=bare_;rim*=bare_; }
+      // Small stones lie on it, each with a dark lower side. They tell the eyes how far away the ground is.
+      vec2 p=g*3.3,id=floor(p);float r=hash(id+5.5);if(r>.80){vec2 d=(fract(p)-.5-.22*(2.*vec2(hash(id+1.5),hash(id+2.5))-1.))/vec2(1.45,1.);float big=.07+.13*hash(id+8.5),l=length(d),low=length(d-vec2(0.,.03));float a=fwidth(l)+.004;way=mix(way,vShade,.55*(1.-smoothstep(big-a,big+a,low)));way=mix(way,mix(c_slate,vTip,.35+.5*hash(id+4.5)),1.-smoothstep(big*.86-a,big*.86+a,l));}}
+    way=mix(way,vShade,.14*step(.70,noise(g*8.+3.)));tint=mix(tint,vShade,.40*rim*(1.-side)*step(.01,vAt.x-1.));tint=mix(tint,way,dust*.88);shade=mix(shade,mix(vShade,vTip,.35),dust*.7);}
+    if(vAt.x>600.&&laid+gap>0.){vec3 board=mix(mix(vTip,c_wood,.5),c_slate,.12+.46*own);board=mix(board,mix(vShade,c_ridge,.5),min(.85,.5*rimmed));tint=mix(tint,mix(vShade,c_ridge,.7),.8*gap);shade=mix(shade,shade*.72,gap);tint=mix(tint,board,laid);shade=mix(shade,mix(vShade,board,.38),laid);}
+    else if(laid+gap>0.){vec3 slab=mix(mix(c_wood,c_slate,.22+.70*own),c_petal,.22*step(.74,own));slab=mix(slab,vShade,.15*step(.64,noise(g*vec2(9.,3.)+own*40.))+.42*rimmed);tint=mix(tint,mix(c_moss,vShade,.55),.85*gap);tint=mix(tint,slab,laid);shade=mix(shade,mix(vShade,slab,.35),laid);}
     tint=mix(tint,mix(vShade,c_ridge,.45),.72*pressed);shade*=1.-.30*pressed;
     river=smoothstep(.605,.64,wet);bank=smoothstep(.55,.60,wet)*(1.-smoothstep(.615,.65,wet));
   }
@@ -445,7 +475,7 @@ void main(){
   }
   else if(look==16.){                                      // crown: leaves over leaves. grain says how many have room on a meter. When they get smaller than nine pixels, leaves of twice the size take over, first here, then there. So far foliage is as rough as if the same brush had dabbed it
     float cube=1./(vData.y*max(1e-6,-(viewMatrix*vec4(vP,1.)).z*perPixel)),step_=max(0.,floor(log2(9./cube)+.8*(noise(q*.9+3.)-.5)+.5));vec3 turn_;vec4 leaf_=crown(vLocal*vData.y*exp2(-step_)+vData.x*9.,n,turn_);
-    if(leaf_.x<0.){if(dot(n,v)<.45)discard;tint=mix(tint,shade,.75);shade*=.62;}          // gaps at the edge let the sky through, so nobody sees that the body below is smooth
+    if(leaf_.x<0.){tint=mix(tint,shade,.75);shade*=.62;}          // between the leaves it is dark. No hole: the round of distances before this one would not know of it, and what nobody paints stays black and has no distance
     else{vec3 deep_=mix(shade,tint,.42*leaf_.w+.30*smoothstep(.3,1.,leaf_.y));tint=mix(mix(tint,shade,.34*leaf_.z),vTip,.42*leaf_.w*smoothstep(.35,1.,leaf_.y));shade=mix(deep_,shade*.72,.8*(1.-smoothstep(.05,.45,leaf_.y)));n=normalize(n+turn_*.9);}
   }
 
@@ -488,11 +518,13 @@ void main(){
   float rim=pow(1.-max(0.,dot(n,v)),3.);
   c+=rim*mix(c_haze,c_sun,.5)*.20*(.3+.7*sky)*(look==6.?.25:1.);
   // #endregion
-  float dark=1.-.72*smoothstep(.10,.42,dot(c_sky,vec3(.3,.59,.11)));vec3 lampSum=vec3(0.);
-  for(int i=0;i<12;i++){vec3 d=lamps[i].xyz-vP;float r=length(d);if(lamps[i].w<=0.||r>4.)continue;
-    float w=lamps[i].w*pow(1.-r/4.,2.)*(.35+.65*smoothstep(-.1,.5,dot(n,d/max(r,.01))));lampSum+=lampColor*w*1.5;}
+  float dark=1.-.72*smoothstep(.10,.42,dot(c_sky,vec3(.3,.59,.11)));vec3 lampSum=vec3(0.);float fire_=0.,all_=0.;
+  for(int i=0;i<12;i++){vec3 d=lamps[i].xyz-vP;float r=length(d),far_=4.*reaches[i];if(lamps[i].w<=0.||r>far_)continue;
+    float w=lamps[i].w*pow(1.-r/far_,2.)*(.35+.65*smoothstep(-.1,.5,dot(n,d/max(r,.01))));lampSum+=lampHues[i]*w*1.5;all_+=w;if(reaches[i]>1.)fire_+=w;}
   vec3 lamps_=.9*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark,mine_=vec3(0.);
-  c+=(tint*.9+.03)*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark;
+  // Firelight covers up what color a thing has: even blue sand is orange beside a fire. Light alone can only add, so close to it some of the blue goes away as well.
+  if(fire_>0.)c*=mix(vec3(1.),vec3(1.06,.90,.52),.85*fire_/(1.+fire_));
+  c+=(mix(tint,vec3(.66),fire_>0.?.6*fire_/all_:0.)*.9+.03)*lampSum/(1.+.9*dot(lampSum,vec3(.33)))*dark;
   //OWN
   vec3 lamp=mix(tint*.95,vTip*1.08,smoothstep(.35,.95,max(0.,dot(n,v))));lamp*=mix(1.,.80,smoothstep(.3,.9,fract(vAt.y*8.+.5)*step(.001,glow)));
   c=mix(c,lamp*(1.+.25*glow),clamp(glow*1.2,0.,1.));
@@ -812,7 +844,7 @@ export class Stage {
     const U = this.U = {
       ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
       time: uni(0), mist: uni(1), wider: uni(1), wind: uni(1), windTurn: uni(new T.Vector2(1, 0)), windLean: uni(new T.Vector2()), unlined: uni(0), far: uni(1), waterY: uni(-99), gap: uni(4), perPixel: uni(.002), widen: uni(0), sunDir: uni(new T.Vector3(0, 1, 0)), eye: uni(new T.Vector3()),
-      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), starry: uni(0), canopy: uni(0), lowmist: uni(0), pond: uni(Array.from({ length: 16 }, () => new T.Vector4())), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
+      lamps: uni(Array.from({ length: 12 }, () => new T.Vector4(0, 0, 0, 0))), reaches: uni(new Float32Array(12).fill(1)), lampHues: uni(Array.from({ length: 12 }, () => new T.Vector3(1, .7, .3))), lampColor: uni(new T.Vector3(1, .7, .3)), steps: uni(Array.from({ length: 24 }, () => new T.Vector3())), tread: uni(0), planet: uni(new T.Vector4()), ringed: uni(1), skySeed: uni(0), sunPower: uni(1), sunHue: uni(new T.Vector3()), shadeHue: uni(new T.Vector3()), dusk: uni(new T.Vector4()), halo: uni(new T.Vector2()), leafy: uni(0), clouds: uni(0), starry: uni(0), canopy: uni(0), lowmist: uni(0), pond: uni(Array.from({ length: 16 }, () => new T.Vector4())), clearings: uni(Array.from({ length: 8 }, () => new T.Vector4())), ridge: uni(null), ridgeAt: uni(new T.Vector4()), shadowMap: uni(sunMap.depthTexture), sunView: uni(new T.Matrix4()), mirror: uni(0), order: uni(0), usual: uni(Array(16).fill(1)), focus: uni(new T.Vector3()), shadowing: uni(new T.Vector3(1, 1, 0)), skyline: uni(1), rise: uni(1),
     }
     // tailor(): a kind of stage that has other wishes changes the programs here, before they are built (../luma/eyes.js).
     const common = this.common = { glslVersion: T.GLSL3, side: T.DoubleSide }
@@ -1087,9 +1119,9 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       const g = new T.InstancedBufferGeometry()
       if (shape.label === 'cast') { this.poured ??= new Copied(this, ROWS); g.setIndex(cornersFor(shape.levels[0].form).index); g.boundingSphere = new T.Sphere(new T.Vector3(0, (shape.high + shape.low) / 2, 0), Math.hypot(shape.wide, (shape.high - shape.low) / 2)) } else
       if (bends(shape)) this.mold(shape, { geometry: g }); else {
-        const was = lap('surface of ' + nodes[0].name), data = shape.mesh(); lap(was)
+        const was = lap('surface of ' + nodes[0].name), data = shape.mesh(), rough = this.roughly?.(data, nodes); lap(was)
         g.setAttribute('position', new T.BufferAttribute(data.position, 3)); g.setAttribute('normal', new T.BufferAttribute(data.normal, 3))
-        g.setAttribute('along', new T.BufferAttribute(data.along, 1)); g.setAttribute('across', new T.BufferAttribute(data.across, 1)); g.setIndex(new T.BufferAttribute(data.index, 1))
+        g.setAttribute('along', new T.BufferAttribute(data.along, 1)); g.setAttribute('across', new T.BufferAttribute(data.across, 1)); g.setIndex(new T.BufferAttribute(rough?.index ?? data.index, 1)); if (rough) { g.setDrawRange(0, data.index.length); g.rough = rough.levels }          // for far away: the same corners, and fewer triangles between them (../luma/vast.js)
         if (shape.label !== 'patch') g.setAttribute('pace', new T.BufferAttribute(paces(data), 2))
       }
       mesh = sheer(new T.Mesh(g, this.surface)); mesh.frustumCulled = false; this.meshes.set(shape, mesh); this.copies.add(mesh); if (shape.label === 'cast') { mesh.visible = false; mesh.forms = {} }
@@ -1219,7 +1251,7 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
     this.sent = this.orders = 0
     if (this.blocks) { const { position: e } = this.stand; this.blocks.choose(e.x, e.z, this.pixelAt(this.high) / FINE) }
     for (const [shape, mesh] of this.meshes) {
-      const n = mesh.nodes.length, g = mesh.geometry, each = g.index.count / 3
+      const n = mesh.nodes.length, g = mesh.geometry, each = (g.rough?.[0].count ?? g.index.count) / 3, eyes = g.rough && this.held_?.position
       if (!mesh.visible && !mesh.forms) continue
       if (mesh.forms && mesh.nodes[0]?.block?.off) { this.poured.leave(mesh, this.groupOf(name)); continue }          // a large square stands for its small ones, or the other way round
       if ((!Stage.sieves || bends(shape)) && !mesh.forms) { this.sent += n * Math.min(g.index.count, g.drawRange.count) / 3; this.orders++; continue }
@@ -1241,12 +1273,14 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
       if (set.of !== g || set.room !== mesh.room) { set.g.setIndex(g.index); this.instance(set.g, [], mesh.room); set.look = null; set.of = g; set.room = mesh.room }
       for (const k in a) if (set.g.attributes[k] !== a[k] && !ROWS.some(([row]) => row === k)) set.g.setAttribute(k, a[k])          // the surface itself is the same, and it is on the card only once
       if (set.look !== look || set.news !== mesh.news || set.n !== n) {
-        let k = 0
-        for (let i = 0; i < n; i++) if (seen(i)) { for (const [row, size] of ROWS) { const from = a[row].array, to = set.g.attributes[row].array; for (let c = 0; c < size; c++) to[k * size + c] = from[i * size + c] } k++ }
+        let k = 0; set.near = Infinity
+        for (let i = 0; i < n; i++) if (seen(i)) { if (eyes) { const o = 4 * i, X = A[o] * x + A[o + 1] * y + A[o + 2] * z + A[o + 3], Y = B[o] * x + B[o + 1] * y + B[o + 2] * z + B[o + 3], Z = C[o] * x + C[o + 1] * y + C[o + 2] * z + C[o + 3]; set.near = Math.min(set.near, Math.hypot(X - eyes.x, Y - eyes.y, Z - eyes.z) - radius * Math.hypot(A[o], B[o], C[o])) } for (const [row, size] of ROWS) { const from = a[row].array, to = set.g.attributes[row].array; for (let c = 0; c < size; c++) to[k * size + c] = from[i * size + c] } k++ }
         for (const [row, size] of ROWS) { const q = set.g.attributes[row]; q.clearUpdateRanges(); q.addUpdateRange(0, k * size); q.needsUpdate = true }
         set.g.instanceCount = k; set.look = look; set.news = mesh.news; set.n = n
       }
-      this.sent += set.g.instanceCount * each; this.orders += set.g.instanceCount > 0; mesh.whole = g; mesh.geometry = set.g; mesh.visible = set.g.instanceCount > 0
+      // From afar, two corners may become one if they are closer together than three thousandths of the distance to the nearest copy (roughly() in ../luma/vast.js).
+      let part = null; if (g.rough) { let l = 0; if (eyes) while (g.rough[l + 1]?.cell <= .003 * set.near) l++; part = g.rough[l]; if (set.g.drawRange.start !== part.from || set.g.drawRange.count !== part.count) set.g.setDrawRange(part.from, part.count) } else if (set.g.drawRange.count !== Infinity) set.g.setDrawRange(0, Infinity)
+      this.sent += set.g.instanceCount * (part ? part.count / 3 : each); this.orders += set.g.instanceCount > 0; mesh.whole = g; mesh.geometry = set.g; mesh.visible = set.g.instanceCount > 0
     }
     for (const g of [this.charted, this.planted]) if (g) { const q = g.choose(g === this.charted && name === 'eye' && this.settings.through ? this.camera : camera, this.groupOf(name), this.high);          // whoever looks at what another camera sees still wants to see the land
       this.sent += q.triangles; this.orders += q.orders }
@@ -1294,7 +1328,8 @@ vec3 air(vec3 c,vec3 p){float a=airAmount(p);return mix(c,${mine.haze ? 'hazeOf(
   }
 
   // Light goes along with what carries it.
-  shine() { const off = this.settings.without.includes('lamps'); this.lit.forEach(({ node: n, strength }, i) => this.U.lamps.value[i].set(n.matrix[12], n.matrix[13], n.matrix[14], off ? 0 : n.paint.glow * strength)) }
+  // All lamps share one color, the one of the place. A light with a reach is a fire: it has the color of its flame, it is stronger, its light goes farther, and it is never quite still.
+  shine() { const off = this.settings.without.includes('lamps'), at = this.U.time.value; this.lit.forEach(({ node: n, strength }, i) => { const reach = n.paint.reach ?? 1, hue = this.U.lampHues.value[i].copy(this.U.lampColor.value); this.U.reaches.value[i] = reach; if (reach > 1) { const [r, g, b] = color(n.paint.tint ?? 'flower', this.palette); hue.set(.5 * r + .5, .5 * g + .28, .5 * b + .06); strength *= 1.6 * reach } this.U.lamps.value[i].set(n.matrix[12], n.matrix[13], n.matrix[14], off ? 0 : n.paint.glow * strength * (reach > 1 ? 1 + .10 * Math.sin(7.3 * at + i) + .06 * Math.sin(19 * at + 2 * i) : 1)) }) }
 
   dress(node) {
     const p = node.paint, tint = p.tint ?? 'stone', region = this.settings?.regions ? Math.min(this.palettes.length - 1, this.regionAt(node.matrix[12], node.matrix[14])) : 0, pal = this.settings?.regions ? this.palettes[region] : this.palette, cast = this.settings && node.shape?.label === 'cast'          // true light has no settings here, and takes a cast as a usual surface with colors of its own (trace.js)

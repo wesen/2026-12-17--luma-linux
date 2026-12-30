@@ -139,6 +139,8 @@ export const NOTES = Object.values(places).flatMap(p => p.notes ?? []).map(([met
 
 // The giant lies at the edge of the water, ahead of whoever comes to the shore and a little to the right, beside the rising sun. It looks at the way.
 const giant = (() => { const w = wayAt(LENGTH - 52), s = Math.sin(w.turn), c = Math.cos(w.turn), x = w.x - 62 * s + 24 * c, z = w.z - 62 * c - 24 * s, to = wayAt(LENGTH - 30); return [x, z, Math.atan2(to.x - x, to.z - z) * 180 / Math.PI] })(), HEARTH = facing(LENGTH - 40, 9, 15)
+/** Their camp. Its fire lights the ground around it, up to so many times four meters. */
+const campfire = () => kit.camp().edit('flame', f => f.reach(2))
 /** Where its fire burns. Four blankets lie around it, and in three of them somebody has slept. */
 const FIRE = (([x, z, turn]) => { const s = Math.sin(turn * Math.PI / 180), c = Math.cos(turn * Math.PI / 180); return [x + .9 * c + 3.1 * s, z - .9 * s + 3.1 * c, turn] })(HEARTH)
 /** Where the way ends in the sea, and which way one looks there. Those who went ahead stand in a row in the shallow water. Between the second and the third there is room for one more. */
@@ -195,7 +197,8 @@ export const PLACES = (() => {
     .emit(calf(.42), points(around(c, [[3, 4, 40], [14, -4, 215], [-10, 13, 0]]))).emit(kit.picker().act(sitOn('plate', { rest: [4, 12] })), points(around(c, [[1, 2], [4, -3], [-3, 5], [9, 0], [-8, 8], [13, -7], [16, 4], [-12, -4]])))) }
   // On the crest, where one comes over the hill: long legs, long necks, and nobody takes them for stones. They eat, and when somebody comes too close, their ears open like petals.
   { const c = beside(415, -14), family = (size, how) => kit.fanneck({ size }).as('fanneck').act(shy('traveler', { within: 9 }), graze({ range: 5, eat: [6, 15], ...how }), away('fanneck', 1.7, 4))
-    live_('early herd', 415, c, 13, () => part('early herd place').emit(family(1.55), points(around(c, [[0, 0, 70], [5.5, 3, 250]]))).emit(family(1.25), points(around(c, [[-4.5, 4, 120], [2.5, -5, 20]]))).emit(family(.8, { range: 3, eat: [3, 7] }), points(around(c, [[1.6, 1.8, 90], [-2.8, 2, 300]]))), { see: 190 }) }
+    live_('early herd', 415, c, 13, () => part('early herd place').emit(family(1.55), points(around(c, [[0, 0, 70]]))).emit(kit.fanneck({ size: 1.6 }).as('fanneck').act(shy('traveler', { within: 9 })), points(around(c, [[8, 2, 30]])))          // one of them keeps watch while the others eat
+     .emit(family(1.25), points(around(c, [[-4.5, 4, 120], [2.5, -5, 20]]))).emit(family(.8, { range: 3, eat: [3, 7] }), points(around(c, [[1.6, 1.8, 90], [-2.8, 2, 300]]))), { see: 190 }) }
   { const c = beside(M.pasture + 74, 47); live_('raincarriers', M.pasture + 74, c, 26, () => part('raincarriers place').emit(sleepy(kit.raincarrier(), .55).act(graze({ speed: .8, range: 14 })), points(around(c, [[0, 0, 60], [17, 14, 200]])))) }
   { const c = beside(M.pasture + 10, 4); live_('darts', M.pasture + 10, c, 34, () => flock(c, 13, 30, 22)) }
   { const c = beside(588, -17); live_('whirls', 588, c, 9, () => part('whirls place').emit(kit.whirl({ size: .8 }).lift(live(({ t, i }) => 1.4 + (i * .5 + .16 * t) % 6 + .3 * Math.sin(.6 * t + 2 * i))), scatter(16, { radius: 8, apart: 1.1 }).move(c[0], 0, c[1])), { see: 120 }) }
@@ -217,18 +220,18 @@ export const PLACES = (() => {
   // The white: one sound.
   wonder('note', M.white + 40, wonders.note(), beside(M.white + 40, 17, -30))
   // The basin: what was large. A fire burns under the ribs, and nobody sits at it.
-  { const c = beside(2290, -18, 118); live_('camp', 2290, c, 5, () => part('camp place').emit(sleepy(kit.camp(), .7), points([c])), { tells: { camp: { title: 'A camp', group: 'Remains', lives: 'Under the ribs.', text: 'The fire is still burning, and the pot is hot. Three blankets are rolled up beside a fourth that nobody has used. They cannot be far.' } } }) }
+  { const c = beside(2290, -18, 118); live_('camp', 2290, c, 5, () => part('camp place').emit(sleepy(campfire(), .7), points([c])), { tells: { camp: { title: 'A camp', group: 'Remains', lives: 'Under the ribs.', text: 'The fire is still burning, and the pot is hot. Three blankets are rolled up beside a fourth that nobody has used. They cannot be far.' } } }) }
   { const c = beside(M.basin + 6, 19, 200); live_('old one', M.basin + 6, c, 5, () => part('old one place').emit(kit.coneback({ size: 1.25 }).as('coneback'), points([c])), { room: [[c[0], c[1], 4.6]], tells: { coneback: { title: 'The last one that came', group: 'Giants', lives: 'With the others.', text: 'It is not ill. It is old, and it has walked for a long time, and now it has found the place. If you stand still you can hear it breathe. It does not mind.' } } }) }
   wonder('eye', M.basin + 70, wonders.eye(), beside(M.basin + 70, -17, 30))
   // The dark.
-  { const c = beside(M.dark - 26, 1.9); add('tall', M.dark - 26, c, 10, () => part('tall place').emit(kit.snuffer({ size: 1.15, within: 9 }), points([c])).emit(part('wick').act(() => null), points([[0, 0]])), { see: 70 }) }
+  { const c = beside(M.dark - 26, 1.9); add('tall', M.dark - 26, c, 10, () => part('tall place').emit(kit.snuffer({ size: 1.15, within: 9, coat: true }), points([c])).emit(part('wick').act(() => null), points([[0, 0]])), { see: 70 }) }
   // The bloom.
   wonder('flower', M.bloom + 34, wonders.flower(), beside(M.bloom + 34, 16, 10), { see: 280 })          // one sees it from the sill at the end of the Dark
   // The doors, and two who lie there.
   wonder('doors', M.ladder + 8, doors(), beside(M.ladder + 8, -15, 0)); wonder('two', M.ladder + 84, wonders.two(), beside(M.ladder + 84, 22, 0))
   // The shore: the sea, the others, and the hill that wakes.
   add('sleeper', LENGTH - 30, giant, 16, () => part('sleeper place').emit(sleepy(kit.drowser({ trees: 5 }), .5).size(1.5), points([giant])).emit(WATCHER, points([[0, 0]])), { room: [[giant[0], giant[1], 14.5]], see: 130 })
-  live_('hearth', LENGTH - 50, HEARTH, 6, () => part('hearth place').emit(sleepy(kit.camp(), .8), points([HEARTH])).emit(kit.blankets(), points([FIRE])), { room: [[HEARTH[0], HEARTH[1], 4.4]], see: 170, tells: { camp: { title: 'The camp by the sea', group: 'By the sea', lives: 'Never on a round hill.', text: 'Four blankets lie around the fire. Three of them have been slept in.' } } })
+  live_('hearth', LENGTH - 50, HEARTH, 6, () => part('hearth place').emit(sleepy(campfire(), .8), points([HEARTH])).emit(kit.blankets({ beside: -.7, handle: 270 }), points([FIRE])), { room: [[HEARTH[0], HEARTH[1], 4.4]], see: 170, tells: { camp: { title: 'The camp by the sea', group: 'By the sea', lives: 'Never on a round hill.', text: 'Four blankets lie around the fire. Three of them have been slept in.' } } })
   add('others', LENGTH - 2, END(0, 1.5), 6, () => part('others place').emit(kit.traveler().as('wanderer').size(({ i }) => [1.55, 1, 1.45][i]).act(() => null), points([END(-2.7, 1.2), END(-1.45, 2.1), END(1.8, 1.5)])), { see: 170 })
   { const c = beside(LENGTH - 26, -28); live_('shore herd', LENGTH - 26, c, 26, () => part('shore herd place').emit(giants(graze({ range: 8, eat: [10, 24] })), points(around(c, [[0, 0, 0], [13, -8, 40], [-12, 6, 330]]))).emit(calf(.42), points(around(c, [[4, 5, 0], [15, -3, 0]])))) }
   { const c = [beside(LENGTH, -8)[0] - 7, beside(LENGTH, -8)[1] - 20]; live_('surf', LENGTH - 6, c, 14, () => part('surf place').emit(kit.tidewalker({ size: .9 }).act(graze({ speed: .8, range: 9, eat: [2, 7] }), away('tidewalker', 3, 4)), points(around(c, [[0, 0, 0], [8, 3, 90], [-6, 2, 180], [14, 6, 40]])))) }

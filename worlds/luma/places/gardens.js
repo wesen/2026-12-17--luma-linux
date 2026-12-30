@@ -3,6 +3,7 @@
 //
 // Everything that an artist says about this chapter stands here. README.md explains the words. Places are [meters along the way, meters to the right of it], so the left side is below 0.
 export default {
+  chapter: { paved: .92 },          // somebody has laid a path of flat stones here. Since they let go, a few of them are missing
   land: {
     from: 1050, to: 1318, fade: 25, ledges: 4, terraces: .64, walls: true, thick: .9,
     //        m    left right rise wall  low  rough
@@ -70,6 +71,10 @@ export default {
     .hanging(kit.climber({ long: 3.8, wide: 2.8, strands: 15, tint: 'flower' }), { on: 'rim', apart: 2.6, patches: 9, share: .17, size: [.9, 1.6], dense: .7, reach: 200, name: 'red fall' })
     .hanging(kit.climber({ long: 3.6, wide: 2.6, strands: 14, tint: 'petal' }), { on: 'rim', apart: 2.6, patches: 9, share: .17, size: [.9, 1.5], dense: .7, reach: 200, name: 'cream fall' })
     .hanging(flora.chimes, { on: 'rim', apart: 2.4, patches: 10, share: .2, size: [.9, 1.4], dense: .6, reach: 120, name: 'hanging bells' })
+    // The lawn that nobody mows. Small white flowers stand in it, low grass comes up around the stones of the path, and the trees on the walls drop their petals, which nobody sweeps up.
+    .cover(kit.blooms({ height: .2, stems: 6, tint: 'petal', heart: 'sun' }), { apart: .62, size: [.8, 1.3], patches: 5, share: .42, dense: ({ wall }) => wall > 1.2 ? .9 : 0, clear: .05, thick: .3, reach: 34, name: 'daisies' })
+    .cover(kit.tussock({ height: .24, blades: 10, heads: 0, tint: 'mint' }), { apart: .42, size: [.7, 1.3], patches: 4, share: .6, dense: ({ way, wall }) => wall > 1.2 ? way < 1.6 ? 1 : .55 : 0, clear: 0, thick: .4, reach: 26, name: 'low lawn' })
+    .cover(kit.litter({ wide: 1.2, leaves: 11, tints: ['petal', 'flower', 'petal'] }), { apart: .9, size: [.5, .9], patches: 9, share: .4, dense: ({ way }) => way < 2.4 ? .8 : .2, clear: -.7, reach: 24, name: 'fallen petals' })
     .rocks(...finds(kit.jug(), kit.jar({ height: 2 }), kit.cart(), kit.oldlamp(), kit.dripper())),
   models: {
     gardener: ({ kit }) => kit.neighbor({ tint: 'flower' }),

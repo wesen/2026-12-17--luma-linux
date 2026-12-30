@@ -1,10 +1,11 @@
-// The plan of a chapter seen from above, as SVG: the way with its meters, the heights, single things, landmarks and animals, what is composed (groves, clearings, mounds, lines of sight), and the line of the sun. From worlds/:
+// The plan of a chapter seen from above, as SVG: the way with its meters, the heights, single things, landmarks and animals, what is composed (groves, clearings, mounds, and every line of sight that passes, also from other chapters), and the line of the sun. From worlds/:
 //   node studio/plan.mjs out.png from to [sun]       (or out.svg)        sun: a direction in degrees, 0 is where the picture has its upper edge, 90 to the right, and it goes through the middle. 11@164: through the place at 164 m. @180: the sun of somebody who stands at 180 m, and in yellow the places that it reaches at the height of a knee
 import './help.mjs'
 import {writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
+import {sights} from './sights.mjs'
 const load = f => import(pathToFileURL(resolve(f))), V = await load('luma/valley.js'), {FIXED, PLACES} = await load('luma/cast.js'), {COMPOSED} = await load('luma/compose.js'), [out, from, to, wish] = [process.argv[2], +process.argv[3], +process.argv[4], process.argv[5]]
 const at = wish?.[0] === '@' ? +wish.slice(1) : null, [line, through = (from + to) / 2] = (wish ?? '').split('@').map(Number), sky = at === null ? null : V.skyAt(V.wayAt(at).part), sun = sky ? sky.sun[0] : wish === undefined ? undefined : line; let ridge = null
 if (sky) { const {Ridge} = await load('luma/ridge.js'), w = V.wayAt(at); ridge = new Ridge(V.planned); ridge.look(w.x, w.z, sky.sun[0] * Math.PI / 180, sky.sun[1] * Math.PI / 180) }
@@ -25,8 +26,8 @@ const inRange = m => m >= from && m <= to, mark = (x, y, text, col, place = 'mid
   let y_ = ty; while (taken.some(([a, b, w]) => shift < a + w && shift + wide > a && Math.abs(b - y_) < 17)) y_ += 16
   taken.push([shift, y_, wide]); s += `<text x="${tx}" y="${y_}" text-anchor="${place}" font-size="${size}" font-weight="${weight}" fill="${col}" ${HALO}>${text}</text>`
 }
+for (const v of sights(COMPOSED, V, from, to)) { s += `<line x1="${X(v.a[0])}" y1="${Z(v.a[1])}" x2="${X(v.b[0])}" y2="${Z(v.b[1])}" stroke="${VOID}" stroke-width="1.8" stroke-dasharray="7 5" opacity=".82"/>`; if (v.says) mark(v.at[0], v.at[1], v.says, VOID, 'middle', 11, 'normal') }
 for (const c of Object.values(COMPOSED)) if (c.from < to && c.to > from) {
-  for (const v of c.views ?? []) { const fm = v.from[0], tm = v.to?.[0]; if (!inRange(fm) && !(tm !== undefined && inRange(tm))) continue; const a = V.spotOf(...v.from), kk = (v.turn ?? 0) * Math.PI / 180, b = v.to ? V.spotOf(...v.to) : [a[0] + (v.long ?? 0) * Math.sin(kk), a[1] - (v.long ?? 0) * Math.cos(kk)]; s += `<line x1="${X(a[0])}" y1="${Z(a[1])}" x2="${X(b[0])}" y2="${Z(b[1])}" stroke="${VOID}" stroke-width="1.8" stroke-dasharray="7 5" opacity=".82"/>` }
   for (const g of c.groves ?? []) if (inRange(g.at[0])) ring(...V.spotOf(...g.at), g.r, GREEN)
   for (const o of c.open ?? []) if (inRange(o.at[0])) ring(...V.spotOf(...o.at), o.r, OCHRE, 'stroke-dasharray="4 3"')
   for (const m of c.mounds ?? []) if (inRange(m.at[0])) { const [mx, mz] = V.spotOf(...m.at); ring(mx, mz, m.r, OCHRE); mark(mx, mz - m.r * .78, `${m.high} m high`, OCHRE, 'middle', 12, 'normal') }

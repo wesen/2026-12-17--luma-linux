@@ -108,6 +108,7 @@ dialog img{width:100vw;flex:1 1 0;min-height:0;object-fit:contain;background:non
 dialog div{flex:none;padding:12px 28px 16px;background:var(--band);display:flex;gap:6px 40px;flex-wrap:wrap}
 dialog p{margin:0;flex:1 1 44ch}
 dialog.whole{display:block}dialog.whole img{width:auto;height:auto;max-width:none;object-fit:none;cursor:zoom-out}dialog.whole div{display:none}
+.sounds{grid-column:1/-1;display:grid;gap:.9rem;padding-top:.8rem}.sounds label{display:grid;gap:.35rem}.sounds audio{width:100%;height:2.4rem}
 .guest .do{display:none}
 @media (prefers-reduced-motion:no-preference){.fresh .tape{animation:stick .38s cubic-bezier(.2,.8,.3,1) both;transform-origin:left}@keyframes stick{from{transform:scaleX(0)}to{transform:none}}}
 @media (max-width:1080px){.first,.two{grid-template-columns:minmax(0,1fr)}.left{position:static}.left .sheet{max-height:none}.board,.columns{grid-template-columns:minmax(0,1fr)}.task .look{max-width:370px}}
@@ -136,6 +137,8 @@ const TOLD={artist:'In the artist\u2019s own words',director:'Described by the a
 function figure(i,how){
   const p=person(i.who),newest=lastOf(i.who)===i,n=i.images.length,cols=n===1?1:n<5?2:3,ratio=i.images[0].w/i.images[0].h*cols/Math.ceil(n/cols),f=el('figure',{className:how||''}),set=el('div',{className:'set'}),about=i.about&&person(i.about);f.style.setProperty('--ratio',ratio.toFixed(3));set.style.setProperty('--n',cols)
   for(const m of i.images){const k=row.push({...m,i})-1;set.append(el('button',{title:'Show it large',onclick:()=>show(k)},el('img',{src:m.url,width:m.w,height:m.h,alt:i.what,loading:how==='first'?'eager':'lazy'})))}
+  // Sounds that belong to a picture. They only start when somebody wants them to.
+  if(i.sounds?.length)set.append(el('div',{className:'sounds'},...i.sounds.map(s=>el('label',{},el('span',{textContent:s.label}),el('audio',{src:s.url,controls:true,preload:'none'})))))
   f.append(set,el('figcaption',{},how==='mine'?null:tape(p),how==='mine'?null:el('span',{className:'by',textContent:by(p)}),el('time',{textContent:cap((i.round?'round '+i.round+', ':'')+ago(i.at))}),...i.told.map(t=>el('p',{},el('span',{className:'from',textContent:TOLD[t.by]}),t.text)),i.above?el('p',{textContent:'The round before is always above the new one.'}):null,how!=='mine'&&p.id!=='director'&&p.why?labelled('What it is for',p.why):null,i.verdict?labelled('Verdict of the art director',i.verdict):newest&&p.state==='waits'?labelled('Verdict of the art director','Not judged yet.'):null,...i.next.map(t=>labelled(NEXT[t.by],t.text)),!i.next.length&&newest&&['works','waits'].includes(p.state)?labelled('What follows',p.state==='works'?'The artist has not said it yet.':'The art director has not decided it yet.'):null,how==='mine'?null:p.id==='director'?(about?el('span',{className:'links'},'About: ',tape(about)):null):links(p)));return f
 }
 function card(p){

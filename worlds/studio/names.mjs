@@ -20,7 +20,7 @@ try {
     stage.single = true
     S.go(m, view, 1)
     const head = S.head(m, {turn: 0, tilt: -3 * Math.PI / 180, aside: 0, up: 0})
-    stage.hold(head, view, 1); for (let k = 0; k < 3; k++) stage.tick(3 + k / 60, 1 / 60, far); stage.sun(); stage.world(0)
+    stage.hold(head, view, 1); for (let k = 0; k < 3; k++) { stage.lampsAt = -1e9; stage.tick(3 + k / 60, 1 / 60, far) } stage.sun(); stage.world(0)
     // read one eye's finished picture from the top left, as look.mjs does
     const grab = () => {
       const {w, h} = stage.held_, d = new Uint8Array(4 * w * h), o = new Uint8Array(4 * w * h)

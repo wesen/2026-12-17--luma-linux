@@ -182,7 +182,8 @@ export const wick = asks('kit.wick', { size: 1, tint: 'light', tip: 'light' }, (
 
 // #region snuffer
 // It walks slowly, on four stilts, and it cannot bear lights. Where one is lit it lowers its bell over it, and waits.
-export const snuffer = asks('kit.snuffer', { size: 1, seeks: 'wick', within: 6 }, ({ size, seeks, within }) => {
+// It is all black, because one only ever sees its outline. coat: for a place where one stands right in front of it. It has a hide with faint stripes, a coat of long feathers that are pale at their tips, and a bell of old metal with nine eyes. The stripes take their colors from the place. Where they would be yellow it looks like a wasp, and then coat: 'skin' leaves them out.
+export const snuffer = asks('kit.snuffer', { size: 1, seeks: 'wick', within: 6, coat: false }, ({ size, seeks, within, coat }) => {
   const black = p => p.tint('ink').shade('ink').fade('ridge').tone('black')
   const body = black(part('body').shape(turned([[0, 2.1], [.07, 2.16], [.2, 2.5], [.34, 3], [.36, 3.35], [.22, 3.7], [.1, 3.9], [0, 3.92]]).ridges(9, .06).sides(36)))
   const rag = black(part('rag').shape(blade({ length: 1.5, width: .3, curl: -.35, belly: .3, fold: .2 }).steps(10))).fade('range').sway(.5).follow([0, 3.6, 0]).turn(({ i, n }) => 360 * i / n + 14).tilt(({ i }) => 158 - 8 * (i % 3)).size(({ rng }) => rng(.8, 1.15))
@@ -195,7 +196,9 @@ export const snuffer = asks('kit.snuffer', { size: 1, seeks: 'wick', within: 6 }
   const legs = limbs({ hips: around(4, .16, 3.1), feet: around(4, 1.25, .05), bones: [1.75, 1.95], reach: .8, lift: .6, seconds: 1.1 })
   const thigh = black(part('thigh').shape(tube([[0, 0, 0], [0, .9, .03], [0, 1.75, 0]], u => .06 - .025 * u).sides(7)))
   const shin = black(part('shin').shape(tube([[0, 0, 0], [0, .9, -.03], [0, 1.95, 0]], u => .036 - .018 * u).sides(6)))
-  return part('snuffer').size(size).state({ nimble: 1.2 }).act(legs.step).keep(legs.stand).emit(body).emit(rag, times(11)).emit(neck).emit(legs.leg(thigh, shin), legs.all)
+  const it = part('snuffer').size(size).state({ nimble: 1.2 }).act(legs.step).keep(legs.stand).emit(body).emit(rag, times(11)).emit(neck).emit(legs.leg(thigh, shin), legs.all)
+  const dressed = { body: ['#2b2752', '#0f0d22', '#5f5aa6', typeof coat === 'string' ? coat : 'agate'], rag: ['#25214a', '#100e24', '#a49ee0', 'leaf'], stem: ['#1f1b3e', '#0d0b1e', '#4a458c', 'plain'], thigh: ['#1b1836', '#0c0b1c', '#3d3878', 'plain'], shin: ['#3d3878', '#14122a', '#0f0d22', 'plain'], bell: ['#5a5598', '#1a1838', '#b9b3ee', 'metal'] }
+  return coat ? Object.entries(dressed).reduce((all, [name, [tint, shade, fade, marks]]) => all.edit(name, p => p.tint(tint).shade(shade).fade(fade).marks(marks).grain(.55)), it).edit('gaze', p => p.tint('#cfc9f6').glow(.45).size(1.6)) : it
 })
 // #endregion
 

@@ -41,6 +41,9 @@ const FORMS = { giant: [9000, 3400, 900], tree: [2600, 900, 240], rock: [700, 26
 const IDS = CHAPTERS.map(c => c.id), nothing = biotope('Nothing'), ALL = IDS.map(id => BIOTOPES[id] ?? nothing), RULES = rulesIn(ALL)
 const LAST = Object.fromEntries(['small', 'middle', 'large'].map(l => [l, Math.max(...RULES.filter(r => drawn(r.reach) === l).map(r => r.order))]))
 
+/** Which line of which file has let this plant grow? order: the number that every copy carries. { name, kind, part }, and part is the id of the chapter, or null. For studio/what.mjs. */
+export const layerOf = order => { const r = RULES.find(r => r.order === order); return r ? { name: r.name, kind: r.size, part: IDS[r.region] } : null }
+
 // Every form of every plant gets a name, for the kinds of the scenery. The same plant in two biotopes has the same forms, so it has one name.
 const NAMED = new Map(), nameOf = (part, seed) => NAMED.get(part)?.get(seed)
 /** What the scenery has to know about everything that grows here: { name: kind }, in the form of KINDS in cast.js. */
@@ -49,7 +52,7 @@ export function kinds() {
   for (const l of RULES) for (const f of formsFor(l.who, l.variants)) {
     const known = nameOf(f.part, f.seed); if (known) { if (!all[known].lands.includes(IDS[l.region])) all[known].lands.push(IDS[l.region]); continue }
     const s = stateOf(f.part), called = s.alias ?? s.name, name = `${called} ${Object.keys(all).length}`; if (!NAMED.has(f.part)) NAMED.set(f.part, new Map()); NAMED.get(f.part).set(f.seed, name)
-    all[name] = { called, ...DRESS[called], lands: [IDS[l.region]], layer: drawn(l.reach), variants: 1, seeds: [f.seed], most: l.triangles ? [l.triangles, l.triangles / 3, l.triangles / 9].map((n, i) => Math.round(Math.max(n, FORMS[l.size][i] * .6))) : FORMS[l.size], shadow: l.shadow ?? !['cover', 'herb'].includes(l.size), make: (i, d) => f.part.detail ? f.part.detail(d >= 1 ? 1 : d >= .3 ? .6 : .3) : f.part }
+    all[name] = { called, ...DRESS[called], lands: [IDS[l.region]], layer: drawn(l.reach), variants: 1, seeds: [f.seed], most: l.triangles ? [l.triangles, l.triangles / 3, l.triangles / 9].map((n, i) => Math.round(Math.max(n, FORMS[l.size][i] * .6))) : FORMS[l.size], shadow: l.shadow ?? !['cover', 'herb'].includes(l.size), make: (i, d, less = { d, q: 1 }) => f.part.detail ? f.part.detail((less.d >= 1 ? 1 : less.d >= .3 ? .6 : .3) * less.q) : f.part }
   }
   return all
 }
@@ -112,7 +115,7 @@ export class Growth {
       if (hangs && wallField(rows[i], rows[i + 2])) { const q = wallEdge(rows[i], rows[i + 2]); if (!q) continue; rows[i] = q[0]; rows[i + 1] = q[1]; rows[i + 2] = q[2]; rows[i + 3] = q[3] + .3 * (rows[i + 3] - q[3]); rows[i + 4] = -.06 * Math.sin(q[3]); rows[i + 5] = -.06 * Math.cos(q[3]) }
       const x = rows[i], z = rows[i + 2]; if (x < x0 || z < z0 || x >= x0 + SIDE || z >= z0 + SIDE) continue
       const k = rows[i + 7], q = matrixOf(rows, i), key = layer + ',' + Math.floor(x / side) + ',' + Math.floor(z / side), list = s.cells.get(key) ?? []; if (!list.length) s.cells.set(key, list)
-      list.push({ kind: nameOf(forms[k], seeds[k]), palette: paint(x, z), m: [q[0], q[4], q[8], q[12], q[1], q[5], q[9], q[13], q[2], q[6], q[10], q[14]], x, z, size: rows[i + 6], solid: ['giant', 'tree', 'rock'].includes(size) ? solids[k] * rows[i + 6] : 0, reach })
+      list.push({ kind: nameOf(forms[k], seeds[k]), palette: paint(x, z), m: [q[0], q[4], q[8], q[12], q[1], q[5], q[9], q[13], q[2], q[6], q[10], q[14]], x, z, size: rows[i + 6], solid: ['giant', 'tree', 'rock'].includes(size) ? solids[k] * rows[i + 6] : 0, reach, order })
     }
   }
   /** Forgets squares that are far away. What stands there is in the scenery, or grows again in the same way. */

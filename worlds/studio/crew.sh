@@ -20,7 +20,7 @@ W=$(cd "$(dirname "$0")/.." && pwd); ROOT=$(dirname "$W"); CREW=$ROOT/.studio/cr
 act=$1; n=$2; C=$CREW/$n
 box() {
   bwrap --ro-bind / / --dev-bind /dev /dev --proc /proc --tmpfs "$ROOT" --ro-bind "$W/node_modules" "$W/node_modules" --bind "$C" "$C" --bind "$C/tmp" /tmp $([ -d "$VAULT" ] && echo --tmpfs "$VAULT") \
-    --bind "$HOME/.pi/agent" "$HOME/.pi/agent" --tmpfs "$HOME/.cache" --tmpfs "$HOME/.config/google-chrome" --chdir "$C" --die-with-parent "$@"
+    --bind "$HOME/.pi/agent" "$HOME/.pi/agent" --tmpfs "$HOME/.cache" --tmpfs "$HOME/.config/google-chrome" --tmpfs "$HOME/.ssh" --chdir "$C" --die-with-parent $([ -f "$C/worlds/studio/door.mjs" ] && echo --setenv DOOR "$C/tmp/door" --setenv NODE_OPTIONS "--import=$C/worlds/studio/door.mjs") "$@"
 }
 # What they have said and done so far, for the next session: one session of the provider holds at most 16 pictures.
 memory() {
@@ -47,7 +47,7 @@ PY
 onwards() { echo "You are continuing a task, because $2. Read tmp/task.md$([ -f "$C/tmp/notes.md" ] && echo ' and tmp/notes.md, the notes of the art director'). Everything that you have built is still there: see 'git diff HEAD -- worlds'. What you have said and done so far is in tmp/so-far.md. Put several pictures on one sheet before you look at them. Go on where you stopped, and write persona/$1 at the end."; }
 # work <name of the report>: sessions, until the report is there
 work() {
-  local report=$C/persona/$1 ask=$2
+  local report=$C/persona/$1 ask=$2 porter; "$W/studio/door.sh" "$n" > "$C/tmp/door.txt" 2>&1 & porter=$!; trap 'kill $porter 2>/dev/null' EXIT          # pictures are taken on another computer (door.sh)
   [ $(($(cat "$C/tmp/times" 2>/dev/null | wc -l) % 2)) = 1 ] && date +%s -r "$(ls -t "$C"/sessions/*.jsonl "$C"/sessions/*/*.jsonl 2>/dev/null | head -1)" >> "$C/tmp/times"      # somebody has stopped them before, so nobody has written down the end
   for k in 1 2 3 4 5; do
     [ "$(cat "$report" 2>/dev/null | wc -w)" -gt 120 ] && break
@@ -78,7 +78,7 @@ The art director says: $3}";;
   tell)
     [ -d "$C/persona" ] && [ -n "$3" ] || { echo "usage: studio/crew.sh tell <name> \"...\" [picture]"; exit 1; }; [ -z "$4" ] || [ -f "$4" ] || { echo "there is no picture '$4'"; exit 1; }
     at=$(date +%H%M%S); mkdir -p "$C/persona/messages"; { echo "$3"; [ -n "$4" ] && echo && echo "See tmp/brief/$(basename "$4")."; } > "$C/tmp/message"; [ -n "$4" ] && mkdir -p "$C/tmp/brief" && cp "$4" "$C/tmp/brief/"
-    cp "$C/tmp/message" "$C/persona/message-$at.md"; mv "$C/tmp/message" "$C/persona/messages/$at.txt"; (cd "$W" && node --no-warnings studio/desk.mjs paper "$n" notes "$C/persona/message-$at.md" "A message at $(date +%H:%M), while they were at work" > /dev/null 2>&1); echo "$n reads it with the next round";;
+    cp "$C/tmp/message" "$C/persona/message-$at.md"; mv "$C/tmp/message" "$C/persona/messages/$at.txt"; (cd "$W" && node --no-warnings studio/desk.mjs paper "$n" notes "$C/persona/message-$at.md" "A message at $(date +%H:%M), while they were at work" > /dev/null 2>&1); echo "$n cannot take another round before they have answered. The answer stands below your message: persona/message-$at.md";;
   mend)
     shift 2
     # Without names: everything that is newer here, except for what they have changed themselves. Single files often need others that are missing in the copy, and then their tools fail.

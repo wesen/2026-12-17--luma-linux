@@ -294,7 +294,7 @@ export * from './keepers.js'
 export * from './needle.js'
 
 // Chapter 25: what small people have made, used and left behind, and the harp, the bridge and the lift of the last walk.
-export { hat, shoes, blankets, furrow, cup, warmcup, found, feather, bench, fireplace, ropecoil, ladder, pegs, boat, seedflower, feathergrass, glowthread, waymark, neighbor, terraces, harp, halfbridge, lift, ropecorner, nightcamp, lamptail } from './belongings.js'
+export { snowpatch, hat, sunhat, folded, shoes, blankets, furrow, cup, warmcup, teacup, found, holestone, feather, bench, fireplace, ropecoil, ladder, pegs, boat, seedflower, feathergrass, glowthread, waymark, neighbor, terraces, harp, halfbridge, lift, ropecorner, nightcamp, lamptail } from './belongings.js'
 
 // Chapter 18: the small islands that are judged.
 export { islet } from './islets.js'
@@ -302,4 +302,4 @@ export { islet } from './islets.js'
 export { fall } from './torrent.js'
 // What stands on the islet of chapter 27.
 export { chimney, hut, spring, jetty, stilthouse, mill, capling } from './homestead.js'
-export { tussock, broadleaf, fernlet, bramble, blooms, oats, reedbed, mosscushion, litter, shingle, toadring, stump, fallenbranch, creeproot, climber, hangroot, vinespan, crag, crack, mossrock, umbrella, greattree, stilttree, fernpalm, thicket, tubes, bottletree, spire } from './undergrowth.js'
+export { tussock, broadleaf, fernlet, bramble, blooms, oats, reedbed, mosscushion, ledgepair, litter, shingle, toadring, stump, fallenbranch, creeproot, climber, hangroot, vinespan, crag, crack, mossrock, umbrella, greattree, stilttree, fernpalm, thicket, tubes, bottletree, spire } from './undergrowth.js'
