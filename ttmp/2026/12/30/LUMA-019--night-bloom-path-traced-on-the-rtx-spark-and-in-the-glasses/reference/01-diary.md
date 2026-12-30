@@ -662,7 +662,7 @@ N no longer starts the program again. All twelve chapters lie in memory, and the
 
 ### Technical details
 - The gallery is only reachable in the local network. Nothing has been sent to the internet.
-- The first round has 200 paths for each pixel at 1920 x 1200. A second one with 700 paths at 2560 x 1600 replaces it picture by picture.
+- The first round has 200 paths for each pixel at 1920 x 1200. A second one with 700 paths at 2560 x 1600 replaced it picture by picture, in about 105 s for the shell house and 27 s for the lamps. While it ran, the glasses showed 10 pairs in a second instead of 22 to 45, as both share the chip.
 - All 34 pictures were fetched over the network address and are whole. The page shows no errors in the size of a computer and of a phone.
 
-![The seventeen places of the gallery, first round](_assets/luma-019-19-gallery.jpg)
+![The seventeen places of the gallery](_assets/luma-019-19-gallery.jpg)
