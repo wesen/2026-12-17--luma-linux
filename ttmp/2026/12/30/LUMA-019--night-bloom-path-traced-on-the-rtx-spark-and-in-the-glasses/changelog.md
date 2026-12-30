@@ -23,3 +23,7 @@ Wind, water, spores and medusas (a08dcac). Four other chapters drawn as stills, 
 ## 2026-12-30
 
 DeepSeek reviewed the design of the long walk. Revised: words, clock, restart, flow, grass, and which numbers are measured.
+
+## 2026-12-30
+
+Daylight: all twelve chapters have their own light and can be visited in the glasses (acef369).

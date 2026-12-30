@@ -555,3 +555,63 @@ The user suspected that the list of models was old, and was right. After a refre
 
 ### Technical details
 - One round, 2,789 words.
+
+## Step 12: Daylight for all twelve chapters
+
+The first phase of the design. In step 10 every day looked like a dull evening. Now each chapter has its own light, and all twelve can be visited in the glasses, one after the other.
+
+### Prompt Context
+**User prompt (verbatim):** "Go ahead, do all chapters" · "how long until done?" · "can i play a demo of the current status?" · "how do I move? I pressed escape by misake" · "restart" · "n seems to have crashed it?" · "will the chapters be animated (creatures too?)" · "it's ok let me play for a minute"
+**Commit (code):** acef369
+
+### What I did
+- `chapters.txt`: one line of numbers for each chapter. Where two chapters meet, they are mixed.
+- `light.glsl`: the painted sky ends up on the display as the page shows it. Sunlight takes the painter's colour for the light, and all other light his colour for the shade. The haze is the page's own. Below the crowns of the forest, `canopySun()` of the page says where the sun comes through.
+- `chapters.sh`: exports the twelve places, and draws them next to the pictures of the page.
+- `glasses.sh gorge` starts in a chapter. N and B go to the next one and back.
+
+![All twelve, drawn by the live program](_assets/luma-019-15-twelve-chapters.jpg)
+
+![Left the page, right the live program](_assets/luma-019-16-page-and-traced.jpg)
+
+### Why
+- The page paints its light, and the native program works it out. So the colours have to be handed over in the right places, or one of them is counted twice.
+
+### What worked
+- To draw the sun alone. It showed at once that the sunlight was right and that the light of the sky drowned it.
+
+![The pasture, lit by nothing but the sun](_assets/luma-019-17-sun-alone.jpg)
+
+- The Night Bloom has stayed as it was. Stills by the old and the new program differ by .00000026 on average, at an average light of .147. This was measured before the last two changes, which leave out the night by their formula (`waves=1`, and the neutral light of the sky only by day).
+
+### What didn't work
+- The shade became too colourful (red rocks, violet shore): the hue of the sky was in the sky and in the painter's shade as well. The light of the sky is more neutral now.
+- The shore at 3,500 m got the numbers of the chapter before, as it lies exactly between two. That is why they are mixed now.
+- **N got stuck when the user pressed it:** `two pictures side by side: the glasses say -3`. The old program had just put the glasses back into their usual mode, and the new one asked too early. Now they keep their mode between chapters, and are asked again for up to ten seconds.
+- My first repair ended the program altogether. A comment in the middle of a line had switched off the rest of that line, with `return` in it.
+- With the pen, the rocks and the shade of the snow got too dark, as too many strokes were drawn. `light=2` and `light=1.8` help.
+
+![Rocks and snow after that, left the page](_assets/luma-019-18-basin-and-white.jpg)
+
+### What I learned
+- The page shows bands of yellow and red at 3,580, 3,610 and 3,655 m of the shore, in the picture that the export takes. Not looked into. The page itself was not opened there.
+
+### What was tricky to build
+- A shaft of light has to stand on its bright spot. The page asks for the place straight below, so every point of the mist is moved along the sun to the ground first.
+
+### What warrants a second pair of eyes
+- `lit()` makes flat ground bright in a low sun, as the page does. It is not how light behaves.
+
+### What should be done in the future
+- The forest has no visible shaft of light where the page paints one.
+- The stars of Thirty Doors are hardly to be seen, and Wick's lamp glows less than in the page.
+- Animals stand still. The page moves them, and that is phase 5.
+- A change of chapter takes 10 to 12 seconds. Phase 2 keeps the program running.
+
+### Code review instructions
+- `./chapters.sh all out/all.png`, and then `./glasses.sh gorge` with N.
+
+### Technical details
+- Milliseconds for one eye, with the glasses in use at the same time: light 3.0 (snow) to 22.3 (Hollow), DLSS 5.9 to 7.5, pen 3.9 to 10.6.
+- In the glasses, right after the start: gorge 32 to 34 pairs in a second, pasture 40, forest 32. Four or five refreshes are late in the first two seconds, and then hardly any.
+- N was tested with `kill -USR2`, which does the same, through eleven chapters. All of them came up.
