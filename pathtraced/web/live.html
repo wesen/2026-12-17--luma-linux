@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Night Bloom, live</title>
+<style>
+  :root { color-scheme: dark; --ink: #ece6f5; --dim: #b3a9cc; --line: #3a3158; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07050d; color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  #bar { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
+  #bar > * { pointer-events: auto; }
+  button, a { font: inherit; color: var(--ink); background: #0b0716cc; border: 1px solid var(--line); border-radius: 4px; padding: 7px 12px; cursor: pointer; text-decoration: none; }
+  button:hover, a:hover { border-color: var(--dim); } :focus-visible { outline: 2px solid #ff86c8; outline-offset: 2px; }
+  #speed, #how { background: #0b0716cc; border-radius: 4px; padding: 7px 12px; color: var(--dim); pointer-events: none; font-variant-numeric: tabular-nums; }
+  #speed { margin-left: auto; }
+  #wait { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; pointer-events: none; }
+  #wait[hidden] { display: none; }
+  #pad { position: fixed; right: 16px; bottom: 76px; display: none; } @media (pointer: coarse) { #pad { display: block; } #how { display: none; } }
+  #pad button { width: 84px; height: 84px; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; }
+</style>
+<canvas id="view" width="1920" height="1200" tabindex="0" aria-label="The live view. Drag to look around, W A S D or the arrow keys to walk."></canvas>
+<div id="wait">Starting the ray tracer …</div>
+<div id="pad"><button id="walk">Walk</button></div>
+<div id="bar"><button id="style">Without ink</button><button id="home">Back to the start</button><button id="full">Full screen</button><a href="/">Pictures</a><span id="how">Drag to look, W A S D to walk, Shift to run</span><span id="speed"></span></div>
+<script>
+const $ = id => document.getElementById(id), view = $('view'), pen = view.getContext('2d', { alpha: false }); let line = null, ink = 1, shown = 0, times = []
+const say = t => line?.readyState === 1 && line.send(t), round = x => x.toFixed(5)
+const open = () => {
+  line = new WebSocket(`ws://${location.host}/live`); line.binaryType = 'arraybuffer'; let last = Promise.resolve(); line.onopen = () => { say('style ' + ink); steer(true) }
+  line.onmessage = ({ data }) => { last = last.then(() => draw(data)).catch(e => { $('speed').textContent = e.message }).finally(() => say('seen')) }
+  line.onclose = () => { $('wait').hidden = false; $('wait').textContent = 'The connection is gone. Trying again …'; setTimeout(open, 1500) }
+}
+// A picture comes in strips. All of them are unpacked at once, and then drawn together.
+const draw = async data => {
+  const v = new DataView(data), w = v.getUint32(0, true), h = v.getUint32(4, true), n = v.getUint32(8, true), ms = [0, 1, 2, 3].map(i => v.getFloat32(16 + 4 * n + 4 * i, true)); let at = 32 + 4 * n; const parts = []
+  for (let i = 0; i < n; i++) { const size = v.getUint32(16 + 4 * i, true); parts.push(createImageBitmap(new Blob([new Uint8Array(data, at, size)], { type: 'image/jpeg' }))); at += size }
+  const strips = await Promise.all(parts); if (view.width !== w || view.height !== h) { view.width = w; view.height = h }
+  strips.forEach((s, i) => { pen.drawImage(s, 0, Math.floor(h * i / n)); s.close() }); $('wait').hidden = true
+  const now = performance.now(); times.push(now); while (times[0] < now - 1000) times.shift()
+  if (now - shown > 400) { shown = now; $('speed').textContent = `${times.length} pictures/s here · ${(ms[0] + ms[1] + ms[2]).toFixed(1)} ms each: light ${ms[0].toFixed(1)}, DLSS ${ms[1].toFixed(1)}, ink ${ms[2].toFixed(1)}` }
+}
+// Looking: dragging moves the world with the finger or the mouse.
+let turnX = 0, turnY = 0, held = null
+view.addEventListener('pointerdown', e => { if (held) return; held = { id: e.pointerId, x: e.clientX, y: e.clientY }; view.setPointerCapture(e.pointerId); view.focus() })
+view.addEventListener('pointermove', e => { if (held?.id !== e.pointerId) return; const k = 1.05 / Math.min(innerWidth, innerHeight * 1.6); turnX += (e.clientX - held.x) * k; turnY += (e.clientY - held.y) * k; held.x = e.clientX; held.y = e.clientY })
+for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, e => { if (held?.id === e.pointerId) held = null })
+// Walking.
+const down = new Set(), KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'fast', ShiftRight: 'fast' }; let told = ''
+const steer = again => { const go = `go ${down.has('f') - down.has('b')} ${down.has('r') - down.has('l')} ${+down.has('fast')}`; if (go !== told || again) say(told = go) }
+addEventListener('keydown', e => { const k = KEYS[e.code]; if (k && !e.ctrlKey && !e.metaKey && !e.altKey) { down.add(k); steer(); e.preventDefault() } })
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) { down.delete(k); steer() } }); addEventListener('blur', () => { down.clear(); steer() })
+$('walk').onpointerdown = () => { down.add('f'); steer() }; for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('walk').addEventListener(t, () => { down.delete('f'); steer() }); $('walk').oncontextmenu = e => e.preventDefault()
+const tick = () => { if (turnX || turnY) { say(`look ${round(turnX)} ${round(turnY)}`); turnX = turnY = 0 } requestAnimationFrame(tick) }
+$('style').onclick = () => { ink = 1 - ink; say('style ' + ink); $('style').textContent = ink ? 'Without ink' : 'With ink' }
+$('home').onclick = () => say('home'); $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+open(); tick()
+</script>
+</html>

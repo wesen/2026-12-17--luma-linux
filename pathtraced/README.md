@@ -1,0 +1,38 @@
+# The Night Bloom, path traced
+
+A test of the look. Two places of the long world, with their real plants, animals and colours, lit by light that is followed through the scene. There are three versions of each: as the page draws it today, path traced, and a comic whose strokes answer to the traced light.
+
+```
+./setup.sh                                     once: fetches a shader compiler, Vulkan headers and Chrome into .deps/. Installs nothing
+node export.mjs --name flower --at 3018 --turn 25 --wide 62      writes down what stands around a place, and photographs it as it is today
+./picture.sh flower 900 flower glow=3 moon=3 sky=2.1 mist=.008 -- exposure=1.4
+./picture.sh thicket 900 thicket glow=2.6 moon=9 sky=2.4 mist=.012 -- exposure=1.3      (export: --name thicket --at 2872 --wide 62)
+node show.mjs                                  shows them at http://127.0.0.1:8950/, and at /live one walks through the flower. node show.mjs 8950 lan: for other devices as well
+./glasses.sh                                   the same walk in the glasses, for both eyes. ./glasses.sh sim=1 window=1 needs no glasses
+```
+
+- `export.mjs` reads the geometry out of the running page. `shader.mjs` takes the painting of surfaces, the sky and the pen out of `worlds/lib/stage.js`, so they are not written twice.
+- `light.glsl` is how light moves, for both programs. `world.hpp` puts the scene on the graphics chip, for both programs.
+- Pictures: `trace.comp` with `trace.cpp`, and `develop.cpp` makes a picture of the light.
+- Walking: `live.comp` with `live.cpp`. One path for each pixel at half the size, DLSS Ray Reconstruction makes a clean and large picture of it, and then the pen draws on it. `show.mjs` carries the pictures to the browser and the steps of the visitor back. It runs only while somebody looks.
+- Glasses: `walk.hpp` draws one eye or two, for `live.cpp` and `glasses.cpp`. `warp.comp` shows the newest pair at every refresh as it looks from where the head is by then.
+- New here, and not in the page: grass, drifting spores, damp ground, mist, rounder leaves. `grass=0 motes=0 round=1` leaves the first two and the last one out.
+- Nothing in the scene moves yet. The glasses program has run in a window with a head that sways, and not yet in the glasses. One can walk 32 meters from the start; beyond that the plants of the export are too simple.
+
+## In the glasses
+
+VITURE Luma Ultra on a USB-C port of the laptop. Linux gives their USB connection to root only, and without it there is no head tracking and no picture for each eye. Once, in a terminal:
+
+```
+sudo sh allow-glasses.sh
+```
+
+If `./glasses.sh` still says that it may not open them, unplug them and plug them in again. The script says how to take it back.
+
+W A S D walk in the direction one looks, Shift is faster, R makes this direction straight ahead, I turns the ink off and on, Esc ends. The library in `.deps/viture` belongs to VITURE, has its own licence, and is not part of this repository.
+
+## How fast
+
+30 December 2026, on the RTX Spark laptop with the 5 A charger, one eye, 1920 x 1200, the flower, while walking: light 6.1 ms, DLSS 2.9 ms, pen and glare 2.2 ms. The browser received 83 pictures in a second.
+
+Suspected to be expensive: the pictures work out their noise anew for every bounce (walking takes it from a table, as the page does), and the mist is searched in 14 steps for each path that ends in it.

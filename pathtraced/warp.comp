@@ -1,0 +1,24 @@
+#version 460
+#extension GL_EXT_buffer_reference2 : require
+#extension GL_EXT_scalar_block_layout : require
+#extension GL_EXT_shader_explicit_arithmetic_types_int64 : require
+// A finished pair takes longer than one refresh of the display, and the head does not wait. So at every refresh the newest pair is shown as it looks from where the head is by then.
+layout(local_size_x=8,local_size_y=8) in;
+layout(binding=0,rgba8) uniform writeonly image2D shown_;
+layout(buffer_reference,scalar) readonly buffer Words{uint w[];};
+layout(push_constant,scalar) uniform P{Words pixels,far_;vec4 wasTurn,turn;vec3 was;float wide;vec3 from;float shift;ivec2 size;int eye,both;vec2 view;}p;      // wide and shift: how the pair was drawn. view: how wide the display is, and its shift
+vec3 spin(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+int at(ivec2 g){g=clamp(g,ivec2(0),p.size-1);return g.y*p.size.x*p.both+g.x;}
+vec4 ink(ivec2 g){return unpackUnorm4x8(p.pixels.w[at(g)]);}
+float far(ivec2 g){return min(uintBitsToFloat(p.far_.w[at(g)]),400.);}
+void main(){
+  ivec2 g=ivec2(gl_GlobalInvocationID.xy);if(g.x>=p.size.x||g.y>=p.size.y)return;
+  vec2 to=tan(p.wide*.5)*vec2(1.,-float(p.size.y)/float(p.size.x)),z=vec2(p.size);vec3 d=normalize(spin(p.turn,vec3(((vec2(g)+.5)/z*2.-1.+vec2(p.view.y,0.))*to*tan(p.view.x*.5)/tan(p.wide*.5),-1.)));vec4 back=vec4(-p.wasTurn.xyz,p.wasTurn.w);
+  // What does this pixel show? One guesses how far it is, looks there in the picture, and guesses again.
+  float t=400.;vec2 q=vec2(0.);for(int i=0;i<5;i++){
+    vec3 v=spin(back,p.from+d*t-p.was);if(v.z>-1e-3){imageStore(shown_,g+ivec2(p.eye*p.size.x,0),vec4(0.,0.,0.,1.));return;}
+    q=((v.xy/-v.z/to-vec2(p.shift,0.))*.5+.5)*z-.5;ivec2 c=ivec2(round(q));vec3 there=p.was+normalize(spin(p.wasTurn,vec3(((vec2(clamp(c,ivec2(0),p.size-1))+.5)/z*2.-1.+vec2(p.shift,0.))*to,-1.)))*far(c);t=max(.05,dot(there-p.from,d));}
+  ivec2 i=ivec2(floor(q));vec2 f=q-vec2(i);vec4 c=mix(mix(ink(i),ink(i+ivec2(1,0)),f.x),mix(ink(i+ivec2(0,1)),ink(i+1),f.x),f.y);
+  vec2 out_=max(-q,q-z+1.);c*=1.-smoothstep(0.,60.,max(out_.x,out_.y));          // where nothing was drawn, it gets dark, and in the glasses dark is clear
+  imageStore(shown_,g+ivec2(p.eye*p.size.x,0),vec4(c.rgb,1.));
+}
