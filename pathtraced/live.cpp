@@ -30,7 +30,7 @@ void put(const void *p, size_t n) { const char *c = (const char *)p; while (n) {
 int main(int n, char **v) {
   if (n < 2) { fprintf(stderr, "./live scenes/flower [name=value …]\n"); return 2; }
   std::string scene = v[1]; Push push{}; push.level = 0; push.wind = 1; uint32_t W = 1920, H = 1200, turns = 5; float scale = .5f, grass = 1, motes = 1; int quality = 82, shots = 0, eyes = 1; float diagonal = 0; bool anew = false; auto born = std::chrono::steady_clock::now(); float sign = -1, walk = 0, spin = 0; std::string shot;
-  lightOf(scene, push, grass, motes);
+  if (!lightOf(scene, push, grass, motes)) return 1;
   for (int i = 2; i < n; i++) { std::string a = v[i]; size_t e = a.find('='); if (e == a.npos) return 2; std::string k = a.substr(0, e); float x = atof(a.c_str() + e + 1);
     if (lightSays(push, k, x)) continue; else if (k == "wind") push.wind = x; else if (k == "anew") anew = x; else if (k == "W") W = x; else if (k == "H") H = x; else if (k == "scale") scale = x; else if (k == "turns") turns = x; else if (k == "grass") grass = x; else if (k == "motes") motes = x; else if (k == "quality") quality = x; else if (k == "shots") shots = x; else if (k == "eyes") eyes = x == 2 ? 2 : 1; else if (k == "diagonal") diagonal = x; else if (k == "sign") sign = x; else if (k == "walk") walk = x; else if (k == "spin") spin = x; else if (k == "style") visitor.style = x; else if (k == "shot") shot = a.substr(e + 1); else { fprintf(stderr, "what is %s?\n", k.c_str()); return 2; } }
   Renderer draw; draw.open(v[0], scene, eyes, W, H, scale, grass, motes); World &world = draw.world; const float floor = world.eye[1] - 1.6f;

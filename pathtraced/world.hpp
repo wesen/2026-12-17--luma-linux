@@ -13,7 +13,8 @@
 #include <unordered_map>
 #include <vector>
 #define OK(x) do { VkResult r_ = (x); if (r_) { fprintf(stderr, "Vulkan says %d in line %d\n", r_, __LINE__); exit(1); } } while (0)
-VkDevice D; VkPhysicalDevice P; VkQueue Q, Q2, Q3; VkCommandBuffer C; void *moreFeatures = nullptr;          // what a program wants from the chip on top of ray tracing
+VkDevice D; VkPhysicalDevice P; VkQueue Q2, Q3, Q4; thread_local VkQueue Q; thread_local VkCommandBuffer C;          // Q and C belong to the thread that draws. One that loads gets its own from ownHands()
+ void *moreFeatures = nullptr;          // what a program wants from the chip on top of ray tracing
 #define F(n) PFN_##n p##n
 F(vkCreateAccelerationStructureKHR); F(vkCmdBuildAccelerationStructuresKHR); F(vkGetAccelerationStructureBuildSizesKHR); F(vkGetAccelerationStructureDeviceAddressKHR);
 
@@ -80,22 +81,24 @@ void rounded(std::vector<Corner> &c, std::vector<uint32_t> &t, int N) {
 
 
 // The same as the push constants in light.glsl.
-struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; float disc, night, air, wet, waves, none; };
+struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; float disc, night, air, wet, waves, none; VkDeviceAddress numbers; };
 // One word of the light, such as sun=3. The command line and chapters.txt use the same ones.
 bool lightSays(Push &p, const std::string &k, float x) {
   if (k == "sun" || k == "moon") p.moon = x; else if (k == "disc") p.disc = x * 3.14159265f / 180; else if (k == "sky") p.sky = x; else if (k == "mist") p.mist = x; else if (k == "air") p.air = x; else if (k == "glow") p.glow = x;
   else if (k == "exposure") p.exposure = x; else if (k == "night") p.night = x; else if (k == "wet") p.wet = x; else if (k == "waves") p.waves = x; else if (k == "light") p.light = x; else return false;
   return true;
 }
+// Says no if something is wrong with a file. Somebody may be changing it while others walk.
 // The light of the place where a scene lies: two chapters meet there, and scene.txt says which ones and how much of the second there is. What the command line says comes later, and counts more.
-void lightOf(const std::string &scene, Push &p, float &grass, float &motes) {
-  char line[1024], id[2][64]; float share = 0; FILE *f = fopen((scene + "/scene.txt").c_str(), "r"); if (!f || !fgets(line, sizeof line, f) || sscanf(line, "%*u %*u %*f %*f %*f %63s %63s %f", id[0], id[1], &share) != 3) { fprintf(stderr, "%s/scene.txt does not say which chapter this is: run build.sh again\n", scene.c_str()); exit(1); } fclose(f);
-  f = fopen((scene + "/../../chapters.txt").c_str(), "r"); if (!f) { fprintf(stderr, "chapters.txt is missing\n"); exit(1); }
+bool lightOf(const std::string &scene, Push &p, float &grass, float &motes) {
+  char line[1024], id[2][64]; float share = 0; FILE *f = fopen((scene + "/scene.txt").c_str(), "r"); if (!f || !fgets(line, sizeof line, f) || sscanf(line, "%*u %*u %*f %*f %*f %63s %63s %f", id[0], id[1], &share) != 3) { fprintf(stderr, "%s/scene.txt does not say which chapter this is: run build.sh again\n", scene.c_str()); return false; } fclose(f);
+  f = fopen((scene + "/../../chapters.txt").c_str(), "r"); if (!f) { fprintf(stderr, "chapters.txt is missing\n"); return false; }
   Push of[2] = {p, p}; float green[2] = {1, 1}, many[2] = {1, 1}; bool found[2] = {};
   while (fgets(line, sizeof line, f)) { char *at = strtok(line, " \t\n"); if (!at || (strcmp(at, id[0]) && strcmp(at, id[1]))) continue; int i = strcmp(at, id[0]) ? 1 : 0; found[i] = true;
-    while ((at = strtok(0, " \t\n"))) { char *e = strchr(at, '='); std::string k(at, e ? e - at : strlen(at)); float x = e ? atof(e + 1) : 0; if (k == "grass") green[i] = x; else if (k == "motes") many[i] = x; else if (!e || !lightSays(of[i], k, x)) { fprintf(stderr, "chapters.txt: what is %s?\n", at); exit(1); } } }
-  fclose(f); for (int i = 0; i < 2; i++) if (!found[i]) { fprintf(stderr, "chapters.txt has no line for %s\n", id[i]); exit(1); }
+    while ((at = strtok(0, " \t\n"))) { char *e = strchr(at, '='); std::string k(at, e ? e - at : strlen(at)); float x = e ? atof(e + 1) : 0; if (k == "grass") green[i] = x; else if (k == "motes") many[i] = x; else if (!e || !lightSays(of[i], k, x)) { fprintf(stderr, "chapters.txt: what is %s?\n", at); return false; } } }
+  fclose(f); for (int i = 0; i < 2; i++) if (!found[i]) { fprintf(stderr, "chapters.txt has no line for %s\n", id[i]); return false; }
   auto mix = [&](float a, float b) { return a + (b - a) * share; }; for (float Push::*x : {&Push::moon, &Push::disc, &Push::sky, &Push::mist, &Push::air, &Push::glow, &Push::exposure, &Push::night, &Push::wet, &Push::waves, &Push::light}) p.*x = mix(of[0].*x, of[1].*x); grass = mix(green[0], green[1]); motes = mix(many[0], many[1]);
+  return true;
 }
 
 double since(std::chrono::steady_clock::time_point from) { return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count(); }
@@ -110,17 +113,21 @@ void openChip(std::vector<const char *> moreInstance = {}, std::function<std::ve
   f.features.robustBufferAccess = f3.robustImageAccess = f2.bufferDeviceAddressCaptureReplay = f2.bufferDeviceAddressMultiDevice = af.accelerationStructureCaptureReplay = 0;
   uint32_t qn = 16; VkQueueFamilyProperties qp[16]; vkGetPhysicalDeviceQueueFamilyProperties(P, &qn, qp); uint32_t family = 0; while (!(qp[family].queueFlags & VK_QUEUE_GRAPHICS_BIT)) family++;
   std::vector<const char *> ex = {"VK_KHR_acceleration_structure", "VK_KHR_ray_query", "VK_KHR_deferred_host_operations"}; if (moreDevice) for (const char *e : moreDevice()) if (std::none_of(ex.begin(), ex.end(), [&](const char *o) { return !strcmp(o, e); })) ex.push_back(e);
-  float weight[3] = {.2f, 1, .1f}; VkDeviceQueueCreateInfo qc{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, 0, 0, family, std::min(3u, qp[family].queueCount), weight};          // the second queue is for what must not wait: showing a finished pair. The third one is for what may always wait
-  VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &f}; dc.queueCreateInfoCount = 1; dc.pQueueCreateInfos = &qc; dc.enabledExtensionCount = ex.size(); dc.ppEnabledExtensionNames = ex.data(); family_ = family; OK(vkCreateDevice(P, &dc, 0, &D)); vkGetDeviceQueue(D, family, 0, &Q); vkGetDeviceQueue(D, family, std::min(1u, qc.queueCount - 1), &Q2); vkGetDeviceQueue(D, family, qc.queueCount - 1, &Q3);
+  float weight[4] = {.2f, 1, .1f, .05f}; VkDeviceQueueCreateInfo qc{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, 0, 0, family, std::min(4u, qp[family].queueCount), weight};          // the second queue is for what must not wait: showing a finished pair. The third and the fourth are for what may always wait
+  VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &f}; dc.queueCreateInfoCount = 1; dc.pQueueCreateInfos = &qc; dc.enabledExtensionCount = ex.size(); dc.ppEnabledExtensionNames = ex.data(); family_ = family; OK(vkCreateDevice(P, &dc, 0, &D)); vkGetDeviceQueue(D, family, 0, &Q); vkGetDeviceQueue(D, family, std::min(1u, qc.queueCount - 1), &Q2); vkGetDeviceQueue(D, family, std::min(2u, qc.queueCount - 1), &Q3); vkGetDeviceQueue(D, family, qc.queueCount - 1, &Q4);
 #define G(n) p##n = (PFN_##n)vkGetDeviceProcAddr(D, #n)
   G(vkCreateAccelerationStructureKHR); G(vkCmdBuildAccelerationStructuresKHR); G(vkGetAccelerationStructureBuildSizesKHR); G(vkGetAccelerationStructureDeviceAddressKHR);
   VkCommandPoolCreateInfo pc{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, 0, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, family}; OK(vkCreateCommandPool(D, &pc, 0, &pool)); VkCommandBufferAllocateInfo ca{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, 0, pool, VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1}; OK(vkAllocateCommandBuffers(D, &ca, &C));
 
 }
+// A thread that loads calls this first. What it gives back has to be destroyed at the end.
+VkCommandPool ownHands() {
+  VkCommandPool mine; VkCommandPoolCreateInfo pc{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, 0, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, family_}; OK(vkCreateCommandPool(D, &pc, 0, &mine)); VkCommandBufferAllocateInfo ca{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, 0, mine, VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1}; OK(vkAllocateCommandBuffers(D, &ca, &C)); Q = Q4; return mine;
+}
 void closeChip() { vkDeviceWaitIdle(D); vkDestroyCommandPool(D, pool, 0); vkDestroyDevice(D, 0); vkDestroyInstance(I, 0); }
 
 struct World {
-  float turn[4], eye[3], wide, time, wind; uint32_t W, H, many; VkDeviceAddress forms, copies, list; Tree top; Buffer space; VkAccelerationStructureGeometryKHR all;
+  float turn[4], eye[3], wide, time, wind; uint32_t W, H, many; VkDeviceAddress forms, copies, list, numbers; Tree top; Buffer space; VkAccelerationStructureGeometryKHR all;
   // The copies have moved (PASS 7 in live.comp). The tree that the rays look through is stretched to where they are now, or grown again.
   void moved(bool anew) {
     VkAccelerationStructureBuildGeometryInfoKHR b{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR}; b.type = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR; b.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR; b.mode = anew ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR;
@@ -184,6 +191,9 @@ World load(const std::string &scene, float grass, float motes, int round) {
     std::vector<float> rows; const float hue[3][3] = {{.40f, 1, .75f}, {1, .34f, .75f}, {1, .75f, .30f}}; for (int i = 0; i < 700 * motes; i++) { float d = 1.6f + 24 * R(), a = 6.2832f * R(), s = .0018f + .003f * R() * R() + d * .00012f; const float *h = hue[dice() % 7 < 4 ? 0 : dice() % 2 + 1]; rows.insert(rows.end(), {s, 0, 0, push.eye[0] + d * cosf(a), 0, s, 0, push.eye[1] - 1.45f + 3.6f * R() * R() + .02f, 0, 0, s, push.eye[2] + d * sinf(a), .5f, 1, 1, .25f, h[0], h[1], h[2], h[0], h[1], h[2], h[0], h[1], h[2]}); }
     add(cs, ts, 0, 0, 0, rows);
   }
+  // The numbers of the page: shader.mjs has written them in the order of Numbers.
+  { FILE *o = fopen((scene + "/numbers.bin").c_str(), "rb"); if (!o) { fprintf(stderr, "no numbers.bin in %s: run build.sh\n", scene.c_str()); exit(1); } fseek(o, 0, SEEK_END); size_t size = ftell(o); rewind(o); Buffer nb = buffer(size, true); if (fread(nb.p, 1, size, o) != size) exit(1); fclose(o); push.numbers = nb.at; }
+  fclose(t); fclose(b);
   Buffer fb = buffer(forms.size() * sizeof(Form), true), pb = buffer(copies.size() * sizeof(Copy), true), ib = buffer(list.size() * sizeof(list[0]), true); memcpy(fb.p, forms.data(), forms.size() * sizeof(Form)); memcpy(pb.p, copies.data(), copies.size() * sizeof(Copy)); memcpy(ib.p, list.data(), list.size() * sizeof(list[0])); push.forms = fb.at; push.copies = pb.at; push.list = ib.at; push.many = list.size();
   VkAccelerationStructureGeometryKHR g{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR}; g.geometryType = VK_GEOMETRY_TYPE_INSTANCES_KHR; g.flags = VK_GEOMETRY_OPAQUE_BIT_KHR; g.geometry.instances = {VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_INSTANCES_DATA_KHR, 0, 0, {ib.at}}; push.all = g; push.top = grow(g, list.size(), VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR, &push.space);
   fprintf(stderr, "%zu forms, %zu copies, %.1f million triangles, ready after %.1f s\n", forms.size(), copies.size(), all / 1e6, since(begun)); return world;

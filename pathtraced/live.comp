@@ -89,6 +89,7 @@ void developPass(ivec2 g,ivec2 z){
 // The wind: every copy that can move is put where it is now.
 void windPass(uint i){if(i>=set_.many)return;Copy c=set_.copies.c[i];Form f=set_.forms.f[c.mesh];if(f.moves==0u)return;Stand s=standing(c,f,set_.now);set_.list.e[i].a=vec4(s.x.x,s.y.x,s.z.x,s.at.x);set_.list.e[i].b=vec4(s.x.y,s.y.y,s.z.y,s.at.y);set_.list.e[i].c=vec4(s.x.z,s.y.z,s.z.z,s.at.z);}
 void main(){
+  take();
   if(PASS==7){windPass(gl_GlobalInvocationID.x+gl_GlobalInvocationID.y*1024u);return;}
   ivec2 g=ivec2(gl_GlobalInvocationID.xy),z=PASS==0?imageSize(light_):PASS==3||PASS==4||PASS==5?imageSize(glare_[set_.level*2u]):imageSize(clean_);if(g.x>=z.x||g.y>=z.y)return;
   if(PASS==0)lightPass(g,z);else if(PASS==1)firstPass(g,z);else if(PASS==2)penPass(g,z);else if(PASS==3)shrinkPass(g);else if(PASS==4)blurPass(g,false);else if(PASS==5)blurPass(g,true);else developPass(g,z);

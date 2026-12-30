@@ -6,11 +6,11 @@
 
 int main(int n, char **v) {
   if (n < 3) { fprintf(stderr, "./trace scenes/bloom out/bloom [paths] [name=value …]\n"); return 2; }
-  std::string scene = v[1]; int paths = 256; Push push{}; uint32_t W = 0, H = 0; float side = 0; int round = 4; float grass = 1, motes = 1; int ink = 48; lightOf(scene, push, grass, motes);
+  std::string scene = v[1]; int paths = 256; Push push{}; uint32_t W = 0, H = 0; float side = 0; int round = 4; float grass = 1, motes = 1; int ink = 48; if (!lightOf(scene, push, grass, motes)) return 1;
   for (int i = 3; i < n; i++) { std::string a = v[i]; size_t e = a.find('='); if (e == a.npos) { paths = atoi(v[i]); continue; } std::string k = a.substr(0, e); float x = atof(a.c_str() + e + 1);
     if (lightSays(push, k, x)) continue; else if (k == "W") W = x; else if (k == "H") H = x; else if (k == "side") side = x; else if (k == "round") round = x; else if (k == "grass") grass = x; else if (k == "motes") motes = x; else if (k == "ink") ink = x; else { fprintf(stderr, "what is %s?\n", k.c_str()); return 2; } }
 
-  openChip(); World world = load(scene, grass, motes, round); push.forms = world.forms; push.copies = world.copies; push.now = push.before = world.time; push.wind = 0;          // a still picture shows the world without wind, as the photographs of the page do
+  openChip(); World world = load(scene, grass, motes, round); push.forms = world.forms; push.copies = world.copies; push.numbers = world.numbers; push.now = push.before = world.time; push.wind = 0;          // a still picture shows the world without wind, as the photographs of the page do
   push.wide = world.wide; memcpy(push.eye, world.eye, 12); push.floor = world.eye[1] - 1.6f; memcpy(push.turn, world.turn, 16); if (!W) W = world.W; if (!H) H = world.H; auto begun = std::chrono::steady_clock::now();
   if (side) { float *q = push.turn; float x = 1 - 2 * (q[1] * q[1] + q[2] * q[2]), y = 2 * (q[0] * q[1] + q[3] * q[2]), z = 2 * (q[0] * q[2] - q[3] * q[1]); push.eye[0] += side * x; push.eye[1] += side * y; push.eye[2] += side * z; }      // the other eye
 
@@ -25,9 +25,9 @@ int main(int n, char **v) {
   VkDescriptorPoolSize sz[2] = {{VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1}, {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 3}}; VkDescriptorPoolCreateInfo dp{VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, 0, 0, 1, 2, sz}; VkDescriptorPool dpo; OK(vkCreateDescriptorPool(D, &dp, 0, &dpo)); VkDescriptorSetAllocateInfo da{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, 0, dpo, 1, &dl}; VkDescriptorSet ds; OK(vkAllocateDescriptorSets(D, &da, &ds));
   VkWriteDescriptorSetAccelerationStructureKHR wa{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR, 0, 1, &world.top.h}; VkWriteDescriptorSet wt{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, &wa, ds, 0, 0, 1, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR}; vkUpdateDescriptorSets(D, 1, &wt, 0, 0);
   for (uint32_t i = 0; i < 3; i++) { VkDescriptorImageInfo ii{0, iv[i], VK_IMAGE_LAYOUT_GENERAL}; VkWriteDescriptorSet wi{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, 0, ds, i + 1, 0, 1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, &ii}; vkUpdateDescriptorSets(D, 1, &wi, 0, 0); }
-  static_assert(sizeof(Push) == 216 && sizeof(Copy) == 104 && sizeof(Form) == 48);
+  static_assert(sizeof(Push) == 224 && sizeof(Copy) == 104 && sizeof(Form) == 48);
   VkPushConstantRange pr{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push)}; VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, 0, 0, 1, &dl, 1, &pr}; VkPipelineLayout L; OK(vkCreatePipelineLayout(D, &pl, 0, &L));
-  FILE *sf = fopen((scene + "/trace.spv").c_str(), "rb"); if (!sf) { fprintf(stderr, "no program: run build.sh first\n"); return 1; } fseek(sf, 0, SEEK_END); std::vector<uint32_t> code(ftell(sf) / 4); rewind(sf); if (fread(code.data(), 4, code.size(), sf) != code.size()) return 1;
+  FILE *sf = fopen((std::string(v[0]).substr(0, std::string(v[0]).rfind('/') + 1) + "gen/trace.spv").c_str(), "rb"); if (!sf) { fprintf(stderr, "no program: run build.sh first\n"); return 1; } fseek(sf, 0, SEEK_END); std::vector<uint32_t> code(ftell(sf) / 4); rewind(sf); if (fread(code.data(), 4, code.size(), sf) != code.size()) return 1;
   VkShaderModuleCreateInfo sm{VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, 0, 0, code.size() * 4, code.data()}; VkShaderModule mo; OK(vkCreateShaderModule(D, &sm, 0, &mo)); VkComputePipelineCreateInfo cp{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO}; cp.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, 0, 0, VK_SHADER_STAGE_COMPUTE_BIT, mo, "main"}; cp.layout = L; VkPipeline pi; begun = std::chrono::steady_clock::now(); OK(vkCreateComputePipelines(D, 0, 1, &cp, 0, &pi)); printf("program ready after %.1f s\n", since(begun));
   begun = std::chrono::steady_clock::now();
   auto run = [&](int times) { for (int i = 0; i < times; i++) { push.frame = i; begin(); vkCmdBindPipeline(C, VK_PIPELINE_BIND_POINT_COMPUTE, pi); vkCmdBindDescriptorSets(C, VK_PIPELINE_BIND_POINT_COMPUTE, L, 0, 1, &ds, 0, 0); vkCmdPushConstants(C, L, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof push, &push); vkCmdDispatch(C, (W + 7) / 8, (H + 7) / 8, 1); barrier(); end(); } };

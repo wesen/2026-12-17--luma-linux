@@ -34,7 +34,7 @@ struct Renderer {
   numbers = image(VK_FORMAT_R32_SFLOAT, 256, 256); { Buffer t = buffer(256 * 256 * 4, true); auto fract = [](double x) { return x - floor(x); }; for (int i = 0; i < 65536; i++) { double x = i % 256, y = i / 256, a = fract(x * .1031), b = fract(y * .1031), c = a, d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; ((float *)t.p)[i] = fract((a + b) * c); }
     begin(); VkBufferImageCopy bc{0, 0, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {256, 256, 1}}; vkCmdCopyBufferToImage(C, t.b, numbers.i, VK_IMAGE_LAYOUT_GENERAL, 1, &bc); barrier(); end(); drop(t); }
   VkSamplerCreateInfo si{VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO}; si.magFilter = si.minFilter = VK_FILTER_LINEAR;  OK(vkCreateSampler(D, &si, 0, &over)); si.addressModeU = si.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE; OK(vkCreateSampler(D, &si, 0, &edge));
-  ground = buffer(16, true); *(float *)ground.p = world.eye[1] - 1.6f;
+  ground = buffer(16, true);
 
   // What the steps can reach, and the steps themselves. Every eye has hidden pictures of its own.
   std::vector<VkDescriptorSetLayoutBinding> lb; auto bind = [&](uint32_t b, VkDescriptorType t, uint32_t n) { lb.push_back({b, t, n, VK_SHADER_STAGE_COMPUTE_BIT}); }; bind(0, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR, 1); for (int i = 1; i < 12; i++) bind(i, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1); bind(12, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 6); bind(13, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 6); bind(14, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1); bind(15, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1);
@@ -42,24 +42,30 @@ struct Renderer {
   for (int e = 0; e < eyes; e++) {
     Eye &y = eye[e]; y.light = image(HALF4, w, h); y.facing = image(HALF4, w, h); y.moved = image(VK_FORMAT_R16G16_SFLOAT, w, h); y.mirrored = image(VK_FORMAT_R16G16_SFLOAT, w, h); y.depth = image(VK_FORMAT_R32_SFLOAT, w, h); y.body = image(VK_FORMAT_R8G8B8A8_UNORM, w, h); y.gloss = image(VK_FORMAT_R8G8B8A8_UNORM, w, h);
     y.clean = image(HALF4, W, H); y.first = image(FULL4, W, H); y.spot = image(FULL4, W, H); y.along = image(VK_FORMAT_R32G32_SFLOAT, W, H); y.inked = image(HALF4, W, H); for (int i = 0, a = W / 4, b = H / 4; i < 6; i++) { y.glare[i] = image(HALF4, a, b); if (i & 1) { a = std::max(1, a / 4); b = std::max(1, b / 4); } }
-    VkDescriptorSetAllocateInfo da{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, 0, dpo, 1, &dl}; OK(vkAllocateDescriptorSets(D, &da, &y.ds)); VkWriteDescriptorSetAccelerationStructureKHR wa{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR, 0, 1, &world.top.h}; VkWriteDescriptorSet wt{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, &wa, y.ds, 0, 0, 1, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR}; vkUpdateDescriptorSets(D, 1, &wt, 0, 0);
+    VkDescriptorSetAllocateInfo da{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO, 0, dpo, 1, &dl}; OK(vkAllocateDescriptorSets(D, &da, &y.ds)); 
     auto show = [&](uint32_t b, uint32_t at, VkDescriptorType t, VkSampler s, VkImageView view) { VkDescriptorImageInfo ii{s, view, VK_IMAGE_LAYOUT_GENERAL}; VkWriteDescriptorSet q{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, 0, y.ds, b, at, 1, t, &ii}; vkUpdateDescriptorSets(D, 1, &q, 0, 0); };
     Image *all[] = {&y.light, &y.facing, &y.moved, &y.depth, &y.body, &y.gloss, &y.clean, &y.first, &y.spot, &y.along, &y.inked}; for (int i = 0; i < 11; i++) show(i + 1, 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 0, all[i]->v); for (int i = 0; i < 6; i++) { show(12, i, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 0, y.glare[i].v); show(13, i, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, edge, y.glare[i].v); } show(14, 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, over, numbers.v); show(15, 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 0, y.mirrored.v);
     auto resource = [](Image &i, bool write) { return NVSDK_NGX_Create_ImageView_Resource_VK(i.v, i.i, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}, i.f, i.w, i.h, write); }; y.rl = resource(y.light, 0); y.rf = resource(y.facing, 0); y.rm = resource(y.moved, 0); y.ri = resource(y.mirrored, 0); y.rd = resource(y.depth, 0); y.rb = resource(y.body, 0); y.rg = resource(y.gloss, 0); y.rc = resource(y.clean, 1);
     NVSDK_NGX_DLSSD_Create_Params cr{}; cr.InDenoiseMode = NVSDK_NGX_DLSS_Denoise_Mode_DLUnified; cr.InRoughnessMode = NVSDK_NGX_DLSS_Roughness_Mode_Packed; cr.InUseHWDepth = NVSDK_NGX_DLSS_Depth_Type_Linear; cr.InWidth = w; cr.InHeight = h; cr.InTargetWidth = W; cr.InTargetHeight = H; cr.InPerfQualityValue = scale > .99f ? NVSDK_NGX_PerfQuality_Value_DLAA : scale > .6f ? NVSDK_NGX_PerfQuality_Value_MaxQuality : NVSDK_NGX_PerfQuality_Value_MaxPerf; cr.InFeatureCreateFlags = NVSDK_NGX_DLSS_Feature_Flags_IsHDR | NVSDK_NGX_DLSS_Feature_Flags_MVLowRes;
     y.hd = nullptr; begin(); NGX(NGX_VULKAN_CREATE_DLSSD_EXT1(D, C, 1, 1, &y.hd, pa, &cr)); end();
   }
-  VkPushConstantRange pr{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push)}; VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, 0, 0, 1, &dl, 1, &pr};  OK(vkCreatePipelineLayout(D, &pl, 0, &L)); mo = moduleOf(scene + "/live.spv");  auto begun = std::chrono::steady_clock::now();
+  VkPushConstantRange pr{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push)}; VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, 0, 0, 1, &dl, 1, &pr};  OK(vkCreatePipelineLayout(D, &pl, 0, &L)); mo = moduleOf(program.substr(0, program.rfind('/') + 1) + "gen/live.spv");  auto begun = std::chrono::steady_clock::now();
   for (int i = 0; i < 8; i++) { VkSpecializationMapEntry me{0, 0, 4}; VkSpecializationInfo sp{1, &me, 4, &i}; VkComputePipelineCreateInfo cp{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO}; cp.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, 0, 0, VK_SHADER_STAGE_COMPUTE_BIT, mo, "main", &sp}; cp.layout = L; OK(vkCreateComputePipelines(D, 0, 1, &cp, 0, &step[i])); }
   fprintf(stderr, "programs ready after %.1f s\n", since(begun));
 
-  VkPhysicalDeviceProperties pp; vkGetPhysicalDeviceProperties(P, &pp); tick = pp.limits.timestampPeriod / 1e6; VkQueryPoolCreateInfo qi{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, 0, 0, VK_QUERY_TYPE_TIMESTAMP, 10}; OK(vkCreateQueryPool(D, &qi, 0, &qpool));
+  VkPhysicalDeviceProperties pp; vkGetPhysicalDeviceProperties(P, &pp); tick = pp.limits.timestampPeriod / 1e6; VkQueryPoolCreateInfo qi{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, 0, 0, VK_QUERY_TYPE_TIMESTAMP, 10}; OK(vkCreateQueryPool(D, &qi, 0, &qpool)); enter(world);
+  }
+
+  // Goes to another place that has been loaded. Only between two pictures.
+  void enter(const World &to) {
+    world = to; *(float *)ground.p = world.eye[1] - 1.6f; fresh = true;
+    for (int e = 0; e < eyes; e++) { VkWriteDescriptorSetAccelerationStructureKHR wa{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR, 0, 1, &world.top.h}; VkWriteDescriptorSet wt{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, &wa, eye[e].ds, 0, 0, 1, VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR}; vkUpdateDescriptorSets(D, 1, &wt, 0, 0); }
   }
 
   // One picture for every eye, as seen from this head. pixels: where the finished picture goes, both eyes side by side. set holds the light and the style.
   void draw(const Head &head, Push set, uint32_t frame, uint32_t turns, float dt, VkDeviceAddress pixels, float sign = -1, VkDeviceAddress far_ = 0) {
     set.forms = world.forms; set.copies = world.copies; set.wide = world.wide; set.floor = world.eye[1] - 1.6f; set.ground = ground.at; set.frame = frame; set.jitter[0] = halton(frame % 64 + 1, 2) - .5f; set.jitter[1] = halton(frame % 64 + 1, 3) - .5f; set.stride = W * eyes;
-    set.many = world.many; set.list = world.list; set.wind *= world.wind; set.before = fresh ? set.now : before; before = set.now;
+    set.numbers = world.numbers; set.many = world.many; set.list = world.list; set.wind *= world.wind; set.before = fresh ? set.now : before; before = set.now;
     begin(); vkCmdResetQueryPool(C, qpool, 0, 10); auto clock = [&](int i) { vkCmdWriteTimestamp(C, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, qpool, i); }; clock(8);
     if (set.wind > 0) { vkCmdBindPipeline(C, VK_PIPELINE_BIND_POINT_COMPUTE, step[7]); vkCmdBindDescriptorSets(C, VK_PIPELINE_BIND_POINT_COMPUTE, L, 0, 1, &eye[0].ds, 0, 0); vkCmdPushConstants(C, L, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof set, &set); vkCmdDispatch(C, 128, (world.many + 8191) / 8192, 1); barrier(); world.moved(anew); } clock(9);
     for (int e = 0; e < eyes; e++) {

@@ -52,6 +52,7 @@ void draw(ivec2 g,ivec2 z){
 // #endregion
 
 void main(){
+  take();
   ivec2 g=ivec2(gl_GlobalInvocationID.xy),z=imageSize(sum_);if(g.x>=z.x||g.y>=z.y)return;
   seed=mixed(uint(g.x)+uint(g.y)*8192u,set_.frame+set_.drawing*100003u);
   if(set_.drawing==1u){draw(g,z);return;}
