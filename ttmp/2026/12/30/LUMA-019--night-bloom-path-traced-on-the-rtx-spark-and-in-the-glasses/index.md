@@ -26,6 +26,7 @@ The Night Bloom with light that is followed through the scene, and with the ink 
 
 ## Start here
 
+- [The long walk in the glasses with traced light](design-doc/01-the-long-walk-in-the-glasses-with-traced-light.md): the plan for all twelve chapters
 - [Diary](reference/01-diary.md), with the pictures of every step
 - [Work](tasks.md)
 - How to run it: `pathtraced/README.md`

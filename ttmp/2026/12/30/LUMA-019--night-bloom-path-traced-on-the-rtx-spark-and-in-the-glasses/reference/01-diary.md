@@ -430,3 +430,89 @@ The wearer was content with the new timing. While the glasses were lying down, t
 
 ### Technical details
 - Begins before the refresh: the longest correction of the last seconds, plus `guard`.
+
+## Step 9: Wind, water, spores and medusas
+
+The world stood still. Now every plant leans in the wind of the page, the water and the clouds move, spores drift, and the medusas beat and float around their places. It costs .7 ms for each pair.
+
+### Prompt Context
+**User prompt (verbatim):** "yes" (to "Shall I start with the moving water and wind?") · "it looks great, merges comfortably" (about the glasses)
+**Commit (code):** a08dcac
+
+### What I did
+- `export.mjs` reads how far the wind moves each corner (`iSway`) and lays one line through all corners of a form: *still + lean × height*.
+- `standing()` in `light.glsl` says where a copy is at a moment, with the formula of the page (`breeze()` in `stage.js`) and slow gusts on top. PASS 7 in `live.comp` writes this for all 248,965 copies, and the tree over them is stretched to fit.
+- DLSS is told where each spot was in the picture before, with the wind of then.
+- `time` in the borrowed painting is the clock now, and no longer a fixed number.
+
+![Two moments, two thirds of a second apart, enlarged](_assets/luma-019-13-wind-two-moments.jpg)
+
+### Why
+- A new tree for each form and each phase of the wind would be exact, but far more work. One lean for a whole copy is nearly the same for reeds, stems and grass.
+
+### What worked
+- .7 ms to move all copies, 3.2 ms if the tree is built anew each time. The light took as long either way (13.6 and 13.4 ms, with the glasses in use at the same time).
+- In the glasses: 42 to 43 pairs in a second with wind.
+
+### What didn't work
+- I had told the user that the medusas drift and pulse in the page. In this place they do not: they are plants there, and only their threads sway. Their beating is new.
+
+### What I learned
+- The marks on a plant have to be painted where it stands without wind. Otherwise they crawl over it.
+
+### What was tricky to build
+- The wind of a form that floats, such as a medusa, has a part that does not depend on the height. For everything that stands on the ground this part has to be 0, or its feet slide.
+
+### What warrants a second pair of eyes
+- Mirror images in the water are told to DLSS without the wind of what is mirrored.
+
+### What should be done in the future
+- Single leaves do not flutter. Flowers that wake up near one's feet are still asleep.
+- The still pictures should be compared with step 3 again. The new export differs from the old one in some bytes, so a comparison byte for byte needs the old export with the new program.
+
+### Code review instructions
+- `./live scenes/flower shots=60 shot=a.ppm`, the same with `shots=100`, and with `wind=0`.
+
+### Technical details
+- `moves` in `struct Form`: 0 stands, 1 plant, 2 spore, 3 medusa, 4 grass.
+
+## Step 10: Can it draw the rest of the walk? A design
+
+The user asked whether the long walk can be played this way, and then for a design document. Before writing it, four other chapters were exported and drawn. All shapes arrive. The light is wrong for the day.
+
+### Prompt Context
+**User prompt (verbatim):** "yes will we be able to play the long walk once you are done? what's the plan?" · "ok, create a design doc (see skill) and upload to remarkable after one deepseek review round" · "ok then just store it in git" · "you can answer here" · "no need for notifications"
+
+### What I did
+- `scripts/03-chapters.sh`: export and still pictures at 142, 838, 1552 and 2200 m. Output in `various/04-chapters.txt`.
+- Wrote `design-doc/01-the-long-walk-in-the-glasses-with-traced-light.md`. First draft and review notes are in `sources/`.
+
+![Left the page, right the native program, with one setting for all](_assets/luma-019-14-four-chapters.jpg)
+
+### Why
+- A plan for the whole walk is worth little if the other chapters cannot be drawn.
+
+### What worked
+- 273 to 726 forms for each place, 140 MB for five places together, .8 to 2.2 s to load one of them.
+
+### What didn't work
+- The review by DeepSeek. `minimax/DeepSeek-Flash`: `402 … insufficient balance (1008)`. `lunaroute/deepseek-4.1-flash`: `Error: Model "lunaroute/deepseek-4.1-flash" not found.` **It has not been done.** I read the draft critically myself instead, which found one wrong claim about the code.
+- `remarquee`, `pandoc` and a login for the reMarkable are missing on this laptop. The user decided to keep the document in git only.
+
+### What I learned
+- The page builds and draws in one class, `Vast`. A sender has to extend it.
+
+### What was tricky to build
+- N/A, no code of the program changed.
+
+### What warrants a second pair of eyes
+- Decision D1 in the document: two programs that share one world.
+
+### What should be done in the future
+- Phase 1 of the plan: daylight.
+
+### Code review instructions
+- Read the document from "Evidence" on, next to the picture above.
+
+### Technical details
+- Settings for the four pictures: `glow=1.5 moon=1.5 sky=1 mist=.003`, 160 paths, exposure 1.

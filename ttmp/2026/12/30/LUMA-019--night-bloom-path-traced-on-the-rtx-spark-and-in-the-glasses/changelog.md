@@ -15,3 +15,7 @@ Jitter in fast turns: the head is guessed for the moment in which a pair is real
 ## 2026-12-30
 
 The correction begins earlier (2160431): about one late refresh in seven seconds instead of one in a second.
+
+## 2026-12-30
+
+Wind, water, spores and medusas (a08dcac). Four other chapters drawn as stills, and a design for the whole walk. Its DeepSeek review could not run.

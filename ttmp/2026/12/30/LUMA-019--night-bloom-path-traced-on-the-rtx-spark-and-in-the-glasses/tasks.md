@@ -5,13 +5,17 @@
 - [x] A live walk in the browser, also for other devices on the network.
 - [x] Two eyes, and pairs that are shown from where the head is by then.
 - [x] First run in the glasses with head tracking.
-- [ ] What the wearer says about size, height, sharpness and comfort.
+- [x] The wearer says that it looks great and that the two pictures merge comfortably.
+- [ ] What the wearer says about the size of the world and the height of the eyes.
 - [ ] Find out why the glasses dropped out once, if it happens again.
 - [x] Jitter in fast turns: aim at the moment in which a pair is seen.
 - [x] Late refreshes: from about one in a second to about one in seven seconds.
 - [x] Pairs in a second with nothing else on the chip: 41 to 49.
 - [ ] The same after half an hour, when the laptop is warm.
-- [ ] Wind, animals, moving water.
+- [x] Wind, moving water, spores and medusas.
+- [x] Design of the long walk in the glasses.
+- [ ] One review of the design by DeepSeek. No route to it works on this laptop.
+- [ ] Phase 1 of the design: daylight.
 - [ ] The jagged shore near the lantern, and the coarse big leaves.
 - [ ] Make the still pictures again and compare them with the ones of step 3.
 - [ ] Run `setup.sh` from an empty folder.
