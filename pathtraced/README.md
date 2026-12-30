@@ -17,7 +17,7 @@ node show.mjs                                  shows them at http://127.0.0.1:89
 - Walking: `live.comp` with `live.cpp`. One path for each pixel at half the size, DLSS Ray Reconstruction makes a clean and large picture of it, and then the pen draws on it. `show.mjs` carries the pictures to the browser and the steps of the visitor back. It runs only while somebody looks.
 - Glasses: `walk.hpp` draws one eye or two, for `live.cpp` and `glasses.cpp`. `warp.comp` shows the newest pair at every refresh as it looks from where the head is by then.
 - New here, and not in the page: grass, drifting spores, damp ground, mist, rounder leaves. `grass=0 motes=0 round=1` leaves the first two and the last one out.
-- Nothing in the scene moves yet. The glasses program has run in a window with a head that sways, and not yet in the glasses. One can walk 32 meters from the start; beyond that the plants of the export are too simple.
+- Nothing in the scene moves yet. In the glasses it ran for the first time on 30 December 2026. One can walk 32 meters from the start; beyond that the plants of the export are too simple.
 
 ## In the glasses
 
@@ -29,7 +29,7 @@ sudo sh allow-glasses.sh
 
 If `./glasses.sh` still says that it may not open them, unplug them and plug them in again. The script says how to take it back.
 
-W A S D walk in the direction one looks, Shift is faster, R makes this direction straight ahead, I turns the ink off and on, Esc ends. The library in `.deps/viture` belongs to VITURE, has its own licence, and is not part of this repository.
+W A S D walk in the direction one looks, Shift is faster, R makes this direction straight ahead, I turns the ink off and on, P keeps a picture in `out/`, Esc ends. The library in `.deps/viture` belongs to VITURE, has its own licence, and is not part of this repository.
 
 ## How fast
 
