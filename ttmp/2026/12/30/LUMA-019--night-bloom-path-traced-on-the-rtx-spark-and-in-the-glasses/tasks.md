@@ -7,7 +7,10 @@
 - [x] First run in the glasses with head tracking.
 - [ ] What the wearer says about size, height, sharpness and comfort.
 - [ ] Find out why the glasses dropped out once, if it happens again.
-- [ ] Measure pairs in a second with nothing else on the chip, and after half an hour.
+- [x] Jitter in fast turns: aim at the moment in which a pair is seen.
+- [ ] The one or two late refreshes in two seconds that are left.
+- [x] Pairs in a second with nothing else on the chip: 41 to 49.
+- [ ] The same after half an hour, when the laptop is warm.
 - [ ] Wind, animals, moving water.
 - [ ] The jagged shore near the lantern, and the coarse big leaves.
 - [ ] Make the still pictures again and compare them with the ones of step 3.

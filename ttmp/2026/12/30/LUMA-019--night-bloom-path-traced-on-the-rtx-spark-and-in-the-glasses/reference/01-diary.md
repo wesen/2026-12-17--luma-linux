@@ -329,3 +329,59 @@ The user plugged the glasses in. Two things stood in the way: Linux did not let 
 
 ### Technical details
 - The pose is x y z, then w x y z. The rule is `SUBSYSTEM=="usb", ATTR{idVendor}=="35ca", TAG+="uaccess"`.
+
+## Step 7: The world jumped in fast turns (16:47 to 16:55)
+
+The wearer saw jitter when the head moved fast. The cause was a wrong idea of when a pair is seen. The program follows the beat of the display now, and the error went from 35 to 51 ms down to less than half a millisecond.
+
+### Prompt Context
+**User prompt (verbatim):** "it jitters a bit when i move my head rapidly" · "is the live steam to the browser also running still?" · "where should the key input happen / key focus?"
+**Commit (code):** e828d03
+
+### What I did
+- Every pair has a number now (`VK_KHR_present_id`), and a thread waits until the display shows it (`VK_KHR_present_wait`). From that comes the beat of the display. The head is guessed for the middle of the next refresh, about 6 ms before it begins.
+- Walking is moved on at every refresh, not only with a new pair.
+- The edge of the picture goes on for a while in a fast turn, instead of a black border.
+- A small window on the laptop shows the left eye and takes the keys. The arrows turn by 30°, as in the page.
+- The program measures itself: `pace=0` is the old timing.
+
+![Kept from the glasses with the new timing](_assets/luma-019-12-after-the-beat.jpg)
+
+### Why
+- In a turn of 150 degrees in a second, 40 ms are 6 degrees. If the error were always the same, the world would only lag. It changed by 6 to 18 ms, and that is what one sees as jitter.
+
+### What worked
+- In the glasses, one after the other (`various/02-timing-before-and-after.txt`):
+
+| | Old timing | New timing |
+|---|---|---|
+| Seen later than the head was guessed for | 34.6 to 51.2 ms | 0.1 to 0.3 ms |
+| Spread of this error | 6 to 18 ms | 1.5 to 2.2 ms |
+| Late refreshes in two seconds | all | 1 or 2 |
+
+  The first two seconds after the start are left out for the new timing (1.4 ms, spread 6).
+- While the head turned with up to 275 degrees in a second, the library's guess of the pose was wrong by .05 to .18 degrees.
+- With the live page closed: 41 to 49 pairs in a second, instead of 17 to 19.
+
+### What didn't work
+- My first idea was that the correction has to wait behind the drawing on the chip. It does not: it takes 1.7 ms and at most 3.1. A lane with a higher priority is refused by the driver without root anyway (-1000174001).
+
+### What I learned
+- 20 ms was a number I had made up in step 5. Measure when a picture is seen before guessing where the head will be.
+
+### What was tricky to build
+- The number of a pair belongs to a chain of pages. When the chain is made anew, nobody may still wait for a number of the old one: `chainLock`.
+- A turn by a key must not be shown before a pair exists that looks in that direction. Each pair remembers its own turn.
+
+### What warrants a second pair of eyes
+- `watcher` in `glasses.cpp`, and what happens to the beat after a late refresh.
+
+### What should be done in the future
+- One or two refreshes in two seconds are still late. Try `guard=6`, which begins earlier.
+- Whether the wearer still sees jitter. **Not known yet.**
+
+### Code review instructions
+- `./glasses scenes/flower pace=0 seconds=8`, then the same with `pace=1`, and compare the lines.
+
+### Technical details
+- aim = beginning of the next refresh + half a refresh + `ahead` (0 ms, keys [ and ]).
