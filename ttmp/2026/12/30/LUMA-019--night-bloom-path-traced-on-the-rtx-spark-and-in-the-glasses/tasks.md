@@ -8,7 +8,7 @@
 - [ ] What the wearer says about size, height, sharpness and comfort.
 - [ ] Find out why the glasses dropped out once, if it happens again.
 - [x] Jitter in fast turns: aim at the moment in which a pair is seen.
-- [ ] The one or two late refreshes in two seconds that are left.
+- [x] Late refreshes: from about one in a second to about one in seven seconds.
 - [x] Pairs in a second with nothing else on the chip: 41 to 49.
 - [ ] The same after half an hour, when the laptop is warm.
 - [ ] Wind, animals, moving water.

@@ -385,3 +385,48 @@ The wearer saw jitter when the head moved fast. The cause was a wrong idea of wh
 
 ### Technical details
 - aim = beginning of the next refresh + half a refresh + `ahead` (0 ms, keys [ and ]).
+
+## Step 8: Fewer late refreshes
+
+The wearer was content with the new timing. While the glasses were lying down, the late refreshes that were left got a short test. The correction begins about 12 ms before the refresh now, instead of 6 to 7.
+
+### Prompt Context
+**User prompt (verbatim):** "very good."
+**Assistant interpretation:** The jitter is no longer a problem. Size of the world, height of the eyes and comfort were asked about, and not answered.
+**Commit (code):** 2160431
+
+### What I did
+- Summed up the first long walk with `scripts/02-beat.py` (`various/03-first-long-walk.txt`), then tried `guard=6` and `guard=9` for 12 seconds each, and made 9 the default.
+
+### Why
+- The desktop has to get the pair some time before the refresh. 3.5 ms were cut too fine.
+
+### What worked
+
+| `guard` | Late refreshes in two seconds | Watched for |
+|---|---|---|
+| 3.5 | 1.79 on average, at most 14 | 1.9 minutes, mostly worn |
+| 6 | 0.50 | 8 seconds, lying still |
+| 9 | 0.00 | 8 seconds, lying still |
+| 9, as the default | 0.30, at most 1 | 40 seconds, lying still |
+
+### What didn't work
+- 8 seconds without a late refresh were luck. Over 40 seconds there is about one in 7 seconds. The runs are short, and nobody wore the glasses in the last three.
+
+### What I learned
+- The rate of pairs did not fall in two minutes (43 in the first quarter, 52 in the last one, which was partly without ink). The chip was at 81 °C.
+
+### What was tricky to build
+- N/A, one number.
+
+### What warrants a second pair of eyes
+- The head is guessed about 20 ms ahead now instead of 14. In very fast turns the guess gets a little worse for it.
+
+### What should be done in the future
+- Find out what the remaining late ones have in common, if anybody sees them.
+
+### Code review instructions
+- `python3 scripts/02-beat.py <log>` for any log of `./glasses`.
+
+### Technical details
+- Begins before the refresh: the longest correction of the last seconds, plus `guard`.

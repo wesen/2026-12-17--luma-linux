@@ -11,3 +11,7 @@ Still pictures, live walk and a program for the glasses (23dd4a0). First walk in
 ## 2026-12-30
 
 Jitter in fast turns: the head is guessed for the moment in which a pair is really seen (e828d03). Keys go to a small window on the laptop.
+
+## 2026-12-30
+
+The correction begins earlier (2160431): about one late refresh in seven seconds instead of one in a second.
