@@ -12,5 +12,5 @@ case " $* " in *" sim=1 "*) ;; *)
   [ -n "$found" ] || { echo "No glasses are plugged in. ./glasses.sh sim=1 window=1 goes without."; exit 1; } ;;
 esac
 if pgrep -f "/live scenes/" > /dev/null; then echo "The live page is open in a browser and takes half of the graphics chip. Close it for a smooth walk."; fi
-echo "W A S D walk, Shift is faster, R looks straight ahead from here, I turns the ink off and on, P keeps a picture, Esc ends."
+echo "Click the small window on this screen once. W A S D walk, Shift is faster, arrows turn, R looks straight ahead from here, I turns the ink off and on, P keeps a picture, Esc ends."
 exec ./glasses scenes/flower "$@"

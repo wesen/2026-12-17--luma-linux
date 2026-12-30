@@ -19,6 +19,6 @@ void main(){
     vec3 v=spin(back,p.from+d*t-p.was);if(v.z>-1e-3){imageStore(shown_,g+ivec2(p.eye*p.size.x,0),vec4(0.,0.,0.,1.));return;}
     q=((v.xy/-v.z/to-vec2(p.shift,0.))*.5+.5)*z-.5;ivec2 c=ivec2(round(q));vec3 there=p.was+normalize(spin(p.wasTurn,vec3(((vec2(clamp(c,ivec2(0),p.size-1))+.5)/z*2.-1.+vec2(p.shift,0.))*to,-1.)))*far(c);t=max(.05,dot(there-p.from,d));}
   ivec2 i=ivec2(floor(q));vec2 f=q-vec2(i);vec4 c=mix(mix(ink(i),ink(i+ivec2(1,0)),f.x),mix(ink(i+ivec2(0,1)),ink(i+1),f.x),f.y);
-  vec2 out_=max(-q,q-z+1.);c*=1.-smoothstep(0.,60.,max(out_.x,out_.y));          // where nothing was drawn, it gets dark, and in the glasses dark is clear
+  vec2 out_=max(-q,q-z+1.);c*=1.-smoothstep(80.,420.,max(out_.x,out_.y));          // where nothing was drawn, the edge goes on for a while. A black border that comes and goes in a fast turn is worse. Then it gets dark, and in the glasses dark is clear
   imageStore(shown_,g+ivec2(p.eye*p.size.x,0),vec4(c.rgb,1.));
 }

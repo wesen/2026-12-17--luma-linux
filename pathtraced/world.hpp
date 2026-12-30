@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <vector>
 #define OK(x) do { VkResult r_ = (x); if (r_) { fprintf(stderr, "Vulkan says %d in line %d\n", r_, __LINE__); exit(1); } } while (0)
-VkDevice D; VkPhysicalDevice P; VkQueue Q, Q2; VkCommandBuffer C;
+VkDevice D; VkPhysicalDevice P; VkQueue Q, Q2, Q3; VkCommandBuffer C; void *moreFeatures = nullptr;          // what a program wants from the chip on top of ray tracing
 #define F(n) PFN_##n p##n
 F(vkCreateAccelerationStructureKHR); F(vkCmdBuildAccelerationStructuresKHR); F(vkGetAccelerationStructureBuildSizesKHR); F(vkGetAccelerationStructureDeviceAddressKHR);
 
@@ -89,13 +89,13 @@ void openChip(std::vector<const char *> moreInstance = {}, std::function<std::ve
   VkApplicationInfo ai{VK_STRUCTURE_TYPE_APPLICATION_INFO}; ai.apiVersion = VK_API_VERSION_1_3; VkInstanceCreateInfo ic{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO}; ic.pApplicationInfo = &ai; ic.enabledExtensionCount = moreInstance.size(); ic.ppEnabledExtensionNames = moreInstance.data(); OK(vkCreateInstance(&ic, 0, &I));
   uint32_t pn = 8; VkPhysicalDevice ps[8]; vkEnumeratePhysicalDevices(I, &pn, ps); for (uint32_t i = 0; i < pn; i++) { VkPhysicalDeviceProperties p; vkGetPhysicalDeviceProperties(ps[i], &p); if (p.vendorID == 0x10de) P = ps[i]; } if (!P) { fprintf(stderr, "no NVIDIA chip\n"); exit(1); }
   // Everything the chip can do, except what only makes it slower.
-  VkPhysicalDeviceRayQueryFeaturesKHR rq{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR}; VkPhysicalDeviceAccelerationStructureFeaturesKHR af{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR, &rq}; VkPhysicalDeviceVulkan13Features f3{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, &af};
+  VkPhysicalDeviceRayQueryFeaturesKHR rq{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR, moreFeatures}; VkPhysicalDeviceAccelerationStructureFeaturesKHR af{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR, &rq}; VkPhysicalDeviceVulkan13Features f3{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES, &af};
   VkPhysicalDeviceVulkan12Features f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES, &f3}; VkPhysicalDeviceVulkan11Features f1{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES, &f2}; VkPhysicalDeviceFeatures2 f{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, &f1}; vkGetPhysicalDeviceFeatures2(P, &f);
   f.features.robustBufferAccess = f3.robustImageAccess = f2.bufferDeviceAddressCaptureReplay = f2.bufferDeviceAddressMultiDevice = af.accelerationStructureCaptureReplay = 0;
   uint32_t qn = 16; VkQueueFamilyProperties qp[16]; vkGetPhysicalDeviceQueueFamilyProperties(P, &qn, qp); uint32_t family = 0; while (!(qp[family].queueFlags & VK_QUEUE_GRAPHICS_BIT)) family++;
   std::vector<const char *> ex = {"VK_KHR_acceleration_structure", "VK_KHR_ray_query", "VK_KHR_deferred_host_operations"}; if (moreDevice) for (const char *e : moreDevice()) if (std::none_of(ex.begin(), ex.end(), [&](const char *o) { return !strcmp(o, e); })) ex.push_back(e);
-  float weight[2] = {.2f, 1}; VkDeviceQueueCreateInfo qc{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, 0, 0, family, std::min(2u, qp[family].queueCount), weight};          // the second queue is for what must not wait: showing a finished pair
-  VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &f}; dc.queueCreateInfoCount = 1; dc.pQueueCreateInfos = &qc; dc.enabledExtensionCount = ex.size(); dc.ppEnabledExtensionNames = ex.data(); family_ = family; OK(vkCreateDevice(P, &dc, 0, &D)); vkGetDeviceQueue(D, family, 0, &Q); vkGetDeviceQueue(D, family, qc.queueCount - 1, &Q2);
+  float weight[3] = {.2f, 1, .1f}; VkDeviceQueueCreateInfo qc{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, 0, 0, family, std::min(3u, qp[family].queueCount), weight};          // the second queue is for what must not wait: showing a finished pair. The third one is for what may always wait
+  VkDeviceCreateInfo dc{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, &f}; dc.queueCreateInfoCount = 1; dc.pQueueCreateInfos = &qc; dc.enabledExtensionCount = ex.size(); dc.ppEnabledExtensionNames = ex.data(); family_ = family; OK(vkCreateDevice(P, &dc, 0, &D)); vkGetDeviceQueue(D, family, 0, &Q); vkGetDeviceQueue(D, family, std::min(1u, qc.queueCount - 1), &Q2); vkGetDeviceQueue(D, family, qc.queueCount - 1, &Q3);
 #define G(n) p##n = (PFN_##n)vkGetDeviceProcAddr(D, #n)
   G(vkCreateAccelerationStructureKHR); G(vkCmdBuildAccelerationStructuresKHR); G(vkGetAccelerationStructureBuildSizesKHR); G(vkGetAccelerationStructureDeviceAddressKHR);
   VkCommandPoolCreateInfo pc{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, 0, VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, family}; OK(vkCreateCommandPool(D, &pc, 0, &pool)); VkCommandBufferAllocateInfo ca{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, 0, pool, VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1}; OK(vkAllocateCommandBuffers(D, &ca, &C));

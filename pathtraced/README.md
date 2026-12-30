@@ -29,10 +29,14 @@ sudo sh allow-glasses.sh
 
 If `./glasses.sh` still says that it may not open them, unplug them and plug them in again. The script says how to take it back.
 
-W A S D walk in the direction one looks, Shift is faster, R makes this direction straight ahead, I turns the ink off and on, P keeps a picture in `out/`, Esc ends. The library in `.deps/viture` belongs to VITURE, has its own licence, and is not part of this repository.
+The keys go to a small window on the laptop that shows what the left eye sees: click it once. W A S D walk in the direction one looks, Shift is faster, the arrows left and right turn by 30°, R makes this direction straight ahead, I turns the ink off and on, P keeps a picture in `out/`, Esc ends. If the world lags behind a fast turn, press ] a few times, and [ if it runs ahead.
+
+Every two seconds the program writes a line. *late*: refreshes that came too late, each one is a small jerk. *Shown … from the aim*: how far the moment in which a pair is seen is from the moment for which the head was guessed. It should be below 1 ms. The library in `.deps/viture` belongs to VITURE, has its own licence, and is not part of this repository.
 
 ## How fast
 
 30 December 2026, on the RTX Spark laptop with the 5 A charger, one eye, 1920 x 1200, the flower, while walking: light 6.1 ms, DLSS 2.9 ms, pen and glare 2.2 ms. The browser received 83 pictures in a second.
+
+Both eyes in the glasses, with nothing else on the chip: 41 to 49 pairs in a second (light 8 to 11, DLSS 6, pen and glare 5 to 7 ms). The display is answered at each of its 60 refreshes.
 
 Suspected to be expensive: the pictures work out their noise anew for every bounce (walking takes it from a table, as the page does), and the mist is searched in 14 steps for each path that ends in it.
