@@ -20,7 +20,7 @@ try {
     await page.waitForFunction(() => { const v = window.ninetynine?.view; return v?.walk && !v.making && !v.lift }, null, {timeout: 100000, polling: 200}); await page.waitForTimeout(1500)
   } else {
     await page.goto(`http://localhost/visit.html?product=ninety-nine&code=night-1${how === 'window' ? '&mouse=1' : '&still&ws=1'}`)
-    await page.waitForFunction(() => window.worlds?.land.stage.pairReady && worlds.light.now > .1, null, {timeout: 90000}); await page.evaluate(() => { document.querySelector('#gate button')?.click(); worlds.land.saying = ''; worlds.land.lamp.toggle(false); window.later = 7000 }); await page.waitForTimeout(800)
+    await page.waitForFunction(() => window.worlds?.land.stage.pairReady && worlds.light.now > .1, null, {timeout: 90000}); await page.evaluate(() => { document.querySelector('#gate button.go')?.click(); worlds.land.saying = ''; worlds.land.lamp.toggle(false); window.later = 7000 }); await page.waitForTimeout(800)
   }
   // Ten and a half meters to the south of the door, or to the north of it, with the way in front of him.
   const z = -112 + (north ? -1 : 1) * 10.6, x = -132.2, turn = north ? 0 : 180

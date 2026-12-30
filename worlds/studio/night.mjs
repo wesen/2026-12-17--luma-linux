@@ -29,7 +29,7 @@ try {
   await Promise.race([early, page.waitForFunction(() => window.worlds?.land.stage.pairReady && worlds.light.now > .1 || document.querySelector('#loading')?.textContent.includes('Error'), null, {timeout: 90000})]).catch(async e => { throw Error(`The night did not get ready: ${broken?.message ?? await page.textContent('#loading').catch(() => 'no words from the page')}`, {cause: broken ?? e}) }); if (!await page.evaluate(() => !!window.worlds)) throw Error(await page.textContent('#loading')); ready = true; clocked('the night is ready')
   const places = await page.evaluate(() => worlds.land.things.map(t => ({key: t.page.id.split('/').at(-1), title: t.page.title, at: t.at.map(v => Math.round(10 * v) / 10), room: t.radius})))
   if (names) { for (const p of places) console.log(`${p.key.padEnd(14)} ${String(p.at[0]).padStart(7)} ${String(p.at[2]).padStart(7)}   ${p.title}`); console.log(`${places.length} places, after ${Math.round((Date.now() - began) / 1000)} s`) }
-  await page.evaluate(() => document.querySelector('#gate button')?.click()); await page.addStyleTag({content: 'body > :not(canvas) { visibility: hidden !important } canvas { visibility: visible !important }'});
+  await page.evaluate(() => document.querySelector('#gate button.go')?.click()); await page.addStyleTag({content: 'body > :not(canvas) { visibility: hidden !important } canvas { visibility: visible !important }'});
   // No words in the picture, and the lantern as it was asked for. It is on when one arrives.
   await page.evaluate(lamp => { const {land} = worlds; window.spots = [...land.things]; land.saying = ''; land.lamp.toggle(lamp); window.later = 7000 }, lamp); await page.waitForTimeout(600)
   if (wanted.length) mkdirSync(folder, {recursive: true})
