@@ -1,0 +1,38 @@
+[
+ {
+  "delay": 150,
+  "vary": 0,
+  "later": 0,
+  "world": 24.7,
+  "drawn": 6.2,
+  "own": 4.3,
+  "back": 10
+ },
+ {
+  "delay": 150,
+  "vary": 0,
+  "later": 6,
+  "world": 4.3,
+  "drawn": 4.3,
+  "own": 4.3,
+  "back": 10
+ },
+ {
+  "delay": 120,
+  "vary": 40,
+  "later": 6,
+  "world": 4.3,
+  "drawn": 4.3,
+  "own": 4.3,
+  "back": 5
+ },
+ {
+  "delay": 120,
+  "vary": 40,
+  "later": 12,
+  "world": 4.3,
+  "drawn": 4.3,
+  "own": 4.3,
+  "back": 0
+ }
+]

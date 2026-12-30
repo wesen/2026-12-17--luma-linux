@@ -1,5 +1,7 @@
 # Handoff: Ninety-Nine, the horror world
 
+> **This page is how it began, on 28 December 2026.** Since then the valley has become white, all ten districts are composed, and the night has an end. Sections 3 and 6 describe what had to be done at that time. Whoever goes on from here reads [`worlds/nine/VALLEY.md`](../worlds/nine/VALLEY.md) (how to build in the valley, and what to check), [`plan.md`](../worlds/nine/plan.md) (what every district is about) and [`log.md`](../worlds/nine/log.md) (what we have learned).
+
 *For the coding agent who takes it over. Written on 28 December 2026. Everything here has been tried out, unless it says otherwise.*
 
 **Your job:** make this world look like the picture below, everywhere, so that one can walk through it with the glasses. You are its art director. Small language models with professions do most of the building, each in a copy of their own. You write briefs, look at their pictures, decide, and build only what they cannot.
@@ -56,7 +58,7 @@ nine/unpack.sh ~/Downloads/worlds-workspace.zip              # the game goes to 
 git -C .. apply worlds/nine/white.patch                      # the white night, see above
 git add nine/game nine/papers && git commit -m "The game Ninety-Nine, on white paper"      # artists only get what is committed
 node studio/desk.mjs import nine/studio.json                 # six personas, four projects, eight tasks
-node studio/desk.mjs serve 8299                              # your page: pictures, people, briefs, verdicts, tasks. Leave it running
+node studio/desk.mjs serve 8300 --plan nine/plan.md          # your page: pictures, people, briefs, verdicts, tasks. Leave it running. 8299 is the first studio
 ```
 
 ## 5. Three ways to look
@@ -65,6 +67,7 @@ node studio/desk.mjs serve 8299                              # your page: pictur
 | --- | --- | --- |
 | **A drawing,** without a browser. This is where nearly all work happens. | `node studio/ink.mjs ../tmp/try nine/scenes/favourites.js`, or `--thing "eyed(lantern())"`, `--place pillow`, `--list` | 1 to 2 seconds a picture |
 | **The valley,** in a real browser | once `node build.mjs`, after each change `python3 collection/import.py --nine`, then `node studio/night.mjs ../tmp/night 2 --hour 22 queue:9 wardrobe:5`. `--names` lists all places | 15 seconds, and 5 for each picture |
+| **The valley, on another computer** | once `studio/far.sh setup`, then the same call behind `studio/far.sh`: `studio/far.sh studio/night.mjs ../tmp/night 2 --hour 22 queue:9`. Several can run at once, and this computer stays cool | 11 pictures in 40 seconds, in four groups |
 | **The glasses** | `pnpm collection` once, then `./luma.sh --ninety-nine=night-2`, with `--sim` for a simulated head (see the main README) | |
 
 ## 6. Direct

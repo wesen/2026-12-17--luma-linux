@@ -351,10 +351,10 @@ function act(a:Act) {
 
 // One moment of the world: move everything, then draw it for the left and the right eye.
 const away = {at: {x: 99, y: 0, z: 99}, on: false}
-let owed = 0, moved = 0, pairs = 0, was:[number, number] = [0, 0], leaving:{region:string, to:{door:number} | Spot} | null = null
+let owed = 0, moved = 0, pairs = 0, ended = false, was:[number, number] = [0, 0], leaving:{region:string, to:{door:number} | Spot} | null = null
 function step(now:number) {
   const dt = Math.min(trip ? .05 : .1, (now - moved) / 1000); moved = now; land.clock += dt
-  const {position, quaternion} = pilot.head(); land.step(dt, position, yawOf(quaternion), rotate(quaternion, [0, 0, -1])); if (LONG) hear(land as LongLand, dt)
+  const {position, quaternion} = pilot.head(); land.step(dt, position, yawOf(quaternion), rotate(quaternion, [0, 0, -1])); if (land.over && !ended) { ended = true; travel[0].use!() } if (LONG) hear(land as LongLand, dt)
   if (!trip) land.stage.settings.style = LOOKS[mine.look]
   land.stage.tick(land.clock, dt, away)
   trip?.ear.step(dt)

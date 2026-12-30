@@ -1,0 +1,73 @@
+{
+ "sliders": {
+  "before": {
+   "same": 308,
+   "all": 389
+  },
+  "now": {
+   "same": 2438,
+   "all": 2438
+  }
+ },
+ "unfold": {
+  "same": 339,
+  "programs": 339,
+  "copies": 36107,
+  "worst": 0
+ },
+ "names": {
+  "scenes": 417,
+  "copies": 1120130,
+  "addresses": 577589,
+  "pairs": 44,
+  "within": 0
+ },
+ "flocks": {
+  "steps": {
+   "1": 0.02725760495558398,
+   "10": 0.9955406449991216,
+   "20": 4.9846139885989755
+  },
+  "orders": {
+   "1": 4.449557262054371e-16,
+   "20": 1.0813163479403483e-10,
+   "60": 1.1911033233079005
+  }
+ },
+ "lamps": {
+  "old": {
+   "lamps": 60,
+   "before": 0,
+   "after": 17
+  },
+  "now": {
+   "lamps": 60,
+   "before": 0,
+   "after": 0
+  }
+ },
+ "slips": {
+  "before": {
+   "right": 703,
+   "library": 9,
+   "script": 276,
+   "silent": 12,
+   "when": {
+    "reading": 875,
+    "building": 96,
+    "running": 17
+   }
+  },
+  "now": {
+   "right": 959,
+   "library": 27,
+   "script": 2,
+   "silent": 12,
+   "when": {
+    "reading": 875,
+    "building": 95,
+    "running": 18
+   }
+  }
+ }
+}

@@ -4,7 +4,7 @@
 // rest in the same band of tones: that is roughly where an ear can still pick it out. Below stand the meters and, for each sound, from which to which
 // meter it can be heard (a run of at least 8 columns and 3 bands counts). The wind and chords run for 6 seconds before the first meter,
 // so the walk does not begin in a false silence. From worlds/:
-//   node studio/hear.mjs <folder> <from> <to>
+//   node studio/hear.mjs <folder> <from> <to>          for Ninety-Nine there is studio/hear-nine.mjs
 import './help.mjs'
 import {mkdir, writeFile} from 'node:fs/promises'
 import {build} from 'esbuild'

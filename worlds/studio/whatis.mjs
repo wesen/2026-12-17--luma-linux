@@ -1,0 +1,38 @@
+// What is that, at this point of the picture? Opens the page as play.mjs does, goes to a place, and hides one half of all drawn objects after the other, until it is clear which one is seen there. From worlds/:
+//   studio/far.sh studio/whatis.mjs ../tmp/<folder> <night> x,z:turn <u,v> [<u,v> ...]      u,v: a point of the picture, from 0,0 (above left) to 1440,900. It has to be a point at which something is lighter or darker than what is behind it
+//   --size <0, 1 or 2>  --hour <n>  --now <name>=<value>[;…]                                as in play.mjs
+// In the folder are the picture as it is and, for every point, the same picture without that object.
+import './help.mjs'
+import {chromium} from 'playwright-core'
+import {mkdirSync, writeFileSync} from 'node:fs'
+import {readFile} from 'node:fs/promises'
+import {extname, resolve} from 'node:path'
+const args = process.argv.slice(2), option = n => { const i = args.indexOf(n); return i < 0 ? null : args.splice(i, 2)[1] }, hour = option('--hour'), size = option('--size'), state = option('--now')?.split(';').map(s => s.split('=')) ?? [], [folder, night, where, ...points] = args
+if (!points.length) { console.log('usage: node studio/whatis.mjs <folder> <night> x,z:turn <u,v> [<u,v> ...] [--size 0|1|2] [--hour 22]'); process.exit(1) }
+const root = resolve('nine/game/site'), types = {'.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg'}, browser = await chromium.launch({channel: 'chrome', chromiumSandbox: true, args: ['--use-angle=gl', '--enable-gpu', '--ignore-gpu-blocklist']}); mkdirSync(folder, {recursive: true})
+try {
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}}); await page.route('**/*', async r => { const f = resolve(root, new URL(r.request().url()).pathname.slice(1)); try { if (!f.startsWith(root + '/')) throw 0; await r.fulfill({body: await readFile(f), contentType: types[extname(f)]}) } catch { await r.fulfill({status: 404, body: ''}) } })
+  if (size !== null) await page.addInitScript(n => localStorage.setItem('ninety-nine-settings', JSON.stringify({size: n})), +size)
+  await page.goto(`http://localhost/nine.html#night-${night}`); await page.waitForSelector('.n-go'); await page.waitForTimeout(1500); await page.click('.n-go'); await page.waitForFunction(() => { const v = window.ninetynine?.view; return v?.walk && !v.making && !v.lift }, null, {timeout: 100000, polling: 200})
+  const [place, turn = 0] = where.split(':'), [x, z] = place.split(',').map(Number)
+  await page.evaluate(([x, z, turn, hour, state]) => { const {walk} = ninetynine.view; Object.assign(walk.at, {x, z}); walk.at.y = walk.floor(x, z, walk.height(x, z) + 2.5) + walk.wish.high; walk.at.turn = turn; if (hour !== null) walk.world.now.hour = +hour; for (const [k, v] of state) walk.world.now[k] = Number.isNaN(+v) ? v : +v }, [x, z, turn * Math.PI / 180 + Math.PI, hour, state]); await page.waitForTimeout(4000)
+  // Rain falls through the picture, so each point is looked at five times, and the middle one of the answers counts
+  const looks = async ([u, v]) => { const all = []; for (let i = 0; i < 5; i++) { const b = await page.screenshot({clip: {x: u - 1, y: v - 1, width: 3, height: 3}}); all.push(await page.evaluate(async data => { const i = await createImageBitmap(await (await fetch(data)).blob()), g = new OffscreenCanvas(3, 3).getContext('2d'); g.drawImage(i, 0, 0); const p = g.getImageData(1, 1, 1, 1).data; return p[0] + p[1] + p[2] }, `data:image/png;base64,${b.toString('base64')}`)) } return all.sort((a, b) => a - b)[2] / 3 }
+  // The place goes on growing after one has arrived: the list is only made when nothing new has appeared for two seconds
+  const listed = () => page.evaluate(() => { const w = ninetynine.view.walk, s = w.stage ?? ninetynine.view.stage ?? Object.values(w).find(q => q?.scene && q?.camera) ?? Object.values(ninetynine.view).find(q => q?.scene && q?.camera), all = []; s.scene.traverse(m => { if (m.isMesh || m.isPoints || m.isLine) all.push(m) }); window.whatis_ = {s, all, hidden: []}; return all.length })
+  let count = await listed(); for (let calm = 0, i = 0; calm < 4 && i < 60; i++) { await page.waitForTimeout(500); const n = await listed(); calm = n === count ? calm + 1 : 0; count = n }
+  const hide = list => page.evaluate(list => { const W = whatis_; for (const m of W.hidden) { delete m.visible; m.visible = true } W.hidden = list.map(i => W.all[i]).filter(m => m.visible); for (const m of W.hidden) Object.defineProperty(m, 'visible', {configurable: true, get: () => false, set() {}}) }, list).then(() => page.waitForTimeout(250))
+  writeFileSync(`${folder}/as-it-is.jpg`, await page.screenshot({type: 'jpeg', quality: 92})); console.log(`${count} objects`)
+  for (const p of points) {
+    const at = p.split(',').map(Number), base = await looks(at), other = async list => { await hide(list); return Math.abs(await looks(at) - base) > 24 }; let list = Array.from({length: count}, (_, i) => i), sure = true
+    while (list.length > 1) { const half = list.slice(0, list.length >> 1), rest = list.slice(list.length >> 1); if (await other(half)) list = half; else if (await other(rest)) list = rest; else { sure = false; break } }
+    if (!sure || !await other(list)) { await hide([]); console.log(`${p} (${base.toFixed(0)} of 255): no single object. ${list.length} are left`); continue } const now = await looks(at)
+    writeFileSync(`${folder}/without-${p.replace(',', '_')}.jpg`, await page.screenshot({type: 'jpeg', quality: 92}))
+    const says = await page.evaluate(([i, u, v]) => {
+      const m = whatis_.all[i], up = []; for (let o = m; o; o = o.parent) up.push(o.name || o.type); const {s} = whatis_, groups = Object.keys(s).filter(k => { try { const v = s[k]; return v && typeof v === 'object' && Object.values(v.groups ?? {}).concat(v.group ?? []).some(g => { for (let o = m; o; o = o.parent) if (o === g) return true; return false }) } catch { return false } })
+      // What is planted: the layer, in which of its forms (0 is the one from close by), and those of its pieces that lie on the line of sight, the nearest first
+      const o = m.order; if (o) { const c = s.camera, V = c.matrixWorldInverse.elements, P = c.projectionMatrix.elements, hits = []; for (let k = 0; k < o.n; k++) { const [x, y, z, r] = o.rows.slice(k * 12, k * 12 + 4), a = [0, 1, 2].map(q => V[q] * x + V[4 + q] * y + V[8 + q] * z + V[12 + q]), far = -a[2]; if (far < .1) continue; const X = 720 + 720 * P[0] * a[0] / far, Y = 450 - 450 * P[5] * a[1] / far, R = 450 * P[5] * r / far; if (Math.hypot(X - u, Y - v) < R * 1.8 + 6) hits.push([far, [x, y, z].map(q => +q.toFixed(1)).join(','), `size ${r.toFixed(2)}`, `${R.toFixed(0)} points wide`, `piece ${o.rows[k * 12 + 8]}`]) } return {layer: o.bed?.name, form: o.level, of: o.bed?.layer?.forms?.length, pieces: o.n, here: hits.sort((a, b) => a[0] - b[0]).slice(0, 6).map(h => [`${h[0].toFixed(0)} m away`, ...h.slice(1)].join(', '))} }
+      const nodes = m.nodes ?? m.userData?.nodes ?? m.parent?.nodes ?? [], b = m.geometry.boundingSphere; return {up: up.join(' in '), of: groups.join(' '), material: m.material?.name ?? '', copies: m.count ?? m.geometry.instanceCount ?? 1, nodes: nodes.slice?.(0, 6).map(n => n.path ?? n.name), attributes: Object.keys(m.geometry.attributes).join(' '), ball: b && [b.center.x, b.center.y, b.center.z, b.radius].map(v => +v.toFixed(1))}
+    }, [list[0], ...at]); console.log(`${p} (${base.toFixed(0)} of 255, without it ${now.toFixed(0)}): ${JSON.stringify(says)}`)
+  }
+} finally { await browser.close() }

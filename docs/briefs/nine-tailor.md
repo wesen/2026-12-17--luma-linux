@@ -2,6 +2,7 @@
 <!-- who: a tailor who has taken people's measurements for forty years -->
 <!-- persona: tailor -->
 <!-- chapter: village -->
+<!-- task: 3 -->
 <!-- ink: nine/scenes/customers.js -->
 <!-- why: The favourite picture of this world shows eight people of whom one measure is wrong. We need more of them, and they should be people whom one meets, not a list of tricks. Whoever has measured people for forty years sees at once which number cannot be right, and stays polite. -->
 # The customers of this week

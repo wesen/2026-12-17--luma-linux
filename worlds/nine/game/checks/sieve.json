@@ -1,0 +1,26 @@
+{
+ "way-1": {
+  "whole": 702030,
+  "drawn": 230182,
+  "orders": 231,
+  "few": 93
+ },
+ "way-2": {
+  "whole": 699524,
+  "drawn": 227676,
+  "orders": 231,
+  "few": 93
+ },
+ "road-5": {
+  "whole": 2131326,
+  "drawn": 607596,
+  "orders": 885,
+  "few": 298
+ },
+ "journey-4": {
+  "whole": 1667294,
+  "drawn": 570800,
+  "orders": 688,
+  "few": 272
+ }
+}

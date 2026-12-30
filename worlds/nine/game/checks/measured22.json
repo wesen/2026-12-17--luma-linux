@@ -1,0 +1,8 @@
+{
+ "about": "Measured once, on a computer with two processor cores and no graphics card, while others were working on it. These numbers are not measured again.",
+ "date": "2026-12-23",
+ "seconds for a finished print (node test/finish.mjs), all included": { "beacon-1": 318, "deep-1": 293, "dew-1": 177, "dew-2": 300, "drowned-1": 283, "dyers-2": 597, "eggs-1": 246, "flock-1": 351, "snow-1": 428, "vault-2": 469, "vault-3": 346 },
+ "thousand paths a second in the browser, whose graphics card is played by the processor: with the general program, and with the one for the scene": { "dyers-2": [73.4, 73.8], "snow-1": [92.9, 93.2] },
+ "thousand paths for a second of work of the processor that plays the card, three rounds each by turns, on December 24 (node test/worth22.mjs dyers-2,snow-1,eggs-1,flock-1,drowned-1 24 3): with the program for the scene, and with one for all": { "dyers-2": [[68.3, 66.5, 69.1], [68.1, 69.2, 67.6]], "snow-1": [[81.8, 83.3, 81.5], [79.3, 79.9, 77.7]], "eggs-1": [[162.7, 164.9, 165.5], [164.3, 166.8, 162.7]], "flock-1": [[78.8, 80.8, 79.1], [77.4, 79.4, 78.6]], "drowned-1": [[142.8, 144.5, 144.5], [142.1, 142.1, 141.6]] },
+ "thousand paths a second there, before the search with lists and several paths in one loop, and with them": { "deep-1": [67.2, 102.2], "snow-1": [44.5, 94.8], "dyers-2": [51.1, 79.6], "flock-1": [48.0, 93.7], "drowned-1": [99.1, 170.2] }
+}

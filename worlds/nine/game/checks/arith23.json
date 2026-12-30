@@ -1,0 +1,174 @@
+{
+ "date": "2026-12-24",
+ "n": 20000,
+ "engines": {
+  "Node 22, the engine of Chrome 124": {
+   "off": {
+    "sqrt": 0,
+    "sin": 3246,
+    "cos": 3110,
+    "tan": 8357,
+    "exp": 0,
+    "log": 33,
+    "atan2": 0,
+    "hypot": 7331,
+    "pow": 14841,
+    "acos": 4242,
+    "cbrt": 2686,
+    "tanh": 4406
+   },
+   "print": "71fe0ea9",
+   "ours": "68816bf2",
+   "example": "3.6055512754639896"
+  },
+  "Chrome 159": {
+   "off": {
+    "sqrt": 0,
+    "sin": 3408,
+    "cos": 3239,
+    "tan": 8370,
+    "exp": 1937,
+    "log": 390,
+    "atan2": 3556,
+    "hypot": 7331,
+    "pow": 15047,
+    "acos": 4497,
+    "cbrt": 2106,
+    "tanh": 2547
+   },
+   "print": "a0fa66f8",
+   "ours": "68816bf2",
+   "example": "3.6055512754639896"
+  },
+  "Safari 60.5 on Linux": {
+   "off": {
+    "sqrt": 0,
+    "sin": 3398,
+    "cos": 3232,
+    "tan": 8374,
+    "exp": 1936,
+    "log": 391,
+    "atan2": 3553,
+    "hypot": 3267,
+    "pow": 15047,
+    "acos": 4495,
+    "cbrt": 8483,
+    "tanh": 4402
+   },
+   "print": "a193aeae",
+   "ours": "68816bf2",
+   "example": "3.605551275463989"
+  },
+  "Firefox 162 on Linux": {
+   "off": {
+    "sqrt": 0,
+    "sin": 3340,
+    "cos": 3206,
+    "tan": 8357,
+    "exp": 0,
+    "log": 33,
+    "atan2": 0,
+    "hypot": 2249,
+    "pow": 15047,
+    "acos": 4242,
+    "cbrt": 2686,
+    "tanh": 4406
+   },
+   "print": "470eecfc",
+   "ours": "68816bf2",
+   "example": "3.605551275463989"
+  }
+ },
+ "pairs": {
+  "Node 22, the engine of Chrome 124 | Chrome 159": {
+   "sqrt": 0,
+   "sin": 668,
+   "cos": 737,
+   "tan": 754,
+   "exp": 1937,
+   "log": 389,
+   "atan2": 3556,
+   "hypot": 0,
+   "pow": 1987,
+   "acos": 1559,
+   "cbrt": 1720,
+   "tanh": 3677,
+   "**": 1987
+  },
+  "Node 22, the engine of Chrome 124 | Safari 60.5 on Linux": {
+   "sqrt": 0,
+   "sin": 666,
+   "cos": 728,
+   "tan": 750,
+   "exp": 1936,
+   "log": 390,
+   "atan2": 3553,
+   "hypot": 6755,
+   "pow": 1987,
+   "acos": 1553,
+   "cbrt": 8349,
+   "tanh": 10,
+   "**": 1987
+  },
+  "Node 22, the engine of Chrome 124 | Firefox 162 on Linux": {
+   "sqrt": 0,
+   "sin": 160,
+   "cos": 210,
+   "tan": 0,
+   "exp": 0,
+   "log": 0,
+   "atan2": 0,
+   "hypot": 7042,
+   "pow": 1987,
+   "acos": 0,
+   "cbrt": 0,
+   "tanh": 0,
+   "**": 1987
+  },
+  "Chrome 159 | Safari 60.5 on Linux": {
+   "sqrt": 0,
+   "sin": 30,
+   "cos": 23,
+   "tan": 54,
+   "exp": 13,
+   "log": 1,
+   "atan2": 15,
+   "hypot": 6755,
+   "pow": 0,
+   "acos": 18,
+   "cbrt": 8257,
+   "tanh": 3675,
+   "**": 0
+  },
+  "Chrome 159 | Firefox 162 on Linux": {
+   "sqrt": 0,
+   "sin": 628,
+   "cos": 689,
+   "tan": 754,
+   "exp": 1937,
+   "log": 389,
+   "atan2": 3556,
+   "hypot": 7042,
+   "pow": 0,
+   "acos": 1559,
+   "cbrt": 1720,
+   "tanh": 3677,
+   "**": 0
+  },
+  "Safari 60.5 on Linux | Firefox 162 on Linux": {
+   "sqrt": 0,
+   "sin": 626,
+   "cos": 684,
+   "tan": 750,
+   "exp": 1936,
+   "log": 390,
+   "atan2": 3553,
+   "hypot": 2528,
+   "pow": 0,
+   "acos": 1553,
+   "cbrt": 8349,
+   "tanh": 10,
+   "**": 0
+  }
+ }
+}

@@ -84,7 +84,7 @@ export class Gate {
     this.box.id = 'gate'; this.dot.id = 'dot'
     make('h1', words.title); make('p', words.text)
     const row = make('div'), keys = make('dl'), third = make('button', words.other, row); row.prepend(...known ? [this.go, this.some, this.anew] : [this.some, this.go, this.anew]); third.className = this.anew.className = 'quiet'; this.go.className = 'go'; this.some.className = 'some'; this.some.hidden = !chance; this.some.textContent = 'Surprise me'
-    for (const [key, what] of KEYS) { if (words.visit && key === 'L') continue; const pair = make('div', '', keys); make('dt', key, pair); make('dd', what, pair) }
+    for (const [key, what] of KEYS) { if (words.visit && (key === 'L' || key === 'Space')) continue; const pair = make('div', '', keys); make('dt', key, pair); make('dd', what, pair) }
     if (matchMedia('(hover: none)').matches) make('p', 'You need a keyboard to walk. On this device you can only look around.').className = 'small'
     this.anew.textContent = 'Start from the beginning'; this.anew.hidden = !known; this.go.textContent = known ? 'Go on where you were' : chance ? 'Start before dawn' : 'Begin'
     const start = (how:'on' | 'dawn' | 'chance') => { if (!this.begun) { this.begun = true; begin(how) } this.anew.hidden = this.some.hidden = true; this.show(false) }

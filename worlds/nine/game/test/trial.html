@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf8><title>trial</title><script type=module>
+import '/site/lib/even.js'
+import * as R from '/site/lib/reverie.js'
+import { exact, powers } from '/site/lib/exact.js'
+import { fingerprintOf } from '/site/lib/share.js'
+import { evening } from '/site/plays/both23.js'
+await R.compiler()
+// The swarm of chapter 23 for so many seconds, as objects or in tables, with our own arithmetic or with that of the browser. Where is everybody after each second?
+window.trial = (seconds, own, tabled) => {
+  exact(own); const thing = evening({ ...R, share: (t, w) => { const q = { t, w }; for (const k of ['visitors', 'things', 'later', 'over', 'with']) q[k] = () => q; return q }, tables: tabled ? R.tables : (p, w) => ({ p, w }) }, {}), part = tabled ? thing.t : thing.t.p, where = tabled ? thing.t.place : thing.t.w, s = R.stateOf(where), graph = R.compile(tabled ? thing.t.part : part, { seed: s.seed, ground: s.ground, habitat: s.habitat }), o = tabled ? R.sessionFor({ part: thing.t.part, where, tables: thing.t }, graph, { height: R.reader(s.ground), land: s.ground, water: -Infinity }) : new R.Session(graph, { height: R.reader(s.ground), land: s.ground, water: -Infinity })
+  const all = graph.find('dart'), out = []; for (let t = 0; t <= seconds; t++) { out.push(...all.flatMap(n => [n.self.at.x, n.self.at.y, n.self.at.z])); for (let k = 0; k < 60; k++) o.tick(1 / 60, { at: { x: 99, y: 0, z: 99 }, on: false }) }
+  exact(true); return JSON.stringify({ n: all.length, print: fingerprintOf(o), out })
+}
+window.ready = true
+</script>

@@ -1,5 +1,6 @@
 // The desk of the art director: everything that happens in the studio, in one SQLite file (../.studio/studio.db) and on one page in the browser. It only listens on this computer. From worlds/:
 //   node studio/desk.mjs serve [port] [--plan <plan.md>] http://localhost:8299. --plan: the chapters of another world than the long walk
+//        --guests <key>: whoever comes from outside (through ngrok http <port>) may look, but write nothing. They need the key once, in the link: https://.../?guest=<key>
 //   node studio/desk.mjs import <file.json>                                personas, projects and tasks for a new studio, such as nine/studio.json. What is there already stays as it is
 //   node studio/desk.mjs export <file.json>                                the personas of this studio, for another one
 //   node studio/desk.mjs show <name> <picture> "what it shows, and why it was taken" --verdict "how good it is, and why" --next "what follows from it" [--about <person>] [--who "..."] [--model "..."] [--sound <file.wav> "what one hears"] ...
@@ -21,6 +22,8 @@
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
 import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {gzipSync} from 'node:zlib'
 import {closeSync, constants, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, statSync, writeFileSync} from 'node:fs'
 import {basename, dirname, extname, join, relative, resolve} from 'node:path'
 import {html} from './markdown.mjs'
@@ -87,10 +90,10 @@ function collectPerson(id) {
   }
   for (const [key, {n, at}] of rounds) run('INSERT INTO round(person, key, n, at, note, next) VALUES(?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET at = excluded.at, note = excluded.note, next = excluded.next', id, key, n, at, text(join(dir, `r${key}.txt`)).trim() || null, text(join(dir, `r${key}.next.txt`)).trim() || null)
 }
-let plan = 0, PLAN = join(root, 'docs/world-plan.md'), lead = ''; const ours = () => PLAN === join(root, 'docs/world-plan.md')
-/** The chapters of the world, from docs/world-plan.md or from the plan of another world: one line in the table and one part "### 1. Name" for each. A line <!-- lead: ... --> stands on top of the page. */
+let plan = 0, PLAN = join(root, 'docs/world-plan.md'), lead = '', name = ''; const ours = () => PLAN === join(root, 'docs/world-plan.md')
+/** The chapters of the world, from docs/world-plan.md or from the plan of another world: one line in the table and one part "### 1. Name" for each. A line <!-- lead: ... --> stands on top of the page, and <!-- name: ... --> tells this studio from another one. */
 function collectWorld() {
-  const f = PLAN, at = when(f); if (at === plan) return; plan = at; const t = text(f), base = relative(root, dirname(f)); lead = t.match(/^<!-- lead: (.+) -->$/m)?.[1] ?? ''; run('DELETE FROM chapter')
+  const f = PLAN, at = when(f); if (at === plan) return; plan = at; const t = text(f), base = relative(root, dirname(f)); lead = t.match(/^<!-- lead: (.+) -->$/m)?.[1] ?? ''; name = t.match(/^<!-- name: (.+) -->$/m)?.[1] ?? ''; run('DELETE FROM chapter')
   for (const [, n, name, meters, hour, state] of t.matchAll(/^\| (\d+) \| \[(.+?)\]\(.*?\) \| (.+?) \| (.+?) \| (.+?) \|$/gm)) {
     const part = t.split(new RegExp(`^### ${n}\\. .*$`, 'm'))[1]?.split(/^##/m)[0] ?? '', picture = part.match(/!\[.*?\]\((.+?)\)/)?.[1] ?? '', get = r => part.match(r)?.[1]?.trim() ?? ''
     run('INSERT OR REPLACE INTO chapter(id, n, name, hour, meters, sentence, stays, land, state, picture) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', basename(picture, '.jpg') || String(n), +n, name, hour, meters, get(/^> (.+)$/m), get(/\*\*What stays with you:\*\* (.+)/), get(/\*\*Land and light\.\*\* (.+)/), state, join(base, picture))
@@ -113,15 +116,16 @@ function state() {
     const then = r.n ? noteOf.get(r.person + '\n' + (r.n + 1)) : null; p.round = Math.max(p.round ?? 0, r.n ?? 0)
     items.push({id: `${r.person}/${r.key}`, who: r.person, round: r.n, at: r.at, about: r.about, own: !!r.note, what: (r.note ?? r.said_note ?? `This shows ${places(mine.map(q => q.name))}.`) + (sheets.length && r.n > 1 && r.person !== 'director' ? ' The round before is always above the new one.' : ''), follows: r.said_next ?? r.next ?? (then ? `Then this was changed: ${then}` : ''), ...words(r, r.n ? own.get(r.person + '\n' + (r.n + 1)) : null, mine), above: !!(sheets.length && r.n > 1 && r.person !== 'director'), verdict: r.verdict ?? '', images: shown.map(q => ({url: `/picture/${q.id}`, w: q.w, h: q.h})), sounds: (sounds.get(r.person + '\n' + r.key) ?? []).map(s => ({url: `/sound/${s.id}`, label: s.label}))})
   }
-  return {people, items, ...desk.state(t => html(t, links(root))), chapters: all('SELECT * FROM chapter ORDER BY n'), lead, composed: !ours() ? null : list(join(root, 'worlds/luma/places')).filter(f => f.endsWith('.js') && /^  land: \{/m.test(text(join(root, 'worlds/luma/places', f)))).map(f => basename(f, '.js'))}
+  return {people, items, ...desk.state(t => html(t, links(root))), chapters: all('SELECT * FROM chapter ORDER BY n'), lead, name, composed: !ours() ? null : list(join(root, 'worlds/luma/places')).filter(f => f.endsWith('.js') && /^  land: \{/m.test(text(join(root, 'worlds/luma/places', f)))).map(f => basename(f, '.js'))}
 }
-const PAPERS = [['docs/handoff-ninety-nine.md', 'Handoff: Ninety-Nine', 'The horror world, for the agent who takes it over: how it has to look, what is there, and how to begin.'], ['worlds/nine/README.md', 'How to draw in Ninety-Nine', 'What every ink artist reads first: the laws, and all the words.'], ['worlds/nine/game/NINE.md', 'The first brief of Ninety-Nine', 'What the makers of the first night were told.'], ['docs/world-plan.md', 'The plan of the world', 'What each of the twelve chapters is about, and what one should remember of it.'], ['docs/art-directors-guidebook.md', 'The guidebook for artists', 'Every artist gets it. Rules, recipes, tools, and what others have learned.'], ['docs/art-director-playbook.md', 'The playbook for the director', 'How to give tasks to persona agents, how to judge their work, and what our experiments have shown.'], ['worlds/luma/places/README.md', 'All words on one page', 'What an artist can write about a place, with values that work.'], ...list(BOOK).filter(f => f.endsWith('.md')).sort().map(f => [join(BOOK, f), basename(f, '.md'), 'The long story, in the vault.']), ['docs/briefs/visitor.md', 'The questions for visitors', 'They look at pictures without any explanation, and say what they see.']]
+const PAPERS = [['docs/ninety-nine-guidebook.md', 'The art guidebook of Ninety-Nine', 'Twenty-six rules for the horror world, each with a picture, a reason, a way to do it and a way to check it.'], ['docs/handoff-ninety-nine.md', 'Handoff: Ninety-Nine', 'The horror world, for the agent who takes it over: how it has to look, what is there, and how to begin.'], ['worlds/nine/VALLEY.md', 'How to build in the valley', 'For whoever changes something in the finished valley: how to look at it, which rules one breaks without noticing, and what to run before one says done.'], ['worlds/nine/README.md', 'How to draw in Ninety-Nine', 'What every ink artist reads first: the laws, and all the words.'], ['worlds/nine/game/NINE.md', 'The first brief of Ninety-Nine', 'What the makers of the first night were told.'], ['docs/world-plan.md', 'The plan of the world', 'What each of the twelve chapters is about, and what one should remember of it.'], ['docs/art-directors-guidebook.md', 'The guidebook for artists', 'Every artist gets it. Rules, recipes, tools, and what others have learned.'], ['docs/art-director-playbook.md', 'The playbook for the director', 'How to give tasks to persona agents, how to judge their work, and what our experiments have shown.'], ['worlds/luma/places/README.md', 'All words on one page', 'What an artist can write about a place, with values that work.'], ...list(BOOK).filter(f => f.endsWith('.md')).sort().map(f => [join(BOOK, f), basename(f, '.md'), 'The long story, in the vault.']), ['docs/briefs/visitor.md', 'The questions for visitors', 'They look at pictures without any explanation, and say what they see.']]
 const OPEN = [join(root, 'docs'), join(root, 'worlds/luma/places'), join(root, 'worlds/nine'), GALLERY, BOOK].filter(existsSync)
 /** A file that may be shown: a paper or a picture in one of the open folders. */
-function openFile(p) { const f = resolve(root, p); if (!existsSync(f)) return null; const r = realpathSync(f); return OPEN.some(o => r.startsWith(realpathSync(o) + '/')) && /\.(md|txt|jpe?g|png)$/i.test(r) ? r : null }
-const links = dir => ({picture: u => /^https?:/.test(u) ? u : `/file?p=${encodeURIComponent(resolve(dir, decodeURI(u)))}`, page: u => { if (/^https?:/.test(u)) return u; if (u.startsWith('#')) return u; const [f, part] = u.split('#'), to = resolve(dir, decodeURI(f)); return to.endsWith('.md') && openFile(to) ? `#/paper/${encodeURIComponent(to)}${part ? '/' + part : ''}` : '#/papers' }})
-function paper(q) {
-  const f = q.get('file'); if (f) { const r = openFile(f); return r && {title: PAPERS.find(p => resolve(root, p[0]) === r)?.[1] ?? basename(r, '.md'), html: html(text(r), links(dirname(r))), at: when(r)} }
+function openFile(p, guest = false) { const f = resolve(root, p); if (!existsSync(f)) return null; if (guest && (realpathSync(f).startsWith(VAULT) || !isPicture(f) && !PAPERS.some(p => resolve(root, p[0]) === f))) return null; const r = realpathSync(f); return OPEN.some(o => r.startsWith(realpathSync(o) + '/')) && /\.(md|txt|jpe?g|png)$/i.test(r) ? r : null }
+const short = f => f.startsWith(root + '/') ? relative(root, f) : f          // no page has to know where on this computer something lies
+const links = dir => ({picture: u => /^https?:/.test(u) ? u : `/file?p=${encodeURIComponent(short(resolve(dir, decodeURI(u))))}`, page: u => { if (/^https?:/.test(u)) return u; if (u.startsWith('#')) return u; const [f, part] = u.split('#'), to = resolve(dir, decodeURI(f)); return to.endsWith('.md') && openFile(to) ? `#/paper/${encodeURIComponent(short(to))}${part ? '/' + part : ''}` : '#/papers' }})
+function paper(q, guest) {
+  const f = q.get('file'); if (f) { const r = openFile(f, guest); return r && {title: PAPERS.find(p => resolve(root, p[0]) === r)?.[1] ?? basename(r, '.md'), html: html(text(r), links(dirname(r))), at: when(r)} }
   const p = one('SELECT * FROM paper WHERE person = ? AND kind = ? AND n = ?', q.get('who'), q.get('kind'), +(q.get('n') ?? 1)); if (!p) return null
   // A message from the art director, which the artist has answered in the meantime (round.sh --heard writes below it)
   const home = join(CREW, basename(p.person), 'persona'), answered = p.kind === 'notes' && list(home).filter(f => /^message-\d+\.md$/.test(f)).map(f => text(join(home, f))).find(s => s.includes('**The answer, at') && s.startsWith(p.body.trim()))
@@ -139,22 +143,30 @@ function write(q, path, json) {
     } catch (e) { json({error: e.message}, e instanceof Wrong ? 400 : 500) }
   })
 }
-function serve(port) {
+function serve(port, key = null) {
   collect(); setInterval(collect, 3000)
   createServer((q, r) => {
-    const send = (code, type, body, more = {}) => { r.writeHead(code, {'content-type': type, 'cache-control': 'no-store', ...more}); r.end(body) }, json = (o, code = 200) => o ? send(code, 'application/json', JSON.stringify(o)) : send(404, 'application/json', '{}')
+    const send = (code, type, body, more = {}) => { r.writeHead(code, {'content-type': type, 'cache-control': 'no-store', ...more}); r.end(body) }, json = (o, code = 200) => o ? (guest ? light(o, code) : send(code, 'application/json', JSON.stringify(o))) : send(404, 'application/json', '{}')
+    // For guests: packed, without a path of this computer, and only if more has changed than somebody's minutes. A tunnel counts every byte.
+    const light = (o, code) => { const tag = `"${createHash('sha1').update(JSON.stringify(o, (k, v) => k === 'steps' || k === 'seconds' ? undefined : v)).digest('hex')}"`; if (q.headers['if-none-match']?.includes(tag)) { r.writeHead(304, {etag: tag}); return r.end() } const zip = /\bgzip\b/.test(q.headers['accept-encoding'] ?? ''), body = JSON.stringify(o).replaceAll(process.env.HOME, '~'); send(code, 'application/json', zip ? gzipSync(body) : body, {'cache-control': 'private, no-cache', etag: tag, vary: 'accept-encoding, cookie', ...(zip ? {'content-encoding': 'gzip'} : {})}) }
+    let guest = true
     try {
-      const u = new URL(q.url, 'http://localhost'), type = f => extname(f).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg'; if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(q.headers.host ?? '')) return send(403, 'text/plain', 'only from this computer')
+      const u = new URL(q.url, 'http://localhost'), type = f => extname(f).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg'; guest = !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(q.headers.host ?? '') || ['x-forwarded-for', 'x-forwarded-host', 'forwarded'].some(h => q.headers[h] !== undefined)
+      // Whoever comes from outside is a guest. What is written on this page is an order to the art director, so guests only look.
+      if (guest) {
+        if (!key) return send(403, 'text/plain', 'only from this computer'); const given = u.searchParams.get('guest'); if ((given ?? q.headers.cookie?.match(/(?:^|; *)guest=([\w-]+)/)?.[1]) !== key) return send(403, 'text/plain', 'This page needs the whole link that you were given.')
+        if (q.method !== 'GET') return json({error: 'Guests can look at everything, but change nothing.'}, 403); if (given) return send(302, 'text/plain', '', {location: '/', 'set-cookie': `guest=${key}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=604800`}); if (u.pathname === '/changes') return json({text: ''})
+      }
       if (q.method === 'POST') return write(q, u.pathname, json)
       if (u.pathname === '/') return send(200, 'text/html; charset=utf-8', readFileSync(join(import.meta.dirname, 'desk.html')))
-      if (u.pathname === '/state') return json({...state(), papers: PAPERS.filter(p => existsSync(resolve(root, p[0]))).map(([file, title, about]) => ({file: resolve(root, file), title, about, at: when(resolve(root, file))}))})
-      if (u.pathname === '/paper') return json(paper(u.searchParams))
+      if (u.pathname === '/state') return json({...state(), guest, papers: PAPERS.filter(p => openFile(p[0], guest)).map(([file, title, about]) => ({file: short(resolve(root, file)), title, about, at: when(resolve(root, file))}))})
+      if (u.pathname === '/paper') return json(paper(u.searchParams, guest))
       if (u.pathname === '/changes') return json({text: changes(u.searchParams.get('who') ?? '')})
       if (u.pathname.startsWith('/picture/')) { const p = one('SELECT file FROM picture WHERE id = ?', +u.pathname.slice(9)); return p ? send(200, type(p.file), readFileSync(join(S, p.file)), {'cache-control': 'max-age=604800'}) : send(404, 'text/plain', '') }
       if (u.pathname.startsWith('/sound/')) { const s = one('SELECT file FROM sound WHERE id = ?', +u.pathname.slice(7)); if (!s) return send(404, 'text/plain', ''); const b = readFileSync(join(S, s.file)), m = /^bytes=(\d+)-(\d*)$/.exec(q.headers.range ?? ''), from = m ? +m[1] : 0, to = m && m[2] ? Math.min(+m[2], b.length - 1) : b.length - 1; return send(m ? 206 : 200, 'audio/mpeg', b.subarray(from, to + 1), {'accept-ranges': 'bytes', ...(m ? {'content-range': `bytes ${from}-${to}/${b.length}`} : {})}) }
-      if (u.pathname === '/file') { const f = openFile(u.searchParams.get('p') ?? ''); return f && isPicture(f) ? send(200, type(f), readFileSync(f)) : send(404, 'text/plain', '') }
+      if (u.pathname === '/file') { const f = openFile(u.searchParams.get('p') ?? '', guest); return f && isPicture(f) ? send(200, type(f), readFileSync(f)) : send(404, 'text/plain', '') }
       send(404, 'text/plain', '')
-    } catch (e) { send(500, 'text/plain', String(e.message)) }
+    } catch (e) { console.log(e.message); send(500, 'text/plain', 'Something went wrong.') }
   }).listen(port, '127.0.0.1', () => console.log(`The desk stands at http://localhost:${port}`))
 }
 
@@ -162,7 +174,7 @@ function serve(port) {
 const [what, ...rest] = process.argv.slice(2), args = [], opt = {}, heard_ = []; for (let i = 0; i < rest.length; i++) rest[i] === '--peek' ? opt.peek = true : rest[i] === '--sound' ? heard_.push([rest[++i], rest[++i]]) : rest[i].startsWith('--') ? opt[rest[i].slice(2)] = rest[++i] : args.push(rest[i])
 const sentence = (s, n, ask) => { if ((s ?? '').trim().split(/\s+/).filter(Boolean).length < n) { console.error(ask); process.exit(1) } return s.trim() }, person = id => { if (!one('SELECT 1 FROM person WHERE id = ?', id)) { console.error(`There is nobody called '${id}'. There are: ${all('SELECT id FROM person').map(p => p.id).join(', ')}`); process.exit(1) } return id }
 const usage = () => { console.log(text(import.meta.filename).split(/\n(?!\/\/)/)[0].split('\n').map(l => l.replace(/^\/\/ ?/, '')).join('\n')); process.exit(1) }
-try { if (what === 'serve') { if (opt.plan) { PLAN = resolve(opt.plan); if (!existsSync(PLAN)) usage() } serve(+(args[0] ?? 8299)) }
+try { if (what === 'serve') { if (opt.plan) { PLAN = resolve(opt.plan); if (!existsSync(PLAN)) usage() } serve(+(args[0] ?? 8299), /^[\w-]{12,}$/.test(opt.guests ?? '') ? opt.guests : opt.guests === undefined ? null : usage()) }
 else if (what === 'show') {
   const [name, file, shows] = args, follows = opt.next; if (!existsSync(file ?? '')) usage()
   sentence(shows, 15, 'Write a little paragraph: what does this picture show, in which context was it taken, and what is it for?'); sentence(opt.verdict, 5, 'And what is your verdict? Say how good it is, and why: --verdict "..."'); sentence(follows, 5, 'And what follows from it? Say what will be done because of it: --next "..."'); if (opt.about) person(opt.about)

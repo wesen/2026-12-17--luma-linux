@@ -31,7 +31,7 @@ export async function visit(params, pilot) {
     darkens() { return !this.metered && super.darkens() }
     tick(...now) { this.steps = (this.steps ?? 0)+1; super.tick(...now) }
   }
-  let host, world, name, title, spawn, lamp, walk, feet, again, shift, next
+  let host, world, name, title, spawn, lamp, walk, feet, again, shift, next, carried
   let map, been, offPage, collecting, chapter
   const things = []
   if (product === 'book') {
@@ -75,17 +75,19 @@ export async function visit(params, pilot) {
     const given = params.has('code') ? readFloor(params.get('code')) : floorOf(1)
     if (!given) throw Error('Unknown floor or night')
     const night = product === 'ninety-nine'
+    // Between two nights there is nothing. In the glasses, black is what one does not see.
+    if (night) document.documentElement.style.background = document.body.style.background = '#000'
     name = product+'/'+floorCode(given)
     title = (night?'Night ':'Floor ')+given.seed
     next = '?product='+product+'&code='+floorCode(floorOf(night?given.seed%99+1:given.seed+1))
-    progress('Planning ' + title)
+    progress(night?title:'Planning '+title)
     const {Host,MapSheet} = await load('wander')
     const {islandOf} = await load('ownplan')
     world = islandOf(given)
-    await world.prepare(step=>progress(title+' · '+step))
+    await world.prepare(step=>progress(night?title:title+' · '+step))
     host = new Host()
     host.Stage = Eyes
-    await host.make(world,step=>progress(title+' · '+step))
+    await host.make(world,step=>progress(night?title:title+' · '+step))
     const {Feet,Net,solids,waysOver,handholds,wayOut} = await load('feet')
     const s = host.stage.settings, land = s.ground ?? s.base ?? 0, height = R.reader(land)
     const rocks = solids(world.grown.layers,world.trunks)
@@ -109,9 +111,12 @@ export async function visit(params, pilot) {
       } finally { sheet.el.remove() }
     }
     if (night) again = (await load('school')).again
+    if (night) carried = (await load('ride')).carried
     shift = await load('shift')
     walk = {world,stage:host.stage,feet_:feet,mode:'walk',actor:{touch(){host.stale=true}},light_:on=>lamp.toggle(on)}
     lamp = new shift.HandLamp(walk)
+    // The nights are white, and by lantern many of those who live here do nothing. So it is lit only for whoever wants it.
+    if (night) lamp.toggle(false)
     const vista = world.vistas?.find(v=>v.key==='arrival')
     const [x,z] = world.start.at
     spawn = vista ? viewOf(vista) : {x,z,turn:world.start.turn*Math.PI/180+Math.PI}
@@ -140,19 +145,56 @@ export async function visit(params, pilot) {
     things.push({at:[x,(w.y??high(x,z))+1,z],radius:w.room??2,
       page:{id:name+'/'+w.key,title:page?.title??w.title??w.name??w.key,group:title,lives:'',text}})
   }
+  // Whoever sits in the last train is carried by it (ride.js), and his head goes along with the car. The pair that is on the display stays there for some more refreshes,
+  // so it goes along too, with the place from which it was drawn. Otherwise the window before him would tremble. After a cut there is no old picture.
+  let seat = null
+  const rides = (dt,position)=>{
+    const ride = carried?.(world,dt)
+    if (!ride) return seat = null
+    const {body} = pilot, [x,y,z] = ride.eye, by = [x-body.x,y-pilot.height-body.lift,z-body.z]
+    seat = y
+    body.x = x
+    body.z = z
+    body.lift = 0
+    pilot.height = y
+    if (ride.turned) body.turn += Math.PI
+    if (ride.cut) stage.forget()
+    else {
+      const {from,look,gaze} = stage.eyes ?? {}
+      for (const p of stage.pairs.flatMap(q=>q.sides.map(s=>s.eye.position))) { p.x += by[0]; p.y += by[1]; p.z += by[2] }
+      for (const p of new Set([from,look,gaze?.from,gaze?.look])) if (p) by.forEach((d,i)=>{ p[i] += d })
+    }
+    position.splice(0,3,...pilot.head().position)
+    Object.assign(feet,{x,z,y:y-pilot.eye,air:false,rise:0,dip:0,low:0})
+    if (ride.over) land.over = true
+    return ride
+  }
   const ground = {
-    floorY:(x,z)=>feet ? feet.y-feet.low-feet.dip : Math.max(high(x,z),(stage.settings.water??-Infinity)-.95),
+    floorY:(x,z)=>seat!==null ? seat-pilot.eye : feet ? feet.y-feet.low-feet.dip : Math.max(high(x,z),(stage.settings.water??-Infinity)-.95),
     constrain:(x,z)=>[x,z],
     advance:feet && ((dt,east,south)=>{
+      if (seat!==null) return [pilot.body.x,pilot.body.z]
       feet.go(dt,east,south)
-      const delta = again?.(feet.x,feet.z,feet.y)
-      if (delta) feet.put(feet.x+delta[0],feet.z+delta[1],feet.y+.1)
       return [feet.x,feet.z]
     })
   }
+  // The corridor of the School comes back to where it began (again, in school.js). That happens in the same moment in which everything else in the world moves. The pair
+  // that is on the display stays there for some more refreshes, so it goes along, with the place from which it was drawn. Otherwise it would be seen from 22 meters away.
+  // And whoever lives here asks the stage where the eyes are, before they are put into their new place (hold, in binocular.js).
+  const comesBack = position=>{
+    const delta = again?.(feet.x,feet.z,feet.y)
+    if (!delta) return
+    const [dx,dz] = delta
+    const {from,look,gaze} = stage.eyes ?? {}
+    for (const p of [pilot.body,...stage.pairs.flatMap(q=>q.sides.map(s=>s.eye.position))]) { p.x += dx; p.z += dz }
+    for (const p of new Set([from,look,gaze?.from,gaze?.look])) if (p) { p[0] += dx; p[2] += dz }
+    position[0] += dx
+    position[2] += dz
+    feet.put(feet.x+dx,feet.z+dz,feet.y+.1)
+  }
   const land = {
     stage,name,title,world,lamp,ground,high,things,doors:[],clock:host.clock,region:()=>name,
-    saying:lamp?'L lamp   Space jump   G map   M menu':'M menu   P photo   N note',
+    saying:lamp?'Space jump   L lantern   G map   M menu':'M menu   P photo   N note',
     arrive:spot=>feet?.put(spot.x,spot.z,spot.floor??1e9),
     pin(notes) { this.things = [...things,...notes.map(n=>({...n,radius:.3}))] },
     step(dt,position,turn,way) {
@@ -163,13 +205,17 @@ export async function visit(params, pilot) {
         return
       }
       world.clock = this.clock
+      const ride = rides(dt,position)
+      if (!ride) comesBack(position)
       const {x,y,z} = feet, heading = turn+Math.PI
       if (visitor) session.guest = {node:visitor,at:{x,y,z},heading}
       world.now.at = [x,z]
+      // Somebody is there: from now on the last train waits its forty seconds, and then it leaves (lasttrain.js).
+      world.now.met = true
       world.now.hour = (world.now.hour+dt/shift.SHIFT.pace*(world.now.dark?.slow??1))%24
       walk.at = {x:position[0],y:position[1],z:position[2],turn:heading,tilt:Math.asin(Math.max(-1,Math.min(1,way[1])))}
       lamp.step(dt)
-      if (!feet.air) {
+      if (!feet.air && !ride) {
         been.step(x,z)
         been.visit(x,y,z)
         ear.walked(x,y,z,stage.underfoot(x,z,y))

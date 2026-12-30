@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf8><style>
+:root{--ink:#e9ebe8;--paper:#0a0b0c}body{margin:0;background:#0a0b0c;color:#e9ebe8;font:15px/1.4 "Liberation Sans Narrow",Arial Narrow,sans-serif;padding:16px 28px}
+#p{display:grid;grid-template-columns:1fr 1fr;gap:18px 40px}.x-pastband{grid-column:1/-1}.x-years{width:100%;height:96px}h3{font-size:19px;margin:0 0 10px}h3:not(:first-child){margin-top:20px}ul,ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}.x-seen li{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}.x-chalk{width:52px;height:52px;padding:4px 22px}.x-mark{width:96px;max-height:84px}.x-crest{width:20px;height:20px;margin-right:6px;vertical-align:middle}.x-was li b{display:block;font-weight:400;color:#8f9492;font-size:13px}
+</style><div id=p></div><script type=module>
+import { saga } from '/site/lib/saga.js'
+import { pastPages } from '/site/lib/pastpage.js'
+import { floorName } from '/site/lib/floornames.js'
+const KEYS = ['landing', 'fen', 'forest', 'terraces', 'throat', 'hollow', 'yard', 'moor', 'sands'], at = { whorl: { at: [0, 0], radius: 50, drift: 0 } }, points = []
+KEYS.forEach((k, i) => { const a = i / KEYS.length * 2 * Math.PI; at[k] = { at: [130 * Math.sin(a), 130 * Math.cos(a)], radius: 55, drift: 0 } })
+for (let x = -200; x <= 200; x += 8) for (let z = -200; z <= 200; z += 8) { let r = null, d = 60; for (const k in at) { const e = Math.hypot(x - at[k].at[0], z - at[k].at[1]); if (e < d) { d = e; r = k } } if (r) points.push({ x, z, y: 2, r, slope: 0, way: 12 + Math.abs(x * 7 + z * 3) % 13, drift: 0, sea: (x + z) % 5 ? 0 : 1 }) }
+const n = +(new URLSearchParams(location.search).get('n') ?? 1), h = saga({ at, points, wonders: {} }, { seed: n }), world = { past: h }
+const seen = new Set(h.traces.map((_, i) => i).filter(i => i % 3 || n === 1)); document.getElementById('p').append(...pastPages(world, seen)); window.ready = 1
+</script>

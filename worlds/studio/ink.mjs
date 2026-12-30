@@ -5,6 +5,8 @@
 //   node studio/ink.mjs <folder> --place pillow ...                  a small place that is in the game already, by light and in the dark. Without a name: all of them
 //   node studio/ink.mjs --list [word]                                everything that there is: its name, a sentence, and the numbers that one can turn (usual/smallest/largest)
 //   --wide <n>  --high <n>                                           the size of a picture in points. 1000 x 650 if you say nothing
+//   --nib <n>                                                        how thick the lines are. 1 if you say nothing
+//   --as webp                                                        pictures for the page itself: every point stays as it is, and a file is small
 // It needs the game in worlds/nine/game (nine/unpack.sh), or wherever NINE says that it is. nine/README.md explains the words of a scene.
 import './help.mjs'
 import {execFileSync} from 'node:child_process'
@@ -16,7 +18,7 @@ import {pathToFileURL} from 'node:url'
 const NINE = resolve(process.env.NINE ?? new URL('../nine/game', import.meta.url).pathname), lib = f => import(pathToFileURL(`${NINE}/site/lib/${f}`).href)
 if (!existsSync(NINE + '/site/lib/stock.js')) { console.log(`The game is not in ${NINE}. Unpack it first: nine/unpack.sh <worlds-workspace.zip>`); process.exit(1) }
 const args = process.argv.slice(2), option = (name, usual) => { const i = args.indexOf(name); return i < 0 ? usual : args.splice(i, 2)[1] }
-const W = +option('--wide', 1000), H = +option('--high', Math.round(W * .65)), SS = 2
+const W = +option('--wide', 1000), H = +option('--high', Math.round(W * .65)), NIB = +option('--nib', 1), AS = option('--as', 'jpg'), SS = 2
 
 await import(pathToFileURL(NINE + '/test/nowhere.mjs').href); await lib('even.js')
 const R = await lib('reverie.js'), {stock, wrongKeys, wrongOf, SCOPE} = await lib('stock.js'), F = await lib('figure.js'), {inked} = await lib('inked.js')
@@ -86,7 +88,8 @@ function draw({from, look, lens = 30, sky, make, dark}, w, h) {
     }
   })
   // The light comes from above, from the left and from behind us. Lines lie only where the shadow lies, and they run around the form.
-  const light = unit(right.map((v, i) => -.24 * v + 1.05 * up[i] + .75 * back[i])), size = w / SS / 500, pen = Math.max(3, Math.round(2 * size)), px = new Uint8Array(3 * n), paper = sky === 'ink' ? INK : sky === 'red' ? RED : PAPER
+  const light = unit(right.map((v, i) => -.24 * v + 1.05 * up[i] + .75 * back[i])), size = w / SS / 500, grain = 2 / (f * h),          // grain: how many meters a point is wide, one meter away. A wrist that is only a few points wide stays white, because lines on it look like teeth
+    pen = Math.max(3, Math.round(2 * size * NIB)), px = new Uint8Array(3 * n), paper = sky === 'ink' ? INK : sky === 'red' ? RED : PAPER
   // Where a point lies, seen from the eye, and whether another one is on the same plane: far away, a floor falls back very fast from row to row, and still it is one floor.
   const ray = (o, x, y) => { const p = ((x + .5) / w - .5) * 2 * w / h / f, q = (.5 - (y + .5) / h) * 2 / f; return right.map((v, i) => far[o] * (p * v + q * up[i] - back[i])) }, even = (o, x, y, e, a, b) => { const d = sub(ray(e, a, b), ray(o, x, y)); return Math.abs(d[0] * nx[o] + d[1] * ny[o] + d[2] * nz[o]) < .02 * Math.hypot(nx[o], ny[o], nz[o]) }
   const turned = (a, b) => (nx[a] * nx[b] + ny[a] * ny[b] + nz[a] * nz[b]) < .5 * Math.hypot(nx[a], ny[a], nz[a]) * Math.hypot(nx[b], ny[b], nz[b])
@@ -96,7 +99,7 @@ function draw({from, look, lens = 30, sky, make, dark}, w, h) {
     const o = y * w + x, id = who[o]; let c = paper
     if (id >= 0) {
       const {tint, tone, marks, plain, lips} = all[id], flesh = marks === 'flesh' || marks === 'skin', tone_ = tone === 'black' || !!KIND[tint], dark = .5 - .5 * (nx[o] * light[0] + ny[o] * light[1] + nz[o] * light[2]) / (Math.hypot(nx[o], ny[o], nz[o]) || 1), from_ = flesh ? .46 : .6
-      if (tone === 'black' || lips && U[o] > .5) c = INK; else if (KIND[tint]) c = KIND[tint]; else if (plain || tone === 'white' && !flesh) c = PAPER          // hands and faces keep their fine lines, also where the game makes them white for the night
+      if (tone === 'black' || lips && U[o] > .5) c = INK; else if (KIND[tint]) c = KIND[tint]; else if (plain || tone === 'white' && !flesh || flesh && far[o] * grain > .0012) c = PAPER          // hands and faces keep their fine lines, also where the game makes them white for the night
       else c = dark > from_ && hatched(flesh ? U : V, o, x, y, id, !flesh, Math.min(.8, 1.9 * (dark - from_)), flesh ? 8 : 10) ? INK : PAPER
       edges: for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) for (let r = 1; r <= pen; r++) {
         const a = x + r * dx, b = y + r * dy; if (a < 0 || b < 0 || a >= w || b >= h) continue
@@ -144,6 +147,6 @@ else if (args[0] === '--place') {
 else { const file = args.shift(), all = (await import(pathToFileURL(resolve(file)).href)).scenes; if (!Array.isArray(all)) { console.log(`${file} has no 'export const scenes = [ … ]'`); process.exit(1) } scenes = args.length ? args.map(n => all.find(s => s.name === n) ?? (console.log(`There is no scene '${n}'. There are: ${all.map(s => s.name).join(', ')}`), null)).filter(Boolean) : all }
 mkdirSync(folder, {recursive: true}); let failed = 0
 for (const scene of scenes) try {
-  const t = Date.now(), px = smaller(draw(scene, SS * W, SS * H), W, H); execFileSync('convert', ['png:-', '-quality', '93', `${folder}/${scene.name}.jpg`], {input: png(px, W, H)}); console.log(`${scene.name.padEnd(12)} ${look(scene, px, W, H)}   ${((Date.now() - t) / 1000).toFixed(1)} s${scene.says ? '   ' + scene.says : ''}`)
+  const t = Date.now(), px = smaller(draw(scene, SS * W, SS * H), W, H); execFileSync('convert', ['png:-', ...AS === 'webp' ? ['-define', 'webp:lossless=true'] : ['-quality', '93'], `${folder}/${scene.name}.${AS}`], {input: png(px, W, H)}); console.log(`${scene.name.padEnd(12)} ${look(scene, px, W, H)}   ${((Date.now() - t) / 1000).toFixed(1)} s${scene.says ? '   ' + scene.says : ''}`)
 } catch (e) { failed++; console.log(`${scene.name.padEnd(12)} FAILED: ${e.message}${e.hint ? '. ' + e.hint : ''}   ${scene.says && args[0] === '--thing' ? scene.says : ''}${(e.stack ?? '').split('\n').find(l => /scenes|\.m?js:\d/.test(l) && !/studio\/ink/.test(l))?.trim() ?? ''}`) }
 process.exit(failed ? 1 : 0)

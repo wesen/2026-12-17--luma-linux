@@ -1,0 +1,6 @@
+const cup = part('cup').shape(turned([[0.02, 0], [0.12, 0.08], [0.2, 0.3], [0.17, 0.28], [0.03, 0.08]]))
+  .look('agate').tint('petal').tip('light').tilt(55)
+const stalk = part('stalk').shape(tube([[0, 0, 0], [0.2, 1.4, 0], [0, 2.8, 0.2]], u => 0.09 - 0.05 * u))
+  .look('skin').tint('mint').shade('deep').sway(0.4)
+  .emit(cup, climb(14, { from: 0.2 }))
+show(part('colony').emit(stalk.size(({ rng }) => rng(0.5, 1.1)), scatter(40, { radius: 5, apart: 0.5 })), place('Night Bloom').ground(0))

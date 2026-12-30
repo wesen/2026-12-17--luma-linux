@@ -1,0 +1,25 @@
+{
+ "date": "2026-12-24",
+ "worlds": 163,
+ "cannot": [],
+ "leftOut": [
+  "bench-1.js the rule for 'Stem' makes 'Leave', but no rule has that name",
+  "bench-2.js the rule for 'Stem' returns nothing, not a piece",
+  "bench-3.js a lambda in .make('Arm') reads depth, which does not exist",
+  "broken-1.js a lambda of this circuit reads 'hungry', and nothing has that name",
+  "broken-2.js this circuit has a sense called 'food' already",
+  "broken-3.js part('fanneck') has a circuit already",
+  "fault-1.js the rule for 'Stem' reads at.dmap, but no field has that name",
+  "fault-2.js a lambda of forest() reads at.flow, but no field has that name",
+  "fault-3.js the rule for 'Trunk' reads life.hight, which does not exist",
+  "mistake-1.js part() has no .tnit",
+  "mistake-2.js part('trumpet').where() reads at.wett, but no field has that name",
+  "mistake-3.js over('arhc') matches no part",
+  "pond21-2.js (comes and goes)",
+  "quiet-1.js (comes and goes)",
+  "quiet-2.js (comes and goes)",
+  "quiet-3.js (comes and goes)",
+  "wade-3.js (comes and goes)",
+  "wade-4.js (comes and goes)"
+ ]
+}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ninety-Nine</title>
+<meta name="description" content="A valley at night, on white paper. One walks, and is looked at.">
+<meta property="og:title" content="Ninety-Nine">
+<meta property="og:description" content="A valley at night, on white paper. One walks, and is looked at.">
+<meta name="claude:search" content="A quiet horror world in pure black and white. The last train brings you into a large valley at night, and you walk through it: past black fields, red gates and a hill of thrown-away things. Everybody who lives there is an ordinary person, and one measure is wrong. Nothing has to be done, nobody hurts you, and nobody explains anything. Everything is drawn live, like ink on white paper.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23fff' d='M0 0h16v16H0z'/%3E%3Cpath fill='%230b0a0a' d='M8 1.500a2 2.300 0 1 0 .01 0M5.300 6.400h5.400l1.500 7.200H3.800zM6 13h1.600v2H6zM8.400 13H10v2H8.400z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Cut;src:url(fonts/cut.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Literata;src:url(fonts/literata.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:Literata;src:url(fonts/literata-italic.woff2) format("woff2");font-weight:200 900;font-style:italic;font-display:swap}
+@font-face{font-family:Mono;src:url(fonts/mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+@font-face{font-family:Narrow;src:url(fonts/narrow.woff2) format("woff2");font-weight:300 800;font-display:swap}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--paper:#ffffff;--ink:#0b0a0a;--red:#d8231a;--yellow:#d9a92e;--soft:#555555;--tint:#ececea;--bg:var(--paper);--panel:var(--paper);--rule:var(--ink);--night:var(--ink);--code:var(--ink);--teal:var(--soft);--live:var(--red)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);overflow:hidden}
+body{font:400 17px/1.5 Literata,Georgia,serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Cut,Georgia,serif;font-weight:400;line-height:1}
+a{color:inherit}
+code{font:.86em/1.5 Mono,ui-monospace,Menlo,monospace}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.n-cover{position:fixed;inset:0;z-index:40;background:#ffffff;color:#0b0a0a;overflow:hidden;transition:opacity .6s;cursor:default;user-select:none;-webkit-user-select:none}.n-cover.gone{opacity:0;pointer-events:none}.n-cover[hidden]{display:none}
+.n-cover h1{position:absolute;left:0;right:0;top:17vh;margin:0;text-align:center;font:400 clamp(34px,min(5vw,9vh),80px)/1 Cut,"Noto Serif JP",Georgia,serif;letter-spacing:.05em;text-indent:.05em;white-space:nowrap}
+.n-row{position:absolute;left:50%;bottom:22vh;width:max(100vw,880px);aspect-ratio:2880/620;transform:translateX(-50%);pointer-events:none}.n-row img{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}.n-cover:not(.looks,.full) img:nth-child(1),.looks:not(.full) img:nth-child(2),.full:not(.looks) img:nth-child(3),.full.looks img:nth-child(4){visibility:visible}
+.n-words{position:absolute;left:0;right:0;bottom:8vh;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 56px}
+.n-go{border:0;background:none;color:#0b0a0a;cursor:pointer;font:400 clamp(21px,min(2vw,3.6vh),32px)/1 Cut,"Noto Serif JP",Georgia,serif;letter-spacing:.03em;padding:12px 2px 9px;min-height:46px;white-space:nowrap;box-shadow:inset 0 -2px 0 #0b0a0a}.n-go:hover{box-shadow:inset 0 -4px 0 #0b0a0a}.n-go:disabled{cursor:default}
+.n-note{position:absolute;left:0;right:0;top:32vh;margin:0 auto;max-width:30em;padding:0 24px;text-align:center}.n-lost{position:fixed;z-index:99}
+@media(max-aspect-ratio:1/1){.n-cover h1{font-size:11.5vw}.n-row{width:max(100vw,136vh);bottom:24vh}.n-words{bottom:10vh}.n-go{font-size:clamp(23px,6.6vw,38px)}}
+</style>
+</head>
+<body>
+<main class="n-cover" id="cover">
+  <h1 aria-label="Ninety-Nine"><span aria-hidden="true">NinETY-nINe</span></h1>
+  <div class="n-row" role="img" aria-label="White paper. Eight people stand in a row, with their backs to you. One place between them is free."><img src="pictures/waits.webp" alt=""><img src="pictures/looks.webp" alt=""><img src="pictures/waits-too.webp" alt=""><img src="pictures/looks-too.webp" alt=""></div>
+  <div class="n-words"></div>
+</main>
+<noscript><p style="position:fixed;left:0;right:0;bottom:24px;text-align:center">This place is made by a program, and the program needs JavaScript.</p></noscript>
+<script type="module" src="lib/nine.js"></script>
+</body>
+</html>

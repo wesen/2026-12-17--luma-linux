@@ -1,0 +1,14 @@
+# C: the Heap and everything one walks on (Ninety-Nine), paused 25 December, 16:45
+**Done, on n-c 6edc570e** (names, colors, nodnine, feet on night 1 fine): the Heap with its way, stair and piles; gates, bridges, planks, railway; the hill's face (hillface.js); the landlord who gets up in the red hour (landlord.js, seen in the page, sheets/c-landlord.png); the feet of Understorey; lights that go around whatever stands between two points. Understorey itself: finished, joined.
+**Half done, on branch n-c-wip 16ac4833** (one commit on top of n-c; seen only in sketches, never as a whole world, no check has run on it):
+- hillface.js, net.js: the mouth is a room at (0, 48.6), y 10.6; its tongue, a stair of paper doors, comes out while one walks to the end of the wall; the upper teeth come down when one stands still inside.
+- landlord.js: he counts in seconds and is back in the hill after 65 s, as G's arm (counting.js) needs. In n-c he still goes by the hour.
+- latecomer.js: from the shrine one sees a lantern go where one has walked oneself.
+- midden.js: more and larger eyes, also on the bare slope beside the way. atlas.js: on other nights the Heap keeps its foot in the lake (in n-c it is cut off there).
+**First on Sunday:** 1. git merge n-c-wip and nine-rc into n-c. 2. nodnine, names, colors, feet on night 1 and, by plan, 2, 3, 6, 7. Can one get up the tongue, and is the cut for the room clean in the real land? 3. Pictures in the booth: from (0, 2.5, 74) and (0, 2.5, 66) to the mouth, from (1.6, 12.2, 47.4) to (0, 11.2, 100), the way up without a lantern, the shrine.
+**Open after that:** stone steps with small figures (waiter in thousand.js); a view `mouth` in regions/spire.js; roles for the kit; the landlord's panel, sounds and drawn word have not been seen or heard in the page.
+**Known faults:** night 6 by plan: one of 260 visitors ends in a trap at (-11.1, 9.4, -53). Night 5: the ring stopped at (59.1, 2.9, -171.2) and (59.1, 2.7, -162.3) in the sands, cause not found. H does not know yet: "fingers of bamboo" (30 copies, about 481k triangles) and "rows of hair" (128, about 344k) are expensive in views from the Heap (rough count, too high). checks/winds.mjs and life26.mjs import the deleted plume.js. Never use git stash: all worktrees share it.
+**Scripts worth keeping**, in /home/claude/scratchA:
+- rise.mjs (landlord as black shapes, any second, no world needed), actrise.mjs (his act in Node), mouth.mjs (face, mouth, tongue; needs n-c-wip)
+- night.mjs with n2.sh and sheet.py (sketches of a whole night by the rule of the press), eyes.mjs (views on the way up), lampout.mjs (SCRIPT for page.mjs: with and without lantern)
+- lights.mjs (where whoever follows the lights stops, and why), at.mjs (what is at a place), skirt.mjs, kinds.mjs, ringsee.mjs (from where the hill is seen), ncosts.mjs

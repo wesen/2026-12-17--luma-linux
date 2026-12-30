@@ -25,6 +25,8 @@ export interface Land {
   pin(notes:Note[]):void
   /** One step of time, before the stage moves everything. */
   step(dt:number, position:Vec, turn:number, way:Vec):void
+  /** This visit has come to its end, and the next one begins. */
+  over?:boolean
   /** The wearer has been put here. */
   arrive?(spot:Spot):void
   /** After arrive(): lets everything grow that one sees from there, for so many milliseconds, and says how much of it is there, from 0 to 1. Without it, the land is there at once. */
