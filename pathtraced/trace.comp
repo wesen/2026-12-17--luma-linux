@@ -6,12 +6,12 @@ layout(binding=3,rgba32f) uniform image2D inked_;
 
 // #region ink
 // The drawing. The pen of the page, but the light that it answers to has been traced: strokes stand where little of it arrives.
-struct Look_{bool any_;float t;uint id;vec3 n,p;vec2 at;};
+struct Look_{bool any_,land;float t;uint id;vec3 n,p;vec2 at;};
 Look_ peek(vec2 u){
-  Look_ l;vec3 d=normalize(spin(set_.turn,vec3(u,-1.)));Seen s;l.any_=nearest(eye,d,.002,400.,s);l.t=l.any_?s.t:1e4;l.id=0u;l.n=-d;l.p=eye+d*l.t;l.at=vec2(0.);
+  Look_ l;l.land=false;vec3 d=normalize(spin(set_.turn,vec3(u,-1.)));Seen s;l.any_=nearest(eye,d,.002,400.,s);l.t=l.any_?s.t:1e4;l.id=0u;l.n=-d;l.p=eye+d*l.t;l.at=vec2(0.);
   if(WATER>-900.&&d.y<-1e-5){float w=(WATER-eye.y)/d.y;if(w<l.t){l.any_=true;l.t=w;l.id=0xffffffu;l.n=vec3(0.,1.,0.);l.p=eye+d*w;return l;}}
   if(l.any_){Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 w=vec3(1.-s.b.x-s.b.y,s.b);Corner A=f.corners.v[i.x],B=f.corners.v[i.y],C=f.corners.v[i.z];
-    vec3 c0=vec3(c.a.x,c.b.x,c.c.x),c1=vec3(c.a.y,c.b.y,c.c.y),c2=vec3(c.a.z,c.b.z,c.c.z);l.n=normalize(mat3(cross(c1,c2),cross(c2,c0),cross(c0,c1))*(A.n*w.x+B.n*w.y+C.n*w.z)+1e-9);if(dot(l.n,d)>0.)l.n=-l.n;l.id=s.copy_+1u;l.at=A.at*w.x+B.at*w.y+C.at*w.z;}
+    vec3 c0=vec3(c.a.x,c.b.x,c.c.x),c1=vec3(c.a.y,c.b.y,c.c.y),c2=vec3(c.a.z,c.b.z,c.c.z);l.n=normalize(mat3(cross(c1,c2),cross(c2,c0),cross(c0,c1))*(A.n*w.x+B.n*w.y+C.n*w.z)+1e-9);if(dot(l.n,d)>0.)l.n=-l.n;l.id=s.copy_+1u;l.land=f.land==1u;l.at=A.at*w.x+B.at*w.y+C.at*w.z;}
   return l;
 }
 vec3 lightAt(ivec2 g){vec4 v=imageLoad(sum_,g);return v.rgb/max(v.a,1.);}
@@ -21,7 +21,7 @@ void draw(ivec2 g,ivec2 z){
   // Outlines: another thing, or the same one much nearer or turned away. Only the nearer side is drawn on.
   float line=0.,crease=0.,thick=2.0*unit*(.7+.6*noise(vec2(me.at.x*7.+me.p.x*2.,me.at.y*7.+me.p.z*2.)))*mix(1.3,.6,smoothstep(3.,26.,me.t));Look_ r=me,l=me,up=me,low=me;
   for(int i=0;i<8;i++){float a=float(i)*.7854;Look_ o=peek(u+vec2(cos(a),sin(a))*thick*pixel);if(i==0)r=o;if(i==2)up=o;if(i==4)l=o;if(i==6)low=o;if(!me.any_)continue;
-    if(o.id!=me.id){if(o.t>me.t)line+=.8;}
+    if(o.id!=me.id&&!(o.land&&me.land)){if(o.t>me.t)line+=.8;}
     else{float gap_=abs(dot(me.n,o.p-me.p))/(.02+me.t*.012);line+=smoothstep(.8,2.2,gap_)*step(me.t,o.t);crease+=smoothstep(.10,.42,1.-dot(me.n,o.n));}
   }
   if(!me.any_||me.id==0xffffffu){imageStore(inked_,g,was+vec4(L,1.));return;}
@@ -33,7 +33,7 @@ void draw(ivec2 g,ivec2 z){
   // Few tones instead of all of them, and the colours of the painter: his colour for the shade where it is dark, his colour for the light where it is bright.
   float k=clamp(x/1.25,0.,4.),tone_=floor(k)+smoothstep(.38,.62,fract(k)),flat__=exp2((tone_-.15)*1.25-3.2)/set_.light;
   vec3 hue=mix(vec3(1.),E/e,.62),c=mix(m.shade*1.5+m.tint*.12,m.tint,smoothstep(.6,2.6,x))*hue*max(flat__,.17/set_.light);
-  c=mix(mix(L,c,.72),L,shining);
+  float veil=veiled(d,me.t);c=mix(mix(L,c,.72),L,max(shining,veil));
   // Strokes, denser where it is darker. They follow the form, and across the ground they lie flat.
   float t=1.-smoothstep(.4,2.9,x),mark=0.,wide=me.t*perPixel;if(me.t<60.&&shining<.5&&m.kind==0u&&min(min(r.id,l.id),min(up.id,low.id))==me.id&&max(max(r.id,l.id),max(up.id,low.id))==me.id){
     float two=2.*thick;vec3 px=(r.p-l.p)/two,py=(up.p-low.p)/two;vec2 gu,gw,pace=vPace;float a,b;
@@ -43,8 +43,8 @@ void draw(ivec2 g,ivec2 z){
     float fu=inPixels(gu,pace.x,wide,1.,px,py),fw=inPixels(gw,pace.y,wide,1.,px,py),h=ruled(a,fu,b,fw),cover=.60*pow(t,1.25);mark=smoothstep(1.-cover-.10,1.-cover+.10,h)*step(.02,cover);
     if(t>.72){float h2=ruled(b,fw,a,fu);mark=max(mark,.8*smoothstep(1.02-.55*(t-.72)/.28,1.12-.55*(t-.72)/.28,h2));}      // where hardly any light comes, a second row crosses the first
   }
-  float afar=smoothstep(18.,75.,me.t);c=mix(c,mix(c*.30,c*c_ink*2.+c_ink*.25,.35),mark*.66*(1.-afar));
-  float w=clamp(max(line*.60,crease*.17),0.,1.)*(1.-.85*afar)*(1.-.25*shining);if(m.kind==1u)w*=.7;
+  float afar=smoothstep(18.,75.,me.t);c=mix(c,mix(c*.30,c*c_ink*2.+c_ink*.25,.35),mark*.66*(1.-afar)*(1.-veil));
+  float w=clamp(max(line*.60,crease*.17),0.,1.)*(1.-.85*afar)*(1.-.25*shining)*(1.-.9*veil);if(m.kind==1u)w*=.7;
   if(abs(vData.x-.033)<.004)w*=1.-.9*smoothstep(3.,10.,me.t);
   c=mix(c,mix(c*.10,c_ink/set_.light,.45),w*.94);
   if(any(isnan(c))||any(isinf(c)))c=L;imageStore(inked_,g,was+vec4(c,1.));

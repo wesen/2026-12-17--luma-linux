@@ -3,6 +3,7 @@
 //   node shader.mjs bloom     writes trace.comp, live.comp and scene.txt into scenes/bloom/
 import { readFileSync, writeFileSync } from 'node:fs'
 import { WORDS } from '../worlds/lib/stage.js'
+import { landsAt, toWay } from '../worlds/luma/valley.js'
 
 const name = process.argv[2] ?? 'bloom', here = new URL('.', import.meta.url), at = new URL(`scenes/${name}/`, here)
 const scene = JSON.parse(readFileSync(new URL('scene.json', at))), { uniforms: U } = scene
@@ -19,6 +20,7 @@ const fixed = new Set(), consts = text => text.replace(/uniform\s+(?:highp\s+)?(
   }).join('')
 })
 const shared = consts(WORDS.SHARED).replace(/precision highp float;/, '')
+const clouds = cut(WORDS.SURFACE, 'float cloudShade(', '\n}') + '\n}\n'
 const crown = cut(WORDS.SURFACE, 'vec3 leafOf', '// #endregion')
 const paint = cut(WORDS.SURFACE, 'vec2 q=vec2(vLocal.x', '// #region light').replaceAll('-(viewMatrix*vec4(vP,1.)).z', 'length(vP-eye)')
 // The strokes of the pen, tied to the surface and not to the display (as in worlds/luma/eyes.js).
@@ -29,7 +31,7 @@ vec3 vP,vN,vTint,vShade,vTip,vLocal;vec2 vRaw,vPace,vAt;vec4 vData;float footpri
 const float tread=0.;const vec3 steps[24]=vec3[24](${Array(24).fill('vec3(0)').join(',')});
 #define fwidth(x) footprint
 #define gl_FragCoord vec4(gl_GlobalInvocationID.xy,0.,1.)
-${crown}
+${clouds}${crown}
 float GAP=6.;
 ${pen}
 // In: everything above. Out: the colour in light, the colour in shadow, and the normal where the marks bend it.
@@ -43,6 +45,6 @@ const read = file => readFileSync(new URL(file, here), 'utf8'), light = read('li
 const table = text => { const now = text.replace(/float noise\(vec2 p\)\{[^}]*\}/, 'layout(binding=14) uniform sampler2D numbers;float noise(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(numbers,(i+f+.5)/256.,0.).r;}'); if (now === text) throw new Error('the noise of stage.js has changed'); return now }
 for (const [file, how] of [['trace.comp', t => t], ['live.comp', table]]) writeFileSync(new URL(file, at), read(file).replace('//LIGHT', () => light.replace('//STAGE', () => how(stage)).replace(/WATER_Y/g, f(scene.water ?? -999))))
 
-const { eye, turn, view, meshes } = scene, KINDS = { surface: 0, glass: 1, beam: 2, other: 3 }
-writeFileSync(new URL('scene.txt', at), [`${view.W} ${view.H} ${view.wide * Math.PI / 180} ${f(U.time)} ${f(U.wind)}`, eye.join(' '), turn.join(' '), meshes.length,
+const { eye, turn, view, meshes } = scene, { a, b, t } = landsAt(toWay(eye[0], eye[2]).part), KINDS = { surface: 0, glass: 1, beam: 2, other: 3 }
+writeFileSync(new URL('scene.txt', at), [`${view.W} ${view.H} ${view.wide * Math.PI / 180} ${f(U.time)} ${f(U.wind)} ${a.id} ${b.id} ${f(t)}`, eye.join(' '), turn.join(' '), meshes.length,
   ...meshes.map(m => [KINDS[m.kind], +!!m.ownData, +!!m.ownInk, +!!m.near, m.corners, m.triangles, m.vertexAt, m.indexAt, m.instances, m.rowsAt, /^medusa/.test(m.label) ? 3 : m.still || m.lean ? 1 : 0, f(m.still), f(m.lean), f(m.mid), m.label.replace(/\s+/g, '_') || '-'].join(' '))].join('\n') + '\n')

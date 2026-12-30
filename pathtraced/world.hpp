@@ -51,7 +51,7 @@ Tree grow(const VkAccelerationStructureGeometryKHR &g, uint32_t n, VkAcceleratio
   begin(); pvkCmdBuildAccelerationStructuresKHR(C, 1, &b, &rp); barrier(); end(); drop(scratch); return t;
 }
 
-struct Form { VkDeviceAddress corners, triangles; uint32_t kind, ownData, ownInk, moves; float still, lean, mid; uint32_t spare; };          // moves: 0 stands still, 1 a plant in the wind, 2 a spore, 3 a medusa, 4 grass
+struct Form { VkDeviceAddress corners, triangles; uint32_t kind, ownData, ownInk, moves; float still, lean, mid; uint32_t land; };          // land: a piece of the ground. moves: 0 stands still, 1 a plant in the wind, 2 a spore, 3 a medusa, 4 grass
 struct Copy { float row[25]; uint32_t form; };                  // a, b, c, data, tint, shade, tip
 
 // A coarse form gets round: every triangle becomes a small curved patch that follows the normals of its corners (PN triangles), cut into N * N.
@@ -80,7 +80,23 @@ void rounded(std::vector<Corner> &c, std::vector<uint32_t> &t, int N) {
 
 
 // The same as the push constants in light.glsl.
-struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; };
+struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; float disc, night, air, wet, waves, none; };
+// One word of the light, such as sun=3. The command line and chapters.txt use the same ones.
+bool lightSays(Push &p, const std::string &k, float x) {
+  if (k == "sun" || k == "moon") p.moon = x; else if (k == "disc") p.disc = x * 3.14159265f / 180; else if (k == "sky") p.sky = x; else if (k == "mist") p.mist = x; else if (k == "air") p.air = x; else if (k == "glow") p.glow = x;
+  else if (k == "exposure") p.exposure = x; else if (k == "night") p.night = x; else if (k == "wet") p.wet = x; else if (k == "waves") p.waves = x; else if (k == "light") p.light = x; else return false;
+  return true;
+}
+// The light of the place where a scene lies: two chapters meet there, and scene.txt says which ones and how much of the second there is. What the command line says comes later, and counts more.
+void lightOf(const std::string &scene, Push &p, float &grass, float &motes) {
+  char line[1024], id[2][64]; float share = 0; FILE *f = fopen((scene + "/scene.txt").c_str(), "r"); if (!f || !fgets(line, sizeof line, f) || sscanf(line, "%*u %*u %*f %*f %*f %63s %63s %f", id[0], id[1], &share) != 3) { fprintf(stderr, "%s/scene.txt does not say which chapter this is: run build.sh again\n", scene.c_str()); exit(1); } fclose(f);
+  f = fopen((scene + "/../../chapters.txt").c_str(), "r"); if (!f) { fprintf(stderr, "chapters.txt is missing\n"); exit(1); }
+  Push of[2] = {p, p}; float green[2] = {1, 1}, many[2] = {1, 1}; bool found[2] = {};
+  while (fgets(line, sizeof line, f)) { char *at = strtok(line, " \t\n"); if (!at || (strcmp(at, id[0]) && strcmp(at, id[1]))) continue; int i = strcmp(at, id[0]) ? 1 : 0; found[i] = true;
+    while ((at = strtok(0, " \t\n"))) { char *e = strchr(at, '='); std::string k(at, e ? e - at : strlen(at)); float x = e ? atof(e + 1) : 0; if (k == "grass") green[i] = x; else if (k == "motes") many[i] = x; else if (!e || !lightSays(of[i], k, x)) { fprintf(stderr, "chapters.txt: what is %s?\n", at); exit(1); } } }
+  fclose(f); for (int i = 0; i < 2; i++) if (!found[i]) { fprintf(stderr, "chapters.txt has no line for %s\n", id[i]); exit(1); }
+  auto mix = [&](float a, float b) { return a + (b - a) * share; }; for (float Push::*x : {&Push::moon, &Push::disc, &Push::sky, &Push::mist, &Push::air, &Push::glow, &Push::exposure, &Push::night, &Push::wet, &Push::waves, &Push::light}) p.*x = mix(of[0].*x, of[1].*x); grass = mix(green[0], green[1]); motes = mix(many[0], many[1]);
+}
 
 double since(std::chrono::steady_clock::time_point from) { return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count(); }
 VkInstance I; VkCommandPool pool; uint32_t family_ = 0;
@@ -116,7 +132,7 @@ World load(const std::string &scene, float grass, float motes, int round) {
   // The scene.
   FILE *t = fopen((scene + "/scene.txt").c_str(), "r"), *b = fopen((scene + "/scene.bin").c_str(), "rb"); if (!t || !b) { fprintf(stderr, "no scene in %s\n", scene.c_str()); exit(1); }
   uint32_t w, h, count; auto read = [&](const char *how, auto... to) { if (fscanf(t, how, to...) != (int)sizeof...(to)) { fprintf(stderr, "scene.txt is cut off\n"); exit(1); } };
-  read("%u %u %f %f %f", &w, &h, &push.wide, &push.time, &push.wind); read("%f %f %f", &push.eye[0], &push.eye[1], &push.eye[2]); read("%f %f %f %f", &push.turn[0], &push.turn[1], &push.turn[2], &push.turn[3]); read("%u", &count); push.W = w; push.H = h;
+  char a_[64], b_[64]; float share; read("%u %u %f %f %f %63s %63s %f", &w, &h, &push.wide, &push.time, &push.wind, a_, b_, &share); read("%f %f %f", &push.eye[0], &push.eye[1], &push.eye[2]); read("%f %f %f %f", &push.turn[0], &push.turn[1], &push.turn[2], &push.turn[3]); read("%u", &count); push.W = w; push.H = h;
   std::vector<Form> forms; std::vector<Copy> copies; std::vector<VkAccelerationStructureInstanceKHR> list; double all = 0; auto begun = std::chrono::steady_clock::now();
   uint32_t moves = 0; float still = 0, lean = 0, mid = 0;
   bool land = false;      // rays with the mask 2 see only the ground
@@ -128,11 +144,11 @@ World load(const std::string &scene, float grass, float motes, int round) {
       Copy q; memcpy(q.row, &rows[c * 25], 100); q.form = forms.size(); VkAccelerationStructureInstanceKHR in{}; memcpy(&in.transform, q.row, 48);
       in.instanceCustomIndex = copies.size(); in.mask = land ? 3 : 1; in.flags = VK_GEOMETRY_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT_KHR; in.accelerationStructureReference = tree.at; list.push_back(in); copies.push_back(q); all += ts.size() / 3;
     }
-    forms.push_back({cb.at, tb.at, kind, own, ink, moves, still, lean, mid, 0});
+    forms.push_back({cb.at, tb.at, kind, own, ink, moves, still, lean, mid, land});
   };
   std::mt19937 dice(7); auto R = [&] { return dice() / 4294967296.f; }; std::vector<float> blades[3];
   for (uint32_t i = 0; i < count; i++) {
-    unsigned kind, own, ink, near, corners, triangles, many; unsigned long long vat, iat, rat; char name[200]; read("%u %u %u %u %u %u %llu %llu %u %llu %u %f %f %f %199s", &kind, &own, &ink, &near, &corners, &triangles, &vat, &iat, &many, &rat, &moves, &still, &lean, &mid, name); if (!many || !triangles) continue;
+    unsigned kind, own, ink, near, corners, triangles, many; unsigned long long vat, iat, rat; char name[200]; read("%u %u %u %u %u %u %llu %llu %u %llu %u %f %f %f %199s", &kind, &own, &ink, &near, &corners, &triangles, &vat, &iat, &many, &rat, &moves, &still, &lean, &mid, name); if (!many || !triangles || kind == 2) continue;      // 2: a painted shaft of light. Here the mist makes real ones
     std::vector<Corner> cs(corners); std::vector<uint32_t> ts(triangles * 3); std::vector<float> rows(many * 25ull);
     auto load = [&](unsigned long long at, void *to, size_t size) { fseeko(b, at, SEEK_SET); if (fread(to, 1, size, b) != size) { fprintf(stderr, "scene.bin is cut off\n"); exit(1); } }; load(vat, cs.data(), corners * 92ull); load(iat, ts.data(), triangles * 12ull); load(rat, rows.data(), rows.size() * 4);
     if (near && round > 1 && triangles < 20000) { rounded(cs, ts, round); corners = cs.size(); triangles = ts.size() / 3; }

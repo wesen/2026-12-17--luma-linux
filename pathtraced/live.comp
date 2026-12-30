@@ -40,11 +40,12 @@ void firstPass(ivec2 g,ivec2 z){
   if(!any_){imageStore(first_,g,vec4(-d,0.));imageStore(spot_,g,vec4(1e4,0.,0.,0.));imageStore(along_,g,vec4(0.));return;}
   Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 b=vec3(1.-s.b.x-s.b.y,s.b);Corner A=f.corners.v[i.x],B=f.corners.v[i.y],C=f.corners.v[i.z];
   Stand st=standing(c,f,set_.now);vec3 c0=st.x,c1=st.y,c2=st.z,n=normalize(mat3(cross(c1,c2),cross(c2,c0),cross(c0,c1))*(A.n*b.x+B.n*b.y+C.n*b.z)+1e-9);if(dot(n,d)>0.)n=-n;
-  imageStore(first_,g,vec4(n,float(s.copy_+1u)));imageStore(spot_,g,vec4(s.t,float(s.tri),s.b));imageStore(along_,g,vec4(A.at*b.x+B.at*b.y+C.at*b.z,0.,0.));
+  imageStore(first_,g,vec4(n,f.land==1u?-float(s.copy_+1u):float(s.copy_+1u)));      // below 0: a piece of the land. Where two of them meet, there is no outline
+ imageStore(spot_,g,vec4(s.t,float(s.tri),s.b));imageStore(along_,g,vec4(A.at*b.x+B.at*b.y+C.at*b.z,0.,0.));
 }
 
-struct Look_{float t;uint id;vec3 n,p;vec2 at;};
-Look_ peek(ivec2 g,ivec2 z){g=clamp(g,ivec2(0),z-1);vec4 a=imageLoad(first_,g);Look_ l;l.t=imageLoad(spot_,g).x;l.id=uint(a.w);l.n=a.xyz;l.p=eye+rayOf(vec2(g)+.5,z)*l.t;l.at=imageLoad(along_,g).xy;return l;}
+struct Look_{bool land;float t;uint id;vec3 n,p;vec2 at;};
+Look_ peek(ivec2 g,ivec2 z){g=clamp(g,ivec2(0),z-1);vec4 a=imageLoad(first_,g);Look_ l;l.t=imageLoad(spot_,g).x;l.id=uint(abs(a.w));l.land=a.w<0.;l.n=a.xyz;l.p=eye+rayOf(vec2(g)+.5,z)*l.t;l.at=imageLoad(along_,g).xy;return l;}
 // The pen, as in trace.comp, on light that DLSS has cleaned.
 void penPass(ivec2 g,ivec2 z){
   vec3 L=imageLoad(clean_,g).rgb;Look_ me=peek(g,z);if(me.id==0u)L+=starlight(rayOf(vec2(g)+.5,z))*set_.exposure;          // too small for half the size, so DLSS never sees them whole
@@ -54,14 +55,14 @@ void penPass(ivec2 g,ivec2 z){
   for(int i=0;i<8;i++){vec2 a=vec2(cos(float(i)*.7854),sin(float(i)*.7854));                                 // two rings, so that the edge of a line is soft
     for(int k=0;k<2;k++){float far__=k==0?1.:2.4*unit;ivec2 off=ivec2(round(a*far__));if(off==ivec2(0))continue;float has=k==0?1.:clamp((thick-1.)/(far__-1.+1e-3),0.,1.)*.8;if(k==0)has=.55+.45*clamp(thick,0.,1.);if(has<.02)continue;
       Look_ o=peek(g+off,z);
-      if(o.id!=me.id){if(o.t>me.t)line+=.5*has;}else{float gap_=abs(dot(me.n,o.p-me.p))/(.02+me.t*.012);line+=.6*has*smoothstep(.8,2.2,gap_)*step(me.t,o.t);crease+=.6*has*smoothstep(.10,.42,1.-dot(me.n,o.n));}}}
+      if(o.id!=me.id&&!(o.land&&me.land)){if(o.t>me.t)line+=.5*has;}else{float gap_=abs(dot(me.n,o.p-me.p))/(.02+me.t*.012);line+=.6*has*smoothstep(.8,2.2,gap_)*step(me.t,o.t);crease+=.6*has*smoothstep(.10,.42,1.-dot(me.n,o.n));}}}
   r=peek(g+ivec2(near_,0),z);l=peek(g-ivec2(near_,0),z);up=peek(g+ivec2(0,near_),z);low=peek(g-ivec2(0,near_),z);
   vec4 q4=imageLoad(spot_,g);Seen s;s.t=q4.x;s.copy_=me.id-1u;s.tri=uint(q4.y);s.b=q4.zw;vec3 d=rayOf(vec2(g)+.5,z);Skin m=skin(s,d,me.t*perPixel);float shining=clamp(lum(m.light)*2.5,0.,1.);
   vec3 body=max(m.color+m.through*.6,.012),E=vec3(0.);float many=0.;
-  for(int i=0;i<13;i++){float a=float(i)*2.39996,rr=sqrt(float(i)/12.)*7.*unit;ivec2 q=clamp(g+ivec2(round(rr*vec2(cos(a),sin(a)))),ivec2(0),z-1);vec4 f=imageLoad(first_,q);if(i>0&&(uint(f.w)!=me.id||dot(f.xyz,me.n)<.85))continue;E+=imageLoad(clean_,q).rgb;many+=1.;}
+  for(int i=0;i<13;i++){float a=float(i)*2.39996,rr=sqrt(float(i)/12.)*7.*unit;ivec2 q=clamp(g+ivec2(round(rr*vec2(cos(a),sin(a)))),ivec2(0),z-1);vec4 f=imageLoad(first_,q);if(i>0&&(uint(abs(f.w))!=me.id||dot(f.xyz,me.n)<.85))continue;E+=imageLoad(clean_,q).rgb;many+=1.;}
   float scale=set_.light/set_.exposure;E=E/many/body;float e=max(lum(E),1e-4),x=log2(e*scale)+3.2;
   float k=clamp(x/1.25,0.,4.),tone_=floor(k)+smoothstep(.38,.62,fract(k)),flat__=exp2((tone_-.15)*1.25-3.2)/scale;
-  vec3 hue=mix(vec3(1.),E/e,.62),c=mix(m.shade*1.5+m.tint*.12,m.tint,smoothstep(.6,2.6,x))*hue*max(flat__,.17/scale);c=mix(mix(L,c,.72),L,shining);
+  vec3 hue=mix(vec3(1.),E/e,.62),c=mix(m.shade*1.5+m.tint*.12,m.tint,smoothstep(.6,2.6,x))*hue*max(flat__,.17/scale);float veil=veiled(d,me.t);c=mix(mix(L,c,.72),L,max(shining,veil));
   float t=1.-smoothstep(.4,2.9,x),mark=0.,wide=me.t*perPixel;if(me.t<60.&&shining<.5&&m.kind==0u&&min(min(r.id,l.id),min(up.id,low.id))==me.id&&max(max(r.id,l.id),max(up.id,low.id))==me.id){
     float two=2.*float(near_);vec3 px=(r.p-l.p)/two,py=(up.p-low.p)/two;vec2 gu,gw,pace=vPace;float a,b;
     if(m.look==6.||m.look==1.||m.look==16.){vec3 cu=vec3(.10,.55,.07),cw=vec3(.31,.06,.27);if(m.look!=6.){cu=vec3(.9,1.6,.7);cw=vec3(.8,-.3,.9);}a=dot(me.p,cu);b=dot(me.p,cw);gu=vec2(dot(px,cu),dot(py,cu));gw=vec2(dot(px,cw),dot(py,cw));pace=vec2(length(cu-dot(cu,me.n)*me.n),length(cw-dot(cw,me.n)*me.n));}
@@ -70,8 +71,8 @@ void penPass(ivec2 g,ivec2 z){
     float fu=inPixels(gu,pace.x,wide,1.,px,py),fw=inPixels(gw,pace.y,wide,1.,px,py),h=ruled(a,fu,b,fw),cover=.60*pow(t,1.25);mark=smoothstep(1.-cover-.22,1.-cover+.22,h)*step(.02,cover);
     if(t>.72){float h2=ruled(b,fw,a,fu);mark=max(mark,.8*smoothstep(.95-.55*(t-.72)/.28,1.19-.55*(t-.72)/.28,h2));}
   }
-  float afar=smoothstep(18.,75.,me.t);c=mix(c,mix(c*.30,c*c_ink*2.+c_ink*.25,.35),mark*.66*(1.-afar));
-  float w=clamp(max(line*.60,crease*.17),0.,1.)*(1.-.85*afar)*(1.-.25*shining);if(m.kind==1u)w*=.7;if(abs(vData.x-.033)<.004)w*=1.-.9*smoothstep(3.,10.,me.t);
+  float afar=smoothstep(18.,75.,me.t);c=mix(c,mix(c*.30,c*c_ink*2.+c_ink*.25,.35),mark*.66*(1.-afar)*(1.-veil));
+  float w=clamp(max(line*.60,crease*.17),0.,1.)*(1.-.85*afar)*(1.-.25*shining)*(1.-.9*veil);if(m.kind==1u)w*=.7;if(abs(vData.x-.033)<.004)w*=1.-.9*smoothstep(3.,10.,me.t);
   c=mix(c,mix(c*.10,c_ink/scale,.45),w*.94);if(any(isnan(c))||any(isinf(c)))c=L;imageStore(inked_,g,vec4(c,1.));
 }
 

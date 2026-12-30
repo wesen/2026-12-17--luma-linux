@@ -1,12 +1,12 @@
-# The Night Bloom, path traced
+# The long walk, path traced
 
 A test of the look. Two places of the long world, with their real plants, animals and colours, lit by light that is followed through the scene. There are three versions of each: as the page draws it today, path traced, and a comic whose strokes answer to the traced light.
 
 ```
 ./setup.sh                                     once: fetches a shader compiler, Vulkan headers and Chrome into .deps/. Installs nothing
 node export.mjs --name flower --at 3018 --turn 25 --wide 62      writes down what stands around a place, and photographs it as it is today
-./picture.sh flower 900 flower glow=3 moon=3 sky=2.1 mist=.008 -- exposure=1.4
-./picture.sh thicket 900 thicket glow=2.6 moon=9 sky=2.4 mist=.012 -- exposure=1.3      (export: --name thicket --at 2872 --wide 62)
+./picture.sh flower 900 flower
+./picture.sh thicket 900 thicket sun=9 glow=2.6 sky=2.4 mist=.012 exposure=1.3      (export: --name thicket --at 2872 --wide 62)
 node show.mjs                                  shows them at http://127.0.0.1:8950/, and at /live one walks through the flower. node show.mjs 8950 lan: for other devices as well
 ./glasses.sh                                   the same walk in the glasses, for both eyes. ./glasses.sh sim=1 window=1 needs no glasses
 ```
@@ -18,6 +18,20 @@ node show.mjs                                  shows them at http://127.0.0.1:89
 - Glasses: `walk.hpp` draws one eye or two, for `live.cpp` and `glasses.cpp`. `warp.comp` shows the newest pair at every refresh as it looks from where the head is by then.
 - New here, and not in the page: grass, drifting spores, damp ground, mist, rounder leaves. `grass=0 motes=0 round=1` leaves the first two and the last one out.
 - The wind is the one of the page: every copy leans as a whole, 0.7 ms for 250,000 of them. Water, clouds, spores and medusas move with the same clock. `wind=0` stops all but the water and the sky. In the glasses it ran for the first time on 30 December 2026. One can walk 32 meters from the start; beyond that the plants of the export are too simple.
+
+## The light of a chapter
+
+`./chapters.sh export` fetches one place from each of the twelve chapters. `./chapters.sh all out/all.png` draws them all next to the pictures of the page, and `./glasses.sh gorge` shows one in the glasses. There, N goes to the next chapter and B to the one before.
+
+`chapters.txt` has one line of numbers for each chapter: how strong the sun is, how much light the sky sheds, how thick the mist is, and so on. The first lines of the file explain them. Change a number, draw that chapter again, and compare: `./chapters.sh gorge out/gorge.png`. Any number can also be tried without changing the file: `./chapters.sh gorge out/gorge.png 96 960 sun=9`. Where two chapters meet, their numbers are mixed, just as the page mixes their colours.
+
+What the sky, the sun and the haze look like is taken from the page:
+
+- The sky one sees is exactly the painted one. The light that it sheds is less colourful, because the painter's colours for the shade already have its hue.
+- Sunlight shows the colours for the light, and everything else shows the colours for the shade.
+- The haze in the distance is the page's own.
+- In the forest, the page says where the sun comes through the crowns. The mist asks the same question, so shafts of light stand over the bright spots.
+- A sun that stands lower than nine degrees lights the land from nine. Otherwise a hill on the horizon hides it.
 
 ## In the glasses
 

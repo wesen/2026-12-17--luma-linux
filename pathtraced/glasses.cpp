@@ -1,6 +1,7 @@
 // The live view in the glasses: two eyes, the head of the wearer, and no browser in between.
 //   ./glasses scenes/flower [name=value …]     names: as for ./live, and ipd (millimeters), sim=1 (no glasses: a head that sways), window=1 (in a window of this desktop)
 // One thread draws pairs as fast as it can. The other one answers every refresh of the display with the newest pair, seen from where the head is by then (warp.comp).
+#include <unistd.h>
 #include <vulkan/vulkan.h>
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -29,9 +30,11 @@ struct Tracker {
     int id = 0; for (int i : all) if (get<int (*)(int)>("xr_device_provider_is_product_id_valid")(i)) id = i; if (!id) { fprintf(stderr, "The library knows none of these glasses:"); for (int i : all) fprintf(stderr, " %04x", i); fprintf(stderr, "\n"); exit(1); }
     me = get<void *(*)(int)>("xr_device_provider_create")(id); if (!me) { fprintf(stderr, "The glasses do not answer. This user may not be allowed to open them: see README.md\n"); exit(1); }
     get<int (*)(void *, void (*)(int, int))>("xr_device_provider_register_state_callback")(me, [](int, int) {});          // brightness and the like. Without somebody who listens the library complains
-    auto must = [&](int code, const char *what) { if (code) { fprintf(stderr, "%s: the glasses say %d\n", what, code); close(); exit(1); } };
+    auto must = [&](int code, const char *what) { if (code) { fprintf(stderr, "%s: the glasses say %d\n", what, code); alarm(4); close(); _exit(1); } };
     must(get<int (*)(void *, int)>("xr_device_provider_set_dof_type_carina")(me, 1), "six directions"); must(get<int (*)(void *, void *, void *)>("xr_device_provider_initialize")(me, nullptr, nullptr), "begin"); must(get<int (*)(void *)>("xr_device_provider_start")(me), "start");
-    poseOf = get<int (*)(void *, float *, double, int *)>("xr_device_provider_get_gl_pose_carina"); modeTo = get<int (*)(void *, int)>("xr_device_provider_set_display_mode"); originTo = get<int (*)(void *, float *)>("xr_device_provider_reset_origin_carina"); was = get<int (*)(void *)>("xr_device_provider_get_display_mode")(me); if (mode) must(modeTo(me, mode), "two pictures side by side");
+    poseOf = get<int (*)(void *, float *, double, int *)>("xr_device_provider_get_gl_pose_carina"); modeTo = get<int (*)(void *, int)>("xr_device_provider_set_display_mode"); originTo = get<int (*)(void *, float *)>("xr_device_provider_reset_origin_carina"); was = get<int (*)(void *)>("xr_device_provider_get_display_mode")(me); // Another chapter may have left the glasses in this mode already. Then the usual one stands in a file. Just after a change they say no for a while, so they are asked again.
+    if (was == mode) { std::ifstream f("out/glasses.mode"); f >> was; } else if (was > 0) { std::ofstream f("out/glasses.mode"); f << was; }
+    if (mode) { int say = -1; for (int i = 0; i < 40 && say; i++) { if (get<int (*)(void *)>("xr_device_provider_get_display_mode")(me) == mode) say = 0; else if ((say = modeTo(me, mode))) std::this_thread::sleep_for(std::chrono::milliseconds(250)); } must(say, "two pictures side by side"); }
   }
   // Where the head will be in so many seconds: x y z, then w x y z.
   void at(double ahead, float *p) {
@@ -39,14 +42,15 @@ struct Tracker {
     std::lock_guard<std::mutex> l(m); int state = 0; float now[7]; if (!poseOf(me, now, ahead, &state)) memcpy(last, now, 28); memcpy(p, last, 28);
   }
   void center() { if (sim) return; std::lock_guard<std::mutex> l(m); float p[7]; int state = 0; if (!poseOf(me, p, 0, &state)) originTo(me, p); }
-  void close() { if (!me) return; if (modeTo && was > 0) modeTo(me, was); get<int (*)(void *)>("xr_device_provider_stop")(me); get<int (*)(void *)>("xr_device_provider_shutdown")(me); get<void (*)(void *)>("xr_device_provider_destroy")(me); me = nullptr; }
+  // stay: the next chapter follows at once, so the glasses keep their mode.
+  void close(bool stay = false) { if (!me) return; if (modeTo && was > 0 && !stay) modeTo(me, was); get<int (*)(void *)>("xr_device_provider_stop")(me); get<int (*)(void *)>("xr_device_provider_shutdown")(me); get<void (*)(void *)>("xr_device_provider_destroy")(me); me = nullptr; }
 };
 // #endregion
 
 void times(const float *a, const float *b, float *o) { float r[4] = {a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]}; memcpy(o, r, 16); }
 struct Body { float x, z, y, yaw; };                            // where the wearer stands in the world, and which way they face. The head comes on top of it
 Head headOf(const Body &b, const float *p) { Head h; float turn[4] = {0, sinf(b.yaw / 2), 0, cosf(b.yaw / 2)}, q[4] = {p[4], p[5], p[6], p[3]}, o[3]; turned(turn, p, o); h.at[0] = b.x + o[0]; h.at[1] = b.y + o[1]; h.at[2] = b.z + o[2]; times(turn, q, h.turn); return h; }
-std::atomic<bool> over{false}, keep{false};
+std::atomic<bool> over{false}, keep{false}; std::atomic<bool> next{false};          // kill -USR2: the next chapter, like N
 // A window and its pages. The one in the glasses waits for every refresh, the one on the desk never waits.
 struct Screen {
   GLFWwindow *win = nullptr; VkSurfaceKHR surface = 0; VkSwapchainKHR chain = 0; std::vector<VkImage> pages; std::vector<VkSemaphore> drawn; VkSemaphore free_ = 0; VkFence done = 0; VkCommandPool pool2 = 0; VkCommandBuffer c = 0; VkExtent2D size{}; VkQueue queue = 0; VkPresentModeKHR mode = VK_PRESENT_MODE_FIFO_KHR;
@@ -72,9 +76,10 @@ struct WarpPush { VkDeviceAddress pixels, far_; float wasTurn[4], turn[4], was[3
 
 int main(int n, char **v) {
   if (n < 2) { fprintf(stderr, "./glasses scenes/flower [name=value …]\n"); return 2; }
-  std::string scene = v[1], program = v[0], folder = program.substr(0, program.rfind('/') + 1), shot; Push set{}; set.mist = .008f; set.glow = 3; set.moon = 3; set.sky = 2.1f; set.light = 1; set.exposure = 1.4f; set.style = 1; set.wind = 1; uint32_t W = 1920, H = 1200, turns = 5; float scale = .5f, grass = 1, motes = 1, diagonal = 52, ipd = 63, ahead = 0, margin = 1.12f, seconds = 0, guard = 9; bool pace = true; std::string peek; bool sim = false, window = false;
+  std::string scene = v[1], program = v[0], folder = program.substr(0, program.rfind('/') + 1), shot; Push set{}; set.style = 1; set.wind = 1; uint32_t W = 1920, H = 1200, turns = 5; float scale = .5f, grass = 1, motes = 1, diagonal = 52, ipd = 63, ahead = 0, margin = 1.12f, seconds = 0, guard = 9; bool pace = true; std::string peek; bool sim = false, window = false;
+  lightOf(scene, set, grass, motes); int go = 0;
   for (int i = 2; i < n; i++) { std::string a = v[i]; size_t e = a.find('='); if (e == a.npos) return 2; std::string k = a.substr(0, e); float x = atof(a.c_str() + e + 1);
-    if (k == "mist") set.mist = x; else if (k == "glow") set.glow = x; else if (k == "moon") set.moon = x; else if (k == "sky") set.sky = x; else if (k == "exposure") set.exposure = x; else if (k == "wind") set.wind = x; else if (k == "style") set.style = x; else if (k == "scale") scale = x; else if (k == "turns") turns = x; else if (k == "grass") grass = x; else if (k == "motes") motes = x; else if (k == "diagonal") diagonal = x; else if (k == "ipd") ipd = x; else if (k == "ahead") ahead = x / 1000; else if (k == "sim") sim = x; else if (k == "window") window = x; else if (k == "shot") shot = a.substr(e + 1); else if (k == "peek") peek = a.substr(e + 1); else if (k == "seconds") seconds = x; else if (k == "margin") margin = x; else if (k == "pace") pace = x; else if (k == "guard") guard = x; else { fprintf(stderr, "what is %s?\n", k.c_str()); return 2; } }
+    if (lightSays(set, k, x)) continue; else if (k == "wind") set.wind = x; else if (k == "style") set.style = x; else if (k == "scale") scale = x; else if (k == "turns") turns = x; else if (k == "grass") grass = x; else if (k == "motes") motes = x; else if (k == "diagonal") diagonal = x; else if (k == "ipd") ipd = x; else if (k == "ahead") ahead = x / 1000; else if (k == "sim") sim = x; else if (k == "window") window = x; else if (k == "shot") shot = a.substr(e + 1); else if (k == "peek") peek = a.substr(e + 1); else if (k == "seconds") seconds = x; else if (k == "margin") margin = x; else if (k == "pace") pace = x; else if (k == "guard") guard = x; else { fprintf(stderr, "what is %s?\n", k.c_str()); return 2; } }
   if (!glfwInit()) { const char *why; glfwGetError(&why); fprintf(stderr, "no desktop: %s\n", why ? why : ""); return 1; }
   uint32_t en = 0; const char **e = shot.empty() ? glfwGetRequiredInstanceExtensions(&en) : nullptr; std::vector<const char *> forWindow(e, e + en), forChip; if (shot.empty()) for (const char *x : {"VK_KHR_swapchain", "VK_KHR_present_id", "VK_KHR_present_wait"}) forChip.push_back(x); VkPhysicalDevicePresentWaitFeaturesKHR pw{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR}; VkPhysicalDevicePresentIdFeaturesKHR pi_{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, &pw}; if (shot.empty()) moreFeatures = &pi_;
   Tracker tracker; tracker.open(folder + ".deps/viture", sim || !shot.empty(), 0x42);          // 0x42: 3840 x 1200 at 60 Hz, one half for each eye
@@ -105,7 +110,7 @@ int main(int n, char **v) {
   // #endregion
 
   // P, or the signal USR1, keeps what the glasses show in this moment: out/glasses-<time>.ppm
-  Buffer snap = buffer(W * 2 * H * 4ull, true, true); std::atomic<bool> writing{false}; signal(SIGUSR1, [](int) { keep = true; }); auto write = [&](std::string name) { FILE *o = fopen(name.c_str(), "wb"); if (o) { fprintf(o, "P6 %u %u 255\n", W * 2, H); std::vector<char> row(W * 6); for (uint32_t y = 0; y < H; y++) { const char *p = (const char *)snap.p + y * (size_t)W * 8; for (uint32_t x = 0; x < W * 2; x++) memcpy(&row[x * 3], p + x * 4, 3); fwrite(row.data(), 1, row.size(), o); } fclose(o); fprintf(stderr, "kept %s\n", name.c_str()); } writing = false; }; std::thread writer;
+  Buffer snap = buffer(W * 2 * H * 4ull, true, true); std::atomic<bool> writing{false}; signal(SIGUSR2, [](int) { next = true; }); signal(SIGUSR1, [](int) { keep = true; }); auto write = [&](std::string name) { FILE *o = fopen(name.c_str(), "wb"); if (o) { fprintf(o, "P6 %u %u 255\n", W * 2, H); std::vector<char> row(W * 6); for (uint32_t y = 0; y < H; y++) { const char *p = (const char *)snap.p + y * (size_t)W * 8; for (uint32_t x = 0; x < W * 2; x++) memcpy(&row[x * 3], p + x * 4, 3); fwrite(row.data(), 1, row.size(), o); } fclose(o); fprintf(stderr, "kept %s\n", name.c_str()); } writing = false; }; std::thread writer;
 
   // #region beat
   // Every pair that is handed over has a number. This thread waits until the display shows it. From that comes the beat: when the next refresh will be. Only then one knows for which moment the head has to be guessed.
@@ -128,7 +133,8 @@ int main(int n, char **v) {
   int refreshes = 0; double told = glfwGetTime(), began = told, peak = .003, guessedFor = 0; bool lost = false; std::vector<float> work; float guessed[7] = {}, walk[2] = {}; double wrong = 0, turning = 0; int looked = 0; std::map<int, bool> was;
   auto down = [&](int k) { return glfwGetKey(win, k) == GLFW_PRESS || (onDesk && glfwGetKey(desk.win, k) == GLFW_PRESS); }; auto pressed = [&](int k) { bool d = down(k), first = d && !was[k]; was[k] = d; return first; }; auto between = [](const float *a, const float *b) { return 2 * acosf(std::min(1.f, fabsf(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6]))) * 180 / M_PI; };
   while (!over && !glfwWindowShouldClose(win) && !(onDesk && glfwWindowShouldClose(desk.win)) && !(seconds && glfwGetTime() - began > seconds)) {
-    glfwPollEvents(); if (down(GLFW_KEY_ESCAPE)) break; if (pressed(GLFW_KEY_I)) style = !style; if (pressed(GLFW_KEY_R)) tracker.center(); if (pressed(GLFW_KEY_P)) keep = true; if (pressed(GLFW_KEY_RIGHT_BRACKET)) fprintf(stderr, "guesses %.0f ms further\n", (ahead += .002f) * 1000); if (pressed(GLFW_KEY_LEFT_BRACKET)) fprintf(stderr, "guesses %.0f ms further\n", (ahead -= .002f) * 1000);
+    glfwPollEvents(); if (down(GLFW_KEY_ESCAPE)) break; if (pressed(GLFW_KEY_N)) go = 10; if (pressed(GLFW_KEY_B)) go = 11; if (next) go = 10; if (go) break;          // glasses.sh starts again with the chapter after this one, or the one before
+    if (pressed(GLFW_KEY_I)) style = !style; if (pressed(GLFW_KEY_R)) tracker.center(); if (pressed(GLFW_KEY_P)) keep = true; if (pressed(GLFW_KEY_RIGHT_BRACKET)) fprintf(stderr, "guesses %.0f ms further\n", (ahead += .002f) * 1000); if (pressed(GLFW_KEY_LEFT_BRACKET)) fprintf(stderr, "guesses %.0f ms further\n", (ahead -= .002f) * 1000);
     float fast = down(GLFW_KEY_LEFT_SHIFT) || down(GLFW_KEY_RIGHT_SHIFT) ? 3 : 1.3f, go = fast * ((down(GLFW_KEY_W) || down(GLFW_KEY_UP)) - (down(GLFW_KEY_S) || down(GLFW_KEY_DOWN))), side = fast * (down(GLFW_KEY_D) - down(GLFW_KEY_A)), spin = (pressed(GLFW_KEY_LEFT) - pressed(GLFW_KEY_RIGHT)) * (float)M_PI / 6;
     if (monitor && !glfwGetWindowMonitor(win)) { fprintf(stderr, "The display of the glasses is gone after %.1f seconds.\n", glfwGetTime() - began); lost = true; break; }          // without this the walk would go on on the screen of the laptop
     int fw, fh; if (onDesk) { glfwGetFramebufferSize(desk.win, &fw, &fh); deskW = fw; deskH = fh; } glfwGetFramebufferSize(win, &fw, &fh); if (!fw || !fh) { glfwWaitEventsTimeout(.05); continue; } auto unroll = [&] { std::lock_guard<std::mutex> l(chainLock); screen.unroll(fw, fh); }; if ((uint32_t)fw != screen.size.width || (uint32_t)fh != screen.size.height) unroll();
@@ -146,5 +152,6 @@ int main(int n, char **v) {
   }
   over = true; painter.join(); watcher.join(); mirror.join(); if (writer.joinable()) writer.join(); vkQueueWaitIdle(Q2);
   if (!peek.empty()) { Buffer out = buffer(W * 2 * H * 4ull, true, true); begin(); VkBufferImageCopy bc{0, 0, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {W * 2, H, 1}}; vkCmdCopyImageToBuffer(C, shown.i, VK_IMAGE_LAYOUT_GENERAL, out.b, 1, &bc); barrier(); end(); FILE *o = fopen(peek.c_str(), "wb"); if (o) { fprintf(o, "P6 %u %u 255\n", W * 2, H); for (size_t i = 0; i < W * 2 * (size_t)H; i++) fwrite((char *)out.p + i * 4, 1, 3, o); fclose(o); } }          // what was shown last
-  tracker.close(); vkDeviceWaitIdle(D); screen.close(); desk.close(); draw.close(); glfwTerminate(); return lost ? 3 : 0;
+  // The alarm: whatever hangs here must not keep the next chapter from starting.
+  alarm(8); tracker.close(go != 0); vkDeviceWaitIdle(D); screen.close(); desk.close(); draw.close(); glfwTerminate(); return lost ? 3 : go;
 }

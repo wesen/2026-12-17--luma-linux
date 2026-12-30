@@ -10,14 +10,14 @@ struct Corner{vec3 p,n;vec2 at,pace;vec4 data;vec3 tint,shade,tip;};
 struct Copy{vec4 a,b,c,data;vec3 tint,shade,tip;uint mesh;};
 layout(buffer_reference,scalar) readonly buffer Corners{Corner v[];};
 layout(buffer_reference,scalar) readonly buffer Triangles{uvec3 t[];};
-struct Form{Corners corners;Triangles triangles;uint kind,ownData,ownInk,moves;float still,lean,mid;uint spare;};
+struct Form{Corners corners;Triangles triangles;uint kind,ownData,ownInk,moves;float still,lean,mid;uint land;};
 layout(buffer_reference,scalar) readonly buffer Forms{Form f[];};
 layout(buffer_reference,scalar) readonly buffer Copies{Copy c[];};
 struct Entry{vec4 a,b,c;uvec4 rest;};
 layout(buffer_reference,scalar) buffer Listed{Entry e[];};      // where the rays look for the copies
 // The same for the pictures and the live view (struct Push in world.hpp).
 layout(buffer_reference,scalar) buffer Words{uint w[];};
-layout(push_constant,scalar) uniform P{Forms forms;Copies copies;Words pixels,ground;vec4 turn;vec3 from;float wide;uint frame;float mist,glow,moon,sky;uint drawing;float light,floor_;vec4 wasTurn;vec3 wasFrom;float exposure;vec2 jitter;uint style,level;vec2 shift;uint stride,spare;Words far__;float now,before,wind;uint many;Listed list;}set_;
+layout(push_constant,scalar) uniform P{Forms forms;Copies copies;Words pixels,ground;vec4 turn;vec3 from;float wide;uint frame;float mist,glow,moon,sky;uint drawing;float light,floor_;vec4 wasTurn;vec3 wasFrom;float exposure;vec2 jitter;uint style,level;vec2 shift;uint stride,spare;Words far__;float now,before,wind;uint many;Listed list;float disc,night,air,wet,waves;}set_;
 #define eye set_.from
 #define time set_.now
 //STAGE
@@ -69,7 +69,7 @@ bool nearest(vec3 o,vec3 d,float from,float to,out Seen s){
 
 // Where that spot was at another moment.
 vec3 spotAt(Seen s,float when){Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 l=f.corners.v[i.x].p*(1.-s.b.x-s.b.y)+f.corners.v[i.y].p*s.b.x+f.corners.v[i.z].p*s.b.y;Stand w=standing(c,f,when);return w.x*l.x+w.y*l.y+w.z*l.z+w.at;}
-struct Skin{vec3 p,n,flat_,color,through,light,tint,shade;float rough,coat,metal,ior,look,glow;uint kind;};
+struct Skin{vec3 p,n,flat_,color,dim,through,light,tint,shade;float rough,coat,metal,ior,look,glow;uint kind;};
 Skin skin(Seen s,vec3 d,float pixel){
   Skin k;Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 w=vec3(1.-s.b.x-s.b.y,s.b);
   Corner A=f.corners.v[i.x],B=f.corners.v[i.y],C=f.corners.v[i.z];k.kind=f.kind;
@@ -94,7 +94,7 @@ vAt=vRaw=A.at*w.x+B.at*w.y+C.at*w.z;vPace=A.pace*w.x+B.pace*w.y+C.pace*w.z;
   else if(look==4.||look==0.){k.through=k.color*.25;k.color*=.8;k.rough=.35;relief=.001;size=9.;}
   else if(look==11.||look==9.){k.through=k.color*.7;k.color*=.4;k.rough=.15;}
   else if(look==6.){                                         // ground: damp, with wet hollows in which the lamps are mirrored
-    float damp=smoothstep(.40,.62,fbm(vP.xz*.62+4.)*.8+.2*noise(vP.xz*3.7))*smoothstep(.80,.97,up.y);k.rough=mix(.62,.10,damp);k.color*=mix(1.,.55,damp);relief=mix(.030,.004,damp);size=3.1;fine=mix(.006,.0004,damp);}
+    float damp=smoothstep(.40,.62,fbm(vP.xz*.62+4.)*.8+.2*noise(vP.xz*3.7))*smoothstep(.80,.97,up.y)*set_.wet;k.rough=mix(.62,.10,damp);k.color*=mix(1.,.55,damp);relief=mix(.030,.004,damp);size=3.1;fine=mix(.006,.0004,damp);}
   else if(look==2.||look==12.){k.rough=.7;relief=.02;size=3.;fine=.004;}
   else if(look==1.||look==8.){k.rough=.45;relief=.015;size=2.5;fine=.003;}
   else if(look==10.||look==14.){k.metal=polish;k.rough=mix(.7,.28,polish);relief=.004;}
@@ -109,6 +109,8 @@ vAt=vRaw=A.at*w.x+B.at*w.y+C.at*w.z;vPace=A.pace*w.x+B.pace*w.y+C.pace*w.z;
       n=normalize(n-(.16*slope*normalize(ta+1e-9)+(-.10*slope*s_+.5*mid*s_)*normalize(tb+1e-9)));}
   }
   if(dot(n,d)>-.02)n=normalize(n-d*(dot(n,d)+.02));k.n=n;
+  // By day the painter has a colour for the shade as well, often a cooler one. Light that comes from the sky and from other things takes that colour, as bright as the usual one would be. Only the sun shows the colour itself.
+  k.dim=k.color;if(set_.night<1.){vec3 s=shade*max(1.+shadeHue,.05);s=mix(vec3(lum(s)),s,.72);k.dim=mix(k.color,min(s*min(lum(k.color)*.95/max(lum(s),.015),5.),.92),.5*(1.-set_.night));}
   // Its own light. In the page many leaves glow a little, because nothing else could light them. Here the lamps do that: caps, threads, lanterns, seeds. So a leaf keeps only a trace of its own.
   vec3 v=-d;float face=max(0.,dot(n,v));vec3 lamp=mix(tint*.95,vTip*1.08,smoothstep(.35,.95,face));
   lamp=mix(lamp,vec3(lum(lamp)),-.12);lamp=max(lamp,0.)*mix(vec3(1.),vec3(1.05,.86,1.12),smoothstep(0.,.25,lamp.b-.3*lamp.r));
@@ -127,17 +129,36 @@ float ground_(){return set_.floor_;}
 float thick(vec3 o,vec3 d,float t){float base=exp(-clamp((o.y-ground_())/LOW,-2.,20.)),k=d.y/LOW;return set_.mist*(.07*t+1.3*base*(abs(k*t)<1e-3?t:(1.-exp(-clamp(k*t,-30.,30.)))/k));}
 float lobe(float c,float g){return (1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*c,1.5));}
 
-vec3 moonColor(){return mix(c_sun,vec3(.40,.50,1.),.72)*2.6*sunPower;}
-const float DISC=.0752;
-vec3 toMoon(){vec2 u=r2();float c=1.-u.y*(1.-cos(DISC)),s=sqrt(1.-c*c);return around(normalize(sunDir))*vec3(s*cos(2.*PI*u.x),s*sin(2.*PI*u.x),c);}
+// The words of a chapter (chapters.txt) decide between the moon of the Night Bloom and the sun of the page. By day, sunHue says how warm the light is.
+vec3 moonColor(){return mix(max(1.+sunHue,0.)*1.6,mix(c_sun,vec3(.40,.50,1.),.72)*2.6,set_.night)*sunPower;}
+const float DISC=.0752;                                      // as large as the sun is painted. How large it is for the shadows, set_.disc says
+// A sun that stands lower than nine degrees lights the land from nine: otherwise every hill on the horizon would hide half of it.
+vec3 toMoon(){vec2 u=r2();float c=1.-u.y*(1.-cos(set_.disc)),s=sqrt(1.-c*c);return around(set_.night<1.?normalize(vec3(sunDir.x,max(sunDir.y,.15),sunDir.z)):normalize(sunDir))*vec3(s*cos(2.*PI*u.x),s*sin(2.*PI*u.x),c);}
 // The moonlight that arrives here, after what stands in between and the mist.
-vec3 moonAt(vec3 q,vec3 l){Seen s;if(sunDir.y<.02||nearest(q,l,.003,300.,s))return vec3(0.);return moonColor()*set_.moon*exp(-thick(q,l,60.));}
-vec3 heaven(vec3 d,bool disc){ray=d;paintSky();vec3 c=outColor.rgb;if(!disc){float r=acos(clamp(dot(d,normalize(sunDir)),-1.,1.));if(r<DISC*1.3)c=skyColor(d);return c*set_.sky;}
-  float stars=max(0.,lum(c)-lum(skyColor(d))*1.6);return c*mix(.10,.42,smoothstep(.55,-.02,d.y))*set_.sky*step(-.03,d.y)+c*stars*5.;}
-vec3 starlight(vec3 d){ray=d;paintSky();vec3 c=outColor.rgb;return c*max(0.,lum(c)-lum(skyColor(d))*1.6)*5.;}
+// Below the crowns of a forest, the flecks of the page (canopySun) say where the sun comes through, as real crowns would let hardly any of it pass. There, only what lies less than fourteen meters above a point throws a shadow on it: trunks do, and crowns do not.
+// The mist asks the same question, so a shaft of light stands exactly above its fleck.
+vec3 moonAt(vec3 q,vec3 l){
+  Seen s;if(sunDir.y<.02)return vec3(0.);float part=cloudShade(q),reach=300.;
+  if(canopy>0.&&r1()<smoothstep(0.,.5,canopy)){part*=canopySun(vec3(q.xz-l.xz/max(l.y,.05)*(q.y-ground_()),q.y).xzy);reach=14./max(l.y,.05);}
+  if(part<.002||nearest(q,l,.003,reach,s))return vec3(0.);return moonColor()*set_.moon*part*exp(-thick(q,l,60.));}
+// The darkroom squeezes bright light. So that the painted sky ends up on the display in the colours of the page, it is stretched by as much before.
+vec3 shown(vec3 c){float g=lum(c);c=max(g+(c-g)/1.1,1e-4);float p=max(c.r,max(c.g,c.b));return c*(-log(1.-min(p,.97))/1.05/p/set_.exposure);}
+// The haze of the page (usualAir and usualHaze in stage.js) after so many meters. It follows the whole way of the light, so it also lies over what one sees in a mirror.
+float airTo(float way,float y){return mist*set_.air*pow(max(0.,way-7.)*.026,1.5)*(.55+.45*exp(-max(0.,y)*.10));}
+vec3 hazeOf(vec3 d,float a){return mix(mix(c_cliff,c_haze,.45),skyColor(vec3(d.x,max(d.y,0.)*.5,d.z)),smoothstep(.15,.85,a));}
+// By day the sun stands low in some chapters, and the page lights flat ground all the same. So a surface is bright as soon as the sun reaches it.
+float lit(float c){return c<=0.?0.:mix(.9*smoothstep(0.,.35,c),c,set_.night);}
+// disc: with the sun in it. mirrored: in a mirror the sun is as bright as it is, and not as it is painted.
+vec3 heaven(vec3 d,bool disc,bool mirrored){ray=d;paintSky();vec3 c=outColor.rgb;if(!disc){float r=acos(clamp(dot(d,normalize(sunDir)),-1.,1.));if(r<DISC*1.3)c=skyColor(d);return mix(vec3(lum(c)),c,mix(.45,1.,set_.night))*set_.sky;}      // by day, the colour of the shade (dim) already has the hue of the sky in it
+  vec3 day=set_.night<1.?shown(c):vec3(0.);if(mirrored&&set_.night<1.)day+=moonColor()*set_.moon*6.*(1.-smoothstep(DISC*.8,DISC,acos(clamp(dot(d,normalize(sunDir)),-1.,1.))));if(set_.night<=0.)return day;
+  float stars=max(0.,lum(c)-lum(skyColor(d))*1.6);return mix(day,c*mix(.10,.42,smoothstep(.55,-.02,d.y))*set_.sky*step(-.03,d.y)+c*stars*5.,set_.night);}
+vec3 starlight(vec3 d){ray=d;paintSky();vec3 c=outColor.rgb;return c*max(0.,lum(c)-lum(skyColor(d))*1.6)*5.*set_.night;}
+
+// How much of a thing at this distance is covered by haze and mist. The pen draws less there, and leaves the colours as they are.
+float veiled(vec3 d,float t){return set_.night>=1.?0.:(1.-exp(-airTo(t,eye.y+d.y*t)-(set_.mist>0.?thick(eye,d,t):0.)))*(1.-set_.night);}
 
 // The surface of a pool moves a little.
-vec3 ripples(vec2 w){float e=.03,ti=time*.35,amount=.012;
+vec3 ripples(vec2 w){float e=.03,ti=time*.35,amount=.012*set_.waves;
   #define SWELL(v) (noise((v)*vec2(1.1,2.6)+ti)+.45*noise((v)*vec2(3.1,5.7)-ti*1.7)+.2*noise((v)*11.+ti*2.))
   float h=SWELL(w);return normalize(vec3(-(SWELL(w+vec2(e,0))-h)/e*amount,1.,-(SWELL(w+vec2(0,e))-h)/e*amount));}
 // What the eye sees first. Who has already asked for it hands it on, and it is not asked for again.
@@ -158,6 +179,7 @@ vec3 follow(vec3 o,vec3 d,int most,bool known,First first){
       continue;
     }
     way+=t;
+    if(sharp&&set_.air>0.&&(any_||wet)){float y=o.y+d.y*t,a=1.-exp(airTo(way-t,y)-airTo(way,y));vec3 h=hazeOf(d,a),s=shown(h);a/=a+(1.-a)*max(1.,s.g/max(h.g,1e-3));L+=T*a*s;T*=1.-a;}      // mixed as the page mixes it, on the display
     if(wet){                                                 // the surface of a pool: a mirror that moves a little, and a dark body
       o+=d*t;bool above=d.y<0.;vec2 w=o.xz;vec3 n=ripples(w);if(!above)n=-n;
       float c=max(1e-3,-dot(d,n)),eta=above?1./1.33:1.33,k2=1.-eta*eta*(1.-c*c),F=k2<0.?1.:.02+.98*pow(1.-(above?c:sqrt(k2)),5.);
@@ -165,7 +187,7 @@ vec3 follow(vec3 o,vec3 d,int most,bool known,First first){
       if(!above)T*=exp(-t*vec3(1.1,.55,.38));                // water takes the red first
       o+=d*.002;sharp=true;continue;
     }
-    if(!any_){L+=min(T*heaven(d,sharp),vec3(k==0?100.:6.));break;}
+    if(!any_){L+=min(T*heaven(d,sharp,k>0),vec3(k==0?100.:sharp?mix(40.,6.,set_.night):6.));break;}
     if(WATER>-900.&&o.y<WATER)T*=exp(-t*vec3(1.1,.55,.38));
     Skin m;if(k==0&&known)m=first.m;else m=skin(s,d,max(way*perPixel,sharp?0.:.02*t));
     // A pink lamp on a pink petal would give red, and all of the painter's colours would drift. So a lamp sheds a paler light than the one it shows.
@@ -188,8 +210,8 @@ vec3 follow(vec3 o,vec3 d,int most,bool known,First first){
     }else{
       T/=1.-shine;T*=1.-m.metal;float a=lum(m.color),b=lum(m.through),part=b/max(1e-5,a+b);
       vec3 under=m.p-m.flat_*.0015;
-      if(r1()<part){T*=m.through/max(part,1e-4);if(dot(l,m.n)<0.)L+=T*moonAt(under,l)*-dot(l,m.n)/PI;d=scattered(-m.n);if(dot(d,m.flat_)>0.)d=reflect(d,m.flat_);o=under;}
-      else{T*=m.color/max(1.-part,1e-4);if(dot(l,m.n)>0.&&dot(l,m.flat_)>0.)L+=T*moonAt(q,l)*dot(l,m.n)/PI;d=scattered(m.n);if(dot(d,m.flat_)<0.)d=reflect(d,m.flat_);o=q;}
+      if(r1()<part){T*=m.through/max(part,1e-4);if(dot(l,m.n)<0.)L+=T*moonAt(under,l)*lit(-dot(l,m.n))/PI;d=scattered(-m.n);if(dot(d,m.flat_)>0.)d=reflect(d,m.flat_);o=under;}
+      else{T/=max(1.-part,1e-4);if(dot(l,m.n)>0.&&dot(l,m.flat_)>0.)L+=T*m.color*moonAt(q,l)*lit(dot(l,m.n))/PI;T*=m.dim;d=scattered(m.n);if(dot(d,m.flat_)<0.)d=reflect(d,m.flat_);o=q;}
       sharp=false;
     }
     if(k>2){float live=min(.95,max(T.x,max(T.y,T.z)));if(r1()>live)break;T/=live;}
