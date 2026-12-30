@@ -1,6 +1,6 @@
 # Review of the first draft by its author
 
-Not the DeepSeek round that was asked for. That one could not run on this laptop on 30 December 2026: `minimax/DeepSeek-Flash` answered `402 insufficient balance (1008)`, and `lunaroute/deepseek-4.1-flash` was `not found`. The first draft is `long-walk-v1.md`.
+Not the DeepSeek round that was asked for. That one could not run on this laptop on 30 December 2026: `minimax/DeepSeek-Flash` answered `402 insufficient balance (1008)`, and `lunaroute/deepseek-4.1-flash` was `not found`. The first draft is `long-walk-v1.md`. The review by DeepSeek was done later on the same day, see `long-walk-review-deepseek.md`.
 
 | Passage in the draft | What was wrong | Now |
 |---|---|---|

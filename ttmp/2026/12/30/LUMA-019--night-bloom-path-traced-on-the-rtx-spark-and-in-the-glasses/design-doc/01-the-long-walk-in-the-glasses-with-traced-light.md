@@ -32,7 +32,7 @@ WhenToUse: ""
 
 The Long Waking is a walk of 3.7 kilometers through twelve chapters, from the last hour of a night to the next sunrise. It runs in a web browser: programs written in JavaScript make every plant, animal and hill while one walks, and the browser draws them for the two eyes of a pair of VITURE Luma Ultra glasses, with ink lines like a comic.
 
-Since 30 December 2026 there is a second way to draw it. A native program, `pathtraced/glasses`, follows light through the scene with the ray tracing hardware of an NVIDIA RTX Spark laptop. It looks much richer: lamps light what stands around them, water mirrors everything, and there is mist. But it only knows one spot, a pond with a giant flower in the tenth chapter, and one can walk 32 meters from its middle.
+Since 30 December 2026 there is a second way to draw it. A native program, `pathtraced/glasses`, follows light through the scene with the ray tracing hardware of an NVIDIA RTX Spark laptop. It looks much richer: lamps light what stands around them, water mirrors everything, and there is mist. But it only knows one spot, a pond with a giant flower in the tenth chapter, and one can walk 32 meters away from the spot where it was exported, at 3,018 meters of the walk. The tenth chapter alone is 370 meters long, from 2,800 to 3,170.
 
 This document plans how the whole walk gets into the native program, so that one can play it from the first chapter to the last. It covers how the world reaches the native program while one walks, how the light of each chapter is made, and how the story, the sound and the menus come along. It does not plan new content, and it does not change the browser version, which stays as it is.
 
@@ -59,9 +59,20 @@ The page is `worlds/web/long.html`, and its main program is `worlds/luma/world.t
 
 Three facts about the page make this plan possible:
 
-- **A plant is made once and placed often.** `Scenery` keeps a *form* (corners and triangles) for each variant of a plant, and a short row of numbers for each *copy*: where it stands, how it is turned, how large it is. Near the flower there are 411 forms and 30,716 copies.
+- **A plant is made once and placed often.** `Scenery` grows a few individuals of each kind, and then only places copies of them. A copy is a short row of numbers: where it stands, how it is turned, how large it is. Near the flower there are 30,716 copies.
 - **Copies come and go in squares.** Small plants live in squares of 16 meters and are kept within 44 meters. Middle ones have 32 meters and 95, large ones 64 and 190 (`LAYERS` in `vast.js`). When the visitor walks on, `look()` asks for new squares, `grow()` fills them a few milliseconds at a time, and `drop()` removes old ones.
 - **The page gets the head from outside.** It connects to a small Python program, the *bridge*, through a WebSocket (a lasting connection between two programs, here on the same computer), and receives the pose of the glasses as `{t, p, q, s}`: time, place, turn, and how good the tracking is.
+
+These words have a fixed meaning in the rest of this document:
+
+| Word | Meaning | Example |
+|---|---|---|
+| Plant | one grown individual of a kind, in one set of colors | the third of the reeds, in blue |
+| Level | how detailed it is drawn. Each plant has three: near, far and distant | the near reed has 1,610 triangles, the far one 402 |
+| Form | the triangles of one material in one level. This is the smallest thing that is sent and stored | the stem of the near reed |
+| Copy | one place where a plant stands | a reed at the edge of the pond |
+
+A lantern flower has a stem and a glass bulb, so it has two forms in each level. A plant has at most four materials and three levels, and so at most twelve forms.
 
 ### The native program
 
@@ -86,17 +97,17 @@ The question was whether the native program can draw the other chapters at all. 
 
 **The amounts are small enough:**
 
-| Place | Meters | Forms | New forms, if visited in this order | Copies | Time to load |
-|---|---|---|---|---|---|
-| First Light | 142 | 726 | 458 (25 MB) | 23,278 | 2.2 s |
-| The Moss Cathedral | 838 | 606 | 457 (55 MB) | 11,590 | 2.0 s |
-| The Opal Shallows | 1552 | 273 | 226 (14 MB) | 19,168 | .8 s |
-| Where the Large Ones Lay Down | 2200 | 529 | 475 (29 MB) | 25,966 | 1.7 s |
-| The Night Bloom | 3018 | 411 | 395 (16 MB) | 30,716 | .6 to 3 s |
+| Place | Meters | Forms | New forms, if visited in this order | Copies | Copies with the native grass and sparks | Time to load |
+|---|---|---|---|---|---|---|
+| First Light | 142 | 726 | 458 (25 MB) | 23,278 | 246,310 | 2.2 s |
+| The Moss Cathedral | 838 | 606 | 457 (55 MB) | 11,590 | 311,892 | 2.0 s |
+| The Opal Shallows | 1552 | 273 | 226 (14 MB) | 19,168 | 19,868 | .8 s |
+| Where the Large Ones Lay Down | 2200 | 529 | 475 (29 MB) | 25,966 | 255,849 | 1.7 s |
+| The Night Bloom | 3018 | 411 | 395 (16 MB) | 30,716 | 248,965 | .6 to 3 s |
 
-*Forms* counts what the export wrote, and many of them occur twice in one place. The third column of numbers counts each different form once. The five places together need 140 MB. The laptop has 120 GB that processor and graphics chip share, so nothing ever has to be thrown away because of space. *Time to load* is for reading the file, rounding coarse leaves, planting grass and building all trees, while the glasses were in use on the same chip.
+*Forms* counts what the export wrote. Many of them occur twice in one place, and why has not been looked into. *New forms* counts each different form once. The five places together need 140 MB. The search trees over them and the pictures come on top, and have not been measured. The laptop has 120 GB that processor and graphics chip share, so the plan is to never throw a form away. *Time to load* is for reading the file, rounding coarse leaves, planting grass and building all trees.
 
-**Moving things is cheap.** For the wind, all copies near the flower get a new position for every pair. With the grass that the native program plants by itself these are 248,965. Changing the large tree takes .7 ms. Building it anew takes 3.2 ms, and that is needed when copies come or go.
+**Moving things is cheap.** For the wind, all copies near the flower get a new position for every pair. With the grass that the native program plants by itself these are 248,965. Changing the large tree takes .7 ms. Building it anew takes 3.2 ms, and that is needed when copies come or go, or change their level. While somebody walks, this happens in almost every pair. So the plan counts on .7 ms for standing and 3.2 ms for walking.
 
 The two times were measured with one eye, while the glasses were in use on the same chip.
 
@@ -128,8 +139,9 @@ Two programs share one world, so every fact has exactly one owner:
 | Where the head is, relative to the body | native: it reads the glasses | the page gets it 60 times in a second, for the gaze and the sound |
 | Where the body stands | page: it knows walls, water and slopes (`constrain()`, `floorY()`) | native carries on in the same direction between two messages |
 | What exists, and where | page | native keeps what it was sent until it is told to drop it |
-| Which of three forms a plant takes at a distance | native | the page sends all three |
-| Wind, ripples, clouds | native, from the shared clock | the page sends the strength of the wind |
+| Which level a plant is drawn in | native, by the distance to the middle between the eyes | the page sends all three levels, and the two distances where they change |
+| The clock | native | every head message carries its time, and the page answers in that time |
+| Wind, ripples, clouds | native, from its clock | the page sends the strength of the wind |
 | Animals, Wick, everything with a will of its own | page | native draws them between the last two places it was told |
 | Hour, colors, sun | page (`skyAt()`) | native adds the settings for traced light |
 
@@ -142,16 +154,18 @@ Somebody stands at 2,850 meters and presses W.
 1. The key arrives in the page. It has a normal window on the laptop, which replaces the small window of today. So typing a note and using the menu work as they do now.
 2. The page moves the body by 2.2 meters in a second, keeps it out of walls, and sends `BODY`: the place, the direction, and the speed.
 3. The display thread adds speed times the time since that message, and the head on top. The wearer sees the step at the next refresh.
-4. After some meters, `look()` notices that a square of large plants has come within 198 meters. `grow()` fills it. The page sends a `FORM` for each form that the native program has never seen, and then one `SQUARE` with the copies.
-5. The loader thread builds the small trees. Only when all of them are finished does it hand over the square.
+4. After some meters, `look()` notices that a square of large plants has come within 198 meters, measured to its nearest edge. That is 8 meters before its plants can be seen, as large ones are drawn up to 190. `grow()` fills it. The page sends a `FORM` for each form that the native program has never seen, and then one `SQUARE` with the copies.
+5. The loader thread builds the small trees, and remembers for each form whether its tree is ready. A square waits until all forms of its plants are. Most of them were built for an earlier square, and then it does not wait at all.
 6. Before the next pair, the painter puts the copies into its table and builds the large tree anew. The plants stand 190 meters away, in mist, and nobody sees them arrive.
-7. Behind the visitor, a square is dropped. The painter takes its copies out. Their memory is used again three pairs later, when no picture that is still being drawn can need it.
+7. Behind the visitor, a square is dropped. The painter takes its copies out. Their places in the table are used again when every pair that was begun before is finished. The graphics chip reports this through a fence. The display thread does not need the copies, only finished pictures.
 
 **When something goes wrong:**
 
 - *The page stops for a moment.* The body walks on for at most 200 ms and then slows down to a stop. The head stays free. When the page is back, the body glides to the right place within a quarter of a second.
-- *The page ends.* The native program keeps the world that it has. One can look around, but not walk. The page is started again and sends everything anew, beginning at the last place in the journal.
-- *A square comes too late,* because somebody runs. It rises out of the ground, as it does in the page today (`iRise`).
+- *The page ends.* The native program keeps the world that it has. One can look around, but not walk. The page notes the place of the visitor once in a second (`worlds.long` in the store of the browser), so it begins there when it is started again. It sends `HELLO` with a new number and then everything anew. The old squares stay until the new ones are complete, and are then exchanged at once. Forms are recognized and not built twice.
+- *The glasses lose their tracking, or are taken off.* The native program goes on sending head messages, with the last good pose and a mark that it is old. So the page keeps its clock.
+- *The native program ends.* After half a second without a head message the page stops the story and the sound, and waits. Nobody sees it anyway.
+- *A square comes too late.* This should not happen at the speed of a runner, and phase 3 checks it. It can happen after a jump to another chapter, or when the laptop is busy. Then the square rises out of the ground, as it does in the page today (`iRise`).
 
 ### Messages
 
@@ -161,14 +175,15 @@ From the page, as binary data: a number for the kind, a length, and then the con
 
 | Message | Content | When |
 |---|---|---|
-| `FORM` | id, material, corners, triangles, how far the wind bends it | once for each form |
-| `PLANT` | id, and three lists of forms: near, far, distant | once for each variant and palette |
+| `HELLO` | number of this run of the page | first of all |
+| `FORM` | id, material, corners, triangles, how far the wind bends it. The id is a checksum of the content, so the same form always has the same id | once for each form |
+| `PLANT` | id, for each of the three levels a list of up to four forms, and the two distances where the level changes | once for each plant |
 | `SQUARE` | key, and for each copy: plant, 12 numbers for its place, turn and size | when a square is full |
 | `LAND` | key, corners, triangles | when a square of ground is made |
 | `DROP` | key | when a square or a piece of land goes |
 | `MOVED` | time, and for each moving thing: id, 12 numbers, how much it glows | with every step of the page |
-| `NUMBERS` | the numbers that the stage gives to its shaders: colors, sun, mist, hour | when they change |
-| `BODY` | place, direction, speed | with every step of the page |
+| `NUMBERS` | the numbers that the stage gives to its shaders: colors, sun, mist, hour. Also the two chapters that meet here, and how far one is between them | when they change |
+| `BODY` | time, place, direction, speed | with every step of the page |
 | `SIGN` | id, and a picture with transparency | when a board is drawn anew |
 | `SIGNS` | for each board that can be seen: id, place, turn, size | with every step of the page |
 
@@ -177,15 +192,17 @@ A small example, with numbers that are made up. Two reeds of one variant stand i
 ```
 FORM   141  surface  corners: 1204  triangles: 1610  lean: .036
 FORM   142  surface  corners:  310  triangles:  402  lean: .036
-PLANT   57  near: [141]  far: [142]  distant: [142]
+PLANT   57  near: [141]  far: [142]  distant: [142]  changes at: 7.9 m and 20.1 m
 SQUARE "small,26,-107"
          plant 57   .92 0 .31 431.2   0 .97 0 1.35   -.31 0 .92 -1711.8
          plant 57   ...
 ```
 
-The form crosses the connection once. Each further reed costs about 52 bytes. A full surrounding, as at the flower, is 16 MB of forms and less than 2 MB of copies.
+The form crosses the connection once. Each further reed costs 52 bytes: 12 numbers and the id of the plant, with 4 bytes each. (The native program stores 56, as it also notes the square.) A full surrounding, as at the flower, is 16 MB of forms and less than 2 MB of copies.
 
-The native program answers with `GOT`, the number of bytes it has worked through. The page never has more than 32 MB on the way. So a fast page cannot flood a busy program.
+**Times.** All times are seconds of the native program's clock (`CLOCK_MONOTONIC`), as in the bridge today. The page cannot read this clock. It takes the time of the newest head message and adds what has passed since then by its own.
+
+**Flow.** A socket thread in the native program reads everything at once and sorts it. `BODY` goes straight to the display thread, and forms and squares wait in a queue for the loader. The native program sends `GOT` with the number of bytes that the loader has *finished* since `HELLO`, trees included. When more than 32 MB are sent and not finished, the page stops calling `grow()` until there are fewer. It still sends `BODY`, `MOVED` and `SIGNS`, which are small.
 
 ### The clock of the page, and the sender
 
@@ -208,15 +225,15 @@ class Sender extends Vast {
 ### What the native program keeps
 
 ```cpp
-struct Plant  { uint32_t form[3][4]; float reach[2]; };      // up to four materials for each distance
+struct Plant  { uint32_t form[3][4]; float reach[2]; };      // three levels with up to four materials each, and where the level changes
 struct Copy   { float at[12]; uint32_t plant, square; };     // 56 bytes
-std::vector<Form> forms;          // grows, and never shrinks
+std::unordered_map<uint64_t, Form> forms;      // by checksum. Grows only when a form is really new
 Table copies;                     // room for 600,000, with a list of free places
 ```
 
-Today every copy has a fixed form. Now the wind step, which visits all copies on the chip anyway, also compares the distance and picks one of three forms. This needs no work from the processor. A plant keeps its form until it is 10 percent beyond the border, so that it does not flicker between two of them.
+Today every copy has a fixed form. Now the wind step, which visits all copies on the chip anyway, also compares the distance and picks one of the three levels. A copy then becomes one row in the large tree for each material of that level. This needs no work from the processor. The two distances come from the page. There they grow with the radius *r* of the plant: 1.1 *r* + 7 meters and 2.6 *r* + 18 meters (`sift()` in `vast.js`). A plant keeps its level until it is 10 percent beyond the border, so that it does not flicker between two of them.
 
-The grass of the native program is planted for each piece of land when that arrives, with dice that depend on its key. So it is the same whenever one comes back.
+The grass of the native program needs a new way of planting. Today it is planted once, dense at the start and thin farther out, up to 45 meters away. When one walks on, the dense part has to come along. So each piece of land gets its full grass when it arrives, with dice that depend on its key, and the wind step leaves out more of it the farther away it is. How many copies this needs is open. The 600,000 places in the table may be too few.
 
 ### Colors and sun in a buffer
 
@@ -224,12 +241,15 @@ Today `shader.mjs` writes the colors and the sun into the program as fixed numbe
 
 ## Light for twelve chapters
 
-The page gives every chapter an hour, a sun and a palette. For traced light this is not enough, since the page paints light with colors, and the native program works it out. Each chapter gets a few more numbers, in its own file, next to what artists already set there:
+The page gives every chapter an hour, a sun and a palette. For traced light this is not enough, since the page paints light with colors, and the native program works it out. Each chapter gets a few more numbers. They stand in a plain text file, with one line for each chapter, that only the native program reads:
 
-```js
-// worlds/luma/places/cathedral.js
-traced: { sun: 9, disc: .6, sky: 1.4, mist: .02, glow: 1.2, exposure: .8, night: 0 }
 ```
+# pathtraced/chapters.txt
+cathedral  sun=9 disc=.6 sky=1.4 mist=.02 glow=1.2 exposure=.8 night=0
+bloom      sun=3 disc=.6 sky=2.1 mist=.008 glow=3 exposure=1.4 night=1
+```
+
+The values for the cathedral are a first guess. Those for the bloom are what the program uses today, except for `disc`.
 
 | Number | Meaning |
 |---|---|
@@ -241,7 +261,7 @@ traced: { sun: 9, disc: .6, sky: 1.4, mist: .02, glow: 1.2, exposure: .8, night:
 | `exposure` | how bright the picture gets |
 | `night` | from 0 to 1: how much of the moon treatment of today is used (blue light, dark sky, bright stars) |
 
-Between two chapters the numbers are mixed along the way, with the same function that mixes the sun today.
+Between two chapters the numbers are mixed along the way, just as the page mixes the sun today. `NUMBERS` says which two chapters meet and how far one is between them.
 
 The forest shows why this should work. The page has to paint its shaft of light as a pale beam between the trees. In the native program, mist already scatters moonlight, and every step through it asks whether the moon is hidden. With a strong sun and gaps between the crowns, the shaft appears where it belongs, and moves when one walks around it. The painted beams are left out.
 
@@ -284,15 +304,15 @@ Each phase ends with something one can look at, and with a check.
 2. Tune the four test places until they stand next to the page's pictures without shame. Then do the other seven chapters.
 3. Export colors at single corners. Compare the hills at the horizon as well: the page keeps them in a texture, and the export leaves textures out.
 
-*One sees:* a page with two pictures for each chapter. *Check:* the flower with `night: 1` is the same picture as before, byte for byte.
+*One sees:* a page with two pictures for each chapter. *Check:* a still of the flower with `night=1` looks as before. Stills use fixed dice and no DLSS, so on the same laptop they can be compared: on average less than 1 of 255 for each pixel. The same byte for byte is too much to ask, since a changed program may round differently.
 
 ### Phase 2: One program for all places
 
 1. Numbers in a buffer instead of in the program.
-2. `Plant` with three forms, picked by the wind step. The table of copies with free places.
+2. `Plant` with three levels, picked by the wind step. Grass that thins out with the distance. The table of copies with free places.
 3. Several scenes one after the other in one run, without starting again.
 
-*One sees:* a key in the glasses that jumps from chapter to chapter. *Check:* each place looks as it did in phase 1, and the memory does not grow when one goes around twice.
+*One sees:* a key in the glasses that jumps from chapter to chapter. *Check:* each place looks as it did in phase 1, and the second time around no form is built and the memory stays the same.
 
 ### Phase 3: The Night Bloom, from end to end
 
@@ -300,7 +320,7 @@ Each phase ends with something one can look at, and with a check.
 2. The loader thread, with trees built on a queue of its own, so that the painter does not wait.
 3. Play back a recorded walk from 2,800 to 3,170 meters. Then do it live, with `BODY` and the head.
 
-*One sees:* the first chapter that can be walked from its beginning to its end. *Check:* while running at 4.8 meters in a second, not more refreshes are late than while standing still, and no square appears within 40 meters.
+*One sees:* the first chapter that can be walked from its beginning to its end. *Check:* while running at 4.8 meters in a second, not more refreshes are late than while standing still, and every square is complete before its nearest edge comes within the distance where its plants are drawn: 44, 95 or 190 meters.
 
 ### Phase 4: All twelve chapters
 
@@ -321,7 +341,7 @@ Each phase ends with something one can look at, and with a check.
 
 ### Phase 6: Half an hour in the glasses
 
-Walk the whole way without a break, about 28 minutes at the usual pace. Write down temperature, pairs in a second, and how the wearer feels. After two minutes at the flower the chip was at 81 °C, and nobody knows yet where it settles.
+Walk the whole way without a break, about 28 minutes at the usual pace. Write down temperature, pairs in a second, and how the wearer feels. After two minutes at the flower the chip was at 81 °C, and nobody knows yet where it settles. The laptop was plugged in, and the temperature of the room was not noted.
 
 ## How to test without the glasses
 
@@ -329,16 +349,22 @@ Walk the whole way without a break, about 28 minutes at the usual pace. Write do
 - A recorded walk is the same every time. Pictures from it can be compared before and after a change.
 - `scripts/02-beat.py` in this ticket sums up what the program writes about late refreshes.
 - `scripts/03-chapters.sh` exports and draws the four test places again.
-- The tests of the page (`pnpm test` in `worlds/`) have to pass as before, because it must not notice that somebody else draws.
+- `pnpm test` in `worlds/` checks types and calculations and draws nothing, so it has to pass unchanged. The checks that open a browser (`worlds/test/*.mjs`) look at what the page draws. They go on testing the normal page. `Sender` gets a check of its own: walk 100 meters, and compare what was sent with what the page holds.
+
+## Which numbers are measured
+
+Measured on 30 December 2026: everything in the table of the five places, .7 and 3.2 ms for the large tree, 41 to 49 pairs in a second at the flower with two eyes and without wind, 52 of 79 values that differ, and 81 °C. The page's own numbers are the speeds of 2.2 and 4.8 meters in a second, the distances 44, 95 and 190 with their 8 meters, and the 10 to 42 percent of the sky.
+
+Chosen, and to be corrected when we know better: 32 MB on the way, 200 ms and a quarter of a second when the page stops, 8 ms for `grow()`, 10 percent at the border of a level, 600,000 places in the table, and at least 40 pairs in a second as the goal.
 
 ## Risks and open questions
 
 | What | How we will know | What then |
 |---|---|---|
-| Daylight looks flat or false with traced light | end of phase 1 | More weight on the ink, or the page's shading for the day and traced light for the night |
+| Daylight looks flat or false with traced light | end of phase 1 | More weight on the ink. Or the native program computes the simple shading of the page by day, with the formulas from `stage.js` as it already does for the paint, and traces light by night. The browser draws in neither case |
 | The forest is too slow | phase 4 | Fewer turns of a path, light of one eye reused for the other, a smaller first picture |
 | Building trees disturbs the painter | phase 3 | Smaller steps: at most a fixed number of triangles between two pairs |
-| Plants visibly change their form | phase 3 | Keep the near form farther out. There is enough memory |
+| Plants visibly change their level | phase 3 | Keep the near form farther out. There is enough memory |
 | Chrome stops for longer than 200 ms | phase 3 | Grow farther ahead, as nothing else needs its time |
 | The laptop gets too hot in half an hour | phase 6 | A smaller first picture in the quiet chapters |
 

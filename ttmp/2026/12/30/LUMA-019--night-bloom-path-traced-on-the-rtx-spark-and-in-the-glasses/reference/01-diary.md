@@ -516,3 +516,42 @@ The user asked whether the long walk can be played this way, and then for a desi
 
 ### Technical details
 - Settings for the four pictures: `glow=1.5 moon=1.5 sky=1 mist=.003`, 160 paths, exposure 1.
+
+## Step 11: The review by DeepSeek, after all
+
+The user suspected that the list of models was old, and was right. After a refresh the usual DeepSeek model was there. Its review found real gaps in the design, and checking them against the code found more.
+
+### Prompt Context
+**User prompt (verbatim):** "what does lunaroute offer? maybe you need to refresh models?"
+
+### What I did
+- Refreshed the list, ran one review of the draft without any other files, and revised the document. What came of each point is in `sources/long-walk-revision-notes.md`.
+
+### Why
+- The user had asked for one round with DeepSeek. My own reading in step 10 was only a stand-in.
+
+### What worked
+- Pi, started normally, with `/lunaroute models-refresh`: `LunaRoute models reloaded — 12 available`. The list is stored, so `pi -p --model lunaroute/deepseek-4.1-flash` works from then on.
+
+### What didn't work
+- `pi update --models` said `Model catalogs refreshed`, but the list of lunaroute stayed empty.
+- `pi -p "/lunaroute models-refresh"` did not end within 45 seconds.
+
+### What I learned
+- "Not found" meant that the list on this laptop was empty. I had reported it as if the model were not offered.
+- A reader who knows only the document finds other things than the author: no clock, no restart, and a C++ program that reads JavaScript.
+
+### What was tricky to build
+- N/A, no code of the program changed.
+
+### What warrants a second pair of eyes
+- The new parts have had no second review: `HELLO`, times, flow, and the grass that thins out with the distance.
+
+### What should be done in the future
+- Find out why many forms occur twice in an export.
+
+### Code review instructions
+- Read `sources/long-walk-revision-notes.md` next to the document.
+
+### Technical details
+- One round, 2,789 words.

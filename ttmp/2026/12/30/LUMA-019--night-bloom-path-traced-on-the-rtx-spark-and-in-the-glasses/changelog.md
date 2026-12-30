@@ -19,3 +19,7 @@ The correction begins earlier (2160431): about one late refresh in seven seconds
 ## 2026-12-30
 
 Wind, water, spores and medusas (a08dcac). Four other chapters drawn as stills, and a design for the whole walk. Its DeepSeek review could not run.
+
+## 2026-12-30
+
+DeepSeek reviewed the design of the long walk. Revised: words, clock, restart, flow, grass, and which numbers are measured.

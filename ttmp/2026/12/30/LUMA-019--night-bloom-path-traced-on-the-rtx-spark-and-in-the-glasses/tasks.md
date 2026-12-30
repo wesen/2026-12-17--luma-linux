@@ -14,7 +14,7 @@
 - [ ] The same after half an hour, when the laptop is warm.
 - [x] Wind, moving water, spores and medusas.
 - [x] Design of the long walk in the glasses.
-- [ ] One review of the design by DeepSeek. No route to it works on this laptop.
+- [x] One review of the design by DeepSeek, and a revision.
 - [ ] Phase 1 of the design: daylight.
 - [ ] The jagged shore near the lantern, and the coarse big leaves.
 - [ ] Make the still pictures again and compare them with the ones of step 3.
