@@ -615,3 +615,54 @@ The first phase of the design. In step 10 every day looked like a dull evening. 
 - Milliseconds for one eye, with the glasses in use at the same time: light 3.0 (snow) to 22.3 (Hollow), DLSS 5.9 to 7.5, pen 3.9 to 10.6.
 - In the glasses, right after the start: gorge 32 to 34 pairs in a second, pasture 40, forest 32. Four or five refreshes are late in the first two seconds, and then hardly any.
 - N was tested with `kill -USR2`, which does the same, through eleven chapters. All of them came up.
+
+## Step 13: One program for all chapters, and a gallery
+
+N no longer starts the program again. All twelve chapters lie in memory, and the picture goes over to the next one at once, with the tracking of the head left alone. After that the user asked for pictures to show to friends, and seventeen places now hang in a gallery on the local web server.
+
+### Prompt Context
+**User prompt (verbatim):** "the head tracking is off how do i reset it?" · "ok we''re goood, continue your job" · "publish a set of stills of stunning locations and put them on the server so I can show them to my friends"
+**Commit (code):** e14b5c7, and the commit of this step for the gallery
+
+### What I did
+- `shader.mjs` writes one program for all scenes. The values that differ, such as colours and sun, lie in `numbers.bin` for each scene, and `take()` copies them to where the painting of the page expects them.
+- `glasses.cpp`: a loader thread with a queue of its own fetches the other chapters while somebody already walks. The first eight pairs of a new place are drawn without being shown, as they are full of noise.
+- When `chapters.txt` changes, the light in the glasses follows within half a second.
+- `export.mjs --survey` photographed 27 places in three directions. `gallery.json`, `gallery.mjs` and `web/gallery.html` make the gallery of it.
+- The sun is as bright as a sun by day, so it has a glare. Before, it was a flat disc.
+
+### Why
+- Starting again took 10 to 12 seconds, and the head had to be still in that moment, or "ahead" was wrong afterwards.
+
+### What worked
+- Stills before and after the change differ by .0000005 on average (gorge, average light .39) and by .00013 (shallows, 1.3).
+- Twice around the walk: the memory stays the same, 13.6 GB for the program and 8.5 GB on the chip.
+- In the glasses: 22 (forest) to 45 pairs in a second (shallows), hardly any late refresh. While the others load, 18 to 20 pairs for 30 seconds.
+
+### What didn't work
+- The first gallery had invented times of day. They come from `skyAt()` now.
+- White trumpets (2,742 m) and the ferns (760 m) are too dark with traced light. They are not in the gallery.
+
+### What I learned
+- The page has far better places than the twelve that I had chosen for the tests.
+
+### What was tricky to build
+- `C` and `Q`, the list of commands and the queue, belong to one thread each now. The painter takes over those of the main thread.
+
+### What warrants a second pair of eyes
+- `Renderer::enter()` changes what the chip looks through. It relies on `draw()` waiting for its own end.
+
+### What should be done in the future
+- 22 GB for twelve places is a lot. Much of it lies in memory that the processor can reach as well, and need not.
+- The lists of the plants in one place are not shared with other places yet.
+
+### Code review instructions
+- `./glasses.sh gorge sim=1 window=1`, then N, and change a number in `chapters.txt`.
+- `http://127.0.0.1:8950/gallery`
+
+### Technical details
+- The gallery is only reachable in the local network. Nothing has been sent to the internet.
+- The first round has 200 paths for each pixel at 1920 x 1200. A second one with 700 paths at 2560 x 1600 replaces it picture by picture.
+- All 34 pictures were fetched over the network address and are whole. The page shows no errors in the size of a computer and of a phone.
+
+![The seventeen places of the gallery, first round](_assets/luma-019-19-gallery.jpg)

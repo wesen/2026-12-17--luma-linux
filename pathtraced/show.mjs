@@ -1,5 +1,5 @@
 // Shows the finished pictures next to today's version, in a browser on this computer: node show.mjs [port] [lan]
-// With lan, other devices on the same network can open it as well. It gives out the two pages and the pictures in out/ and scenes/. All that it takes in is how a visitor of the live view looks and walks.
+// With lan, other devices on the same network can open it as well. It gives out the three pages (/, /live and /gallery) and the pictures in out/ and scenes/. All that it takes in is how a visitor of the live view looks and walks.
 // The live view (live.cpp) runs only while somebody looks at it. All who look share one visitor.
 import { createServer } from 'node:http'
 import { execFileSync, spawn } from 'node:child_process'
@@ -8,12 +8,13 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const HERE = fileURLToPath(new URL('.', import.meta.url)), port = Number(process.argv[2] ?? 8950), PLACES = JSON.parse(readFileSync(join(HERE, 'places.json')))
-const TYPES = { png: 'image/png', html: 'text/html; charset=utf-8', mp4: 'video/mp4' }
+const TYPES = { png: 'image/png', jpg: 'image/jpeg', html: 'text/html; charset=utf-8', mp4: 'video/mp4' }
 const answer = (q, a) => {
   if (q.method !== 'GET' && q.method !== 'HEAD') return a.writeHead(405).end()
   const path = normalize(new URL(q.url, 'http://x').pathname)
   if (path === '/list.json') return a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(PLACES.map(p => { const f = join(HERE, 'out', p.name + '.png'), c = join(HERE, 'out', p.name + '-comic.png'), b = join(HERE, 'scenes', p.scene, 'before.png'); return existsSync(f) && existsSync(b) && existsSync(c) ? { name: p.name, scene: p.scene, title: p.title, made: +statSync(c).mtime, before: +statSync(b).mtime } : null }).filter(Boolean)))
-  const file = path === '/' ? join(HERE, 'web/index.html') : path === '/live' ? join(HERE, 'web/live.html') : /^\/(out|scenes)\/[\w./-]+\.png$/.test(path) ? join(HERE, path) : null
+  if (path === '/gallery.json') return a.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(JSON.parse(readFileSync(join(HERE, 'gallery.json'))).map(p => { const f = join(HERE, 'out/gallery', p.name + '-ink.jpg'); return existsSync(f) ? { name: p.name, title: p.title, chapter: p.chapter, hour: p.hour, sky: p.sky, made: +statSync(f).mtime } : null }).filter(Boolean)))
+  const file = path === '/gallery' ? join(HERE, 'web/gallery.html') : path === '/' ? join(HERE, 'web/index.html') : path === '/live' ? join(HERE, 'web/live.html') : /^\/(out|scenes)\/[\w./-]+\.(png|jpg)$/.test(path) ? join(HERE, path) : null
   if (!file || !existsSync(file)) return a.writeHead(404).end(); a.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] }).end(readFileSync(file))
 }
 // #region live

@@ -33,6 +33,10 @@ What the sky, the sun and the haze look like is taken from the page:
 - In the forest, the page says where the sun comes through the crowns. The mist asks the same question, so shafts of light stand over the bright spots.
 - A sun that stands lower than nine degrees lights the land from nine. Otherwise a hill on the horizon hides it.
 
+## The gallery
+
+`node gallery.mjs` draws the places in `gallery.json` into `out/gallery/`, each with and without ink. `node gallery.mjs 700 2560` does it finer, and `node gallery.mjs 700 2560 heart` only for one. `node show.mjs 8950 lan` shows them at `/gallery`, also to other devices on the same network. A new place has to be fetched first, for example `node export.mjs --name heart --at 1500 --pitch 6 --wide 64`.
+
 ## In the glasses
 
 VITURE Luma Ultra on a USB-C port of the laptop. Linux gives their USB connection to root only, and without it there is no head tracking and no picture for each eye. Once, in a terminal:

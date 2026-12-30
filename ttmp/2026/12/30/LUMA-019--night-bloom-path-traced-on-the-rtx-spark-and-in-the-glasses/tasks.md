@@ -18,7 +18,9 @@
 - [x] Phase 1 of the design: daylight, for all twelve chapters.
 - [ ] A visible shaft of light in the forest, stars in Thirty Doors, and a stronger glow of lamps by day.
 - [ ] The bands of colour at the shore from 3,580 m on: is it the page or the export?
-- [ ] Phase 2 of the design: one program for all places, so that a change of chapter takes no time.
+- [x] Phase 2 of the design: one program for all places. Open: levels of plants, and grass that comes along.
+- [x] A gallery of 17 places on the local web server.
+- [ ] White trumpets and ferns are too dark.
 - [ ] The jagged shore near the lantern, and the coarse big leaves.
 - [ ] Make the still pictures again and compare them with the ones of step 3.
 - [ ] Run `setup.sh` from an empty folder.

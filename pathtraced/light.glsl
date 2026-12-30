@@ -152,7 +152,8 @@ vec3 hazeOf(vec3 d,float a){return mix(mix(c_cliff,c_haze,.45),skyColor(vec3(d.x
 float lit(float c){return c<=0.?0.:mix(.9*smoothstep(0.,.35,c),c,set_.night);}
 // disc: with the sun in it. mirrored: in a mirror the sun is as bright as it is, and not as it is painted.
 vec3 heaven(vec3 d,bool disc,bool mirrored){ray=d;paintSky();vec3 c=outColor.rgb;if(!disc){float r=acos(clamp(dot(d,normalize(sunDir)),-1.,1.));if(r<DISC*1.3)c=skyColor(d);return mix(vec3(lum(c)),c,mix(.45,1.,set_.night))*set_.sky;}      // by day, the colour of the shade (dim) already has the hue of the sky in it
-  vec3 day=set_.night<1.?shown(c):vec3(0.);if(mirrored&&set_.night<1.)day+=moonColor()*set_.moon*6.*(1.-smoothstep(DISC*.8,DISC,acos(clamp(dot(d,normalize(sunDir)),-1.,1.))));if(set_.night<=0.)return day;
+  vec3 day=set_.night<1.?shown(c):vec3(0.);if(!mirrored&&set_.night<1.){float r=acos(clamp(dot(d,normalize(sunDir)),-1.,1.)),up=smoothstep(.3,.9,sunPower);day+=up*c_sun*(9.*(1.-smoothstep(DISC*.90,DISC,r))+.35*exp(-max(0.,r-DISC)*14.));}          // the sun itself: bright enough for a glare around it. A moon stays as it is painted
+  if(mirrored&&set_.night<1.)day+=moonColor()*set_.moon*6.*(1.-smoothstep(DISC*.8,DISC,acos(clamp(dot(d,normalize(sunDir)),-1.,1.))));if(set_.night<=0.)return day;
   float stars=max(0.,lum(c)-lum(skyColor(d))*1.6);return mix(day,c*mix(.10,.42,smoothstep(.55,-.02,d.y))*set_.sky*step(-.03,d.y)+c*stars*5.,set_.night);}
 vec3 starlight(vec3 d){ray=d;paintSky();vec3 c=outColor.rgb;return c*max(0.,lum(c)-lum(skyColor(d))*1.6)*5.*set_.night;}
 

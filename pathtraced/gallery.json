@@ -1,0 +1,19 @@
+[
+  {"name": "shell", "title": "The shell house", "chapter": "The Hollow", "hour": "4:36", "sky": "#141a3a", "light": ["exposure=1.7", "mist=.0008"]},
+  {"name": "gorge", "title": "The gate", "chapter": "First Light", "hour": "6:12", "sky": "#4a3148", "light": []},
+  {"name": "lake", "title": "The house on the lake", "chapter": "First Light", "hour": "6:12", "sky": "#5a343f", "light": []},
+  {"name": "wheel", "title": "The wheel in the pasture", "chapter": "The Open Pasture", "hour": "8:30", "sky": "#3d5450", "light": ["mist=.0003"]},
+  {"name": "pangolins", "title": "The large ones, grazing", "chapter": "The Open Pasture", "hour": "8:30", "sky": "#34544f", "light": ["mist=.0003"]},
+  {"name": "cathedral", "title": "A hat in the clearing", "chapter": "The Moss Cathedral", "hour": "11:30", "sky": "#24351a", "light": []},
+  {"name": "blossom", "title": "Somebody planted this", "chapter": "The Hanging Gardens", "hour": "13:30", "sky": "#2f4d52", "light": []},
+  {"name": "striders", "title": "Striders", "chapter": "The Opal Shallows", "hour": "15:30", "sky": "#4b4a63", "light": []},
+  {"name": "heart", "title": "The heart in the water", "chapter": "The Opal Shallows", "hour": "15:30", "sky": "#5a4f57", "light": []},
+  {"name": "white", "title": "Somebody left a cup", "chapter": "The Long White", "hour": "16:36", "sky": "#373853", "light": []},
+  {"name": "ribs", "title": "A camp among the bones", "chapter": "Where the Large Ones Lay Down", "hour": "18:18", "sky": "#4a3050", "light": []},
+  {"name": "lantern", "title": "One lantern", "chapter": "The Dark", "hour": "20:30", "sky": "#0f0e26", "light": ["exposure=1.9"]},
+  {"name": "mushrooms", "title": "The thicket", "chapter": "The Night Bloom", "hour": "22:30", "sky": "#0f2b33", "light": []},
+  {"name": "flower", "title": "The great flower", "chapter": "The Night Bloom", "hour": "23:00", "sky": "#1d1240", "light": []},
+  {"name": "tower", "title": "The tower under the moon", "chapter": "Thirty Doors", "hour": "3:00", "sky": "#14251c", "light": []},
+  {"name": "shore", "title": "The boat", "chapter": "The Shore", "hour": "4:33", "sky": "#3a2644", "light": []},
+  {"name": "lamps", "title": "Lamps before sunrise", "chapter": "The Shore", "hour": "5:21", "sky": "#3a2440", "light": []}
+]

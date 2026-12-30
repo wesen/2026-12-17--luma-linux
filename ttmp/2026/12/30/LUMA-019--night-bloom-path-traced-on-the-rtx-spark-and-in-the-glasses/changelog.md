@@ -27,3 +27,7 @@ DeepSeek reviewed the design of the long walk. Revised: words, clock, restart, f
 ## 2026-12-30
 
 Daylight: all twelve chapters have their own light and can be visited in the glasses (acef369).
+
+## 2026-12-30
+
+One program holds all chapters, and a gallery of 17 places is on the local web server.

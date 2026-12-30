@@ -23,7 +23,7 @@
   #said { color: var(--dim); margin-left: auto; }
 </style>
 <div id="frame"><img id="under" alt="" draggable="false"><img id="over" alt="" draggable="false"><div id="edge"></div><span class="name" id="left"></span><span class="name" id="right"></span></div>
-<footer><a href="/live">Walk through the flower, live</a><span id="places" role="group" aria-label="Place"></span><label>Left <select id="a"></select></label><label>Right <select id="b"></select></label><button id="only">Right one only</button><button id="full">Full screen</button><span id="said"></span></footer>
+<footer><a href="/live">Walk through the flower, live</a><a href="/gallery">Gallery</a><span id="places" role="group" aria-label="Place"></span><label>Left <select id="a"></select></label><label>Right <select id="b"></select></label><button id="only">Right one only</button><button id="full">Full screen</button><span id="said"></span></footer>
 <script>
 const $ = id => document.getElementById(id), frame = $('frame'); let list = [], now = null, at = 50, alone = false
 const put = x => { at = Math.min(100, Math.max(0, x)); frame.style.setProperty('--at', (alone ? 0 : at) + '%') }
