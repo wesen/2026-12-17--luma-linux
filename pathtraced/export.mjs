@@ -78,8 +78,12 @@ function gather({ view, near, within }) {
       if (own(a.iData)) for (let c = 0; c < 4; c++) v[o + 10 + c] = read(a.iData, i, c)
       if (own(a.iTint)) for (let c = 0; c < 3; c++) { v[o + 14 + c] = read(a.iTint, i, c); v[o + 17 + c] = read(a.iShade, i, c); v[o + 20 + c] = read(a.iTip, i, c) }
     }
+    // How far the wind moves it. The page has two numbers for each corner (placed() in stage.js). Here a whole copy leans at once, so one line is laid through them: still + lean * height.
+    const sway = q => { const f = [0, 0, 0, 0, 0]; let low = 1e9, high = -1e9; for (let i = 0; i < n; i++) { const y = v[i * 23 + 1], s = q[0](i) + q[1](i) * Math.max(0, v[i * 23 + 6]) ** 1.5; f[0]++; f[1] += y; f[2] += y * y; f[3] += s; f[4] += s * y; low = Math.min(low, y); high = Math.max(high, y) }
+      const [c, y, yy, s, sy] = f, rooted = low < .15 * high, d = c * yy - y * y; mesh.mid = y / c; if (rooted) { mesh.still = 0; mesh.lean = yy > 1e-9 ? sy / yy : 0 } else if (d > 1e-6 * c * yy) { mesh.lean = (c * sy - y * s) / d; mesh.still = (s - mesh.lean * y) / c } else { mesh.lean = 0; mesh.still = s / c } }
     const count = Math.min(g.index.count, g.rough ? g.rough[0].count : Infinity)
     const mesh = { label, kind, ownData: own(a.iData), ownInk: own(a.iTint), corners: n, triangles: count / 3, vertexAt: keep(v), indexAt: keep(Uint32Array.from(g.index.array.subarray(0, count))), instances: 0, rows: [] }
+    if (a.iSway) sway([0, 1].map(c => own(a.iSway) ? i => read(a.iSway, i, c) : () => read(a.iSway, 0, c)))
     meshes.push(mesh); if (!SHARED.has(a.position)) SHARED.set(a.position, []); SHARED.get(a.position).push({ index: g.index, tint: a.iTint, data: a.iData, mesh }); return mesh
   }
   const copy = (mesh, m, rise, a, i) => {

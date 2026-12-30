@@ -14,7 +14,7 @@ const literal = (type, v) => type === 'float' ? f(v) : `${type}(${Array.from({ l
 const fixed = new Set(), consts = text => text.replace(/uniform\s+(?:highp\s+)?(\w+)\s+([^;]+);/g, (all, type, names) => {
   if (!SIZE[type]) return ''
   return names.split(',').map(n => {
-    const [, id, many] = n.trim().match(/^(\w+)(?:\[(\d+)\])?$/); if (fixed.has(id) || ['eye'].includes(id)) return ''; fixed.add(id)
+    const [, id, many] = n.trim().match(/^(\w+)(?:\[(\d+)\])?$/); if (fixed.has(id) || ['eye', 'time'].includes(id)) return ''; fixed.add(id)
     return many ? `const ${type} ${id}[${many}]=${type}[${many}](${Array.from({ length: many }, (_, i) => literal(type, U[id]?.[i])).join(',')});` : `const ${type} ${id}=${literal(type, U[id])};`
   }).join('')
 })
@@ -44,5 +44,5 @@ const table = text => { const now = text.replace(/float noise\(vec2 p\)\{[^}]*\}
 for (const [file, how] of [['trace.comp', t => t], ['live.comp', table]]) writeFileSync(new URL(file, at), read(file).replace('//LIGHT', () => light.replace('//STAGE', () => how(stage)).replace(/WATER_Y/g, f(scene.water ?? -999))))
 
 const { eye, turn, view, meshes } = scene, KINDS = { surface: 0, glass: 1, beam: 2, other: 3 }
-writeFileSync(new URL('scene.txt', at), [`${view.W} ${view.H} ${view.wide * Math.PI / 180}`, eye.join(' '), turn.join(' '), meshes.length,
-  ...meshes.map(m => [KINDS[m.kind], +!!m.ownData, +!!m.ownInk, +!!m.near, m.corners, m.triangles, m.vertexAt, m.indexAt, m.instances, m.rowsAt, m.label.replace(/\s+/g, '_') || '-'].join(' '))].join('\n') + '\n')
+writeFileSync(new URL('scene.txt', at), [`${view.W} ${view.H} ${view.wide * Math.PI / 180} ${f(U.time)} ${f(U.wind)}`, eye.join(' '), turn.join(' '), meshes.length,
+  ...meshes.map(m => [KINDS[m.kind], +!!m.ownData, +!!m.ownInk, +!!m.near, m.corners, m.triangles, m.vertexAt, m.indexAt, m.instances, m.rowsAt, /^medusa/.test(m.label) ? 3 : m.still || m.lean ? 1 : 0, f(m.still), f(m.lean), f(m.mid), m.label.replace(/\s+/g, '_') || '-'].join(' '))].join('\n') + '\n')

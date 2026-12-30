@@ -25,12 +25,12 @@ void lightPass(ivec2 g,ivec2 z){
   seed=mixed(uint(g.x)+uint(g.y)*8192u,set_.frame);vec2 at=vec2(g)+.5+set_.jitter;vec3 d=rayOf(at,z),ahead=spin(set_.turn,vec3(0.,0.,-1.));
   First f;f.any_=nearest(eye,d,.002,400.,f.s);f.t=f.any_?f.s.t:400.;float w;f.wet=pool(eye,d,f.t,w);if(f.any_)f.m=skin(f.s,d,f.t*perPixel);
   vec3 p=eye+d*(f.wet?w:f.t),n=vec3(0.),body=vec3(.5),gloss=vec3(0.);float rough=0.;
-  vec3 image_=p;
+  vec3 image_=p,once=p;if(f.any_&&!f.wet)once=p+spotAt(f.s,set_.before)-spotAt(f.s,set_.now);          // where this spot was in the picture before, with the wind of then
   if(f.wet){                                                 // a mirror image lies behind the mirror, as far as what is mirrored lies before it
     n=ripples(p.xz);body=vec3(.02);gloss=vec3(.02+.98*pow(1.-max(0.,-dot(d,n)),5.));rough=.0;vec3 to=reflect(d,n);to.y=max(to.y,.002);Seen s;image_=eye+d*(w+(nearest(p,normalize(to),.004,400.,s)?s.t:400.));}
   else if(f.any_){n=f.m.n;rough=f.m.rough;body=clamp(f.m.color+f.m.through,.01,1.)*(1.-f.m.metal);float c=max(0.,-dot(n,d));gloss=mix(vec3(.04),f.m.color,f.m.metal);vec4 r=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(r.x*r.x,exp2(-9.28*c))*r.x+r.y;vec2 ab=vec2(-1.04,1.04)*a+r.zw;gloss=gloss*ab.x+ab.y;}
   vec3 L=follow(eye,d,set_.level==0u?5:int(set_.level),true,f);
-  imageStore(light_,g,vec4(min(L*set_.exposure,60.),1.));imageStore(facing_,g,vec4(n,rough));imageStore(moved_,g,vec4(onto(p,set_.wasTurn,set_.wasFrom,z)-at,0.,0.));imageStore(mirrored_,g,vec4(onto(image_,set_.wasTurn,set_.wasFrom,z)-at,0.,0.));imageStore(depth_,g,vec4(dot(p-eye,ahead)));imageStore(body_,g,vec4(body,1.));imageStore(gloss_,g,vec4(gloss,1.));
+  imageStore(light_,g,vec4(min(L*set_.exposure,60.),1.));imageStore(facing_,g,vec4(n,rough));imageStore(moved_,g,vec4(onto(once,set_.wasTurn,set_.wasFrom,z)-at,0.,0.));imageStore(mirrored_,g,vec4(onto(image_,set_.wasTurn,set_.wasFrom,z)-at,0.,0.));imageStore(depth_,g,vec4(dot(p-eye,ahead)));imageStore(body_,g,vec4(body,1.));imageStore(gloss_,g,vec4(gloss,1.));
 }
 
 // What the middle of every pixel of the large picture sees. The pen looks at this, and not at the world.
@@ -39,7 +39,7 @@ void firstPass(ivec2 g,ivec2 z){
   vec3 d=rayOf(vec2(g)+.5,z);Seen s;bool any_=nearest(eye,d,.002,400.,s);float t=any_?s.t:1e4,w;if(pool(eye,d,t,w)){imageStore(first_,g,vec4(0.,1.,0.,16777215.));imageStore(spot_,g,vec4(w,0.,0.,0.));imageStore(along_,g,vec4(0.));return;}
   if(!any_){imageStore(first_,g,vec4(-d,0.));imageStore(spot_,g,vec4(1e4,0.,0.,0.));imageStore(along_,g,vec4(0.));return;}
   Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 b=vec3(1.-s.b.x-s.b.y,s.b);Corner A=f.corners.v[i.x],B=f.corners.v[i.y],C=f.corners.v[i.z];
-  vec3 c0=vec3(c.a.x,c.b.x,c.c.x),c1=vec3(c.a.y,c.b.y,c.c.y),c2=vec3(c.a.z,c.b.z,c.c.z),n=normalize(mat3(cross(c1,c2),cross(c2,c0),cross(c0,c1))*(A.n*b.x+B.n*b.y+C.n*b.z)+1e-9);if(dot(n,d)>0.)n=-n;
+  Stand st=standing(c,f,set_.now);vec3 c0=st.x,c1=st.y,c2=st.z,n=normalize(mat3(cross(c1,c2),cross(c2,c0),cross(c0,c1))*(A.n*b.x+B.n*b.y+C.n*b.z)+1e-9);if(dot(n,d)>0.)n=-n;
   imageStore(first_,g,vec4(n,float(s.copy_+1u)));imageStore(spot_,g,vec4(s.t,float(s.tri),s.b));imageStore(along_,g,vec4(A.at*b.x+B.at*b.y+C.at*b.z,0.,0.));
 }
 
@@ -85,7 +85,10 @@ void developPass(ivec2 g,ivec2 z){
   uvec3 q=uvec3(clamp(v*255.+hash(vec2(g)+.5),0.,255.));set_.pixels.w[g.y*int(set_.stride)+g.x]=q.r|q.g<<8|q.b<<16|0xff000000u;
   if(set_.spare==1u)set_.far__.w[g.y*int(set_.stride)+g.x]=floatBitsToUint(imageLoad(spot_,g).x);      // how far, along the ray of this pixel
 }
+// The wind: every copy that can move is put where it is now.
+void windPass(uint i){if(i>=set_.many)return;Copy c=set_.copies.c[i];Form f=set_.forms.f[c.mesh];if(f.moves==0u)return;Stand s=standing(c,f,set_.now);set_.list.e[i].a=vec4(s.x.x,s.y.x,s.z.x,s.at.x);set_.list.e[i].b=vec4(s.x.y,s.y.y,s.z.y,s.at.y);set_.list.e[i].c=vec4(s.x.z,s.y.z,s.z.z,s.at.z);}
 void main(){
+  if(PASS==7){windPass(gl_GlobalInvocationID.x+gl_GlobalInvocationID.y*1024u);return;}
   ivec2 g=ivec2(gl_GlobalInvocationID.xy),z=PASS==0?imageSize(light_):PASS==3||PASS==4||PASS==5?imageSize(glare_[set_.level*2u]):imageSize(clean_);if(g.x>=z.x||g.y>=z.y)return;
   if(PASS==0)lightPass(g,z);else if(PASS==1)firstPass(g,z);else if(PASS==2)penPass(g,z);else if(PASS==3)shrinkPass(g);else if(PASS==4)blurPass(g,false);else if(PASS==5)blurPass(g,true);else developPass(g,z);
 }

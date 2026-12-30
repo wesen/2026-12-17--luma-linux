@@ -13,9 +13,9 @@ void turned(const float *q, const float *v, float *out) { float c[3] = {q[1] * v
 float halton(int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; }
 
 struct Renderer {
-  World world; uint32_t W, H, w, h; int eyes; float ipd = .063f, plane = 4, took[3] = {};          // took: milliseconds for light, DLSS, and pen and glare, of all eyes together
+  World world; uint32_t W, H, w, h; int eyes; float ipd = .063f, plane = 4, took[3] = {}, before = 0, blew = 0; bool anew = false;          // took: milliseconds for light, DLSS, and pen and glare, of all eyes together
   struct Eye { Image light, facing, moved, mirrored, depth, body, gloss, clean, first, spot, along, inked, glare[6]; VkDescriptorSet ds; NVSDK_NGX_Handle *hd; NVSDK_NGX_Resource_VK rl, rf, rm, ri, rd, rb, rg, rc; Head was; } eye[2];
-  Image numbers; VkSampler over, edge; Buffer ground; VkPipelineLayout L; VkPipeline step[7]; VkShaderModule mo; NVSDK_NGX_Parameter *pa = nullptr; VkQueryPool qpool; float tick; bool fresh = true; const bool careful = getenv("CAREFUL");          // CAREFUL=1 finds the step that the chip does not survive
+  Image numbers; VkSampler over, edge; Buffer ground; VkPipelineLayout L; VkPipeline step[8]; VkShaderModule mo; NVSDK_NGX_Parameter *pa = nullptr; VkQueryPool qpool; float tick; bool fresh = true; const bool careful = getenv("CAREFUL");          // CAREFUL=1 finds the step that the chip does not survive
 
   void open(const std::string &program, const std::string &scene, int eyes_, uint32_t W_, uint32_t H_, float scale, float grass, float motes, std::vector<const char *> alsoInstance = {}, std::vector<const char *> alsoDevice = {}) {
   eyes = eyes_; W = W_; H = H_; w = lround(W * scale); h = lround(H * scale);
@@ -50,16 +50,18 @@ struct Renderer {
     y.hd = nullptr; begin(); NGX(NGX_VULKAN_CREATE_DLSSD_EXT1(D, C, 1, 1, &y.hd, pa, &cr)); end();
   }
   VkPushConstantRange pr{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(Push)}; VkPipelineLayoutCreateInfo pl{VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO, 0, 0, 1, &dl, 1, &pr};  OK(vkCreatePipelineLayout(D, &pl, 0, &L)); mo = moduleOf(scene + "/live.spv");  auto begun = std::chrono::steady_clock::now();
-  for (int i = 0; i < 7; i++) { VkSpecializationMapEntry me{0, 0, 4}; VkSpecializationInfo sp{1, &me, 4, &i}; VkComputePipelineCreateInfo cp{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO}; cp.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, 0, 0, VK_SHADER_STAGE_COMPUTE_BIT, mo, "main", &sp}; cp.layout = L; OK(vkCreateComputePipelines(D, 0, 1, &cp, 0, &step[i])); }
+  for (int i = 0; i < 8; i++) { VkSpecializationMapEntry me{0, 0, 4}; VkSpecializationInfo sp{1, &me, 4, &i}; VkComputePipelineCreateInfo cp{VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO}; cp.stage = {VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO, 0, 0, VK_SHADER_STAGE_COMPUTE_BIT, mo, "main", &sp}; cp.layout = L; OK(vkCreateComputePipelines(D, 0, 1, &cp, 0, &step[i])); }
   fprintf(stderr, "programs ready after %.1f s\n", since(begun));
 
-  VkPhysicalDeviceProperties pp; vkGetPhysicalDeviceProperties(P, &pp); tick = pp.limits.timestampPeriod / 1e6; VkQueryPoolCreateInfo qi{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, 0, 0, VK_QUERY_TYPE_TIMESTAMP, 8}; OK(vkCreateQueryPool(D, &qi, 0, &qpool));
+  VkPhysicalDeviceProperties pp; vkGetPhysicalDeviceProperties(P, &pp); tick = pp.limits.timestampPeriod / 1e6; VkQueryPoolCreateInfo qi{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, 0, 0, VK_QUERY_TYPE_TIMESTAMP, 10}; OK(vkCreateQueryPool(D, &qi, 0, &qpool));
   }
 
   // One picture for every eye, as seen from this head. pixels: where the finished picture goes, both eyes side by side. set holds the light and the style.
   void draw(const Head &head, Push set, uint32_t frame, uint32_t turns, float dt, VkDeviceAddress pixels, float sign = -1, VkDeviceAddress far_ = 0) {
     set.forms = world.forms; set.copies = world.copies; set.wide = world.wide; set.floor = world.eye[1] - 1.6f; set.ground = ground.at; set.frame = frame; set.jitter[0] = halton(frame % 64 + 1, 2) - .5f; set.jitter[1] = halton(frame % 64 + 1, 3) - .5f; set.stride = W * eyes;
-    begin(); vkCmdResetQueryPool(C, qpool, 0, 8); auto clock = [&](int i) { vkCmdWriteTimestamp(C, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, qpool, i); };
+    set.many = world.many; set.list = world.list; set.wind *= world.wind; set.before = fresh ? set.now : before; before = set.now;
+    begin(); vkCmdResetQueryPool(C, qpool, 0, 10); auto clock = [&](int i) { vkCmdWriteTimestamp(C, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, qpool, i); }; clock(8);
+    if (set.wind > 0) { vkCmdBindPipeline(C, VK_PIPELINE_BIND_POINT_COMPUTE, step[7]); vkCmdBindDescriptorSets(C, VK_PIPELINE_BIND_POINT_COMPUTE, L, 0, 1, &eye[0].ds, 0, 0); vkCmdPushConstants(C, L, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof set, &set); vkCmdDispatch(C, 128, (world.many + 8191) / 8192, 1); barrier(); world.moved(anew); } clock(9);
     for (int e = 0; e < eyes; e++) {
       Eye &y = eye[e]; Head now = head; float side = eyes > 1 ? e ? 1 : -1 : 0; if (side) { float off[3] = {side * ipd / 2, 0, 0}, o[3]; turned(head.turn, off, o); for (int i = 0; i < 3; i++) now.at[i] += o[i]; } if (fresh) y.was = now;
       set.shift[0] = -side * ipd / 2 / plane / tanf(world.wide / 2); set.pixels = pixels + e * W * 4ull; set.far_ = far_ + e * W * 4ull; set.spare = far_ != 0; memcpy(set.turn, now.turn, 16); memcpy(set.eye, now.at, 12); memcpy(set.wasTurn, y.was.turn, 16); memcpy(set.wasEye, y.was.at, 12); y.was = now; if (e) set.frame += 1000003;
@@ -69,7 +71,7 @@ struct Renderer {
       NGX(NGX_VULKAN_EVALUATE_DLSSD_EXT(C, y.hd, pa, &ev)); barrier(); clock(e * 4 + 2);
       run(1, W, H, 0); run(2, W, H, 0); for (uint32_t k = 0; k < 3; k++) { run(3, y.glare[k * 2].w, y.glare[k * 2].h, k); run(4, y.glare[k * 2].w, y.glare[k * 2].h, k); run(5, y.glare[k * 2].w, y.glare[k * 2].h, k); } run(6, W, H, 0); clock(e * 4 + 3);
     }
-    end(); uint64_t ts[8]; vkGetQueryPoolResults(D, qpool, 0, eyes * 4, sizeof ts, ts, 8, VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT); for (int i = 0; i < 3; i++) { float ms = 0; for (int e = 0; e < eyes; e++) ms += (ts[e * 4 + i + 1] - ts[e * 4 + i]) * tick; took[i] += (ms - took[i]) * (fresh ? 1 : .1f); } fresh = false;
+    end(); uint64_t ts[8]; vkGetQueryPoolResults(D, qpool, 0, eyes * 4, sizeof ts, ts, 8, VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT); for (int i = 0; i < 3; i++) { float ms = 0; for (int e = 0; e < eyes; e++) ms += (ts[e * 4 + i + 1] - ts[e * 4 + i]) * tick; took[i] += (ms - took[i]) * (fresh ? 1 : .1f); } uint64_t tw[2]; vkGetQueryPoolResults(D, qpool, 8, 2, sizeof tw, tw, 8, VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT); { float ms = (tw[1] - tw[0]) * tick; blew += (ms - blew) * (fresh ? 1 : .1f); } fresh = false;
   }
   void close() { vkDeviceWaitIdle(D); for (int e = 0; e < eyes; e++) NVSDK_NGX_VULKAN_ReleaseFeature(eye[e].hd); NVSDK_NGX_VULKAN_DestroyParameters(pa); NVSDK_NGX_VULKAN_Shutdown1(D); for (auto p : step) vkDestroyPipeline(D, p, 0); vkDestroyShaderModule(D, mo, 0); closeChip(); }
 };

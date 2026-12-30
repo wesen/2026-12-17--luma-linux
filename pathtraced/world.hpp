@@ -40,18 +40,18 @@ void end() { OK(vkEndCommandBuffer(C)); VkSubmitInfo s{VK_STRUCTURE_TYPE_SUBMIT_
 void barrier() { VkMemoryBarrier b{VK_STRUCTURE_TYPE_MEMORY_BARRIER, 0, VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT}; vkCmdPipelineBarrier(C, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &b, 0, 0, 0, 0); }
 
 struct Tree { VkAccelerationStructureKHR h; VkDeviceAddress at; };
-Tree grow(const VkAccelerationStructureGeometryKHR &g, uint32_t n, VkAccelerationStructureTypeKHR type) {
+Tree grow(const VkAccelerationStructureGeometryKHR &g, uint32_t n, VkAccelerationStructureTypeKHR type, Buffer *again = nullptr) {          // again: gets the space that is needed to move it later
   Tree t{}; VkAccelerationStructureBuildGeometryInfoKHR b{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR};
-  b.type = type; b.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR; b.geometryCount = 1; b.pGeometries = &g;
+  b.type = type; b.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR | (again ? VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR : 0); b.geometryCount = 1; b.pGeometries = &g;
   VkAccelerationStructureBuildSizesInfoKHR s{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR}; pvkGetAccelerationStructureBuildSizesKHR(D, VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &b, &n, &s);
-  Buffer store = buffer(s.accelerationStructureSize, false), scratch = buffer(s.buildScratchSize + 256, false);
+  if (again) *again = buffer(std::max(s.updateScratchSize, s.buildScratchSize) + 256, false); Buffer store = buffer(s.accelerationStructureSize, false), scratch = buffer(s.buildScratchSize + 256, false);
   VkAccelerationStructureCreateInfoKHR c{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_CREATE_INFO_KHR}; c.buffer = store.b; c.size = s.accelerationStructureSize; c.type = type; OK(pvkCreateAccelerationStructureKHR(D, &c, 0, &t.h));
   VkAccelerationStructureDeviceAddressInfoKHR i{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR, 0, t.h}; t.at = pvkGetAccelerationStructureDeviceAddressKHR(D, &i);
   b.dstAccelerationStructure = t.h; b.scratchData.deviceAddress = (scratch.at + 255) & ~255ull; VkAccelerationStructureBuildRangeInfoKHR r{n, 0, 0, 0}; const VkAccelerationStructureBuildRangeInfoKHR *rp = &r;
   begin(); pvkCmdBuildAccelerationStructuresKHR(C, 1, &b, &rp); barrier(); end(); drop(scratch); return t;
 }
 
-struct Form { VkDeviceAddress corners, triangles; uint32_t kind, ownData, ownInk, spare; };
+struct Form { VkDeviceAddress corners, triangles; uint32_t kind, ownData, ownInk, moves; float still, lean, mid; uint32_t spare; };          // moves: 0 stands still, 1 a plant in the wind, 2 a spore, 3 a medusa, 4 grass
 struct Copy { float row[25]; uint32_t form; };                  // a, b, c, data, tint, shade, tip
 
 // A coarse form gets round: every triangle becomes a small curved patch that follows the normals of its corners (PN triangles), cut into N * N.
@@ -80,7 +80,7 @@ void rounded(std::vector<Corner> &c, std::vector<uint32_t> &t, int N) {
 
 
 // The same as the push constants in light.glsl.
-struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; };
+struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; };
 
 double since(std::chrono::steady_clock::time_point from) { return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count(); }
 VkInstance I; VkCommandPool pool; uint32_t family_ = 0;
@@ -103,14 +103,22 @@ void openChip(std::vector<const char *> moreInstance = {}, std::function<std::ve
 }
 void closeChip() { vkDeviceWaitIdle(D); vkDestroyCommandPool(D, pool, 0); vkDestroyDevice(D, 0); vkDestroyInstance(I, 0); }
 
-struct World { float turn[4], eye[3], wide; uint32_t W, H; VkDeviceAddress forms, copies; Tree top; };
+struct World {
+  float turn[4], eye[3], wide, time, wind; uint32_t W, H, many; VkDeviceAddress forms, copies, list; Tree top; Buffer space; VkAccelerationStructureGeometryKHR all;
+  // The copies have moved (PASS 7 in live.comp). The tree that the rays look through is stretched to where they are now, or grown again.
+  void moved(bool anew) {
+    VkAccelerationStructureBuildGeometryInfoKHR b{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR}; b.type = VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR; b.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR; b.mode = anew ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR;
+    b.geometryCount = 1; b.pGeometries = &all; b.srcAccelerationStructure = anew ? 0 : top.h; b.dstAccelerationStructure = top.h; b.scratchData.deviceAddress = (space.at + 255) & ~255ull; VkAccelerationStructureBuildRangeInfoKHR r{many, 0, 0, 0}; const VkAccelerationStructureBuildRangeInfoKHR *rp = &r; pvkCmdBuildAccelerationStructuresKHR(C, 1, &b, &rp); barrier();
+  }
+};
 World load(const std::string &scene, float grass, float motes, int round) {
   World world{}; World &push = world;
   // The scene.
   FILE *t = fopen((scene + "/scene.txt").c_str(), "r"), *b = fopen((scene + "/scene.bin").c_str(), "rb"); if (!t || !b) { fprintf(stderr, "no scene in %s\n", scene.c_str()); exit(1); }
   uint32_t w, h, count; auto read = [&](const char *how, auto... to) { if (fscanf(t, how, to...) != (int)sizeof...(to)) { fprintf(stderr, "scene.txt is cut off\n"); exit(1); } };
-  read("%u %u %f", &w, &h, &push.wide); read("%f %f %f", &push.eye[0], &push.eye[1], &push.eye[2]); read("%f %f %f %f", &push.turn[0], &push.turn[1], &push.turn[2], &push.turn[3]); read("%u", &count); push.W = w; push.H = h;
+  read("%u %u %f %f %f", &w, &h, &push.wide, &push.time, &push.wind); read("%f %f %f", &push.eye[0], &push.eye[1], &push.eye[2]); read("%f %f %f %f", &push.turn[0], &push.turn[1], &push.turn[2], &push.turn[3]); read("%u", &count); push.W = w; push.H = h;
   std::vector<Form> forms; std::vector<Copy> copies; std::vector<VkAccelerationStructureInstanceKHR> list; double all = 0; auto begun = std::chrono::steady_clock::now();
+  uint32_t moves = 0; float still = 0, lean = 0, mid = 0;
   bool land = false;      // rays with the mask 2 see only the ground
   auto add = [&](const std::vector<Corner> &cs, const std::vector<uint32_t> &ts, uint32_t kind, uint32_t own, uint32_t ink, const std::vector<float> &rows) {
     Buffer cb = buffer(cs.size() * 92ull, true), tb = buffer(ts.size() * 4ull, true); memcpy(cb.p, cs.data(), cs.size() * 92ull); memcpy(tb.p, ts.data(), ts.size() * 4ull);
@@ -120,11 +128,11 @@ World load(const std::string &scene, float grass, float motes, int round) {
       Copy q; memcpy(q.row, &rows[c * 25], 100); q.form = forms.size(); VkAccelerationStructureInstanceKHR in{}; memcpy(&in.transform, q.row, 48);
       in.instanceCustomIndex = copies.size(); in.mask = land ? 3 : 1; in.flags = VK_GEOMETRY_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT_KHR; in.accelerationStructureReference = tree.at; list.push_back(in); copies.push_back(q); all += ts.size() / 3;
     }
-    forms.push_back({cb.at, tb.at, kind, own, ink, 0});
+    forms.push_back({cb.at, tb.at, kind, own, ink, moves, still, lean, mid, 0});
   };
   std::mt19937 dice(7); auto R = [&] { return dice() / 4294967296.f; }; std::vector<float> blades[3];
   for (uint32_t i = 0; i < count; i++) {
-    unsigned kind, own, ink, near, corners, triangles, many; unsigned long long vat, iat, rat; char name[200]; read("%u %u %u %u %u %u %llu %llu %u %llu %199s", &kind, &own, &ink, &near, &corners, &triangles, &vat, &iat, &many, &rat, name); if (!many || !triangles) continue;
+    unsigned kind, own, ink, near, corners, triangles, many; unsigned long long vat, iat, rat; char name[200]; read("%u %u %u %u %u %u %llu %llu %u %llu %u %f %f %f %199s", &kind, &own, &ink, &near, &corners, &triangles, &vat, &iat, &many, &rat, &moves, &still, &lean, &mid, name); if (!many || !triangles) continue;
     std::vector<Corner> cs(corners); std::vector<uint32_t> ts(triangles * 3); std::vector<float> rows(many * 25ull);
     auto load = [&](unsigned long long at, void *to, size_t size) { fseeko(b, at, SEEK_SET); if (fread(to, 1, size, b) != size) { fprintf(stderr, "scene.bin is cut off\n"); exit(1); } }; load(vat, cs.data(), corners * 92ull); load(iat, ts.data(), triangles * 12ull); load(rat, rows.data(), rows.size() * 4);
     if (near && round > 1 && triangles < 20000) { rounded(cs, ts, round); corners = cs.size(); triangles = ts.size() / 3; }
@@ -144,6 +152,7 @@ World load(const std::string &scene, float grass, float motes, int round) {
     }
   }
   // Three tufts of grass, 4 to 13 centimeters high.
+  moves = 4; still = mid = 0; lean = .17f;
   for (auto &rows : blades) if (!rows.empty()) {
     std::vector<Corner> cs; std::vector<uint32_t> ts; for (int b = 0; b < 11; b++) {
       float a = 6.2832f * R(), x = (R() - .5f) * .09f, z = (R() - .5f) * .09f, h = .045f + .085f * R(), wide = .0022f + .0016f * R(), lean = .25f + .7f * R(), cx = cosf(a), cz = sinf(a); uint32_t base = cs.size();
@@ -153,13 +162,14 @@ World load(const std::string &scene, float grass, float motes, int round) {
     add(cs, ts, 0, 0, 0, rows);
   }
   // Spores that drift in the air and shine a little.
+  moves = 2; lean = 0;
   if (motes) {
     std::vector<Corner> cs; std::vector<uint32_t> ts{0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4, 2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5}; float o[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}, {0, 1, 0}, {0, -1, 0}}; for (auto &p : o) { Corner c{}; memcpy(c.v, p, 12); memcpy(c.v + 3, p, 12); cs.push_back(c); }
     std::vector<float> rows; const float hue[3][3] = {{.40f, 1, .75f}, {1, .34f, .75f}, {1, .75f, .30f}}; for (int i = 0; i < 700 * motes; i++) { float d = 1.6f + 24 * R(), a = 6.2832f * R(), s = .0018f + .003f * R() * R() + d * .00012f; const float *h = hue[dice() % 7 < 4 ? 0 : dice() % 2 + 1]; rows.insert(rows.end(), {s, 0, 0, push.eye[0] + d * cosf(a), 0, s, 0, push.eye[1] - 1.45f + 3.6f * R() * R() + .02f, 0, 0, s, push.eye[2] + d * sinf(a), .5f, 1, 1, .25f, h[0], h[1], h[2], h[0], h[1], h[2], h[0], h[1], h[2]}); }
     add(cs, ts, 0, 0, 0, rows);
   }
-  Buffer fb = buffer(forms.size() * sizeof(Form), true), pb = buffer(copies.size() * sizeof(Copy), true), ib = buffer(list.size() * sizeof(list[0]), true); memcpy(fb.p, forms.data(), forms.size() * sizeof(Form)); memcpy(pb.p, copies.data(), copies.size() * sizeof(Copy)); memcpy(ib.p, list.data(), list.size() * sizeof(list[0])); push.forms = fb.at; push.copies = pb.at;
-  VkAccelerationStructureGeometryKHR g{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR}; g.geometryType = VK_GEOMETRY_TYPE_INSTANCES_KHR; g.flags = VK_GEOMETRY_OPAQUE_BIT_KHR; g.geometry.instances = {VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_INSTANCES_DATA_KHR, 0, 0, {ib.at}}; push.top = grow(g, list.size(), VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR);
+  Buffer fb = buffer(forms.size() * sizeof(Form), true), pb = buffer(copies.size() * sizeof(Copy), true), ib = buffer(list.size() * sizeof(list[0]), true); memcpy(fb.p, forms.data(), forms.size() * sizeof(Form)); memcpy(pb.p, copies.data(), copies.size() * sizeof(Copy)); memcpy(ib.p, list.data(), list.size() * sizeof(list[0])); push.forms = fb.at; push.copies = pb.at; push.list = ib.at; push.many = list.size();
+  VkAccelerationStructureGeometryKHR g{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR}; g.geometryType = VK_GEOMETRY_TYPE_INSTANCES_KHR; g.flags = VK_GEOMETRY_OPAQUE_BIT_KHR; g.geometry.instances = {VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_INSTANCES_DATA_KHR, 0, 0, {ib.at}}; push.all = g; push.top = grow(g, list.size(), VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR, &push.space);
   fprintf(stderr, "%zu forms, %zu copies, %.1f million triangles, ready after %.1f s\n", forms.size(), copies.size(), all / 1e6, since(begun)); return world;
 }
 

@@ -10,13 +10,16 @@ struct Corner{vec3 p,n;vec2 at,pace;vec4 data;vec3 tint,shade,tip;};
 struct Copy{vec4 a,b,c,data;vec3 tint,shade,tip;uint mesh;};
 layout(buffer_reference,scalar) readonly buffer Corners{Corner v[];};
 layout(buffer_reference,scalar) readonly buffer Triangles{uvec3 t[];};
-struct Form{Corners corners;Triangles triangles;uint kind,ownData,ownInk,spare;};
+struct Form{Corners corners;Triangles triangles;uint kind,ownData,ownInk,moves;float still,lean,mid;uint spare;};
 layout(buffer_reference,scalar) readonly buffer Forms{Form f[];};
 layout(buffer_reference,scalar) readonly buffer Copies{Copy c[];};
+struct Entry{vec4 a,b,c;uvec4 rest;};
+layout(buffer_reference,scalar) buffer Listed{Entry e[];};      // where the rays look for the copies
 // The same for the pictures and the live view (struct Push in world.hpp).
 layout(buffer_reference,scalar) buffer Words{uint w[];};
-layout(push_constant,scalar) uniform P{Forms forms;Copies copies;Words pixels,ground;vec4 turn;vec3 from;float wide;uint frame;float mist,glow,moon,sky;uint drawing;float light,floor_;vec4 wasTurn;vec3 wasFrom;float exposure;vec2 jitter;uint style,level;vec2 shift;uint stride,spare;Words far__;}set_;
+layout(push_constant,scalar) uniform P{Forms forms;Copies copies;Words pixels,ground;vec4 turn;vec3 from;float wide;uint frame;float mist,glow,moon,sky;uint drawing;float light,floor_;vec4 wasTurn;vec3 wasFrom;float exposure;vec2 jitter;uint style,level;vec2 shift;uint stride,spare;Words far__;float now,before,wind;uint many;Listed list;}set_;
 #define eye set_.from
+#define time set_.now
 //STAGE
 
 const float PI=3.14159265,WATER=WATER_Y;
@@ -29,6 +32,22 @@ mat3 around(vec3 n){vec3 t=normalize(cross(abs(n.y)<.9?vec3(0,1,0):vec3(1,0,0),n
 vec3 scattered(vec3 n){vec2 u=r2();float a=2.*PI*u.x,c=sqrt(u.y);return around(n)*vec3(c*cos(a),c*sin(a),sqrt(1.-u.y));}
 float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 float rough3(vec3 q){return (fbm(q.xy+3.)+fbm(q.yz+17.)+fbm(q.zx+31.))/3.;}
+
+// #region wind
+// Where a copy stands at a moment. It leans as a whole, by the wind of the page (breeze() in stage.js), which crosses the land in long waves.
+struct Stand{vec3 x,y,z,at;};
+vec3 breezeAt(vec3 p,float s){float t=s*1.1+p.x*.23+p.z*.19,gust=.80+.35*sin(s*.31+p.x*.05)*sin(s*.13+p.z*.04+1.);return vec3(.62*sin(t)+.23*sin(2.3*t),-.08*abs(sin(t)),.45*cos(t*.83)+.2*sin(1.9*t))*set_.wind*gust;}
+Stand standing(Copy c,Form f,float s){
+  Stand w=Stand(vec3(c.a.x,c.b.x,c.c.x),vec3(c.a.y,c.b.y,c.c.y),vec3(c.a.z,c.b.z,c.c.z),vec3(c.a.w,c.b.w,c.c.w));if(f.moves==0u||set_.wind<=0.)return w;
+  float own=fract(sin(dot(w.at.xz,vec2(12.9898,78.233)))*43758.5453);
+  if(f.moves==2u){float t=s*(.10+.16*own)+own*50.;w.at+=vec3(sin(t)*1.3,sin(t*1.7+own*9.)*.45,cos(t*.8)*1.2);return w;}                 // spores, as the motes of the page
+  vec3 b=breezeAt(w.at,s);
+  if(f.moves==4u)b+=set_.wind*vec3(.16*sin(s*3.7+own*6.28),0.,.16*cos(s*3.1+own*17.));                                                  // a blade of grass trembles as well
+  if(f.moves==3u){float t=s*1.5+own*6.28,beat=sin(t)+.35*sin(2.*t),wide=1.+.055*beat,tall=1.-.075*beat;vec3 to=vec3(.5*sin(s*.17+own*40.),.28*sin(s*.29+own*23.)-.05*cos(t),.5*cos(s*.13+own*31.));
+    w.at+=to+w.y*f.mid*(1.-tall);w.x*=wide;w.z*=wide;w.y*=tall;}                                                                      // a medusa beats, and drifts around its place
+  w.y+=b*f.lean;w.at+=b*f.still;return w;
+}
+// #endregion
 
 struct Seen{float t;uint copy_,tri;vec2 b;bool front;};
 // The nearest surface. A torn sheet has holes, and there one looks through it.
@@ -48,15 +67,18 @@ bool nearest(vec3 o,vec3 d,float from,float to,out Seen s){
   return false;
 }
 
+// Where that spot was at another moment.
+vec3 spotAt(Seen s,float when){Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 l=f.corners.v[i.x].p*(1.-s.b.x-s.b.y)+f.corners.v[i.y].p*s.b.x+f.corners.v[i.z].p*s.b.y;Stand w=standing(c,f,when);return w.x*l.x+w.y*l.y+w.z*l.z+w.at;}
 struct Skin{vec3 p,n,flat_,color,through,light,tint,shade;float rough,coat,metal,ior,look,glow;uint kind;};
 Skin skin(Seen s,vec3 d,float pixel){
   Skin k;Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 w=vec3(1.-s.b.x-s.b.y,s.b);
   Corner A=f.corners.v[i.x],B=f.corners.v[i.y],C=f.corners.v[i.z];k.kind=f.kind;
-  vec3 l=A.p*w.x+B.p*w.y+C.p*w.z,ln=A.n*w.x+B.n*w.y+C.n*w.z,c0=vec3(c.a.x,c.b.x,c.c.x),c1=vec3(c.a.y,c.b.y,c.c.y),c2=vec3(c.a.z,c.b.z,c.c.z),move=vec3(c.a.w,c.b.w,c.c.w);
+  vec3 l=A.p*w.x+B.p*w.y+C.p*w.z,ln=A.n*w.x+B.n*w.y+C.n*w.z,move=vec3(c.a.w,c.b.w,c.c.w);Stand st=standing(c,f,set_.now);vec3 c0=st.x,c1=st.y,c2=st.z;
   mat3 m=mat3(c0,c1,c2),turned=mat3(cross(c1,c2),cross(c2,c0),cross(c0,c1));if(determinant(m)<0.)turned=-turned;
-  k.p=m*l+move;vec3 e1=m*(B.p-A.p),e2=m*(C.p-A.p);k.flat_=normalize(cross(e1,e2));vec3 n=normalize(turned*ln+k.flat_*1e-6);
+  k.p=m*l+st.at;vec3 e1=m*(B.p-A.p),e2=m*(C.p-A.p);k.flat_=normalize(cross(e1,e2));vec3 n=normalize(turned*ln+k.flat_*1e-6);
   if(dot(k.flat_,n)<0.)k.flat_=-k.flat_;bool back=dot(k.flat_,d)>0.;
-  vP=k.p;vN=n;vAt=vRaw=A.at*w.x+B.at*w.y+C.at*w.z;vPace=A.pace*w.x+B.pace*w.y+C.pace*w.z;
+  vP=vec3(dot(c.a,vec4(l,1.)),dot(c.b,vec4(l,1.)),dot(c.c,vec4(l,1.)));vN=n;          // the marks belong to where it stands without wind, or they would crawl over it
+vAt=vRaw=A.at*w.x+B.at*w.y+C.at*w.z;vPace=A.pace*w.x+B.pace*w.y+C.pace*w.z;
   vData=f.ownData>0?A.data:c.data;if(f.ownData>0)vData.z=A.data.z*w.x+B.data.z*w.y+C.data.z*w.z;
   if(f.ownInk>0){vTint=A.tint*w.x+B.tint*w.y+C.tint*w.z;vShade=A.shade*w.x+B.shade*w.y+C.shade*w.z;vTip=A.tip*w.x+B.tip*w.y+C.tip*w.z;}else{vTint=c.tint;vShade=c.shade;vTip=c.tip;}
   vLocal=l*vec3(length(c0),length(c1),length(c2))+(vData.x<.03?move:vec3(0.));footprint=pixel;
