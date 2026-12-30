@@ -1,0 +1,331 @@
+---
+Title: Diary
+Ticket: LUMA-019
+Status: active
+Topics:
+    - rendering
+    - stereoscopy
+    - vr
+    - performance
+DocType: reference
+Intent: long-term
+Owners: []
+RelatedFiles:
+    - Path: repo://pathtraced/export.mjs
+      Note: reads a place out of the running page
+    - Path: repo://pathtraced/glasses.cpp
+      Note: tracking, window and the two threads
+    - Path: repo://pathtraced/light.glsl
+      Note: how light moves
+    - Path: repo://pathtraced/walk.hpp
+      Note: draws one eye or two, step by step
+    - Path: repo://pathtraced/warp.comp
+      Note: shows a finished pair from another place
+ExternalSources: []
+Summary: 'From the first question to the first walk in the glasses: path tracing, DLSS, ink, two eyes.'
+LastUpdated: 2026-12-30T16:41:33.237720284-05:00
+WhatFor: ""
+WhenToUse: ""
+---
+
+# Diary
+
+Pictures are in `_assets/`. Times are local, 30 December 2026. The renderer lives in `pathtraced/` on the branch `luma-019-night-bloom-path-traced`. Steps 1 to 5 were written down after the fact, from the record of the session, when the ticket was made in step 6.
+
+## Step 1: What can this laptop do? (15:37 to 15:57)
+
+The question was whether NVIDIA's ray tracing can make the worlds look much better in the glasses, on an MSI Prestige N16 with an RTX Spark N1X under Linux ARM64. The answer is yes, outside of the browser: ray tracing in hardware and DLSS Ray Reconstruction both run here. The first numbers were bad, and the reason was a weak charger, not a fault of the driver.
+
+### Prompt Context
+**User prompt (verbatim):** "Analyze this repo and figure out how to make it run on the RTX spark laptop (us) and if we can use nvidia ray tracing or so to make it look fucking sick. If we have to move out of the browser, so be it. I don't know much about the things nvidia offers for game engine rendering, but I want this to look insane in my VR glasses."
+**Follow-ups (verbatim):** "tell me what can be done once you have researched" · "the power throttling should be fixed by now, i think" · "charger plugged in" · "so it's still having that bug? i thought it was fixed? can you search online in a subagent maybe for what solutions exist?" · "ok try again, better charger"
+**Assistant interpretation:** Research first, then say what is possible.
+**Inferred user intent:** A look that the browser cannot give, in the glasses, with the world that already exists.
+
+### What I did
+- Read the renderer, and asked Vulkan and the driver what they offer.
+- Measured DLSS Ray Reconstruction and ray queries with small test programs, and the clock of the chip under load with `nvidia-smi`.
+- Compared with a recording of 28 December that was already on this machine.
+
+### Why
+- Unreal and other engines have no official editor for Linux ARM64. The worlds are programs that write geometry. So a small renderer of our own that reads this geometry is the shortest way.
+
+### What worked
+- With the 5 A charger, against the 3 A one:
+
+| | 3 A | 5 A |
+|---|---|---|
+| Clock under load | 845, falling to 676 MHz | 2541, settling near 2490 MHz |
+| Power of the chip | 5 to 8 W | 79 to 82 W |
+| Compute at the end of the test | 3.7 TFLOPS | 19.4 TFLOPS |
+| DLSS for both eyes | 23.1 ms | 5.1 ms |
+| Rays through a test meadow, both eyes | 2.2 ms | 1.1 ms |
+
+### What didn't work
+- `nvsdk_ngx_vk.h:72:10: fatal error: nvsdk_ngx_defs_vk.h: No such file or directory`: the DLSS headers have to be fetched as a complete set.
+- I first took the low clock for a known fault of the driver. The user remembered full speed, and was right.
+
+### What I learned
+- `cat /sys/class/power_supply/*/current_max` tells the charger: 5000000 is good, 3000000 is not. Check this before believing any time measured on this laptop.
+
+### What was tricky to build
+- Nothing was built for keeping in this step.
+
+### What warrants a second pair of eyes
+- The load test took 16 seconds. The two minutes at about 2450 MHz are from the recording of 28 December.
+
+### What should be done in the future
+- Measure again after half an hour in the glasses, when the laptop is warm.
+
+### Code review instructions
+- N/A. The test programs were in a temporary folder.
+
+### Technical details
+- Driver 620.85.02, Vulkan 1.4, DLSS Ray Reconstruction 310.9.16, 6144 shader cores, 120 GB shared memory.
+
+## Step 2: Two places, path traced with their real plants and colors (15:58 to 16:13)
+
+A test of the look with still pictures. The page itself builds the place, and a script reads the finished geometry out of it. A compute shader then follows light through it.
+
+### Prompt Context
+**User prompt (verbatim):** "perfect" (to the proposal of a look test) · "and show me in the browser so I can see" · "do you have renders already?"
+**Commit (code):** 23dd4a0
+
+### What I did
+- `export.mjs` opens the long world in Chrome without the bridge and writes `scene.json` and `scene.bin`. `--survey` only takes photos, to choose the spot by eye.
+- Chose the great flower (3018 m, turned by 25°) and a thicket (2872 m).
+- `light.glsl`, `trace.comp`, `trace.cpp`: path tracing with ray queries. `develop.cpp`: glare and tone mapping.
+- `shader.mjs` cuts the painting of surfaces and the sky out of `worlds/lib/stage.js`, so nothing is written twice.
+
+![Places on the way, photographed to choose from](_assets/luma-019-00-survey.jpg)
+
+![The flower as the page draws it today](_assets/luma-019-01-flower-page.jpg)
+
+![The same flower, path traced](_assets/luma-019-02-flower-path-traced.jpg)
+
+![The thicket today](_assets/luma-019-01-thicket-page.jpg)
+
+![The thicket, path traced](_assets/luma-019-02-thicket-path-traced.jpg)
+
+### Why
+- Made-up test geometry would have said nothing about this world.
+
+### What worked
+- 415 forms, 248,965 copies, 40.9 million triangles for the flower, ready in about a second. 64 paths for each of 960 x 600 pixels took 0.9 s.
+
+### What didn't work
+- `page.evaluate: TypeError: h.position.clone is not a function`: the head comes back as plain lists.
+- `ERROR: scenes/thicket/trace.comp:60: 'eye' : unknown swizzle selection`: names of my settings hid behind names in the borrowed shader. The settings are called `set_` now.
+- Every surface had the same color. The colors of the plants are 16-bit numbers, and I read them as 8-bit ones, so they were 257 times too bright.
+
+### What I learned
+- Pure physics is not the palette of the painter. A lamp sheds a paler light than it shows, only real lamps shed much of it, and the moon is a little bluer than measured.
+
+### What was tricky to build
+- Large leaves show their corners once light grazes them. The export is rounded with curved triangles.
+
+### What warrants a second pair of eyes
+- The three art decisions above. They sit in `light.glsl`.
+
+### What should be done in the future
+- The shore near the lantern is jagged, and some big leaves are still coarse.
+
+### Code review instructions
+- `./picture.sh flower 250 try glow=3 moon=3 sky=2.1 mist=.008 -- exposure=1.4`, then look at `out/try.png`.
+
+### Technical details
+- 23 numbers for each corner, 25 for each copy. The settings block is shared between `light.glsl` and `struct Push` in `world.hpp`, and both must have the same order.
+
+## Step 3: The pen draws on the traced light (16:14 to 16:20)
+
+The comic look and the traced light together: the strokes of the page stay, but where they are dense is decided by the light that arrives.
+
+### Prompt Context
+**User prompt (verbatim):** "do you think you can kind of mix the comic book one with the raytracing somehow?" · "open in browser when done too" · "this is not going to be real time, right?" · "are there ways to take the realtime render up a notch too?"
+**Commit (code):** 23dd4a0
+
+### What I did
+- A pen pass after the light: outlines from surface and depth, strokes along each plant, taken from the page's own marks.
+- `show.mjs` and `web/index.html`: a page with a line to drag between two versions.
+
+![The flower with ink on traced light](_assets/luma-019-03-flower-comic.jpg)
+
+![The thicket with ink on traced light](_assets/luma-019-03-thicket-comic.jpg)
+
+![The page that compares them](_assets/luma-019-04-compare-page.jpg)
+
+### What worked
+- 900 paths at 1920 x 1200: 27.7 s (flower) and 35.6 s (thicket), and the pen .5 s and .8 s.
+
+### What didn't work
+- `NVVM compilation failed: 3`, then `Segmentation fault (core dumped)` or `Trace/breakpoint trap (core dumped)`, after the picture was finished. The programs ended while the driver was still compiling in the background. They close everything in order now, and it has not happened since.
+- My estimate for walking, 45 to 60 ms for both eyes, was too pessimistic. See step 4.
+
+### Why
+- The user liked the comic. Losing it for realism would have been the wrong trade.
+
+### What I learned
+- Ink and traced light do not fight. The light gives the masses, and the pen gives the forms.
+
+### What was tricky to build
+- The strokes in the page depend on the place on the screen in some spots. They are bound to the surface here, or they would swim when one moves.
+
+### What warrants a second pair of eyes
+- `WORDS` in `worlds/lib/stage.js` is cut at fixed words by `shader.mjs`. If somebody renames these, the build stops.
+
+### What should be done in the future
+- N/A, both looks are kept: `style=0` and `style=1`.
+
+### Code review instructions
+- `node show.mjs`, then http://127.0.0.1:8950/.
+
+### Technical details
+- See `pathtraced/README.md` for the settings of both pictures.
+
+## Step 4: Walking through it, in the browser (16:21 to 16:30)
+
+One path for each pixel at half the size, and DLSS makes a clean and large picture of it. The program draws natively. The browser only plays the pictures and sends back where the visitor looks and walks.
+
+### Prompt Context
+**User prompt (verbatim):** "ok" (to the proposal of a live view) · "also expose the server so I can access it from another device on this network." · "so the browser renderer supports DLSS? or do we need to do that in chrome or in a binary?"
+**Commit (code):** 23dd4a0
+
+### What I did
+- `live.comp`, `live.cpp`, `/live` in `show.mjs`, `web/live.html`.
+- `node show.mjs 8950 lan` listens on the address of the local network only, and hands out the two pages and their pictures and nothing else.
+
+![The live page](_assets/luma-019-06-live-page.jpg)
+
+![While walking](_assets/luma-019-07-live-walking.jpg)
+
+### What worked
+- In a test browser: 87 pictures in a second standing still, 83 while walking (light 6.1, DLSS 2.9, ink 2.2 ms). One eye, 1920 x 1200.
+- After the split of the shader the still pictures were the same byte for byte (`cmp`).
+
+### What didn't work
+- `Vulkan says -4 in line 39`: the chip was gone. With `CAREFUL=1` it stopped in step 2, the pen, and the kernel said `NVRM: Xid (PCI:000f:01:00): 13 … MMU Fault`. The number of the water, 16777215, plus a half is 16777216 in a 32-bit float, and that is a triangle that does not exist. No half is added anymore.
+- DLSS took the ripples and the stars for noise. The ripples are told to it as part of the surface now, with their own motion. The stars are drawn after it, at full size.
+
+### Why
+- The user had asked twice to see things in the browser, and it can be shown to others.
+
+### What I learned
+- The offset of the pixel has to be handed to DLSS with the opposite sign of the one in the ray. The wrong sign gives double edges:
+
+![Both signs, for two places](_assets/luma-019-05-jitter-sign.jpg)
+
+### What was tricky to build
+- DLSS needs to know where everything was in the picture before, also what is seen in the water. `follow()` in `light.glsl` does this.
+
+### What warrants a second pair of eyes
+- Flicker while moving was only judged from single pictures.
+- The network address was only tried from this laptop.
+
+### What should be done in the future
+- Wind, animals and moving water. At the moment nothing moves.
+
+### Code review instructions
+- `walk.hpp` from `draw()` on, next to `live.comp`.
+
+### Technical details
+- One picture is 8 strips of JPEG through a WebSocket. The program ends 8 seconds after the last visitor has left. That this happens was not watched.
+
+## Step 5: Two eyes, and a program without a browser (16:33 to 16:39)
+
+The renderer was moved into `walk.hpp` so that one eye or two can be drawn, and `glasses.cpp` shows them on the display of the glasses. A pair takes longer than one refresh, so a second thread shows the newest pair at every refresh as it looks from where the head is by then.
+
+### Prompt Context
+**User prompt (verbatim):** "AWESOME" (to the live view and the question whether to start on the glasses)
+**Commit (code):** 23dd4a0
+
+### What I did
+- `walk.hpp`: every eye has its own hidden pictures and its own DLSS history. Both eyes meet at 4 m, as in `worlds/luma/binocular.js`.
+- `warp.comp`: for each pixel of the display, guess how far it is, look there in the finished pair, and guess again, five times.
+- Fetched VITURE's library for ARM64 from the repository of XRLinuxDriver (dd0d592). It has every function that the existing bridge uses.
+
+![Both eyes](_assets/luma-019-08-two-eyes.jpg)
+
+![Upper left: drawn from here. Upper right: the same picture, shown from another place. Lower left: really drawn from there. Lower right: the difference, three times as strong](_assets/luma-019-09-shown-from-elsewhere.jpg)
+
+![In a window, with a head that sways](_assets/luma-019-10-window-simulated-head.jpg)
+
+### Why
+- Without the second thread, the world would hang on the head for as long as a pair takes. This is what makes people ill.
+
+### What worked
+- One eye gives the same picture as before the move, byte for byte.
+- The far shore is 34 pixels further right for the right eye. At endless distance it would be 37.
+- Shown from the same place, the difference is 0. Shown from 6 cm to the side, 5 cm forward and turned by 4.6°, the mean difference to the truth falls from 23.2 to 3.4 of 255.
+- In a window: 114 to 120 refreshes in a second, 17 to 18 pairs in a second. The live page was open at the same time and took a large part of the chip.
+
+### What didn't work
+- In the test the edge became black where nothing had been drawn. The pair is drawn 12% wider than shown now.
+
+### What I learned
+- The drawing got a queue with less weight than the one for showing. With both on one queue, showing would wait for a whole eye.
+
+### What was tricky to build
+- Three pairs are needed: one is shown, one is ready, one is being drawn.
+
+### What warrants a second pair of eyes
+- `newest`, `showing` and `stands` in `glasses.cpp`, which both threads touch under one lock.
+- What the ink does while it is shifted. It is part of the picture, so it moves with the surface.
+
+### What should be done in the future
+- Measure pairs in a second with the live page closed.
+
+### Code review instructions
+- `./glasses.sh sim=1 window=1 seconds=10`, and `./glasses scenes/flower shot=out/test` for the comparison above.
+
+### Technical details
+- 52° from corner to corner for each eye, 63 mm between the eyes (`ipd=`), 20 ms ahead (`ahead=`).
+
+## Step 6: First walk in the glasses (16:39 to 16:46)
+
+The user plugged the glasses in. Two things stood in the way: Linux did not let us talk to them, and I talked to their microphone. Then the flower stood in the glasses, in 3D, and followed the head.
+
+### Prompt Context
+**User prompt (verbatim):** "keep screenshots for our diary, create a new ticket btw and keep a detailed diary (see skill)" · "commit at appropriate intervals btw" · "what permission do you need / what should I set up?" · "tlol i don't see the commands" · "done" · "wrong display or so?" · "they SHOUDL be back"
+**Assistant interpretation:** Get it onto the glasses, and write down everything on the way.
+**Commit (code):** ba326bb
+
+### What I did
+- `allow-glasses.sh` writes the udev rule. The user ran it.
+- `scripts/01-mode-watch.py` switches the mode, draws nothing, and writes down what happens to USB, the display and the pose. Its output is in `various/01-mode-watch-0x42.txt`.
+- The program takes the USB device that the library knows, ends when the display of the glasses is gone, and keeps a picture with P or `kill -USR1`.
+
+![The first picture kept from inside the glasses](_assets/luma-019-11-first-in-the-glasses.jpg)
+
+### Why
+- The bridge asks the library which device is the right one. I had not copied that part.
+
+### What worked
+- Mode 0x42 gives 3840 x 1200 at 60 Hz after about two seconds. GNOME takes the new size by itself.
+- Without drawing it held for 15 seconds, with a pose each time I asked except the first.
+- While walking: 59 to 60 refreshes in a second, 17 to 19 pairs in a second (light 19 to 28, DLSS 14, ink 12 to 17 ms for both eyes). The live page was still open in a browser.
+
+### What didn't work
+- `The library does not know these glasses: 1102`. The glasses are several USB devices, and 1102 is the microphone. The right one is 1104.
+- On the first run that did start, the picture was in the glasses for a few seconds. Then the kernel said `usb 3-1: USB disconnect, device number 2`, the glasses came back in 2D, and the window went on on the screen of the laptop ("wrong display or so?"). It did not happen again in the watch or in the next run. The cable or a replug is likely. **The cause is not known.**
+- My messages in the middle of the work did not reach the user, so the commands for the permission were not seen. A script with one short line, at the end of an answer, was what helped.
+- `docmgr` is not on this laptop. I built it from source into a temporary folder.
+
+### What I learned
+- The kernel writes `WARNING: drivers/gpu/drm/drm_sysfs.c:497` whenever the display of the glasses changes its size. It comes from `nvidia_drm`, and the switch works all the same.
+
+### What was tricky to build
+- The first pose after the start fails with -3. The last good one is used until then.
+
+### What warrants a second pair of eyes
+- If the glasses drop out again: `journalctl -k | grep "usb 3-1"`, and whether it happens under load only.
+
+### What should be done in the future
+- What the wearer says: sharpness, size of the world, height of the eyes, comfort. **Not known yet.**
+- Pairs in a second with the live page closed. Then decide whether the light of the second eye can borrow from the first one.
+- The still pictures have not been made again since the ripples became a function of their own (step 4).
+
+### Code review instructions
+- `struct Tracker` in `glasses.cpp`, next to `VitureGlasses` in `viture-web3d/bridge/viture_bridge.py`.
+
+### Technical details
+- The pose is x y z, then w x y z. The rule is `SUBSYSTEM=="usb", ATTR{idVendor}=="35ca", TAG+="uaccess"`.
