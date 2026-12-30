@@ -33,6 +33,17 @@ What the sky, the sun and the haze look like is taken from the page:
 - In the forest, the page says where the sun comes through the crowns. The mist asks the same question, so shafts of light stand over the bright spots.
 - A sun that stands lower than nine degrees lights the land from nine. Otherwise a hill on the horizon hides it.
 
+## Walking from end to end
+
+`./glasses.sh walk` begins in the Dark at 2,770 meters, and one can walk out of it through the whole Night Bloom, to 3,230 meters. `at=2900` begins at another place, `stroll=1.3` walks by itself. One stays within 26 meters of the trail.
+
+- `record.mjs` opens the page once, goes along the trail in steps of 8 meters, and writes every plant, thing and piece of land into `scenes/walk-bloom/walk.bin` (156 MB, 40 seconds). The page plants with the same dice each time, so a square never has to be recorded twice. `sender.js` says what the messages in this file look like.
+- `stream.hpp` reads this file. A thread of its own loads what comes near and drops what lies far behind. The painter only puts finished pieces into its table, between two pictures.
+- `choose()` in `live.comp` picks one of three sizes for every plant by how far away it is, lets plants sink into the ground at the edge of what one sees, and thins the grass with the distance.
+- `between` in `chapters.txt` says where the light goes from one chapter into the next. `node record.mjs --name bloom --from 2700 --to 3230 --light yes` writes only the list of the light again.
+
+Animals and Wick stand still in a recording, where they were when it was made.
+
 ## The gallery
 
 `node gallery.mjs` draws the places in `gallery.json` into `out/gallery/`, each with and without ink. `node gallery.mjs 700 2560` does it finer, and `node gallery.mjs 700 2560 heart` only for one. `node show.mjs 8950 lan` shows them at `/gallery`, also to other devices on the same network. A new place has to be fetched first, for example `node export.mjs --name heart --at 1500 --pitch 6 --wide 64`.

@@ -666,3 +666,49 @@ N no longer starts the program again. All twelve chapters lie in memory, and the
 - All 34 pictures were fetched over the network address and are whole. The page shows no errors in the size of a computer and of a phone.
 
 ![The seventeen places of the gallery](_assets/luma-019-19-gallery.jpg)
+
+## Step 14: The Night Bloom, from end to end
+
+One can walk 530 meters now: out of the canyon of the Dark, through the thicket of mushrooms, past the great flower, and on towards Thirty Doors. Plants, land and grass come and go around the walker, and the light changes with every step.
+
+### Prompt Context
+**User prompt:** see Step 13 ("ok we''re goood, continue your job"). While this was made, the user also asked "what's the last image? Lamps before sunrise?" and "are you running stuff in the background? there's a lot of glasses processes open?". It was one process with 54 threads.
+
+### What I did
+- `sender.js` and `record.mjs`: the page says in messages what stands in the world, and they go into a file.
+- `stream.hpp`: a loader for this file. `live.comp`: `choose()` picks the form of every copy on the chip.
+- `chapters.txt` can say where one light goes over into the next (`between`).
+- `./glasses.sh walk`.
+
+### Why
+- The design wanted the page to run beside the native program and send all this live. A recording is simpler: no browser takes time from the chip, and nothing can come too late from there. The page is only needed for what has a will of its own: animals, story and sound. The messages are the same, so sending live can come later.
+
+### What worked
+- The recording against the known scene at the flower: of 16,744 copies that are farther than 60 meters away, one is missing, of 13,930 nearer ones 84. Most of the missing ones move: 51 sparks, 19 seeds, and the parts of Wick.
+- At 9 meters in a second, nearly twice as fast as a runner, nothing came too late: every square was there before one could see it.
+- 24 to 27 pairs in a second in most places, 18 in the thicket of mushrooms. This was in a window on the laptop and not in the glasses.
+
+### What didn't work
+- The first start crashed: I asked for a function of the chip before the chip was open.
+- Without grass: how much of it grows was read once, at the start in the Dark, where there is none. Every patch asks for its own place now.
+- A bright fog at the mouth of the canyon. The settings make the moon of the Dark 13 times as strong as that of the bloom, and the page makes its own moon seven times as strong within 60 meters there. What is mixed now is the light, and not the factor.
+- The table of 700,000 rows was full, because patches of grass were sown again in many small steps and left holes. Four steps, patches of 4 instead of 8 meters, and the smallest hole that fits: 360,000 to 480,000 rows are in use.
+- One of my changes did not go in, as the text that it looked for was wrong. I noticed it only from the numbers of the next run.
+
+### What was tricky to build
+- A form may only be thrown away when no picture uses it any more. `apply()` keeps a list for that, and empties it one picture later.
+
+### What warrants a second pair of eyes
+- `cut()` in `stream.hpp` repeats `Ground.show()` of the page.
+- `Stream.apply()`: how much it puts into the table at once (60,000 rows) decides how long one picture can take.
+
+### What should be done in the future
+- A walk in the glasses. Nobody has seen this in them yet.
+- The tree for the rays is grown again for every pair, which takes 2.4 to 4.9 milliseconds. *(for later: may be cheaper when one stands still)*
+- White trumpets in the Dark are too dark.
+- Wick and the animals should move.
+
+### Code review instructions
+- `./glasses.sh walk sim=1 window=1 stroll=4.8`, and read the numbers at the end of each line.
+
+![Four places on the walk: the mouth of the canyon, the thicket, the meadow, and towards Thirty Doors](_assets/luma-019-20-walk.jpg)

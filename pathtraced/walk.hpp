@@ -1,6 +1,6 @@
 // Drawing while somebody walks: the steps from one path for each pixel to a finished picture, for one eye or for two. live.cpp and glasses.cpp use it.
 #pragma once
-#include "world.hpp"
+#include "stream.hpp"
 #include "nvsdk_ngx_vk.h"
 #include "nvsdk_ngx_helpers_vk.h"
 #include "nvsdk_ngx_helpers_dlssd_vk.h"
@@ -13,7 +13,8 @@ void turned(const float *q, const float *v, float *out) { float c[3] = {q[1] * v
 float halton(int i, int b) { float f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i /= b; } return r; }
 
 struct Renderer {
-  World world; uint32_t W, H, w, h; int eyes; float ipd = .063f, plane = 4, took[3] = {}, before = 0, blew = 0; bool anew = false;          // took: milliseconds for light, DLSS, and pen and glare, of all eyes together
+  World world; Stream *walk = nullptr; float meters = 0; uint32_t W, H, w, h; int eyes;          // walk: the world comes and goes while one walks (stream.hpp)
+  float ipd = .063f, plane = 4, took[3] = {}, before = 0, blew = 0; bool anew = false;          // took: milliseconds for light, DLSS, and pen and glare, of all eyes together
   struct Eye { Image light, facing, moved, mirrored, depth, body, gloss, clean, first, spot, along, inked, glare[6]; VkDescriptorSet ds; NVSDK_NGX_Handle *hd; NVSDK_NGX_Resource_VK rl, rf, rm, ri, rd, rb, rg, rc; Head was; } eye[2];
   Image numbers; VkSampler over, edge; Buffer ground; VkPipelineLayout L; VkPipeline step[8]; VkShaderModule mo; NVSDK_NGX_Parameter *pa = nullptr; VkQueryPool qpool; float tick; bool fresh = true; const bool careful = getenv("CAREFUL");          // CAREFUL=1 finds the step that the chip does not survive
 
@@ -28,7 +29,7 @@ struct Renderer {
   auto first_ = names(en, ep); first_.insert(first_.end(), alsoInstance.begin(), alsoInstance.end());
   openChip(first_, [&] { uint32_t n = 0; VkExtensionProperties *e = nullptr; NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements(I, P, &fd, &n, &e); auto r = names(n, e); r.insert(r.end(), alsoDevice.begin(), alsoDevice.end()); return r; });
   NGX(NVSDK_NGX_VULKAN_Init_with_ProjectID(PROJECT, NVSDK_NGX_ENGINE_TYPE_CUSTOM, "1.0", wide.c_str(), I, P, D, vkGetInstanceProcAddr, vkGetDeviceProcAddr, &info));
-  world = load(scene, grass, motes, 4);
+  if (walk) world = walk->open(scene, meters, grass, motes); else world = load(scene, grass, motes, 4);
   const VkFormat HALF4 = VK_FORMAT_R16G16B16A16_SFLOAT, FULL4 = VK_FORMAT_R32G32B32A32_SFLOAT;
   // The table of smooth random numbers: the same as in worlds/luma/detail.js.
   numbers = image(VK_FORMAT_R32_SFLOAT, 256, 256); { Buffer t = buffer(256 * 256 * 4, true); auto fract = [](double x) { return x - floor(x); }; for (int i = 0; i < 65536; i++) { double x = i % 256, y = i / 256, a = fract(x * .1031), b = fract(y * .1031), c = a, d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; ((float *)t.p)[i] = fract((a + b) * c); }
@@ -66,8 +67,9 @@ struct Renderer {
   void draw(const Head &head, Push set, uint32_t frame, uint32_t turns, float dt, VkDeviceAddress pixels, float sign = -1, VkDeviceAddress far_ = 0) {
     set.forms = world.forms; set.copies = world.copies; set.wide = world.wide; set.floor = world.eye[1] - 1.6f; set.ground = ground.at; set.frame = frame; set.jitter[0] = halton(frame % 64 + 1, 2) - .5f; set.jitter[1] = halton(frame % 64 + 1, 3) - .5f; set.stride = W * eyes;
     set.numbers = world.numbers; set.many = world.many; set.list = world.list; set.wind *= world.wind; set.before = fresh ? set.now : before; before = set.now;
+    if (walk) { walk->x = head.at[0]; walk->z = head.at[2]; walk->apply(world, 60000); meters = walk->along(head.at[0], head.at[2])[0]; walk->say(meters, 2 * tanf(world.wide / 2) / W); set.many = world.many; set.choices = walk->choices.at; set.floor = *(float *)ground.p; memcpy(set.eye, head.at, 12); if (set.wind <= 0) set.wind = 1e-4f; }
     begin(); vkCmdResetQueryPool(C, qpool, 0, 10); auto clock = [&](int i) { vkCmdWriteTimestamp(C, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, qpool, i); }; clock(8);
-    if (set.wind > 0) { vkCmdBindPipeline(C, VK_PIPELINE_BIND_POINT_COMPUTE, step[7]); vkCmdBindDescriptorSets(C, VK_PIPELINE_BIND_POINT_COMPUTE, L, 0, 1, &eye[0].ds, 0, 0); vkCmdPushConstants(C, L, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof set, &set); vkCmdDispatch(C, 128, (world.many + 8191) / 8192, 1); barrier(); world.moved(anew); } clock(9);
+    set.spare = walk ? 7 : 0; if (set.wind > 0) { vkCmdBindPipeline(C, VK_PIPELINE_BIND_POINT_COMPUTE, step[7]); vkCmdBindDescriptorSets(C, VK_PIPELINE_BIND_POINT_COMPUTE, L, 0, 1, &eye[0].ds, 0, 0); vkCmdPushConstants(C, L, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof set, &set); vkCmdDispatch(C, 128, (world.many + 8191) / 8192, 1); barrier(); world.moved(anew || walk); } clock(9);
     for (int e = 0; e < eyes; e++) {
       Eye &y = eye[e]; Head now = head; float side = eyes > 1 ? e ? 1 : -1 : 0; if (side) { float off[3] = {side * ipd / 2, 0, 0}, o[3]; turned(head.turn, off, o); for (int i = 0; i < 3; i++) now.at[i] += o[i]; } if (fresh) y.was = now;
       set.shift[0] = -side * ipd / 2 / plane / tanf(world.wide / 2); set.pixels = pixels + e * W * 4ull; set.far_ = far_ + e * W * 4ull; set.spare = far_ != 0; memcpy(set.turn, now.turn, 16); memcpy(set.eye, now.at, 12); memcpy(set.wasTurn, y.was.turn, 16); memcpy(set.wasEye, y.was.at, 12); y.was = now; if (e) set.frame += 1000003;
@@ -79,5 +81,5 @@ struct Renderer {
     }
     end(); uint64_t ts[8]; vkGetQueryPoolResults(D, qpool, 0, eyes * 4, sizeof ts, ts, 8, VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT); for (int i = 0; i < 3; i++) { float ms = 0; for (int e = 0; e < eyes; e++) ms += (ts[e * 4 + i + 1] - ts[e * 4 + i]) * tick; took[i] += (ms - took[i]) * (fresh ? 1 : .1f); } uint64_t tw[2]; vkGetQueryPoolResults(D, qpool, 8, 2, sizeof tw, tw, 8, VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT); { float ms = (tw[1] - tw[0]) * tick; blew += (ms - blew) * (fresh ? 1 : .1f); } fresh = false;
   }
-  void close() { vkDeviceWaitIdle(D); for (int e = 0; e < eyes; e++) NVSDK_NGX_VULKAN_ReleaseFeature(eye[e].hd); NVSDK_NGX_VULKAN_DestroyParameters(pa); NVSDK_NGX_VULKAN_Shutdown1(D); for (auto p : step) vkDestroyPipeline(D, p, 0); vkDestroyShaderModule(D, mo, 0); closeChip(); }
+  void close() { if (walk) walk->close(); vkDeviceWaitIdle(D); for (int e = 0; e < eyes; e++) NVSDK_NGX_VULKAN_ReleaseFeature(eye[e].hd); NVSDK_NGX_VULKAN_DestroyParameters(pa); NVSDK_NGX_VULKAN_Shutdown1(D); for (auto p : step) vkDestroyPipeline(D, p, 0); vkDestroyShaderModule(D, mo, 0); closeChip(); }
 };

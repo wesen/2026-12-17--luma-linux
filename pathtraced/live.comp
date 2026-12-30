@@ -87,7 +87,18 @@ void developPass(ivec2 g,ivec2 z){
   if(set_.spare==1u)set_.far__.w[g.y*int(set_.stride)+g.x]=floatBitsToUint(imageLoad(spot_,g).x);      // how far, along the ray of this pixel
 }
 // The wind: every copy that can move is put where it is now.
-void windPass(uint i){if(i>=set_.many)return;Copy c=set_.copies.c[i];Form f=set_.forms.f[c.mesh];if(f.moves==0u)return;Stand s=standing(c,f,set_.now);set_.list.e[i].a=vec4(s.x.x,s.y.x,s.z.x,s.at.x);set_.list.e[i].b=vec4(s.x.y,s.y.y,s.z.y,s.at.y);set_.list.e[i].c=vec4(s.x.z,s.y.z,s.z.z,s.at.z);}
+// In a walk (stream.hpp) every row also chooses its form by how far away it is, and sinks into the ground at the edge of what one sees, as in the page.
+float dense(float d){return clamp(exp(-(d-7.)/8.),.15,1.)*(1.-clamp((d-36.)/9.,0.,1.));}
+void choose(uint i){
+  Choice h=set_.choices.c[i];uvec4 rest=uvec4(i,1u<<24,0u,0u);if(h.form[0]==~0u&&h.form[1]==~0u&&h.form[2]==~0u){set_.list.e[i].a=vec4(1.,0.,0.,0.);set_.list.e[i].b=vec4(0.,1.,0.,-900.);set_.list.e[i].c=vec4(0.,0.,1.,0.);set_.list.e[i].rest=uvec4(i,0u,0u,0u);return;}
+  Copy c=set_.copies.c[i];vec2 to=vec2(c.a.w,c.c.w)-eye.xz;if(h.far_<0.){to=mod(to+25.,50.)-25.;c.a.w=eye.x+to.x;c.c.w=eye.z+to.y;c.b.w=set_.floor_+h.y;}                  // a spore goes along with the walker
+  float d=length(to),reach=28.+1.1*h.radius,reach2=60.+2.6*h.radius;bool seen_=true;uint k=d<reach?0u:d<reach2?1u:2u;for(uint l=0u;l<3u;l++)if(c.mesh==h.form[l]&&h.form[0]!=h.form[1]&&(l==0u&&k==1u&&d<reach*1.1||l==1u&&k==0u&&d>reach*.93||l==1u&&k==2u&&d<reach2*1.1||l==2u&&k==1u&&d>reach2*.93))k=l;          // it keeps its form for a while, so that nothing flickers at the border
+  if(h.dice>=0.){float is=dense(d),s=h.high*mix(1.,1.6,smoothstep(6.,24.,d))*smoothstep(0.,.12*is+.01,is-h.dice),was=max(length(vec3(c.a.x,c.b.x,c.c.x)),1e-6);seen_=s>.02;s=max(s,.001)/was;c.a.xyz*=s;c.b.xyz*=s;c.c.xyz*=s;}
+  else if(h.high>0.){float t=smoothstep(.8*h.far_,h.far_,d);c.b.w=h.y-h.high*t;seen_=t<1.;}else if(h.far_>0.)seen_=d<h.far_+30.;
+  uint f=h.form[k];if(f==~0u){f=h.form[0]!=~0u?h.form[0]:h.form[1]!=~0u?h.form[1]:h.form[2];seen_=false;}c.mesh=f;set_.copies.c[i]=c;Form q=set_.forms.f[f];Stand s=standing(c,q,set_.now);uvec2 tree=set_.choices.trees.t[f];
+  set_.list.e[i].a=vec4(s.x.x,s.y.x,s.z.x,s.at.x);set_.list.e[i].b=vec4(s.x.y,s.y.y,s.z.y,s.at.y);set_.list.e[i].c=vec4(s.x.z,s.y.z,s.z.z,s.at.z);set_.list.e[i].rest=uvec4(i|(seen_?(q.land==1u?3u:1u):0u)<<24,1u<<24,tree);          // 1: one sees both sides of every triangle
+}
+void windPass(uint i){if(i>=set_.many)return;if(set_.spare==7u){choose(i);return;}Copy c=set_.copies.c[i];Form f=set_.forms.f[c.mesh];if(f.moves==0u)return;Stand s=standing(c,f,set_.now);set_.list.e[i].a=vec4(s.x.x,s.y.x,s.z.x,s.at.x);set_.list.e[i].b=vec4(s.x.y,s.y.y,s.z.y,s.at.y);set_.list.e[i].c=vec4(s.x.z,s.y.z,s.z.z,s.at.z);}
 void main(){
   take();
   if(PASS==7){windPass(gl_GlobalInvocationID.x+gl_GlobalInvocationID.y*1024u);return;}

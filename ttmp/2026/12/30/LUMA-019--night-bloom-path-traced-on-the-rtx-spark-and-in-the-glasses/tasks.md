@@ -24,3 +24,7 @@
 - [ ] The jagged shore near the lantern, and the coarse big leaves.
 - [ ] Make the still pictures again and compare them with the ones of step 3.
 - [ ] Run `setup.sh` from an empty folder.
+- [x] Phase 3 of the design, with a recording in place of the page: the Night Bloom can be walked from end to end (`./glasses.sh walk`).
+- [ ] Walk through it in the glasses.
+- [ ] Phase 4: record and walk all twelve chapters.
+- [ ] Wick and the animals move.

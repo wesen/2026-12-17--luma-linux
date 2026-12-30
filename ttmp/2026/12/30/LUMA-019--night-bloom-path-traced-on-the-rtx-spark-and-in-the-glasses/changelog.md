@@ -31,3 +31,7 @@ Daylight: all twelve chapters have their own light and can be visited in the gla
 ## 2026-12-30
 
 One program holds all chapters, and a gallery of 17 places is on the local web server.
+
+## 2026-12-30
+
+The Night Bloom can be walked from end to end: the page is recorded once, and the native program loads and drops the surroundings by itself.

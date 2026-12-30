@@ -48,6 +48,7 @@ const table = text => { const now = text.replace(/float noise\(vec2 p\)\{[^}]*\}
 if (!name) {
   mkdirSync(new URL('gen/', here), { recursive: true })
   for (const [file, how] of [['trace.comp', t => t], ['live.comp', table]]) writeFileSync(new URL(`gen/${file}`, here), read(file).replace('//LIGHT', () => light.replace('//NUMBERS', numbers).replace('//STAGE', () => how(stage))))
+  writeFileSync(new URL('gen/numbers.json', here), JSON.stringify(list.map(({ id, type, many }) => [id, SIZE[type], many])))          // for record.mjs
   process.exit()
 }
 

@@ -7,6 +7,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <array>
+#include <deque>
 #include <functional>
 #include <random>
 #include <string>
@@ -41,11 +43,12 @@ void end() { OK(vkEndCommandBuffer(C)); VkSubmitInfo s{VK_STRUCTURE_TYPE_SUBMIT_
 void barrier() { VkMemoryBarrier b{VK_STRUCTURE_TYPE_MEMORY_BARRIER, 0, VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT}; vkCmdPipelineBarrier(C, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &b, 0, 0, 0, 0); }
 
 struct Tree { VkAccelerationStructureKHR h; VkDeviceAddress at; };
-Tree grow(const VkAccelerationStructureGeometryKHR &g, uint32_t n, VkAccelerationStructureTypeKHR type, Buffer *again = nullptr) {          // again: gets the space that is needed to move it later
+Tree grow(const VkAccelerationStructureGeometryKHR &g, uint32_t n, VkAccelerationStructureTypeKHR type, Buffer *again = nullptr, Buffer *kept = nullptr) {          // again: gets the space that is needed to move it later
   Tree t{}; VkAccelerationStructureBuildGeometryInfoKHR b{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR};
   b.type = type; b.flags = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR | (again ? VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR : 0); b.geometryCount = 1; b.pGeometries = &g;
   VkAccelerationStructureBuildSizesInfoKHR s{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR}; pvkGetAccelerationStructureBuildSizesKHR(D, VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &b, &n, &s);
-  if (again) *again = buffer(std::max(s.updateScratchSize, s.buildScratchSize) + 256, false); Buffer store = buffer(s.accelerationStructureSize, false), scratch = buffer(s.buildScratchSize + 256, false);
+  if (again) *again = buffer(std::max(s.updateScratchSize, s.buildScratchSize) + 256, false); Buffer store = buffer(s.accelerationStructureSize, false), scratch = buffer(s.buildScratchSize + 256, false); if (kept) *kept = store;          // kept: for somebody who wants to give the space back later
+ 
   VkAccelerationStructureCreateInfoKHR c{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_CREATE_INFO_KHR}; c.buffer = store.b; c.size = s.accelerationStructureSize; c.type = type; OK(pvkCreateAccelerationStructureKHR(D, &c, 0, &t.h));
   VkAccelerationStructureDeviceAddressInfoKHR i{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR, 0, t.h}; t.at = pvkGetAccelerationStructureDeviceAddressKHR(D, &i);
   b.dstAccelerationStructure = t.h; b.scratchData.deviceAddress = (scratch.at + 255) & ~255ull; VkAccelerationStructureBuildRangeInfoKHR r{n, 0, 0, 0}; const VkAccelerationStructureBuildRangeInfoKHR *rp = &r;
@@ -81,7 +84,7 @@ void rounded(std::vector<Corner> &c, std::vector<uint32_t> &t, int N) {
 
 
 // The same as the push constants in light.glsl.
-struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; float disc, night, air, wet, waves, none; VkDeviceAddress numbers; };
+struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; float disc, night, air, wet, waves, none; VkDeviceAddress numbers, choices; };
 // One word of the light, such as sun=3. The command line and chapters.txt use the same ones.
 bool lightSays(Push &p, const std::string &k, float x) {
   if (k == "sun" || k == "moon") p.moon = x; else if (k == "disc") p.disc = x * 3.14159265f / 180; else if (k == "sky") p.sky = x; else if (k == "mist") p.mist = x; else if (k == "air") p.air = x; else if (k == "glow") p.glow = x;
@@ -90,14 +93,20 @@ bool lightSays(Push &p, const std::string &k, float x) {
 }
 // Says no if something is wrong with a file. Somebody may be changing it while others walk.
 // The light of the place where a scene lies: two chapters meet there, and scene.txt says which ones and how much of the second there is. What the command line says comes later, and counts more.
-bool lightOf(const std::string &scene, Push &p, float &grass, float &motes) {
-  char line[1024], id[2][64]; float share = 0; FILE *f = fopen((scene + "/scene.txt").c_str(), "r"); if (!f || !fgets(line, sizeof line, f) || sscanf(line, "%*u %*u %*f %*f %*f %63s %63s %f", id[0], id[1], &share) != 3) { fprintf(stderr, "%s/scene.txt does not say which chapter this is: run build.sh again\n", scene.c_str()); return false; } fclose(f);
+bool lightOf(const std::string &scene, Push &p, float &grass, float &motes, float meters = -1) {          // meters: for a walk, where on the trail
+  char line[1024], id[2][64]; float share = 0, power[3] = {}; FILE *f;          // power: how strong the page's own sun is here, and where the light of each of the two chapters was set
+ 
+  if (meters >= 0) { f = fopen((scene + "/walk.txt").c_str(), "r"); float m, best = 1e9, s, q[3]; char a[64], b[64]; if (!f) { fprintf(stderr, "no walk.txt in %s\n", scene.c_str()); return false; } while (fscanf(f, "%f %63s %63s %f %f %f %f", &m, a, b, &s, q, q + 1, q + 2) == 7) if (fabsf(m - meters) < best) { best = fabsf(m - meters); share = s; memcpy(power, q, 12); strcpy(id[0], a); strcpy(id[1], b); } fclose(f); if (best > 1e8) return false; }
+  else {
+  f = fopen((scene + "/scene.txt").c_str(), "r"); if (!f || !fgets(line, sizeof line, f) || sscanf(line, "%*u %*u %*f %*f %*f %63s %63s %f", id[0], id[1], &share) != 3) { fprintf(stderr, "%s/scene.txt does not say which chapter this is: run build.sh again\n", scene.c_str()); return false; } fclose(f); }
   f = fopen((scene + "/../../chapters.txt").c_str(), "r"); if (!f) { fprintf(stderr, "chapters.txt is missing\n"); return false; }
   Push of[2] = {p, p}; float green[2] = {1, 1}, many[2] = {1, 1}; bool found[2] = {};
-  while (fgets(line, sizeof line, f)) { char *at = strtok(line, " \t\n"); if (!at || (strcmp(at, id[0]) && strcmp(at, id[1]))) continue; int i = strcmp(at, id[0]) ? 1 : 0; found[i] = true;
+  while (fgets(line, sizeof line, f)) { char *at = strtok(line, " \t\n"); if (at && meters >= 0 && !strcmp(at, "between")) { char a[64], b[64]; float from, to; if (sscanf(at + 8, "%63s %63s from=%f to=%f", a, b, &from, &to) == 4 && !strcmp(a, id[0]) && !strcmp(b, id[1])) { float t = std::clamp((meters - from) / (to - from), 0.f, 1.f); share = t * t * (3 - 2 * t); } continue; }
+    if (!at || (strcmp(at, id[0]) && strcmp(at, id[1]))) continue; int i = strcmp(at, id[0]) ? 1 : 0; found[i] = true;
     while ((at = strtok(0, " \t\n"))) { char *e = strchr(at, '='); std::string k(at, e ? e - at : strlen(at)); float x = e ? atof(e + 1) : 0; if (k == "grass") green[i] = x; else if (k == "motes") many[i] = x; else if (!e || !lightSays(of[i], k, x)) { fprintf(stderr, "chapters.txt: what is %s?\n", at); return false; } } }
   fclose(f); for (int i = 0; i < 2; i++) if (!found[i]) { fprintf(stderr, "chapters.txt has no line for %s\n", id[i]); return false; }
   auto mix = [&](float a, float b) { return a + (b - a) * share; }; for (float Push::*x : {&Push::moon, &Push::disc, &Push::sky, &Push::mist, &Push::air, &Push::glow, &Push::exposure, &Push::night, &Push::wet, &Push::waves, &Push::light}) p.*x = mix(of[0].*x, of[1].*x); grass = mix(green[0], green[1]); motes = mix(many[0], many[1]);
+  if (power[0] > 1e-4f) p.moon = mix(of[0].moon * power[1], of[1].moon * power[2]) / power[0];          // the page turns its sun up and down by itself. What is mixed is the light, and not the factor
   return true;
 }
 

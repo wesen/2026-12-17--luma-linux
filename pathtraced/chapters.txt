@@ -13,3 +13,5 @@ dark       sun=40  disc=3   sky=4   mist=.012 air=1   glow=5   exposure=1.2 nigh
 bloom      sun=3   disc=4.3087 sky=2.1 mist=.008 air=0 glow=3  exposure=1.4 night=1  wet=1  light=1   grass=1  motes=1 waves=1
 ladder     sun=14  disc=3   sky=6   mist=.0008 air=.7 glow=4   exposure=1.1 night=0  wet=.5 light=1   grass=1  motes=.5 waves=1
 shore      sun=6   disc=2   sky=.9  mist=.001 air=1   glow=4   exposure=1.2 night=0  wet=0  light=1   grass=0  motes=.3 waves=1
+# Where the light goes from one chapter into the next, in meters. Without such a line it goes as slowly as the plants do. Only walks look at this.
+between    dark bloom from=2782 to=2812

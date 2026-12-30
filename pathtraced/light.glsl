@@ -12,13 +12,16 @@ layout(buffer_reference,scalar) readonly buffer Corners{Corner v[];};
 layout(buffer_reference,scalar) readonly buffer Triangles{uvec3 t[];};
 struct Form{Corners corners;Triangles triangles;uint kind,ownData,ownInk,moves;float still,lean,mid;uint land;};
 layout(buffer_reference,scalar) readonly buffer Forms{Form f[];};
-layout(buffer_reference,scalar) readonly buffer Copies{Copy c[];};
+layout(buffer_reference,scalar) buffer Copies{Copy c[];};
+struct Choice{float y,high,far_,radius;uint form[3];float dice;};      // the same as in stream.hpp
+layout(buffer_reference,scalar) buffer Trees{uvec2 t[];};
+layout(buffer_reference,scalar) buffer Choices{Trees trees;uint spare_[2];Choice c[];};
 struct Entry{vec4 a,b,c;uvec4 rest;};
 layout(buffer_reference,scalar) buffer Listed{Entry e[];};      // where the rays look for the copies
 //NUMBERS
 // The same for the pictures and the live view (struct Push in world.hpp).
 layout(buffer_reference,scalar) buffer Words{uint w[];};
-layout(push_constant,scalar) uniform P{Forms forms;Copies copies;Words pixels,ground;vec4 turn;vec3 from;float wide;uint frame;float mist,glow,moon,sky;uint drawing;float light,floor_;vec4 wasTurn;vec3 wasFrom;float exposure;vec2 jitter;uint style,level;vec2 shift;uint stride,spare;Words far__;float now,before,wind;uint many;Listed list;float disc,night,air,wet,waves,none;Numbers numbers;}set_;
+layout(push_constant,scalar) uniform P{Forms forms;Copies copies;Words pixels,ground;vec4 turn;vec3 from;float wide;uint frame;float mist,glow,moon,sky;uint drawing;float light,floor_;vec4 wasTurn;vec3 wasFrom;float exposure;vec2 jitter;uint style,level;vec2 shift;uint stride,spare;Words far__;float now,before,wind;uint many;Listed list;float disc,night,air,wet,waves,none;Numbers numbers;Choices choices;}set_;
 #define eye set_.from
 #define time set_.now
 float WATER;
