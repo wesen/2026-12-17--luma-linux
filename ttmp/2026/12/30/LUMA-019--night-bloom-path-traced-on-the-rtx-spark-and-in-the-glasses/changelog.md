@@ -35,3 +35,7 @@ One program holds all chapters, and a gallery of 17 places is on the local web s
 ## 2026-12-30
 
 The Night Bloom can be walked from end to end: the page is recorded once, and the native program loads and drops the surroundings by itself.
+
+## 2026-12-30
+
+Report for the vault, reviewed by DeepSeek. glasses.cpp can keep the steps of one picture (stages=1).

@@ -712,3 +712,38 @@ One can walk 530 meters now: out of the canyon of the Dark, through the thicket 
 - `./glasses.sh walk sim=1 window=1 stroll=4.8`, and read the numbers at the end of each line.
 
 ![Four places on the walk: the mouth of the canyon, the thicket, the meadow, and towards Thirty Doors](_assets/luma-019-20-walk.jpg)
+
+## Step 15: A report for the vault
+
+The whole afternoon is written up in one long report now, for somebody who knows neither this project nor ray tracing. It has 45 pictures. DeepSeek read the draft once, and found fourteen places where a newcomer has to guess.
+
+### Prompt Context
+**User prompt (verbatim):** "first, write a detailed vault report in the go-go-parc vault in ~/code/wesen/go-go-golems/go-go-parc, do a deepseek review, about all the work you did in high detail, reading old diaries and design docs and lots lots of screenshots. Then do the animals and moving away from the paths and all 12 levels. Keep a detailed diary as you work and commit."
+
+### What I did
+- Read this diary, the design document and the reports about LUMA-007 and LUMA-008 again.
+- `stages=1` in `glasses.cpp`: together with `shot=` it keeps what every step of one picture leaves behind. The pictures of the steps in the report come from it.
+- A map of the surroundings at 2,940 meters, computed from `walk.bin`, and a chart of the timing before and after, from `various/02-timing-before-and-after.txt`.
+- The report: `Projects/2026/12/30/PROJECT REPORT - LUMA-019 - Following light through a drawn world.md` in the vault, commit `a624aa06`, pushed.
+
+### Why
+- The report is a retrospective: what I believed, what turned out, and where the result differs from the design.
+
+### What worked
+- Rendering the note in a browser before the push: 45 pictures, none missing, nine tables, and the diagram is drawn.
+
+### What didn't work
+- The first push was refused, as seven newer commits were on the server. My commit only adds files, so it was put on top of them.
+- One fault stood under the wrong heading in the draft: a number that is too large for a float has nothing to do with motion. DeepSeek noticed it.
+
+### What was tricky to build
+- Nothing in the code. In the text: two sentences about the large tree seemed to contradict each other, because a single place stretches it and the walk builds it anew. Both are true, and now both places say when.
+
+### What warrants a second pair of eyes
+- The five sentences in section 13 of the report that claim to hold for longer than this project.
+
+### What should be done in the future
+- The report says that animals stand still and that only 530 meters can be walked. When this changes, a new note should say so. The old one stays as it is.
+
+### Code review instructions
+- `sources/vault-report-v1.md` is the draft, `sources/vault-report-review-deepseek.txt` the review, `sources/vault-report-revision-notes.md` what changed.
