@@ -1,0 +1,8 @@
+local 2942514 bytes 1 warnings
+worlds/lib/manual.js Duplicate key "ease" in object literal
+book worlds/luma/eyes.js No matching export in "worlds/lib/stage.js" for import "hidden"
+book worlds/luma/eyes.js No matching export in "worlds/lib/stage.js" for import "torn"
+understorey worlds/luma/eyes.js No matching export in "worlds/lib/stage.js" for import "hidden"
+understorey worlds/luma/eyes.js No matching export in "worlds/lib/stage.js" for import "torn"
+ninety-nine worlds/luma/eyes.js No matching export in "worlds/lib/stage.js" for import "hidden"
+ninety-nine worlds/luma/eyes.js No matching export in "worlds/lib/stage.js" for import "torn"

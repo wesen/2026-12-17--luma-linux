@@ -1,0 +1,86 @@
+Archive SHA-256 29489895a0b9585bcc1b345e596b465685578a0c4e78c1c9312dc4921455b960
+book 492 ready files, 61291634 bytes. Identical vendor tree: True
+src/demos 607 files, 607 js
+site/plays 373 files, 373 js
+site/posters 627 files, 0 js
+Local scenes vs book demos: {'basin-4.js': True, 'garden-3.js': True, 'garden23-1.js': True, 'valley.js': True}
+Chapters: ['Parts that emit parts', 'Land that water made', 'Sites, borders, paths', 'Ground to stand on', 'Land without an edge', 'Grammars that grow', 'Grammars that build', 'Places worth the journey', 'Growth that reads its habitat', 'Curves, frames, tubes', 'Joints, forwards and backwards', 'Skins from fields', 'Finding a gait', 'Metabolism and exchange', 'Behavior from circuits and fields', 'Light, air and water', 'Ink, paint, manga', 'Judging a generator', 'Programs that write programs', 'The world as a table', 'What the words mean', 'Pictures that take their time', 'A world for two', 'What a world sounds like', 'Nothing to do but look', 'A world to get lost in', 'A world on one page', 'Many worlds']
+understorey 36 ready files, 7637498 bytes. Identical vendor tree: True
+ninety-nine 45 ready files, 8030440 bytes. Identical vendor tree: True
+Recursive site/lib or worlds/lib, all file types
+b84a28a 90 9cc68f3 90 equal 88 changed 2 only first 0 only second 0
+b84a28a 90 book 298 equal 49 changed 41 only first 0 only second 208
+b84a28a 90 understorey 349 equal 46 changed 44 only first 0 only second 259
+b84a28a 90 ninety-nine 368 equal 46 changed 44 only first 0 only second 278
+9cc68f3 90 book 298 equal 49 changed 41 only first 0 only second 208
+9cc68f3 90 understorey 349 equal 46 changed 44 only first 0 only second 259
+9cc68f3 90 ninety-nine 368 equal 46 changed 44 only first 0 only second 278
+book 298 understorey 349 equal 158 changed 119 only first 21 only second 72
+book 298 ninety-nine 368 equal 134 changed 98 only first 66 only second 136
+understorey 349 ninety-nine 368 equal 203 changed 74 only first 72 only second 91
+Three archive libs: shared names 232 identical 134
+Local edits ['press.js', 'stage.js']
+book changed vs original: README.md asker.js circuit.js clips.js company.js core.js finder.js forms.js four.js habits.js joints.js journal.js judge.js kernel.js kit.js lab.js lightbox.js limbs.js manual.js notes.js organs.js palettes.js paths.js places.js play.js press.js printer.js reverie.js session.js shapes.js share.js stage.js stats.js tables.js terrain.js theater.js trace.js wilds.js wires.js worker.js world.js
+book press.js conflicts 0
+book stage.js conflicts 9
+  after layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(locatio
+  after float wide=-(viewMatrix*vec4(vP,1.)).z*perPixel,close_=look==6.?1.:.5,fu=inPixels(gu,pac
+  after static skip = new Set()                                     // for stats.js: parts of a 
+  after ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
+  after this.depth = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: `in float alon
+  after this.U.sunView.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)
+  after draw(canvas, w, h) {
+  after if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return fal
+  after const eye = u.eye.value.clone(); u.eye.value.copy(m.position)
+understorey changed vs original: README.md asker.js circuit.js clips.js company.js core.js finder.js forms.js four.js grow.js habits.js joints.js journal.js judge.js kernel.js kit.js lab.js lightbox.js limbs.js manual.js notes.js organs.js palettes.js paths.js places.js play.js press.js printer.js rail.js reverie.js session.js shapes.js share.js stage.js stats.js tables.js terrain.js theater.js tiles.js trace.js wilds.js wires.js worker.js world.js
+understorey press.js conflicts 0
+understorey stage.js conflicts 17
+  after const VERTEX = `
+  after vLocal=position*sqrt(s2)+(iData.x<.03?vec3(iA.w,iB.w,iC.w):vec3(0.));      // the marks 
+  after layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(locatio
+  after float wide=-(viewMatrix*vec4(vP,1.)).z*perPixel,close_=look==6.?1.:.5,fu=inPixels(gu,pac
+  after static skip = new Set()                                     // for stats.js: parts of a 
+  after ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
+  after this.depth = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: `in float alon
+  after this.U.sunView.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)
+  after draw(canvas, w, h) {
+  after if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return fal
+  after if (this.water.visible && wants?.has('bottom')) { lap('under'); this.lookUnder(B) }
+  after const eye = u.eye.value.clone(); u.eye.value.copy(m.position)
+  after }
+  after >>>>>>> understorey
+  after const { w, h, B } = this.drawn, { pen, meter, spot } = engrave(press), [colors, shapes, 
+  after }
+  after this.scene.traverse(m => { m.geometry?.dispose(); m.dispose?.(); [m.material].flat().for
+ninety-nine changed vs original: README.md asker.js circuit.js clips.js company.js core.js finder.js forms.js four.js grow.js habits.js joints.js journal.js judge.js kernel.js kit.js lab.js lightbox.js limbs.js manual.js notes.js organs.js palettes.js paths.js places.js play.js press.js printer.js rail.js reverie.js session.js shapes.js share.js stage.js stats.js tables.js terrain.js theater.js tiles.js trace.js wilds.js wires.js worker.js world.js
+ninety-nine press.js conflicts 0
+ninety-nine stage.js conflicts 17
+  after const VERTEX = `
+  after vLocal=position*sqrt(s2)+(iData.x<.03?vec3(iA.w,iB.w,iC.w):vec3(0.));      // the marks 
+  after layout(location=0) out vec4 outColor;layout(location=1) out vec4 outShape;layout(locatio
+  after float wide=-(viewMatrix*vec4(vP,1.)).z*perPixel,close_=look==6.?1.:.5,fu=inPixels(gu,pac
+  after static skip = new Set()                                     // for stats.js: parts of a 
+  after ...Object.fromEntries(NAMES.map(n => ['c_' + n, uni(new T.Vector3())])),
+  after this.depth = new T.ShaderMaterial({ ...common, uniforms: U, vertexShader: `in float alon
+  after this.U.sunView.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)
+  after draw(canvas, w, h) {
+  after if (window.__rest && performance.now() - (this.done ?? -1e9) < window.__rest) return fal
+  after if (this.water.visible && wants?.has('bottom')) { lap('under'); this.lookUnder(B) }
+  after const eye = u.eye.value.clone(); u.eye.value.copy(m.position)
+  after }
+  after >>>>>>> ninety-nine
+  after const { w, h, B } = this.drawn, { pen, meter, spot } = engrave(press), [colors, shapes, 
+  after }
+  after this.scene.traverse(m => { m.geometry?.dispose(); m.dispose?.(); [m.material].flat().for
+Differences across product renderers
+stage.js 92f63717bc06 75e909cadb7c 8d1e0e355830 3cd9775099e2 7b12d3636aa5
+press.js 7c4c66e7f341 3a7fa729ad9d 50f2e786621e 29e9ceda664d 7a4f476ee235
+session.js a1abb289b04b a1abb289b04b 42134ccda4f1 0ae825f097d5 0ae825f097d5
+core.js 8de9ed325322 8de9ed325322 999f5bd788ec f87705135102 f87705135102
+reverie.js 730985dbcef8 730985dbcef8 7238be42972d 6524fd71f571 6524fd71f571
+atlas.js - - 77eaf78cb4a8 a7705b8bee1f 9440091710c6
+wander.js - - 3fb4be2d72eb 36c1e2ca989e d503f42915fd
+feet.js - - de9b371373ad 20ab845ab3d6 d7b62403517f
+listen.js - - 7d3665aae599 1f9f3ff74804 e409ce94d49a
+tables.js 4e773b229dcf 4e773b229dcf 9406bb0e64a5 9406bb0e64a5 9406bb0e64a5
+exact.js 0220710af2a9 0220710af2a9 0220710af2a9 0220710af2a9 0220710af2a9

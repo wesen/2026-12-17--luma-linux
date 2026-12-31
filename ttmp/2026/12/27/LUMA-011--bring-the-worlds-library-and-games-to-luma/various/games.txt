@@ -1,0 +1,6 @@
+understorey
+{"opts":{"seed":1},"seed":1,"ways":48,"wonders":33,"finds":32,"layers":404,"first":"hull"}
+{"opts":{"seed":2,"shape":"any"},"seed":2,"ways":21,"wonders":20,"finds":23,"layers":295,"first":"hull"}
+ninety-nine
+{"opts":{"seed":1},"seed":1,"ways":12,"wonders":18,"finds":31,"layers":108,"first":"train"}
+{"opts":{"seed":2,"shape":"any"},"seed":2,"ways":5,"wonders":12,"finds":28,"layers":73,"first":"train"}

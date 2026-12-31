@@ -1,0 +1,17 @@
+The computer is busy (load 5.8). The times will be too high, so they are shown and not judged.
+open after 3.0 s
+the photo shows Coneback, and the picture stood still for 233 ms
+pasture → forest in 3.2 s
+forest → bay in 2.6 s
+bay → basin in 2.4 s
+basin → night in 3.0 s
+night → tundra in 2.5 s
+tundra → pasture in 3.2 s
+pasture  {"refreshes":59,"p50":16.7,"p99":33.4,"longest":33.4,"worlds":21,"scale":0.55,"eye":9.2,"step":4.3,"x":9.4,"z":35.2,"tracking":"steady"}
+forest   {"refreshes":60,"p50":16.7,"p99":16.8,"longest":16.8,"worlds":19,"scale":0.6,"eye":11.1,"step":2.6,"x":35.8,"z":6.3,"tracking":"steady"}
+bay      {"refreshes":59,"p50":16.7,"p99":33.4,"longest":33.4,"worlds":21,"scale":0.65,"eye":9.8,"step":4.7,"x":23.4,"z":27.9,"tracking":"steady"}
+basin    {"refreshes":59,"p50":16.7,"p99":33.4,"longest":33.4,"worlds":20,"scale":0.7,"eye":11.4,"step":1.6,"x":-12.4,"z":34.2,"tracking":"steady"}
+night    {"refreshes":61,"p50":16.7,"p99":16.8,"longest":16.8,"worlds":19,"scale":0.7,"eye":10.6,"step":7.6,"x":-34.2,"z":12.4,"tracking":"steady"}
+tundra   {"refreshes":60,"p50":16.7,"p99":16.8,"longest":16.8,"worlds":20,"scale":0.65,"eye":12.1,"step":2.2,"x":-12.4,"z":-34.2,"tracking":"steady"}
+walking  {"refreshes":59,"p50":16.7,"p99":33.3,"longest":33.4,"worlds":20,"scale":0.6,"eye":8.6,"step":9.1,"x":18.5,"z":-25.7,"tracking":"steady"}
+The page works. How smoothly it runs was not judged.

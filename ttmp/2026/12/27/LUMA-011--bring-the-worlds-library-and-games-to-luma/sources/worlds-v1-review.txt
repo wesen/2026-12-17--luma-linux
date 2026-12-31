@@ -1,0 +1,123 @@
+As a new developer, I read this as an integration report with a strong conceptual point buried inside it. The report is not mainly about “making Understorey run in VR.” It is about drawing a boundary between three things that are easy to confuse:
+
+1. **What the simulation knows** — routes, pickups, floors, objects, game state.
+2. **What a camera can see** — one view of that state, and a second view for the other eye.
+3. **What the display can still show** — the last rendered pair, adjusted toward a newer head pose while the next pair is being drawn.
+
+The implementation decision follows from that boundary: keep each product’s own program interpreter and simulation, but share the Luma-side operations around cameras, drawing targets, stereo scheduling, presentation, reprojection and journaling.
+
+## What problem it solves, and how
+
+The project had an older local Worlds engine and display code. A new Worlds archive supplied the book, Understorey and Ninety-Nine. The obvious approach was to replace the old engine with the new one and keep the display code.
+
+That did not work in either direction:
+
+- New book programs failed on the old engine because new language features or bindings were missing.
+- Old display code failed to build against new libraries because it imported internal stage details such as `hidden` and `torn`.
+- A three-way merge found many conflicts, especially in `stage.js`. Shared filenames did not mean shared behavior.
+
+So the report proposes a smaller shared surface. Each product remains responsible for interpreting its own programs and advancing its own simulation. The Luma viewer supplies the common “pose and picture” machinery. Concretely, that includes the stereo camera placement, the two-eye render target, the `step → left → right` schedule, presentation of the latest completed pair, reprojection for a newer head pose, and the journal interface.
+
+The conceptual payoff is the map example. A map is not a list of visible triangles. It needs the simulation’s route model and the visitor’s history. Therefore an imported valley and an imported Understorey floor can both be walkable while only Understorey can show a game map.
+
+## Normal use trace
+
+I can trace the chapter 28 valley visit like this:
+
+1. The reader opens something like `walk/visit.html?scene=valley28-4&mouse=1`.
+2. `world.ts` creates a `Pilot`, which owns the visitor’s position and orientation.
+3. `visits.js` sees no explicit product, so it chooses the book product, loads its engine, looks up `valley28-4` in the chapter table, loads the source and extra bindings, and evaluates it with a local `show` function.
+4. The source calls `show(bare.valley().in(understorey))`. The local `show` records the requested part, place and options. The engine then compiles the part into a graph, constructs a stage and session, and calls `stage.show(graph)` to put the compiled graph on the stage.
+5. The viewer gets a walkable land with a start position. On each refresh it takes input from the `Pilot`, moves through the local land’s constrained stepping code, advances simulation, draws left and right eyes, and presents the latest completed pair with the newest pose.
+6. Pressing G asks for a map. The valley land has no route/history model from Understorey, so there is nothing to draw as a game map. The valley is assembled from Understorey parts, but it is not an Understorey floor session.
+
+The Understorey floor visit is different:
+
+1. The visit selects the Understorey product and a region such as `understorey/floor-2`.
+2. The floor parser obtains generation options; `islandOf` and `Host.make` construct the graph, session and stage.
+3. The product supplies route data through `Net`, visited-path data through `Been`, and drawing through `MapSheet`.
+4. Pressing G composites the plan and trail onto the journal board. The same `Pilot` and display loop are used, but movement delegates to the product’s `Feet.go` for floors, bridges, jumps and overhead clearance.
+5. In glasses mode, the same viewer runs with two cameras and the tracker’s pose stream. Mouse mode is the one-camera version of the same presentation path.
+
+That is the cleanest “normal use” story: the same controls and display loop run both views, but the map appears only for the product that has a route model and a walked-path record.
+
+## Failure trace
+
+I would trace the replacement failure first, because it explains the architecture.
+
+A developer tries to run the December book programs on the earlier local engine. Four older programs match by both occurrence count and matrix digest, but newer ones fail before drawing: `part() has no .voice`, `visit is not a function`, `deck is not defined`, `reed is not defined`, and for `valley28-4`, `bare is not defined`. These are not graphics-setting failures. The program cannot even be evaluated or compiled into the expected graph.
+
+Then the developer tries the opposite direction: build the existing display code against the new library. The bundler stops at imports of `hidden` and `torn` in `worlds/luma/eyes.js`. Those are private rendering-stage details used by the local stereo fork. The new library can compile old examples and still lack the facilities the old viewer assumes.
+
+That failure is why the report does not claim “we upgraded the engine.” It says the engines stay separate and the shared boundary is narrower.
+
+A second, more user-visible failure is journal restoration. An early implementation parsed a saved floor height correctly, then reconstructed the arrival with only `x`, `z` and `turn`, dropping the floor height. In a generated building with overlapping decks, the same horizontal position can exist on two different floors. The delivered `enter` preserves the extra fields, and a URL round-trip test uses `floor=2.5`. The report is careful to say that a physical return to two overlapping decks still needs its own check.
+
+## What actually ran, what remains proposed, and what I would try first
+
+| Category | What the draft supports |
+|---|---|
+| **Ran** | Archive digest check and collection import; compiler/count/digest comparisons; Node runs of the product `atlas` generators; browser stereo checks on eleven selected listings; pickup checks for `game28-1`/`game28-2`; journal round-trip with a simulated bridge; local optics ball test; local forest reprojection test; the three-scene rotation reprojection experiment. |
+| **Not measured / proposed** | Any matched speed comparison between supplied games and integrated visits; right-eye reuse for imported stages; adaptive resolution based on the slower eye; extending `split.mjs` to arbitrary visit URLs and paths; physical tracker calibration and menu aiming; translation/occlusion reprojection; full integrated playthroughs of both games. |
+
+The report is explicit that the rotation experiment measures image agreement, not speed. The three measured reductions are 71.1%, 77.8% and 70.1%, and the “repeat vs fresh” column is zero. Those numbers are useful because they first rule out a changing reference image in the immediate repeat. They do not establish sustained frame rate or human perception.
+
+What I would try first as a developer:
+
+1. Build the collection and open chapter 28. Open the `valley28-4` mouse visit and press G; then open the Understorey mouse visit and press G. This tests the central distinction directly.
+2. Run `06-reproject.mjs`. Read the `repeat` field first, as the draft says, then compare `corrected` and `old` against `fresh`. This is the cheapest way to see whether the image correction behaves as described.
+3. Only then try performance work. The first useful change would be to make `split.mjs` select a visit URL and recorded path, rather than assuming the original landscape route. I would record startup, warm simulation, left/right draw and presentation separately before changing resolution or enabling right-eye reuse.
+
+## Where I had to guess or jump ahead
+
+These are the passages where I initially had to infer the meaning, with what I think they mean and what I needed earlier.
+
+1. **“Where did the map came from, and why did the first view have no paths to record on it?”**  
+   This is the opening question, but its answer is spread across the whole report. My interpretation after reading is: the map comes from the product’s `Net`/`Been` world model and walking history, not from the rendered scene graph; the valley has no map because its source only specifies a place and appearance, not routes or a floor session. I needed a two-sentence answer near the start, because the opening made me expect a map explanation and instead I got an implementation history.
+
+2. **“Eleven selected examples and generated floors and nights also run in the Luma viewer.”**  
+   “Nights” is undefined here. I guessed it meant night-time generated scenes, possibly Understorey or Ninety-Nine variants, but I could not tell whether a night is a separate visit, a product mode, or a time-of-day option. I needed a small table or glossary of visit types before the summary.
+
+3. **“A visit is a separate document running the Luma viewer with a selected product’s modules.”**  
+   I did not know what a “product” was until later: the book engine, Understorey, or Ninety-Nine. I also did not know whether “modules” meant JavaScript modules, game data, or both. I needed the terms *book*, *Understorey*, *Ninety-Nine*, *product*, *visit*, *mouse visit*, *glasses visit*, *land*, *stage* and *session* defined before this paragraph.
+
+4. **“The display code shares the operations that take a camera pose and a rendered picture as inputs.”**  
+   This is the key architectural sentence, but “operations” is too abstract for a newcomer. I only understood it after reading the later sections: camera pair construction, render-target output, pair scheduling, presentation, reprojection, pull toward the latest pose, and mirrored-water camera handling. I needed that list at the first mention, ideally as a contract or bullet list.
+
+5. **“The first call can succeed even if the second would fail.”**  
+   This follows the explanation of two different operations both named `show`. I had to re-read to see that one `show` records the source request and the other `stage.show(graph)` draws a compiled graph. The distinction is important because it explains why compiler tests and browser tests answer different questions. I needed distinct names, such as `recordShow` versus `stage.show`, or a numbered “first/second” diagram.
+
+6. **“The local viewer normally assigns a style from its own menu on every step. It skips that assignment for visits.”**  
+   I guessed “style” meant a visual style pass or material/style preset from the local viewer, not CSS or UI styling. The draft does not define it. I needed to know what the style assignment does and why applying it to an imported product would erase the product’s authored appearance.
+
+7. **“This is why `carry` computes a relative rotation and displacement and the shader needs only inverse depth.”**  
+   `carry` is named but never located or defined. I inferred it is a function or module in the reprojection path, and that the shader samples a depth-grid representation of the previous image. I needed a short “who is `carry`?” note, plus definitions of the 160 × 100 depth grid, the extra margin, and inverse depth before the equation. Without that, the sentence reads like an implementation reference rather than an explanation.
+
+8. **“The local viewer had used `ready` as a boolean indicating a finished pair. The viewer now tests `pairReady`. A method reference can be truthy before a single pixel has been drawn.”**  
+   This is a good bug story, but it is compressed. I had to infer the actual failure: the incoming stage already had a `ready(...)` method for preparing shader programs, while the local viewer used a boolean-like `ready` field for a completed stereo pair. A function object is truthy even if calling it would not produce a finished picture. I needed the before/after names, or a tiny code example, because this is exactly the kind of interface collision a new developer would otherwise repeat.
+
+9. **“A grown layer groups generated content. Its count does not tell us how many draw calls survive visibility testing.”**  
+   I understand the warning, but “grown layer” and “draw call” arrive without earlier definition. I guessed a grown layer is a generated-content grouping unit in the floor planner, and that the table is showing generation structure rather than rendering cost. I needed that distinction stated beside the floor table so I would not read “404 grown layers” as “404 visible things.”
+
+## Unseen figures
+
+I did not receive any actual screenshots, plots or rendered diagrams in the draft text. I can read the two Mermaid definitions — the collection/visit flow and the `Pilot`/simulation/display sequence — but I cannot verify their rendered layout, and they are not numbered figures.
+
+The following visual evidence is referred to or implied but not visible to me:
+
+- The chapter 28 valley and an Understorey floor side by side.
+- The Understorey map and trail after pressing G, versus the valley without a map.
+- Stereo eye images or a side-by-side stereo pair.
+- The reprojection comparison images for `valley28-4`, `garden23-1` and `game28-1`.
+- The timing distributions or a plot of refresh intervals.
+- The journal UI and the saved-note restoration.
+- Any physical glasses/tracker setup.
+
+I can verify the tables and arithmetic from the prose, but I cannot independently check the visual claims: that the valley looks like the same family of parts, that a map appears only in Understorey, that the reprojected image preserves foreground edges, or that the journal UI is usable while wearing the glasses. The links to earlier reports are also not included, so their figures and raw measurements are unseen here.
+
+<summary>
+This turn: Reviewed the draft as a newcomer, tracing the architecture, normal use, failures, evidence, confusing passages and missing visuals.
+Session so far: No project files were modified; the response is a reader-facing critique of the report.
+Issues: Key terms and the opening map question are explained late; several implementation names and figures are undefined or unseen.
+Next steps: Add an early glossary/contract, name the two `show` operations distinctly, label proposed work, and include or cite the missing visual evidence.
+</summary>

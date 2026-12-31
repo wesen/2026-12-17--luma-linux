@@ -1,0 +1,131 @@
+ready/book/index.html
+Programs that write worlds
+ready/understorey/index.html
+Floor 1 · Understorey
+ready/ninety-nine/index.html
+Night 1 · Ninety-Nine
+ready/walk/visit.html?mouse=1
+{
+  name: 'book/valley28-4',
+  pos: [ -4.6, 6.49350715350702, 72 ],
+  separation: null,
+  varied: true,
+  different: null
+}
+photographed and returned through journal
+index.html
+{
+  name: 'pasture',
+  pos: [ 17.499999999999996, 1.5458301953831268, -30.310889132455358 ],
+  separation: 0.06299999999999793,
+  varied: true,
+  different: true
+}
+visit.html?scene=valley28-4
+{
+  name: 'book/valley28-4',
+  pos: [ -4.6, 6.49350715350702, 72 ],
+  separation: 0.06300000000000085,
+  varied: true,
+  different: true
+}
+visit.html?scene=game28-1
+{
+  name: 'book/game28-1',
+  pos: [ -1.9, 6.435369862319922, 57.5 ],
+  separation: 0.06300000000000017,
+  varied: true,
+  different: true
+}
+picked up a trace
+visit.html?scene=game28-2
+{
+  name: 'book/game28-2',
+  pos: [ -1.9, 6.435369862319922, 57.5 ],
+  separation: 0.06300000000000017,
+  varied: true,
+  different: true
+}
+picked up a trace
+visit.html?scene=chair28-1
+{
+  name: 'book/chair28-1',
+  pos: [ 16.9, 2.628154551801531, 31.4 ],
+  separation: 0.06300000000000157,
+  varied: true,
+  different: true
+}
+visit.html?scene=brook24-1
+{
+  name: 'book/brook24-1',
+  pos: [ 0.8, 0.716094754519858, 11.6 ],
+  separation: 0.06299999999999992,
+  varied: true,
+  different: true
+}
+visit.html?scene=first25-1
+{
+  name: 'book/first25-1',
+  pos: [ 0, 1.3845047187299575, 9 ],
+  separation: 0.063,
+  varied: true,
+  different: true
+}
+visit.html?scene=storey26-1
+{
+  name: 'book/storey26-1',
+  pos: [ -5.5, 2.6074750024309084, 18 ],
+  separation: 0.06299999999999925,
+  varied: true,
+  different: true
+}
+visit.html?scene=garden-3
+{
+  name: 'book/garden-3',
+  pos: [ 1.6, 1.9268410723292115, 18 ],
+  separation: 0.06300000000000001,
+  varied: true,
+  different: true
+}
+visit.html?scene=garden23-1
+{
+  name: 'book/garden23-1',
+  pos: [ 0, 1.2905631559227264, 10.8 ],
+  separation: 0.063,
+  varied: true,
+  different: true
+}
+visit.html?scene=basin-4
+{
+  name: 'book/basin-4',
+  pos: [ 0.6, 2.026658251497262, 20.5 ],
+  separation: 0.0630000000000001,
+  varied: true,
+  different: true
+}
+visit.html?scene=valley
+{
+  name: 'book/valley',
+  pos: [ -1.6, 0.30164945125579745, 17 ],
+  separation: 0.06299999999999968,
+  varied: true,
+  different: true
+}
+visit.html?product=understorey
+{
+  name: 'understorey/floor-1',
+  pos: [ 0, 3.250000023841858, 146.6 ],
+  separation: 0.063,
+  varied: true,
+  different: true
+}
+map opened and closed
+visit.html?product=ninety-nine
+{
+  name: 'ninety-nine/night-1',
+  pos: [ 0, 5.350000047683716, 166.3 ],
+  separation: 0.063,
+  varied: true,
+  different: true
+}
+map opened and closed

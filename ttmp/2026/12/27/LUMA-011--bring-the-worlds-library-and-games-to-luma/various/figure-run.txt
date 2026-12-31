@@ -1,0 +1,27 @@
+valley28-4 {
+  width: 1920,
+  height: 600,
+  ipd: 0.063,
+  old: 24.28719675925926,
+  corrected: 7.026337094907407,
+  repeat: 0,
+  glError: 0
+}
+garden23-1 {
+  width: 1920,
+  height: 600,
+  ipd: 0.063,
+  old: 20.29598292824074,
+  corrected: 4.498427372685185,
+  repeat: 0,
+  glError: 0
+}
+game28-1 {
+  width: 1920,
+  height: 600,
+  ipd: 0.063,
+  old: 11.450737847222221,
+  corrected: 3.4230752314814814,
+  repeat: 0,
+  glError: 0
+}

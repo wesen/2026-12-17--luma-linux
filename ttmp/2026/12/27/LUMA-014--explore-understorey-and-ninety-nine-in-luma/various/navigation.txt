@@ -1,0 +1,26 @@
+ready/walk/visit.html?mouse=1
+{
+  name: 'book/valley28-4',
+  pos: [ -4.6, 6.49350715350702, 72 ],
+  separation: null,
+  varied: true,
+  different: null
+}
+photographed and returned through journal
+visit.html?scene=game28-2
+{
+  name: 'book/game28-2',
+  pos: [ -1.9, 6.435369862319922, 57.5 ],
+  separation: 0.06300000000000017,
+  varied: true,
+  different: true
+}
+picked up a trace
+visit.html?scene=valley28-4
+{
+  name: 'book/valley28-4',
+  pos: [ -4.6, 6.49350715350702, 72 ],
+  separation: 0.06300000000000085,
+  varied: true,
+  different: true
+}

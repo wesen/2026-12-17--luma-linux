@@ -1,0 +1,34 @@
+visit.html?scene=garden23-1
+{
+  name: 'book/garden23-1',
+  pos: [ 0, 1.2905631559227264, 10.8 ],
+  separation: 0.063,
+  varied: true,
+  different: true
+}
+visit.html?product=understorey&code=floor-2
+{
+  name: 'understorey/floor-2',
+  pos: [ 38.98585273433751, 3.250000023841858, 143.9201366550754 ],
+  separation: 0.06300000000000197,
+  varied: true,
+  different: true
+}
+map opened and closed
+visit.html?product=ninety-nine&code=night-2
+{
+  name: 'ninety-nine/night-2',
+  pos: [ 36.902244291843715, 5.350000047683716, 163.320469606221 ],
+  separation: 0.06300000000000097,
+  varied: true,
+  different: true
+}
+map opened and closed
+visit.html?scene=storey26-1
+{
+  name: 'book/storey26-1',
+  pos: [ -5.5, 2.6074750024309084, 18 ],
+  separation: 0.06299999999999925,
+  varied: true,
+  different: true
+}

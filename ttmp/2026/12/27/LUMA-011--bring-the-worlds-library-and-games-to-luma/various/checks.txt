@@ -1,0 +1,21 @@
+
+> worlds-luma@ test /home/manuel/code/wesen/2026-12-17--luma-linux/worlds
+> tsc --noEmit && node --test 'test/*.test.ts'
+
+✔ test/input.test.ts (156.692084ms)
+✔ test/story.test.ts (322.343884ms)
+✔ test/valley.test.ts (415.016591ms)
+✔ test/wander.test.ts (120.138192ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 430.934448
+site/index.html 3485 KB 605 scenes 349 playgrounds 268 terms 259703 words
+268 terms, every one defined before it is used
+20 programs, the longest has 75,895 letters
+number 7 has 1032 boxes, 10 pillars and 25 cables
+10 programs, the longest has 51,828 letters
