@@ -1,0 +1,107 @@
+//LIGHT
+// Walking: every picture is made in steps. PASS says which one this is.
+layout(constant_id=0) const int PASS=0;
+layout(binding=1,rgba16f) uniform image2D light_;     // half the size: one path for each pixel, full of noise
+layout(binding=2,rgba16f) uniform image2D facing_;    // half: the normal, and how rough it is
+layout(binding=3,rg16f) uniform image2D moved_;       // half: where this was in the picture before
+layout(binding=4,r32f) uniform image2D depth_;        // half
+layout(binding=5,rgba8) uniform image2D body_;        // half: the colour without light
+layout(binding=6,rgba8) uniform image2D gloss_;       // half: how much it mirrors
+layout(binding=7,rgba16f) uniform image2D clean_;     // whole: what DLSS makes of all of these
+layout(binding=8,rgba32f) uniform image2D first_;     // whole: the normal, and the number of the copy
+layout(binding=9,rgba32f) uniform image2D spot_;      // whole: how far, which triangle, and where in it
+layout(binding=10,rg32f) uniform image2D along_;      // whole: along and across
+layout(binding=11,rgba16f) uniform image2D inked_;    // whole
+layout(binding=12,rgba16f) uniform image2D glare_[6]; // a quarter, a sixteenth and a sixty-fourth, and one more of each for the blur
+layout(binding=13) uniform sampler2D glares_[6];
+layout(binding=15,rg16f) uniform image2D mirrored_;   // half: where that was which one sees in a mirror
+
+vec2 lens(ivec2 z){return tan(set_.wide*.5)*vec2(1.,-float(z.y)/float(z.x));}
+// shift: the picture of an eye is moved to the side, so that both eyes see what is four meters away at the same place of the display.
+vec3 rayOf(vec2 at,ivec2 z){return normalize(spin(set_.turn,vec3((at/vec2(z)*2.-1.+set_.shift)*lens(z),-1.)));}
+vec2 onto(vec3 q,vec4 turn,vec3 from,ivec2 z){vec3 v=spin(vec4(-turn.xyz,turn.w),q-from);return ((v.xy/max(-v.z,1e-4)/lens(z)-set_.shift)*.5+.5)*vec2(z);}
+
+void lightPass(ivec2 g,ivec2 z){
+  seed=mixed(uint(g.x)+uint(g.y)*8192u,set_.frame);vec2 at=vec2(g)+.5+set_.jitter;vec3 d=rayOf(at,z),ahead=spin(set_.turn,vec3(0.,0.,-1.));
+  First f;f.any_=nearest(eye,d,.002,400.,f.s);f.t=f.any_?f.s.t:400.;float w;f.wet=pool(eye,d,f.t,w);if(f.any_)f.m=skin(f.s,d,f.t*perPixel);
+  vec3 p=eye+d*(f.wet?w:f.t),n=vec3(0.),body=vec3(.5),gloss=vec3(0.);float rough=0.;
+  vec3 image_=p,once=p;if(f.any_&&!f.wet)once=p+spotAt(f.s,set_.before)-spotAt(f.s,set_.now);          // where this spot was in the picture before, with the wind of then
+  if(f.wet){                                                 // a mirror image lies behind the mirror, as far as what is mirrored lies before it
+    n=ripples(p.xz);body=vec3(.02);gloss=vec3(.02+.98*pow(1.-max(0.,-dot(d,n)),5.));rough=.0;vec3 to=reflect(d,n);to.y=max(to.y,.002);Seen s;image_=eye+d*(w+(nearest(p,normalize(to),.004,400.,s)?s.t:400.));}
+  else if(f.any_){n=f.m.n;rough=f.m.rough;body=clamp(f.m.color+f.m.through,.01,1.)*(1.-f.m.metal);float c=max(0.,-dot(n,d));gloss=mix(vec3(.04),f.m.color,f.m.metal);vec4 r=rough*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(r.x*r.x,exp2(-9.28*c))*r.x+r.y;vec2 ab=vec2(-1.04,1.04)*a+r.zw;gloss=gloss*ab.x+ab.y;}
+  vec3 L=follow(eye,d,set_.level==0u?5:int(set_.level),true,f);
+  imageStore(light_,g,vec4(min(L*set_.exposure,60.),1.));imageStore(facing_,g,vec4(n,rough));imageStore(moved_,g,vec4(onto(once,set_.wasTurn,set_.wasFrom,z)-at,0.,0.));imageStore(mirrored_,g,vec4(onto(image_,set_.wasTurn,set_.wasFrom,z)-at,0.,0.));imageStore(depth_,g,vec4(dot(p-eye,ahead)));imageStore(body_,g,vec4(body,1.));imageStore(gloss_,g,vec4(gloss,1.));
+}
+
+// What the middle of every pixel of the large picture sees. The pen looks at this, and not at the world.
+void firstPass(ivec2 g,ivec2 z){
+  if(g==ivec2(0)){rayQueryEXT q;rayQueryInitializeEXT(q,all_,gl_RayFlagsOpaqueEXT,2,eye+vec3(0.,1.5,0.),0.,vec3(0.,-1.,0.),12.);while(rayQueryProceedEXT(q));if(rayQueryGetIntersectionTypeEXT(q,true)!=0)set_.ground.w[0]=floatBitsToUint(eye.y+1.5-rayQueryGetIntersectionTEXT(q,true));}
+  vec3 d=rayOf(vec2(g)+.5,z);Seen s;bool any_=nearest(eye,d,.002,400.,s);float t=any_?s.t:1e4,w;if(pool(eye,d,t,w)){imageStore(first_,g,vec4(0.,1.,0.,16777215.));imageStore(spot_,g,vec4(w,0.,0.,0.));imageStore(along_,g,vec4(0.));return;}
+  if(!any_){imageStore(first_,g,vec4(-d,0.));imageStore(spot_,g,vec4(1e4,0.,0.,0.));imageStore(along_,g,vec4(0.));return;}
+  Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 b=vec3(1.-s.b.x-s.b.y,s.b);Corner A=f.corners.v[i.x],B=f.corners.v[i.y],C=f.corners.v[i.z];
+  Stand st=standing(c,f,set_.now);vec3 c0=st.x,c1=st.y,c2=st.z,n=normalize(mat3(cross(c1,c2),cross(c2,c0),cross(c0,c1))*(A.n*b.x+B.n*b.y+C.n*b.z)+1e-9);if(dot(n,d)>0.)n=-n;
+  imageStore(first_,g,vec4(n,f.land==1u?-float(s.copy_+1u):float(s.copy_+1u)));      // below 0: a piece of the land. Where two of them meet, there is no outline
+ imageStore(spot_,g,vec4(s.t,float(s.tri),s.b));imageStore(along_,g,vec4(A.at*b.x+B.at*b.y+C.at*b.z,0.,0.));
+}
+
+struct Look_{bool land;float t;uint id;vec3 n,p;vec2 at;};
+Look_ peek(ivec2 g,ivec2 z){g=clamp(g,ivec2(0),z-1);vec4 a=imageLoad(first_,g);Look_ l;l.t=imageLoad(spot_,g).x;l.id=uint(abs(a.w));l.land=a.w<0.;l.n=a.xyz;l.p=eye+rayOf(vec2(g)+.5,z)*l.t;l.at=imageLoad(along_,g).xy;return l;}
+// The pen, as in trace.comp, on light that DLSS has cleaned.
+void penPass(ivec2 g,ivec2 z){
+  vec3 L=imageLoad(clean_,g).rgb;Look_ me=peek(g,z);if(me.id==0u)L+=starlight(rayOf(vec2(g)+.5,z))*set_.exposure;          // too small for half the size, so DLSS never sees them whole
+  if(set_.style==0u||me.id==0u||me.id==0xffffffu){imageStore(inked_,g,vec4(L,1.));return;}
+  float unit=float(z.y)/1200.;GAP=6.5*unit;seed=mixed(uint(g.x)+uint(g.y)*8192u,7u);
+  float line=0.,crease=0.,thick=2.*unit*(.7+.6*noise(vec2(me.at.x*7.+me.p.x*2.,me.at.y*7.+me.p.z*2.)))*mix(1.3,.6,smoothstep(3.,26.,me.t));Look_ r=me,l=me,up=me,low=me;int near_=max(1,int(round(1.3*unit)));
+  for(int i=0;i<8;i++){vec2 a=vec2(cos(float(i)*.7854),sin(float(i)*.7854));                                 // two rings, so that the edge of a line is soft
+    for(int k=0;k<2;k++){float far__=k==0?1.:2.4*unit;ivec2 off=ivec2(round(a*far__));if(off==ivec2(0))continue;float has=k==0?1.:clamp((thick-1.)/(far__-1.+1e-3),0.,1.)*.8;if(k==0)has=.55+.45*clamp(thick,0.,1.);if(has<.02)continue;
+      Look_ o=peek(g+off,z);
+      if(o.id!=me.id&&!(o.land&&me.land)){if(o.t>me.t)line+=.5*has;}else{float gap_=abs(dot(me.n,o.p-me.p))/(.02+me.t*.012);line+=.6*has*smoothstep(.8,2.2,gap_)*step(me.t,o.t);crease+=.6*has*smoothstep(.10,.42,1.-dot(me.n,o.n));}}}
+  r=peek(g+ivec2(near_,0),z);l=peek(g-ivec2(near_,0),z);up=peek(g+ivec2(0,near_),z);low=peek(g-ivec2(0,near_),z);
+  vec4 q4=imageLoad(spot_,g);Seen s;s.t=q4.x;s.copy_=me.id-1u;s.tri=uint(q4.y);s.b=q4.zw;vec3 d=rayOf(vec2(g)+.5,z);Skin m=skin(s,d,me.t*perPixel);float shining=clamp(lum(m.light)*2.5,0.,1.);
+  vec3 body=max(m.color+m.through*.6,.012),E=vec3(0.);float many=0.;
+  for(int i=0;i<13;i++){float a=float(i)*2.39996,rr=sqrt(float(i)/12.)*7.*unit;ivec2 q=clamp(g+ivec2(round(rr*vec2(cos(a),sin(a)))),ivec2(0),z-1);vec4 f=imageLoad(first_,q);if(i>0&&(uint(abs(f.w))!=me.id||dot(f.xyz,me.n)<.85))continue;E+=imageLoad(clean_,q).rgb;many+=1.;}
+  float scale=set_.light/set_.exposure;E=E/many/body;float e=max(lum(E),1e-4),x=log2(e*scale)+3.2;
+  float k=clamp(x/1.25,0.,4.),tone_=floor(k)+smoothstep(.38,.62,fract(k)),flat__=exp2((tone_-.15)*1.25-3.2)/scale;
+  vec3 hue=mix(vec3(1.),E/e,.62),c=mix(m.shade*1.5+m.tint*.12,m.tint,smoothstep(.6,2.6,x))*hue*max(flat__,.17/scale);float veil=veiled(d,me.t);c=mix(mix(L,c,.72),L,max(shining,veil));
+  float t=1.-smoothstep(.4,2.9,x),mark=0.,wide=me.t*perPixel;if(me.t<60.&&shining<.5&&m.kind==0u&&min(min(r.id,l.id),min(up.id,low.id))==me.id&&max(max(r.id,l.id),max(up.id,low.id))==me.id){
+    float two=2.*float(near_);vec3 px=(r.p-l.p)/two,py=(up.p-low.p)/two;vec2 gu,gw,pace=vPace;float a,b;
+    if(m.look==6.||m.look==1.||m.look==16.){vec3 cu=vec3(.10,.55,.07),cw=vec3(.31,.06,.27);if(m.look!=6.){cu=vec3(.9,1.6,.7);cw=vec3(.8,-.3,.9);}a=dot(me.p,cu);b=dot(me.p,cw);gu=vec2(dot(px,cu),dot(py,cu));gw=vec2(dot(px,cw),dot(py,cw));pace=vec2(length(cu-dot(cu,me.n)*me.n),length(cw-dot(cw,me.n)*me.n));}
+    else{a=me.at.x+.03*sin(6.2832*me.at.y);b=me.at.y;gu=vec2(r.at.x-l.at.x,up.at.x-low.at.x)/two;gw=vec2(r.at.y-l.at.y,up.at.y-low.at.y)/two;if(max(abs(gw.x),abs(gw.y))*two>.4)gw=vec2(1e-3);}
+    if(m.look==2.||m.look==12.||m.look==5.||m.look==4.){float h=a;a=b;b=h;vec2 v=gu;gu=gw;gw=v;pace=pace.yx;}
+    float fu=inPixels(gu,pace.x,wide,1.,px,py),fw=inPixels(gw,pace.y,wide,1.,px,py),h=ruled(a,fu,b,fw),cover=.60*pow(t,1.25);mark=smoothstep(1.-cover-.22,1.-cover+.22,h)*step(.02,cover);
+    if(t>.72){float h2=ruled(b,fw,a,fu);mark=max(mark,.8*smoothstep(.95-.55*(t-.72)/.28,1.19-.55*(t-.72)/.28,h2));}
+  }
+  float afar=smoothstep(18.,75.,me.t);c=mix(c,mix(c*.30,c*c_ink*2.+c_ink*.25,.35),mark*.66*(1.-afar)*(1.-veil));
+  float w=clamp(max(line*.60,crease*.17),0.,1.)*(1.-.85*afar)*(1.-.25*shining)*(1.-.9*veil);if(m.kind==1u)w*=.7;if(abs(vData.x-.033)<.004)w*=1.-.9*smoothstep(3.,10.,me.t);
+  c=mix(c,mix(c*.10,c_ink/scale,.45),w*.94);if(any(isnan(c))||any(isinf(c)))c=L;imageStore(inked_,g,vec4(c,1.));
+}
+
+// Glare: a small part of all light spreads out, near and far. Three sizes, each a quarter of the one before.
+void shrinkPass(ivec2 g){int k=int(set_.level);vec3 c=vec3(0.);for(int j=0;j<4;j++)for(int i=0;i<4;i++){ivec2 q=g*4+ivec2(i,j);c+=min(k==0?imageLoad(inked_,q).rgb:imageLoad(glare_[(k-1)*2],q).rgb,vec3(12.));}imageStore(glare_[k*2],g,vec4(c/16.,1.));}
+void blurPass(ivec2 g,bool down){int k=int(set_.level),from=k*2+(down?1:0),to=k*2+(down?0:1);ivec2 z=imageSize(glare_[from])-1;vec3 c=vec3(0.);float n=0.;for(int i=-7;i<=7;i++){float w=exp(-float(i*i)/14.);c+=w*imageLoad(glare_[from],clamp(g+(down?ivec2(0,i):ivec2(i,0)),ivec2(0),z)).rgb;n+=w;}imageStore(glare_[to],g,vec4(c/n,1.));}
+// The darkroom, as in develop.cpp.
+void developPass(ivec2 g,ivec2 z){
+  vec2 u=(vec2(g)+.5)/vec2(z);const float bloom=.06,punch=1.1;vec3 c=imageLoad(inked_,g).rgb*(1.-bloom)+bloom*(.45*textureLod(glares_[0],u,0.).rgb+.33*textureLod(glares_[2],u,0.).rgb+.22*textureLod(glares_[4],u,0.).rgb);c=max(c,0.);
+  float peak=max(max(c.r,max(c.g,c.b)),1e-6),T=1.-exp(-peak*1.05),k=T/peak,white=pow(clamp((peak-2.2)/12.,0.,1.),.8)*.7;vec3 v=c*k;v+=(T-v)*white;float gray=lum(c)*k;v=max(gray+(v-gray)*punch,0.);v=mix(12.92*v,1.055*pow(min(v,1.),vec3(1./2.4))-.055,step(.0031308,v));
+  uvec3 q=uvec3(clamp(v*255.+hash(vec2(g)+.5),0.,255.));set_.pixels.w[g.y*int(set_.stride)+g.x]=q.r|q.g<<8|q.b<<16|0xff000000u;
+  if(set_.spare==1u)set_.far__.w[g.y*int(set_.stride)+g.x]=floatBitsToUint(imageLoad(spot_,g).x);      // how far, along the ray of this pixel
+}
+// The wind: every copy that can move is put where it is now.
+// In a walk (stream.hpp) every row also chooses its form by how far away it is, and sinks into the ground at the edge of what one sees, as in the page.
+float dense(float d){return clamp(exp(-(d-7.)/8.),.15,1.)*(1.-clamp((d-36.)/9.,0.,1.));}
+void choose(uint i){
+  Choice h=set_.choices.c[i];uvec4 rest=uvec4(i,1u<<24,0u,0u);if(h.form[0]==~0u&&h.form[1]==~0u&&h.form[2]==~0u){set_.list.e[i].a=vec4(1.,0.,0.,0.);set_.list.e[i].b=vec4(0.,1.,0.,-900.);set_.list.e[i].c=vec4(0.,0.,1.,0.);set_.list.e[i].rest=uvec4(i,0u,0u,0u);return;}
+  Copy c=set_.copies.c[i];vec2 to=vec2(c.a.w,c.c.w)-eye.xz;if(h.far_<0.){to=mod(to+25.,50.)-25.;c.a.w=eye.x+to.x;c.c.w=eye.z+to.y;c.b.w=set_.floor_+h.y;}                  // a spore goes along with the walker
+  float d=length(to),reach=28.+1.1*h.radius,reach2=60.+2.6*h.radius;bool seen_=true;uint k=d<reach?0u:d<reach2?1u:2u;for(uint l=0u;l<3u;l++)if(c.mesh==h.form[l]&&h.form[0]!=h.form[1]&&(l==0u&&k==1u&&d<reach*1.1||l==1u&&k==0u&&d>reach*.93||l==1u&&k==2u&&d<reach2*1.1||l==2u&&k==1u&&d>reach2*.93))k=l;          // it keeps its form for a while, so that nothing flickers at the border
+  if(h.dice>=0.){float is=dense(d),s=h.high*mix(1.,1.6,smoothstep(6.,24.,d))*smoothstep(0.,.12*is+.01,is-h.dice),was=max(length(vec3(c.a.x,c.b.x,c.c.x)),1e-6);seen_=s>.02;s=max(s,.001)/was;c.a.xyz*=s;c.b.xyz*=s;c.c.xyz*=s;}
+  else if(h.high>0.){float t=smoothstep(.8*h.far_,h.far_,d);c.b.w=h.y-h.high*t;seen_=t<1.;}else if(h.far_>0.)seen_=d<h.far_+30.;
+  uint f=h.form[k];if(f==~0u){f=h.form[0]!=~0u?h.form[0]:h.form[1]!=~0u?h.form[1]:h.form[2];seen_=false;}c.mesh=f;set_.copies.c[i]=c;Form q=set_.forms.f[f];Stand s=standing(c,q,set_.now);uvec2 tree=set_.choices.trees.t[f];
+  set_.list.e[i].a=vec4(s.x.x,s.y.x,s.z.x,s.at.x);set_.list.e[i].b=vec4(s.x.y,s.y.y,s.z.y,s.at.y);set_.list.e[i].c=vec4(s.x.z,s.y.z,s.z.z,s.at.z);set_.list.e[i].rest=uvec4(i|(seen_?(q.land==1u?3u:1u):0u)<<24,1u<<24,tree);          // 1: one sees both sides of every triangle
+}
+void windPass(uint i){if(i>=set_.many)return;if(set_.spare==7u){choose(i);return;}Copy c=set_.copies.c[i];Form f=set_.forms.f[c.mesh];if(f.moves==0u)return;Stand s=standing(c,f,set_.now);set_.list.e[i].a=vec4(s.x.x,s.y.x,s.z.x,s.at.x);set_.list.e[i].b=vec4(s.x.y,s.y.y,s.z.y,s.at.y);set_.list.e[i].c=vec4(s.x.z,s.y.z,s.z.z,s.at.z);}
+void main(){
+  take();
+  if(PASS==7){windPass(gl_GlobalInvocationID.x+gl_GlobalInvocationID.y*1024u);return;}
+  ivec2 g=ivec2(gl_GlobalInvocationID.xy),z=PASS==0?imageSize(light_):PASS==3||PASS==4||PASS==5?imageSize(glare_[set_.level*2u]):imageSize(clean_);if(g.x>=z.x||g.y>=z.y)return;
+  if(PASS==0)lightPass(g,z);else if(PASS==1)firstPass(g,z);else if(PASS==2)penPass(g,z);else if(PASS==3)shrinkPass(g);else if(PASS==4)blurPass(g,false);else if(PASS==5)blurPass(g,true);else developPass(g,z);
+}

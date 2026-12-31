@@ -1,0 +1,4 @@
+// aim.mjs NAME [METERS] [ASIDE]: options to look at a place from the trail
+import { readFileSync } from 'node:fs'; import { wayAt, toWay, planned, beyond } from '/home/manuel/code/wesen/2026-12-17--luma-linux/worlds/luma/valley.js'
+const all = JSON.parse(readFileSync('/home/manuel/code/wesen/2026-12-17--luma-linux/pathtraced/scenes/walk/places.json')), [name, meters, aside = 0] = process.argv.slice(2), p = all.find(p => p.name === name) ?? all.find(p => p.name.includes(name)), m = meters ? +meters : p.meters, w = wayAt(m), on = wayAt(m + 14), yaw = Math.atan2(w.x - on.x, w.z - on.z), x = w.x + aside * Math.cos(yaw), z = w.z - aside * Math.sin(yaw), to = Math.atan2(x - p.at[0], z - p.at[1]); let t = (to - yaw) * 180 / Math.PI; t -= 360 * Math.round(t / 360)
+console.log(`at=${m} aside=${aside} turn=${t.toFixed(0)}`); if (process.env.SAY) console.error(name, 'is', Math.hypot(x - p.at[0], z - p.at[1]).toFixed(0), 'm away, radius', p.radius)

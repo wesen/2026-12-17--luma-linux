@@ -1,0 +1,9 @@
+.deps/
+out/
+scenes/
+gen/
+trace
+develop
+*.spv
+live
+glasses

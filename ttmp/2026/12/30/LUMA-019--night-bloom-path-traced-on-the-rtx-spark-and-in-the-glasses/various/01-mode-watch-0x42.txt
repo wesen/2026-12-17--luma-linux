@@ -1,0 +1,134 @@
+WATCH 16:44:28 + 0.00 before: [('1102', '13'), ('1104', '12')] ('card1-Unknown-3', '1920x1080', 'enabled')
+WATCH 16:44:28 + 0.66 dof 0 initialize 0 start 0
+WATCH 16:44:28 + 0.66 mode was 0x31
+[I][libglasses] ReceiveQueue worker thread started.
+[I][libglasses] SendQueue started.
+[I][libglasses] TaskManager initialized with dual-thread model.
+[I][libglasses] UsbProtocolController: Creating V1 protocol instances for Gen1/Carina device
+[I][libglasses] UsbProtocolController created with protocol version: V1
+[CARINA][TIME]:4519964174	[PID:763720][TID:763720]	get exp flag status: Host Command Invalid
+[CARINA][TIME]:4520375862	[PID:763720][TID:763720]	do sync data transfer :-7 512 0
+[CARINA][TIME]:4520386488	[PID:763720][TID:763720]	init open_vst_str: off
+[I][libglasses] CarinaDeviceProvider initialized (6DOF=true)
+[I][libglasses] ProtocolController started with monitoring thread
+[I][libglasses] ------------------------------start--------------------------------
+[I][libglasses] SendQueue: Executing (sync) Task ID: 0
+[I][libglasses] SendQueue: Popped Task ID: 0. Preparing to execute work.
+[I][libglasses] SendQueue: Executing work for Task ID: 0.
+[I][libglasses] USB response monitoring thread started
+[I][libglasses] UsbProtocolBuilder: Built command - MsgID: 0x100B, PayloadLen: 1, DataLen: 13, PacketLen: 512
+[I][libglasses] CarinaDeviceProvider::SendData >>> send_custom_data begin (len=512)
+[I][libglasses] CarinaDeviceProvider::SendData <<< send_custom_data end (ret=0)
+[I][libglasses] USB command sent successfully - MsgID: 0x100B, PayloadLen: 1, PacketLen: 512
+[I][libglasses] SendQueue: work() returned for Task ID: 0, waiting for ACK.
+[I][libglasses] UsbProtocolController: Processing V1 regular response - MsgID: 0x100B
+[I][libglasses] TaskManager: Posting ACK for Msg ID: 0x100B with Status Code: 0
+[I][libglasses] UsbProtocolController: V1 response processed and ACK posted for msgId: 0x100B
+[I][libglasses] ReceiveQueue: Processing ACK for Msg ID: 0x100B
+[I][libglasses] SendQueue: Correct ACK received - MsgID: 0x100B
+[I][libglasses] SendQueue: ACK received or stop signal for Task ID: 0.
+[I][libglasses] SendQueue: Finished (sync) Task ID: 0, success: true
+[I][libglasses] USB command executed synchronously with msgId: 0x100B
+[I][libglasses] ------------------------------end--------------------------------
+[I][libglasses] xr_device_provider_initialize: enabled status report for Carina device
+[I][libglasses] CarinaDeviceProvider started
+[I][libglasses] ------------------------------start--------------------------------
+[I][libglasses] SendQueue: Executing (sync with response) Task ID: 1
+[I][libglasses] SendQueue: Popped Task ID: 1. Preparing to execute work.
+[I][libglasses] SendQueue: Executing work for Task ID: 1.
+[I][libglasses] UsbProtocolBuilder: Built command - MsgID: 0x0007, PayloadLen: 0, DataLen: 12, PacketLen: 512
+[I][libglasses] CarinaDeviceProvider::SendData >>> send_custom_data begin (len=512)
+[I][libglasses] CarinaDeviceProvider::SendData <<< send_custom_data end (ret=0)
+[I][libglasses] USB command sent successfully - MsgID: 0x0007, PayloadLen: 0, PacketLen: 512
+[I][libglasses] SendQueue: work() returned for Task ID: 1, waiting for ACK.
+[I][libglasses] UsbProtocolController: Processing V1 regular response - MsgID: 0x0007
+[I][libglasses] TaskManager: Posting ACK for Msg ID: 0x0007 with Status Code: 0
+[I][libglasses] UsbProtocolController: V1 response processed and ACK posted for msgId: 0x0007
+[I][libglasses] ReceiveQueue: Processing ACK for Msg ID: 0x0007
+[I][libglasses] SendQueue: Correct ACK received - MsgID: 0x0007
+[I][libglasses] SendQueue: ACK received or stop signal for Task ID: 1.
+[I][libglasses] SendQueue: Finished (sync with response) Task ID: 1, success: true
+[I][libglasses] ------------------------------end--------------------------------
+[I][libglasses] ------------------------------start--------------------------------
+[I][libglasses] SendQueue: Executing (sync) Task ID: 2
+[I][libglasses] SendQueue: Popped Task ID: 2. Preparing to execute work.
+[I][libglasses] SendQueue: Executing work for Task ID: 2.
+[I][libglasses] UsbProtocolBuilder: Built command - MsgID: 0x0008, PayloadLen: 1, DataLen: 13, PacketLen: 512
+[I][libglasses] CarinaDeviceProvider::SendData >>> send_custom_data begin (len=512)
+[I][libgWATCH 16:44:28 + 0.66 set mode 0x42 -> 0
+WATCH 16:44:28 + 0.66 pose -3 status 1 at [0.0, 0.0, 0.0] wxyz [0.0, 0.0, 0.0, 0.0]
+WATCH 16:44:29 + 1.28 changed: [('1102', '13'), ('1104', '12')] None
+WATCH 16:44:30 + 2.62 changed: [('1102', '13'), ('1104', '12')] ('card1-Unknown-3', '3840x1200', 'enabled')
+WATCH 16:44:30 + 2.72 pose 0 status 1 at [-0.003, -0.122, -0.128] wxyz [0.999, 0.033, 0.014, 0.003]
+[E][libglasses] m_StateCallback is not initialized
+WATCH 16:44:32 + 4.79 pose 0 status 1 at [-0.001, -0.13, -0.12] wxyz [1.0, -0.001, 0.0, -0.004]
+[E][libglasses] m_StateCallback is not initialized
+WATCH 16:44:35 + 6.84 pose 0 status 1 at [-0.006, -0.157, 0.081] wxyz [0.82, -0.572, 0.012, -0.016]
+WATCH 16:44:37 + 8.88 pose 0 status 1 at [0.003, -0.167, 0.06] wxyz [0.855, -0.518, 0.034, 0.017]
+WATCH 16:44:39 +10.91 pose 0 status 1 at [0.002, -0.161, 0.072] wxyz [0.83, -0.549, 0.096, 0.023]
+WATCH 16:44:41 +12.95 pose 0 status 1 at [0.016, -0.176, -0.008] wxyz [0.928, -0.33, -0.171, -0.025]
+WATCH 16:44:43 +15.01 pose 0 status 1 at [0.0, -0.176, 0.018] wxyz [0.903, -0.408, -0.128, -0.042]
+WATCH 16:44:43 +15.73 mode is 0x42 back to 0x31 -> 0
+lasses] CarinaDeviceProvider::SendData <<< send_custom_data end (ret=0)
+[I][libglasses] USB command sent successfully - MsgID: 0x0008, PayloadLen: 1, PacketLen: 512
+[I][libglasses] SendQueue: work() returned for Task ID: 2, waiting for ACK.
+[I][libglasses] UsbProtocolController: Processing V1 regular response - MsgID: 0x0008
+[I][libglasses] TaskManager: Posting ACK for Msg ID: 0x0008 with Status Code: 0
+[I][libglasses] UsbProtocolController: V1 response processed and ACK posted for msgId: 0x0008
+[I][libglasses] ReceiveQueue: Processing ACK for Msg ID: 0x0008
+[I][libglasses] SendQueue: Correct ACK received - MsgID: 0x0008
+[I][libglasses] SendQueue: ACK received or stop signal for Task ID: 2.
+[I][libglasses] SendQueue: Finished (sync) Task ID: 2, success: true
+[I][libglasses] USB command executed synchronously with msgId: 0x0008
+[I][libglasses] ------------------------------end--------------------------------
+[I][libglasses] CarinaDeviceProvider get GL pose failed: -1
+[I][libglasses] UsbProtocolController: Processing V1 event message - MsgID: 0x0302
+[I][libglasses] UsbProtocolController: Processing V1 event message - MsgID: 0x0303
+[I][libglasses] ------------------------------start--------------------------------
+[I][libglasses] SendQueue: Executing (sync with response) Task ID: 3
+[I][libglasses] SendQueue: Popped Task ID: 3. Preparing to execute work.
+[I][libglasses] SendQueue: Executing work for Task ID: 3.
+[I][libglasses] UsbProtocolBuilder: Built command - MsgID: 0x0007, PayloadLen: 0, DataLen: 12, PacketLen: 512
+[I][libglasses] CarinaDeviceProvider::SendData >>> send_custom_data begin (len=512)
+[I][libglasses] CarinaDeviceProvider::SendData <<< send_custom_data end (ret=0)
+[I][libglasses] USB command sent successfully - MsgID: 0x0007, PayloadLen: 0, PacketLen: 512
+[I][libglasses] SendQueue: work() returned for Task ID: 3, waiting for ACK.
+[I][libglasses] UsbProtocolController: Processing V1 regular response - MsgID: 0x0007
+[I][libglasses] TaskManager: Posting ACK for Msg ID: 0x0007 with Status Code: 0
+[I][libglasses] UsbProtocolController: V1 response processed and ACK posted for msgId: 0x0007
+[I][libglasses] ReceiveQueue: Processing ACK for Msg ID: 0x0007
+[I][libglasses] SendQueue: Correct ACK received - MsgID: 0x0007
+[I][libglasses] SendQueue: ACK received or stop signal for Task ID: 3.
+[I][libglasses] SendQueue: Finished (sync with response) Task ID: 3, success: true
+[I][libglasses] ------------------------------end--------------------------------
+[I][libglasses] ------------------------------start--------------------------------
+[I][libglasses] SendQueue: Executing (sync) Task ID: 4
+[I][libglasses] SendQueue: Popped Task ID: 4. Preparing to execute work.
+[I][libglasses] SendQueue: Executing work for Task ID: 4.
+[I][libglasses] UsbProtocolBuilder: Built command - MsgID: 0x0008, PayloadLen: 1, DataLen: 13, PacketLen: 512
+[I][libglasses] CarinaDeviceProvider::SendData >>> send_custom_data begin (len=512)
+[I][libglasses] CarinaDeviceProvider::SendData <<< send_custom_data end (ret=0)
+[I][libglasses] USB command sent successfully - MsgID: 0x0008, PayloadLen: 1, PacketLen: 512
+[I][libglasses] SendQueue: work() returned for Task ID: 4, waiting for ACK.
+[I][libglasses] UsbProtocolController: Processing V1 regular response - MsgID: 0x0008
+[I][libglasses] TaskManager: Posting ACK for Msg ID: 0x0008 with Status Code: 0
+[I][libglasses] UsbProtocolController: V1 response processed and ACK posted for msgId: 0x0008
+[I][libglasses] ReceiveQueue: Processing ACK for Msg ID: 0x0008
+[I][libglasses] SendQueue: Correct ACK received - MsgID: 0x0008
+[I][libglasses] SendQueue: ACK received or stop signal for Task ID: 4.
+[I][libglasses] SendQueue: Finished (sync) Task ID: 4, success: true
+[I][libglasses] USB command executed synchronously with msgId: 0x0008
+[I][libglasses] ------------------------------end--------------------------------
+[I][libglasses] CarinaDeviceProvider stopped
+[I][libglasses] CarinaDeviceProvider is not started
+[I][libglasses] CarinaDeviceProvider shutdown
+[I][libglasses] USB response monitoring thread stopped
+[I][libWATCH 16:44:47 +18.87 after: [('1102', '13'), ('1104', '12')] ('card1-Unknown-3', '1920x1080', 'enabled')
+glasses] ProtocolController stopped
+[I][libglasses] ProtocolController is not started
+[I][libglasses] ProtocolController destroyed
+[I][libglasses] SendQueue processing loop finished.
+[I][libglasses] SendQueue stopped.
+[I][libglasses] ReceiveQueue processing loop finished.
+[I][libglasses] ReceiveQueue stopped.
+[I][libglasses] TaskManager destroyed.

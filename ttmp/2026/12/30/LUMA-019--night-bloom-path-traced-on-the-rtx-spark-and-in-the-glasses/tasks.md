@@ -1,0 +1,35 @@
+# Tasks
+
+- [x] Find out what the laptop can do, and why it was slow (the charger).
+- [x] Still pictures of two places, path traced and with ink.
+- [x] A live walk in the browser, also for other devices on the network.
+- [x] Two eyes, and pairs that are shown from where the head is by then.
+- [x] First run in the glasses with head tracking.
+- [x] The wearer says that it looks great and that the two pictures merge comfortably.
+- [ ] What the wearer says about the size of the world and the height of the eyes.
+- [ ] Find out why the glasses dropped out once, if it happens again.
+- [x] Jitter in fast turns: aim at the moment in which a pair is seen.
+- [x] Late refreshes: from about one in a second to about one in seven seconds.
+- [x] Pairs in a second with nothing else on the chip: 41 to 49.
+- [ ] The same after half an hour, when the laptop is warm.
+- [x] Wind, moving water, spores and medusas.
+- [x] Design of the long walk in the glasses.
+- [x] One review of the design by DeepSeek, and a revision.
+- [x] Phase 1 of the design: daylight, for all twelve chapters.
+- [ ] A visible shaft of light in the forest, stars in Thirty Doors, and a stronger glow of lamps by day.
+- [x] The bands of colour at the shore from 3,580 m on: it was the page. One stood inside a hat (6dc5407).
+- [x] Phase 2 of the design: one program for all places. Open: levels of plants, and grass that comes along.
+- [x] A gallery of 17 places on the local web server.
+- [x] White trumpets and ferns are too dark.
+- [ ] The jagged shore near the lantern, and the coarse big leaves.
+- [ ] Make the still pictures again and compare them with the ones of step 3.
+- [ ] Run `setup.sh` from an empty folder.
+- [x] Phase 3 of the design, with a recording in place of the page: the Night Bloom can be walked from end to end (`./glasses.sh walk`).
+- [ ] Walk through it in the glasses.
+- [x] Phase 4: record and walk all twelve chapters.
+- [x] One may leave the trail, and trees, walls, slopes and deep water stop the walker.
+- [x] Wick and the animals move.
+- [ ] Sound, and the words of the story over the trail.
+- [ ] Forms of plants and things are never dropped, so the memory grows until all have been loaded. Give them back when nobody needs them.
+- [x] Pull request 7, and a second report for the vault.
+- [ ] Animals stop nobody in the first ten seconds, until the page is awake.

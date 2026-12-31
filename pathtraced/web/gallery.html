@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Long Waking</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --sky: #141a3a; --ink: #f3eee6; --dim: #f3eee6a8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--sky); color: var(--ink); font: 17px/1.5 ui-serif, Georgia, "Times New Roman", serif; transition: background-color 1.2s; }
+  header { padding: clamp(28px, 7vw, 96px) clamp(16px, 5vw, 72px) clamp(20px, 3vw, 40px); max-width: 1500px; margin: auto; }
+  h1 { font-size: clamp(38px, 7vw, 92px); font-weight: 400; line-height: 1; margin: 0 0 .35em; text-wrap: balance; }
+  header p { max-width: 34em; margin: 0; color: var(--dim); text-wrap: pretty; }
+  main { padding: 0 clamp(0px, 5vw, 72px) 120px; max-width: 1500px; margin: auto; display: grid; gap: clamp(36px, 6vw, 88px); }
+  figure { margin: 0; }
+  figure button { display: block; width: 100%; padding: 0; border: 0; background: #0003; cursor: zoom-in; aspect-ratio: 8 / 5; overflow: hidden; }
+  figure img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  figcaption { display: flex; flex-wrap: wrap; gap: 0 1em; align-items: baseline; padding: 12px 0 0; } @media (max-width: 700px) { main { padding-left: 16px; padding-right: 16px; } }
+  figcaption time { font-variant-numeric: tabular-nums; color: var(--dim); min-width: 3.2em; }
+  figcaption span { color: var(--dim); }
+  #way { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; background: #0b0a14e6; border-radius: 999px; padding: 4px; z-index: 3; }
+  #way button { font: inherit; font-size: 15px; color: var(--ink); background: none; border: 0; border-radius: 999px; padding: 8px 18px; cursor: pointer; white-space: nowrap; }
+  #way button[aria-pressed=true] { background: var(--ink); color: #171322; }
+  :focus-visible { outline: 2px solid #ffd98a; outline-offset: 3px; }
+  dialog { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #06050c; color: var(--ink); touch-action: pan-y pinch-zoom; }
+  dialog img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  dialog p { position: absolute; left: 0; bottom: 0; margin: 0; padding: 16px 20px; text-shadow: 0 1px 8px #000; pointer-events: none; }
+  dialog button { position: absolute; font: inherit; color: var(--ink); background: #0b0a14b3; border: 0; border-radius: 999px; min-width: 46px; height: 46px; padding: 0 16px; cursor: pointer; }
+  #shut { top: 14px; right: 14px; } #back { left: 14px; top: 50%; } #on { right: 14px; top: 50%; } #flip { bottom: 14px; right: 14px; }
+  @media (prefers-reduced-motion: reduce) { body { transition: none; } }
+</style>
+<header><h1>The Long Waking</h1><p>A walk of 3.7 kilometers, from before dawn to the next morning. Every picture shows a place on the way. The light was traced ray by ray on a laptop.</p></header>
+<main></main>
+<div id="way" role="group" aria-label="How the pictures are drawn"><button data-k="" aria-pressed="true">Light</button><button data-k="-ink" aria-pressed="false">Light and ink</button></div>
+<dialog aria-label="Picture"><img alt=""><p></p><button id="back" aria-label="Previous picture">←</button><button id="on" aria-label="Next picture">→</button><button id="flip"></button><button id="shut" aria-label="Close">Close</button></dialog>
+<script>
+const $ = q => document.querySelector(q), main = $('main'), big = $('dialog'), bar = $('#way'); let list = [], kind = '', now = 0
+const at = p => `/out/gallery/${p.name}${kind}.jpg?${p.made}`, say = p => `${p.hour}  ${p.title}. ${p.chapter}`
+const show = i => { now = (i + list.length) % list.length; const p = list[now]; big.querySelector('img').src = at(p); big.querySelector('img').alt = say(p); big.querySelector('p').textContent = say(p); $('#flip').textContent = kind ? 'Without ink' : 'With ink'; for (const o of [now + 1, now - 1]) new Image().src = at(list[(o + list.length) % list.length]) }
+const draw = k => { kind = k; for (const b of bar.children) b.setAttribute('aria-pressed', b.dataset.k === kind); main.querySelectorAll('img').forEach((m, i) => { m.src = at(list[i]) }); if (big.open) show(now) }
+bar.onclick = e => { if (e.target.dataset.k !== undefined) draw(e.target.dataset.k) }
+$('#on').onclick = () => show(now + 1); $('#back').onclick = () => show(now - 1); $('#flip').onclick = () => draw(kind ? '' : '-ink'); $('#shut').onclick = () => big.close()
+big.onclose = () => main.children[now]?.scrollIntoView({ block: 'center' })
+addEventListener('keydown', e => { if (!big.open) return; if (e.key === 'ArrowRight') show(now + 1); if (e.key === 'ArrowLeft') show(now - 1); if (e.key === 'i') draw(kind ? '' : '-ink') })
+let from = null; big.addEventListener('pointerdown', e => { from = e.clientX }); big.addEventListener('pointerup', e => { if (from !== null && Math.abs(e.clientX - from) > 60) show(now + (e.clientX < from ? 1 : -1)); from = null })
+const seen = new IntersectionObserver(all => { for (const e of all) if (e.isIntersecting) document.body.style.setProperty('--sky', e.target.dataset.sky) }, { rootMargin: '-45% 0px -45% 0px' })
+const ask = async () => { const got = await (await fetch('/gallery.json')).json(); if (JSON.stringify(got) === JSON.stringify(list)) return
+  const more = got.length !== list.length; list = got; if (!more) return draw(kind)
+  main.replaceChildren(...list.map((p, i) => { const f = document.createElement('figure'), b = document.createElement('button'), m = new Image(), c = document.createElement('figcaption'), t = document.createElement('time'), s = document.createElement('span'); f.dataset.sky = p.sky; m.loading = i > 1 ? 'lazy' : 'eager'; m.src = at(p); m.alt = say(p); b.append(m); b.setAttribute('aria-label', 'Open: ' + p.title); b.onclick = () => { show(i); big.showModal() }; t.textContent = p.hour; s.textContent = p.chapter; c.append(t, p.title, s); f.append(b, c); seen.observe(f); return f })) }
+ask(); setInterval(() => ask().catch(() => {}), 20000)
+</script>
+</html>

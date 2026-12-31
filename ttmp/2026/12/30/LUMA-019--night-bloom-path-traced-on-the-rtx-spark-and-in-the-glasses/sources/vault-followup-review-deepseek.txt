@@ -1,0 +1,150 @@
+I reviewed the draft as text only. I did not run the repository or see any of the images, so “what ran” below means “what the report says ran,” not independently verified behavior.
+
+## 1. What problem it solves, in my words
+
+The previous native renderer could trace a recorded landscape, but it was not yet a walk:
+
+- animals were frozen where the recording found them;
+- trees, animals, and walls did not reliably stop the visitor;
+- only 530 m of the 3,670 m trail could be experienced continuously.
+
+The project already had one authoritative implementation of the world: the JavaScript page. Rewriting animals in C++ would create two versions that drift apart. Recording animal motion would make the visitor unable to affect the world.
+
+The design is therefore a split by **mutability**:
+
+- **Static world:** plants, terrain, and landmarks that never change are recorded once into files and streamed by the native loader.
+- **Living world:** the original page runs in a hidden browser without drawing, advances animals, Wick, sparks, and story state at 30 Hz, and sends only what changed.
+- **Native renderer:** merges those updates into its copy table, interpolates them for smooth drawing, ray traces the scene, denoises it, and draws the ink layer.
+- **Collision:** derived from the recording for static things, plus live annotations from the page for animals.
+- **Limits of the walk:** widened into a generated walkability map, with water, slope, distance from trail, trees, walls, and animals as barriers.
+
+The central measured fact is that an animal in this world is not a changing mesh. It is a collection of rigid copies whose transforms change. That makes the live protocol small: a name, twelve transform numbers, and a glow value.
+
+## 2. Tracing a normal use
+
+1. The user starts the native program. If the recording is not present, `record.mjs` is meant to produce the static files; in normal use the loader reads `scenes/walk`.
+2. The hidden browser starts with the original page. `life.js` replaces the page’s animation loop, keeps `land.step()` and `stage.tick()`, and skips drawing.
+3. The loader thread brings nearby forms, land, plant squares, place parts, and walls into the table, dropping distant ones.
+4. At each 30 Hz step, the page compares every part with what it sent last time. It sends changed rows, using place/mesh/row identifiers that the recorder also wrote into the static data.
+5. The native program stores the newest state for every part, including parts not currently loaded. If a herd is loaded later, it receives the last known live state rather than the stale recorded pose.
+6. The painter asks for the head pose and passes it back to the page, so animals can notice the visitor. For a pair, it draws the world about 50 ms in the past, interpolating between two messages. Large teleports are not interpolated.
+7. It ray traces at half resolution, runs DLSS Ray Reconstruction, applies the pen, and passes the picture to the display thread, which reprojects the newest pair to the current head pose at 60 Hz.
+8. While walking, the visitor slides along collision edges instead of sticking. Footsteps feed the page’s existing footprint/flower-waking behavior. Keys N and B load the next or previous chapter, keeping the old view for up to six seconds while loading.
+
+## 3. Tracing a failure: the giant tree
+
+The clearest failure is the tree at 964 m.
+
+**Symptom:** a test walk aimed at the tree produced two black pictures out of four. The visitor was inside a trunk.
+
+**What seemed true:** five earlier straight-ahead walks had ended at a wall or slope, and the report briefly treated that as evidence that trees stop the visitor. None of those walks had met a large tree.
+
+**Actual cause:** the recording was correct. The page gave that tree a radius of 7.3 m. The collision index sorted circles into 4 m cells and queried only the visitor’s cell plus eight neighbors. A large circle can touch the visitor from farther away, so the code solved that search problem by shrinking the data:
+
+> `void stop(float x, float z, float r) { solid[cellOf(x, z)].push_back({x, z, std::min(r, 3.8f)}); }`
+
+That made the search correct and the world wrong. The giant tree became less than half its real width.
+
+**Fix:** insert each circle into every cell it touches, so the visitor’s own cell is sufficient. That was still not enough because bark extends outside the nominal circle. The loader cuts the bark at one metre height and adds 15 cm circles along the cut. A simulated walk of the whole trail then finds something pushing at 9 of 7,340 spots, by at most 0.46 m. Retesting at 964 m stops the walker about 6.9 m beside the trail.
+
+The lesson is more general: the bug was not in the content or the renderer; it was in an index that had been made correct by changing the world. The later “cut the bark” step is also a warning that the page’s own collision radius is only an approximation of the drawn form.
+
+## 4. What actually ran, and what remains proposed
+
+**Reported as run and measured:**
+
+- A script sampled 17 places for 2.5 seconds each and counted changed copies between steps. The maximum shown is 5,187 at the Shore.
+- `record.mjs` used eight browsers, recorded all 43 places and the trail, and produced about 1.5 GB of static data in 62 seconds.
+- `check.mjs` compared the recording with 27 separately exported places within 40 m of the visitor. After ignoring height differences of small plants, most differences were moving parts.
+- Collision tests were run: the tree at 964 m, the coneback herd at 456 m, the full-trail simulation, and wall export.
+- The page bug at the shore was found and repaired in `worlds/luma/long.ts`.
+- Performance was measured standing still at the twelve chapter stops in a laptop window, with animals enabled.
+- A 3.4 km test ran at 13 m/s, lasted 5.5 minutes, reached 82 °C, and showed graphics memory growing from 2.1 GB to 12.9 GB.
+
+**Not yet demonstrated or still proposed:**
+
+- Nobody has worn the complete walk in the glasses. The glasses were not plugged in; the tested display was a window with simulated head tracking.
+- Comfort at 18–22 pairs per second in the dense chapters is unknown.
+- Sound and the story text are absent.
+- `setup.sh` has not been tried from an empty folder. The “first start records the walk” path is therefore not proven end to end.
+- Forms are never released. The report identifies this as a limitation and a future task, not an implemented feature.
+- The cause of slow lighting in chapters with few copies is not known.
+- The 30-minute thermal behavior, visible light shaft, stars, and whether the back of the scenery is visible within 100 m are open.
+- “At most about 5,200” is based on 17 sampled places, not an exhaustive scan of every time and location.
+
+## 5. What I would try first
+
+As a new developer, I would start with the two checks that need no glasses and isolate different subsystems:
+
+1. **Static collision:** the 964 m tree walk. It needs no live page and should end with the distance beside the trail rising to about 6.9 m and staying there. If it keeps rising, the collision index or bark cut is wrong.
+2. **Live stream plus animal collision:** the 456 m herd walk with `LIVING_SAY=1`. Confirm that the animals wake after roughly ten seconds and that the distance ends near 21 m, varying between runs because the animal moves.
+3. **Trail integrity:** run with `LIVING_SAY=1` and read the line saying whether the trail is pushed at 9 of 7,340 spots. That line is a cheap regression check after any change to the page or recorder.
+4. Only after those pass would I attempt a slow full walk, and only then glasses comfort.
+
+If I did not have an RTX Spark, I would first read `sender.js`, `life.js`, `stream.hpp`, and `check.mjs`, and run the static comparison script if it can run without the GPU. The report’s own warning makes a clean-checkout `setup.sh` run an important early test, not a final one.
+
+## 6. Where I first had to guess or jump ahead
+
+### First jump: the summary assumes vocabulary defined later
+
+> “The world was split by one question: does it ever change? What never changes is recorded once and read from a file. What moves comes 30 times in a second from the original web page, which runs beside the walk and draws nothing.”
+
+At this point “the world,” “the page,” and what is “recorded” are not defined. I guessed “plant and terrain geometry versus animals and effects,” and that “the page” is the JavaScript implementation of the walk. That turned out to be right, but only Section 1 defines page, copy, pair, and place. For a new reader, the glossary should come before or immediately with the summary.
+
+### The measurement’s scope is easy to overread
+
+> “At most about 5,200 of several hundred thousand copies move at the same time. This was measured before the design was chosen, and it decided the design.”
+
+I initially read “at most” as a global upper bound. The table is actually 17 sampled places, each observed for 2.5 seconds; the largest observed value is 5,187 at the Shore. “Several hundred thousand” is also not defined there; the loaded-copy counts later range up to about 451,000. This matters because the design rests on that number. I needed the sampling limitation and the denominator stated in the same paragraph.
+
+### The walkability formula is harder than the prose
+
+> “number = the larger one of  
+> the smaller one of the page’s own border  
+> the larger one of steepness above 40 degrees  
+> distance to the trail above 100 m  
+> water deeper than 55 cm”
+
+I interpreted the intended rule as: the visitor may stand where the page’s border allows it, the slope is not steeper than 40°, the trail is not more than 100 m away, and water is not deeper than 55 cm. But the formula’s nesting and the meaning of “steepness above 40 degrees” as a signed term are not clear. I had to jump to the prose sentence after the formula to recover the rule. A named predicate with units, sign convention, and an explicit `allowed = ...` expression would remove the guesswork.
+
+### Recording is presented as automatic, but no command flow is shown
+
+> “The first start records the walk, which takes about a minute.”
+
+Earlier, recording is described as `record.mjs` opening the page and taking 62 seconds with eight browsers. I had to guess whether `glasses.sh` invokes `record.mjs`, whether a missing `scenes/walk` triggers it, where the output goes, and how failure is handled. Given that `setup.sh` is untested from an empty folder, this is not a minor documentation gap.
+
+### The comparison paragraph’s residual count is ambiguous
+
+> “Compared only by their place on the ground, 66 are left at the flower. At twelve of the 27 places it is 0 or 14.”
+
+“Left” could mean “still apparently missing” or “still unmatched after projecting away height.” The surrounding text says the rest are moving; the later table names Wick, the ferry tree, the wheel cabins, water, and animals. I needed a clearer count chain: original unmatched → unmatched after ground-plane comparison → unmatched after accounting for moving parts → zero static plants missing. The number 14 is especially confusing until one realizes Wick has 14 parts.
+
+### Global maximum versus the tree at 964 m
+
+Section 6 says:
+
+> “The recording was right: the page gives this tree a radius of 7.3 meters.”
+
+Section 9 says:
+
+> “the largest radius in the recording is 8.1 meters.”
+
+That is not a contradiction—they are different objects—but the later statement reads like one. The reader needed “the largest radius anywhere is 8.1 m; the tree in this test is 7.3 m” at the first mention.
+
+### Rows for things with no recorded place are asserted, not explained
+
+> “Some things have no place in the recording at all: the sparks that gather around the visitor, and a giant that is seen as a hill on the horizon. They have rows of their own, which are empty until the page fills them.”
+
+I guessed that reserved place/mesh/row identifiers are allocated consistently between the sender and the native table. The preceding section explains how recorded parts get stable identities, but not how unrecorded dynamic parts get them, or what happens if their count changes. That identity mechanism is central to the protocol and needs a short explicit explanation.
+
+## 7. Figures I could not see
+
+All figures are unseen to me; I saw only captions and paths. That includes the evidence figures that carry much of the argument:
+
+- `_assets/luma-019-walk-herd.jpg`, `-herd-turns.jpg`, `-sparks.jpg`, `-animals.jpg`
+- `-hat.jpg`, `-shore.jpg`, `-all.jpg`, `-beside.jpg`
+- `-map.jpg`, `-trees-plan.png`, `-tree-stops.jpg`, `-coneback-stops.jpg`
+- `-light-forest.jpg`, `-light-snow.jpg`, `-light-dark.jpg`, `-flowers-wake.jpg`
+- the twelve chapter images `-walk-01` through `-walk-12`
+
+In particular, the “before/after” light comparisons, the walkability map, the tree plan, the tree-stop sequence, and the herd-stop sequence are visual evidence for claims that cannot be checked from the text alone. The captions give colors and interpretations but no scale, axes, legend values, or measurable annotations in the text. For a reader without the rendered images, those figures need meaningful alt text or a small accompanying data table; otherwise they function as assertions.

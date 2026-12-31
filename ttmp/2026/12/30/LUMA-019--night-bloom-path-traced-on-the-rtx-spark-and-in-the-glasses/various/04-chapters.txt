@@ -1,0 +1,33 @@
+light: 726 forms, 23278 copies, 3.3 million triangles, 35 MB
+  exported in 16.23 s
+  730 forms, 246310 copies, 45.5 million triangles, ready after 2.2 s
+  program ready after 2.8 s
+  160 paths for each of 1920 x 1200 pixels in 12.9 s, and the pen in 1.5 s
+forest: 606 forms, 11590 copies, 4.4 million triangles, 75 MB
+  exported in 17.72 s
+  610 forms, 311892 copies, 53.5 million triangles, ready after 2.0 s
+  program ready after 2.7 s
+  160 paths for each of 1920 x 1200 pixels in 13.5 s, and the pen in 2.0 s
+water: 273 forms, 19168 copies, 2.6 million triangles, 18 MB
+  exported in 14.58 s
+  274 forms, 19868 copies, 16.5 million triangles, ready after 0.8 s
+  program ready after 2.8 s
+  160 paths for each of 1920 x 1200 pixels in 9.4 s, and the pen in 0.7 s
+bones: 529 forms, 25966 copies, 4.4 million triangles, 34 MB
+  exported in 15.36 s
+  533 forms, 255849 copies, 52.5 million triangles, ready after 1.7 s
+  program ready after 2.4 s
+  160 paths for each of 1920 x 1200 pixels in 17.2 s, and the pen in 1.5 s
+flower: 411 forms with 17.6 MB, 30716 copies with 3.1 MB, sun [0.25, 0.45, -0.86] power 0.4126779555299176, water 0, not written 0: []
+light: 726 forms with 32.4 MB, 23278 copies with 2.3 MB, sun [0.19, 0.09, -0.98] power 0.9182221892063163, water 0, not written 1: ['colours for single corners of sheet']
+forest: 606 forms with 73.4 MB, 11590 copies with 1.2 MB, sun [0.17, 0.72, -0.67] power 1.0309213943139728, water 0, not written 0: []
+water: 273 forms with 16.4 MB, 19168 copies with 1.9 MB, sun [0.67, 0.31, -0.67] power 1.0331121438044788, water 0, not written 0: []
+bones: 529 forms with 31.0 MB, 25966 copies with 2.6 MB, sun [0.26, 0.14, -0.96] power 0.9731074296173119, water 0, not written 0: []
+79 uniforms, 52 differ between the places: ['c_sky', 'c_haze', 'c_sun', 'c_far', 'c_cliff', 'c_range', 'c_ridge', 'c_dark', 'c_ink', 'c_bark', 'c_barkHi', 'c_lawn', 'c_turf', 'c_under', 'c_deep', 'c_moss', 'c_mint', 'c_water', 'c_foam', 'c_stone', 'c_slate', 'c_wood', 'c_stain', 'c_petal', 'c_flower', 'c_red', 'c_wine', 'c_straw', 'c_light', 'time', 'mist', 'wind', 'sunDir', 'eye', 'lamps', 'lampHues', 'lampColor', 'tread', 'skySeed', 'sunPower', 'sunHue', 'shadeHue', 'dusk', 'halo', 'leafy', 'clouds', 'canopy', 'ridgeAt', 'sunView', 'focus', 'skyline', 'rise']
+forms by content, one place after the other:
+  light: 726 forms, 458 of them new with 25.4 MB; 2533 copies that the page moves or draws one by one
+  forest: 606 forms, 457 of them new with 55.3 MB; 1703 copies that the page moves or draws one by one
+  water: 273 forms, 226 of them new with 13.6 MB; 3104 copies that the page moves or draws one by one
+  bones: 529 forms, 475 of them new with 29.1 MB; 292 copies that the page moves or draws one by one
+  flower: 411 forms, 395 of them new with 16.4 MB; 184 copies that the page moves or draws one by one
+  together 2011 forms, 140 MB

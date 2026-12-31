@@ -1,0 +1,64 @@
+//LIGHT
+// Pictures: one call adds one path to every pixel, or draws one layer of ink over the finished light.
+layout(binding=1,rgba32f) uniform image2D sum_;       // all light, and how many paths
+layout(binding=2,rgba32f) uniform image2D first_;     // what the middle of each pixel sees: the normal, and the number of the copy
+layout(binding=3,rgba32f) uniform image2D inked_;
+
+// #region ink
+// The drawing. The pen of the page, but the light that it answers to has been traced: strokes stand where little of it arrives.
+struct Look_{bool any_,land;float t;uint id;vec3 n,p;vec2 at;};
+Look_ peek(vec2 u){
+  Look_ l;l.land=false;vec3 d=normalize(spin(set_.turn,vec3(u,-1.)));Seen s;l.any_=nearest(eye,d,.002,400.,s);l.t=l.any_?s.t:1e4;l.id=0u;l.n=-d;l.p=eye+d*l.t;l.at=vec2(0.);
+  if(WATER>-900.&&d.y<-1e-5){float w=(WATER-eye.y)/d.y;if(w<l.t){l.any_=true;l.t=w;l.id=0xffffffu;l.n=vec3(0.,1.,0.);l.p=eye+d*w;return l;}}
+  if(l.any_){Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 w=vec3(1.-s.b.x-s.b.y,s.b);Corner A=f.corners.v[i.x],B=f.corners.v[i.y],C=f.corners.v[i.z];
+    vec3 c0=vec3(c.a.x,c.b.x,c.c.x),c1=vec3(c.a.y,c.b.y,c.c.y),c2=vec3(c.a.z,c.b.z,c.c.z);l.n=normalize(mat3(cross(c1,c2),cross(c2,c0),cross(c0,c1))*(A.n*w.x+B.n*w.y+C.n*w.z)+1e-9);if(dot(l.n,d)>0.)l.n=-l.n;l.id=s.copy_+1u;l.land=f.land==1u;l.at=A.at*w.x+B.at*w.y+C.at*w.z;}
+  return l;
+}
+vec3 lightAt(ivec2 g){vec4 v=imageLoad(sum_,g);return v.rgb/max(v.a,1.);}
+void draw(ivec2 g,ivec2 z){
+  vec2 to=tan(set_.wide*.5)*vec2(1.,-float(z.y)/float(z.x)),pixel=2./vec2(z)*to,at=(vec2(g)+.5+(r2()-.5)*1.2)/vec2(z)*2.-1.,u=at*to;float unit=float(z.y)/1200.;GAP=6.5*unit;
+  vec3 L=lightAt(g),d=normalize(spin(set_.turn,vec3(u,-1.)));Look_ me=peek(u);vec4 was=set_.frame==0u?vec4(0.):imageLoad(inked_,g);
+  // Outlines: another thing, or the same one much nearer or turned away. Only the nearer side is drawn on.
+  float line=0.,crease=0.,thick=2.0*unit*(.7+.6*noise(vec2(me.at.x*7.+me.p.x*2.,me.at.y*7.+me.p.z*2.)))*mix(1.3,.6,smoothstep(3.,26.,me.t));Look_ r=me,l=me,up=me,low=me;
+  for(int i=0;i<8;i++){float a=float(i)*.7854;Look_ o=peek(u+vec2(cos(a),sin(a))*thick*pixel);if(i==0)r=o;if(i==2)up=o;if(i==4)l=o;if(i==6)low=o;if(!me.any_)continue;
+    if(o.id!=me.id&&!(o.land&&me.land)){if(o.t>me.t)line+=.8;}
+    else{float gap_=abs(dot(me.n,o.p-me.p))/(.02+me.t*.012);line+=smoothstep(.8,2.2,gap_)*step(me.t,o.t);crease+=smoothstep(.10,.42,1.-dot(me.n,o.n));}
+  }
+  if(!me.any_||me.id==0xffffffu){imageStore(inked_,g,was+vec4(L,1.));return;}
+  Seen s;nearest(eye,d,.002,400.,s);Skin m=skin(s,d,me.t*perPixel);float shining=clamp(lum(m.light)*2.5,0.,1.);
+  // How much light arrives here, without the colour of the surface. A few pixels of the same thing around this one are asked as well, so that a tone has a clean edge.
+  vec3 body=max(m.color+m.through*.6,.012),E=vec3(0.);float many=0.;
+  for(int i=0;i<20;i++){vec2 w=r2();ivec2 q=g+ivec2(round(sqrt(w.x)*8.*unit*vec2(cos(6.2832*w.y),sin(6.2832*w.y))));if(i==0)q=g;if(any(lessThan(q,ivec2(0)))||any(greaterThanEqual(q,z)))continue;vec4 f=imageLoad(first_,q);if(i>0&&(uint(f.w)!=me.id||dot(f.xyz,me.n)<.85))continue;E+=lightAt(q);many+=1.;}
+  E=E/max(many,1.)/body;float e=max(lum(E),1e-4),x=log2(e*set_.light)+3.2;                                       // 0: hardly any light, 4: a lamp stands close by
+  // Few tones instead of all of them, and the colours of the painter: his colour for the shade where it is dark, his colour for the light where it is bright.
+  float k=clamp(x/1.25,0.,4.),tone_=floor(k)+smoothstep(.38,.62,fract(k)),flat__=exp2((tone_-.15)*1.25-3.2)/set_.light;
+  vec3 hue=mix(vec3(1.),E/e,.62),c=mix(m.shade*1.5+m.tint*.12,m.tint,smoothstep(.6,2.6,x))*hue*max(flat__,.17/set_.light);
+  float veil=veiled(d,me.t);c=mix(mix(L,c,.72),L,max(shining,veil));
+  // Strokes, denser where it is darker. They follow the form, and across the ground they lie flat.
+  float t=1.-smoothstep(.4,2.9,x),mark=0.,wide=me.t*perPixel;if(me.t<60.&&shining<.5&&m.kind==0u&&min(min(r.id,l.id),min(up.id,low.id))==me.id&&max(max(r.id,l.id),max(up.id,low.id))==me.id){
+    float two=2.*thick;vec3 px=(r.p-l.p)/two,py=(up.p-low.p)/two;vec2 gu,gw,pace=vPace;float a,b;
+    if(m.look==6.||m.look==1.||m.look==16.){vec3 cu=vec3(.10,.55,.07),cw=vec3(.31,.06,.27);if(m.look!=6.){cu=vec3(.9,1.6,.7);cw=vec3(.8,-.3,.9);}a=dot(me.p,cu);b=dot(me.p,cw);gu=vec2(dot(px,cu),dot(py,cu));gw=vec2(dot(px,cw),dot(py,cw));pace=vec2(length(cu-dot(cu,me.n)*me.n),length(cw-dot(cw,me.n)*me.n));}
+    else{a=me.at.x+.03*sin(6.2832*me.at.y);b=me.at.y;gu=vec2(r.at.x-l.at.x,up.at.x-low.at.x)/two;gw=vec2(r.at.y-l.at.y,up.at.y-low.at.y)/two;if(max(abs(gw.x),abs(gw.y))*two>.4)gw=vec2(1e-3);}
+    if(m.look==2.||m.look==12.||m.look==5.||m.look==4.){float h=a;a=b;b=h;vec2 v=gu;gu=gw;gw=v;pace=pace.yx;}                    // along the length of a stem or a cap
+    float fu=inPixels(gu,pace.x,wide,1.,px,py),fw=inPixels(gw,pace.y,wide,1.,px,py),h=ruled(a,fu,b,fw),cover=.60*pow(t,1.25);mark=smoothstep(1.-cover-.10,1.-cover+.10,h)*step(.02,cover);
+    if(t>.72){float h2=ruled(b,fw,a,fu);mark=max(mark,.8*smoothstep(1.02-.55*(t-.72)/.28,1.12-.55*(t-.72)/.28,h2));}      // where hardly any light comes, a second row crosses the first
+  }
+  float afar=smoothstep(18.,75.,me.t);c=mix(c,mix(c*.30,c*c_ink*2.+c_ink*.25,.35),mark*.66*(1.-afar)*(1.-veil));
+  float w=clamp(max(line*.60,crease*.17),0.,1.)*(1.-.85*afar)*(1.-.25*shining)*(1.-.9*veil);if(m.kind==1u)w*=.7;
+  if(abs(vData.x-.033)<.004)w*=1.-.9*smoothstep(3.,10.,me.t);
+  c=mix(c,mix(c*.10,c_ink/set_.light,.45),w*.94);
+  if(any(isnan(c))||any(isinf(c)))c=L;imageStore(inked_,g,was+vec4(c,1.));
+}
+// #endregion
+
+void main(){
+  take();
+  ivec2 g=ivec2(gl_GlobalInvocationID.xy),z=imageSize(sum_);if(g.x>=z.x||g.y>=z.y)return;
+  seed=mixed(uint(g.x)+uint(g.y)*8192u,set_.frame+set_.drawing*100003u);
+  if(set_.drawing==1u){draw(g,z);return;}
+  if(set_.frame==0u){Look_ l=peek(((vec2(g)+.5)/vec2(z)*2.-1.)*tan(set_.wide*.5)*vec2(1.,-float(z.y)/float(z.x)));imageStore(first_,g,vec4(l.n,float(l.id)));}
+  vec2 j=r2(),tent=vec2(j.x<.5?sqrt(2.*j.x)-1.:1.-sqrt(2.-2.*j.x),j.y<.5?sqrt(2.*j.y)-1.:1.-sqrt(2.-2.*j.y))*.8;      // soft edges
+  vec2 u=((vec2(g)+.5+tent)/vec2(z)*2.-1.)*tan(set_.wide*.5)*vec2(1.,-float(z.y)/float(z.x));
+  First none;vec3 L=follow(eye,normalize(spin(set_.turn,vec3(u,-1.))),10,false,none);
+  vec4 was=set_.frame==0u?vec4(0.):imageLoad(sum_,g);imageStore(sum_,g,was+vec4(L,1.));
+}

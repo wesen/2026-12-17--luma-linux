@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Bloom, path traced</title>
+<style>
+  :root { color-scheme: dark; --ink: #ece6f5; --dim: #9c92b8; --line: #3a3158; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: 1fr auto; background: #07050d; color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  #frame { position: relative; overflow: hidden; min-height: 0; touch-action: none; cursor: ew-resize; }
+  #frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+  #over { clip-path: inset(0 calc(100% - var(--at, 50%)) 0 0); }
+  #edge { position: absolute; top: 0; bottom: 0; left: var(--at, 50%); width: 2px; margin-left: -1px; background: #fff; opacity: .8; pointer-events: none; }
+  #edge::after { content: ""; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; border: 2px solid #fff; background: #0008; }
+  .name { position: absolute; top: 14px; padding: 4px 10px; border-radius: 4px; background: #07050dcc; pointer-events: none; }
+  #left { left: 14px; } #right { right: 14px; }
+  footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; border-top: 1px solid var(--line); }
+  button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  select { font: inherit; color: var(--ink); background: #150f26; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; } select:focus-visible { outline: 2px solid #ff86c8; outline-offset: 2px; }
+  footer a { color: #150f26; background: #ff9fd2; border-radius: 4px; padding: 7px 12px; text-decoration: none; font-weight: 600; } footer a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  button:hover { border-color: var(--dim); } button:focus-visible { outline: 2px solid #ff86c8; outline-offset: 2px; }
+  button[aria-pressed=true] { background: var(--ink); color: #150f26; border-color: var(--ink); }
+  #said { color: var(--dim); margin-left: auto; }
+</style>
+<div id="frame"><img id="under" alt="" draggable="false"><img id="over" alt="" draggable="false"><div id="edge"></div><span class="name" id="left"></span><span class="name" id="right"></span></div>
+<footer><a href="/live">Walk through the flower, live</a><a href="/gallery">Gallery</a><span id="places" role="group" aria-label="Place"></span><label>Left <select id="a"></select></label><label>Right <select id="b"></select></label><button id="only">Right one only</button><button id="full">Full screen</button><span id="said"></span></footer>
+<script>
+const $ = id => document.getElementById(id), frame = $('frame'); let list = [], now = null, at = 50, alone = false
+const put = x => { at = Math.min(100, Math.max(0, x)); frame.style.setProperty('--at', (alone ? 0 : at) + '%') }
+const KINDS = { today: 'Today', traced: 'Path traced', comic: 'Comic, lit by path tracing' }
+for (const [id, usual] of [['a', 'today'], ['b', 'comic']]) { $(id).replaceChildren(...Object.entries(KINDS).map(([k, t]) => new Option(t, k))); $(id).value = usual; $(id).onchange = () => now && show(now) }
+const from = (one, k) => k === 'today' ? `/scenes/${one.scene}/before.png?${one.before}` : `/out/${one.name}${k === 'comic' ? '-comic' : ''}.png?${one.made}`
+const show = one => {
+  now = one; const a = $('a').value, b = $('b').value; $('over').src = from(one, a); $('under').src = from(one, b); $('left').textContent = $('over').alt = KINDS[a]; $('right').textContent = $('under').alt = KINDS[b]
+  $('said').textContent = `Made at ${new Date(one.made).toLocaleTimeString()}. Drag to compare. New pictures appear by themselves.`
+  for (const b of $('places').children) b.setAttribute('aria-pressed', b.dataset.name === one.name)
+}
+const ask = async () => {
+  try {
+    const got = await (await fetch('/list.json')).json(); if (JSON.stringify(got) === JSON.stringify(list)) return
+    list = got; $('places').replaceChildren(...list.map(one => { const b = document.createElement('button'); b.textContent = one.title; b.dataset.name = one.name; b.onclick = () => show(one); b.style.marginRight = '6px'; return b }))
+    const same = list.find(o => o.name === now?.name) ?? list[0]; if (same) show(same)
+  } catch { $('said').textContent = 'The server has stopped: node show.mjs' }
+}
+const drag = e => { if (e.buttons || e.type === 'pointerdown') { const r = frame.getBoundingClientRect(); put((e.clientX - r.left) / r.width * 100) } }
+frame.addEventListener('pointerdown', drag); frame.addEventListener('pointermove', drag)
+$('only').onclick = () => { alone = !alone; $('only').textContent = alone ? 'Compare' : 'Right one only'; $('edge').hidden = $('left').hidden = $('right').hidden = alone; put(at) }
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : frame.requestFullscreen()
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') put(at - 4); if (e.key === 'ArrowRight') put(at + 4) })
+put(50); ask(); setInterval(ask, 2000)
+</script>
+</html>

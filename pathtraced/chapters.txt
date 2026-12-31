@@ -1,0 +1,21 @@
+# The light of each chapter of the walk. Only the path tracer reads this. How to change it: README.md, "The light of a chapter".
+# sun: how strong   disc: how large the sun is, in degrees (large: soft shadows)   sky: how much light the sky sheds   mist: how much the air scatters   air: how much of the page's haze lies over what is far
+# glow: lamps and caps   exposure: how bright the picture is   night: 1 is the blue light and the dark sky of the bloom, 0 is day   wet: how damp the ground is   waves: how much the water moves (1: as in the bloom)   light: how soon the pen draws strokes (small: more of them)
+# shade: how much of the painter's own color for shade counts, .5 without a word, 1 for the blue shadows on snow   cups: how much the pale cups with a lamp in them shine through, 0 without a word
+hollow     sun=30  disc=3   sky=7   mist=.004 air=.8  glow=4   exposure=1.3 night=0  wet=1  light=1.2 grass=1  motes=1 waves=1
+gorge      sun=7   disc=1.5 sky=.75 mist=.004 air=.85 glow=4   exposure=1   night=0  wet=.4 light=.8  grass=1  motes=.3 waves=1
+pasture    sun=8   disc=1   sky=.5  mist=.001 air=.7  glow=4   exposure=1   night=0  wet=0  light=.8  grass=1  motes=0 waves=1
+cathedral  sun=6   disc=1   sky=2  mist=.006 air=.8  glow=4   exposure=1.2   night=0  wet=.3 light=.8  grass=1  motes=.3 waves=1
+gardens    sun=4.8 disc=1   sky=.55 mist=.001 air=1   glow=4   exposure=1   night=0  wet=0  light=.9  grass=1  motes=0 waves=1
+shallows   sun=3.6 disc=1.5 sky=.45 mist=.001 air=1   glow=4   exposure=1   night=0  wet=0  light=1   grass=0  motes=0 waves=0.35
+white      sun=7   disc=1   sky=1.1 mist=.001 air=1   glow=4   exposure=1   night=0  wet=0  light=1.8  grass=0  motes=0 waves=1 shade=1
+basin      sun=7   disc=1.5 sky=1.2 mist=.002 air=1   glow=4   exposure=1   night=0  wet=0  light=2  grass=.6 motes=0 waves=1
+dark       sun=40  disc=3   sky=4   mist=.012 air=1   glow=5   exposure=1.2 night=0  wet=1  light=1.2 grass=0  motes=.5 waves=1 cups=.9
+bloom      sun=3   disc=4.3087 sky=2.1 mist=.008 air=0 glow=3  exposure=1.4 night=1  wet=1  light=1   grass=1  motes=1 waves=1
+ladder     sun=14  disc=3   sky=6   mist=.0008 air=.7 glow=4   exposure=1.1 night=0  wet=.5 light=1   grass=1  motes=.5 waves=1
+shore      sun=6   disc=2   sky=.9  mist=.001 air=1   glow=4   exposure=1.2 night=0  wet=0  light=1   grass=0  motes=.3 waves=1
+# Where the light goes from one chapter into the next, in meters. Without such a line it goes as slowly as the plants do. Only walks look at this.
+between    dark bloom from=2782 to=2812
+between    bloom ladder from=3150 to=3205
+between    pasture cathedral from=625 to=675
+between    basin dark from=2395 to=2500

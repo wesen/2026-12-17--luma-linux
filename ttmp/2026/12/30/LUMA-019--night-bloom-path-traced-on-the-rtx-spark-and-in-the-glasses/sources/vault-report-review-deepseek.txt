@@ -1,0 +1,202 @@
+I read the draft only: I did not run the repository, and none of the linked images were rendered for me. So this is a cold-read review of the text, not a verification of the implementation.
+
+## 1. What problem it solves, and how
+
+The original Long Waking is authored in JavaScript and painted by the browser with ink strokes. It already works as a walking world, including on the lightweight GPU and in the glasses. LUMA-019 asks a second, harder question: can the same world be rendered natively by following light through real triangles on the RTX chip, while keeping the page as the author, preserving the drawn look, and remaining comfortable in stereo VR as the head and walker move?
+
+The answer has four main pieces:
+
+1. **Keep one source of truth.** Export finished triangles and copies from the page, and cut the page’s own shader text out for the native material painter. The page remains the author; the native renderer does not grow a second, drifting set of plant rules.
+2. **Separate light from paint.** Path tracing decides where light arrives. The ink pass then uses that light together with the page’s surface coordinates to place outlines, tone steps, and strokes on the surface rather than on the screen.
+3. **Make one cheap path usable.** Trace one path per eye at half resolution, remove the noise and upscale with DLSS Ray Reconstruction, then add ink, glare, and tone mapping.
+4. **Decouple drawing from display.** A finished stereo pair is reprojected to the current head pose by the display thread for each glasses refresh. The display thread learns the actual display beat and aims at when the picture will be seen, not when it starts drawing.
+
+For walking, the key architectural choice is to record the deterministic world once rather than build a live page-to-native protocol. The page’s plants depend only on their square’s coordinates, so the same square can be reconstructed from a file. The native program then streams nearby recorded squares around the walker and culls, fades, and level-of-details them on the GPU.
+
+## 2. Normal use, traced end to end
+
+For a chapter-by-chapter viewing session or the simulated walk:
+
+1. The tools export forms, plants, land, landmarks, and copies from the page and extract the material-painting code from the page shaders.
+2. For the continuous walk, `record.mjs` walks the page along the trail, waits for growth, and records each square once. The result is a file rather than a live conversation with the page.
+3. The native program starts. The loader thread watches the walker’s position and brings in nearby pieces, nearest first, dropping pieces farther than its margin. The painter takes over completed pieces between pictures.
+4. Before each stereo pair, a GPU pass walks every instance row: computes distance, chooses near/far/distant form with hysteresis, fades instances at the view edge, removes grass tufts whose private dice exceed the current distance density, applies wind lean, and writes instance data for the ray-tracing tree.
+5. The chip traces one path per pixel per eye into a half-size noisy image and also writes clean guides such as normals and depth. DLSS Ray Reconstruction turns these into a clean, larger image. The ink pass and glare are applied, and the result is tone-mapped.
+6. The display thread predicts the head pose at the moment of the next refresh, reprojects the finished pair using its depth, and presents it at the matched display refresh.
+
+In the glasses, the same pipeline is described for the chapter views, including switching chapters without restarting the process. For the 530-meter walk, this pipeline has only been exercised in a laptop window with a simulated head, not yet in the glasses.
+
+## 3. A failure trace: jitter during rapid head turns
+
+The user’s report was: “it jitters a bit when i move my head rapidly”.
+
+The failure is in the timing between the painter and the display:
+
+1. A pair takes roughly 22 ms or more to draw; the glasses refresh every 16.7 ms. Showing only the pair as it finishes would make the world lag the head.
+2. The program already reprojects the finished pair to the current head pose, so lag alone is not the problem. The program was aiming at an invented constant: “20 ms ahead”.
+3. That aim was wrong by a variable amount. In a fast turn, the picture could be seen 35 to 51 ms after the intended moment. At 150 degrees in a second, tens of milliseconds correspond to several degrees of error.
+4. A constant orientation error would feel like a stable lag. A changing error from frame to frame is jitter.
+5. The fix was to ask the display when the picture actually appeared, using `VK_KHR_present_id` and `VK_KHR_present_wait`, learn the refresh beat, aim at the middle of the next refresh, and start the correction early enough for the desktop to accept the pair. The reprojection itself took about 1.7 ms, so it was not blocked behind drawing.
+6. After warm-up, the reported error fell from 35–51 ms to 0.1–0.4 ms relative to the intended display moment. The wearer’s response was “very good.” The report also records a separate improvement in late refreshes from 1.8 to 0.3 in two seconds after starting the correction 9 ms earlier.
+
+A second failure in the same family is the canyon-mouth flash: blending a lighting *factor* between chapters while the page also raises its own moon brightness made the two corrections multiply. Blending arriving light instead fixed it. Both failures are the same conceptual bug: two owners for one quantity, once in color and once in time.
+
+## 4. What actually ran, and what remains proposed
+
+**Ran, with evidence described in the draft:**
+
+- Charger/power measurements and clock, power, ray-tracing, and DLSS timings on the RTX Spark laptop.
+- Export of the great flower and other chapters; still path-traced images at 700 paths per pixel for 17 places.
+- Shader extraction from the page; still renderer; live half-resolution path tracing plus DLSS plus ink in a window with a simulated head.
+- First picture shown in the glasses; reprojection test with head movement; per-chapter glasses views; display-beat measurement in the glasses.
+- Chapter hot-switching without restarting; the twelve chapters can be visited one at a time in the glasses.
+- Recording of the 530-meter Night Bloom stretch: 156 MB, 552 squares, about 37 seconds to record.
+- A continuous simulated walk in a laptop window, tested at up to 9 m/s, with frame rates around 24–27 pairs/s in most places and 18–21 in the thicket. The earlier flower measurement was 41–49 pairs/s, or about 22 ms per pair.
+
+**Not yet done or only proposed:**
+
+- Nobody has worn the continuous 530-meter walk in the glasses. The window timing cannot be transferred to glasses timing because the desktop competes for refreshes.
+- The other eleven chapters have not been recorded as a continuous walk or checked at their boundaries in the same way as the canyon.
+- Animals remain mostly frozen by the recording. Wind, water, spores, and newly added jellyfish drift move; other animals, story, and sound are absent.
+- The 40-pairs-per-second target everywhere is not met in the window. Thermal behavior over half an hour is unknown; only a two-minute 81 °C observation is given.
+- Collision and trail limits are incomplete: one can apparently walk through a tree, and the “26 meters from the trail” boundary is not clearly enforced.
+- Forest sun shafts through `canopySun()` are not yet visible as clear shafts.
+- Some plants that self-glow in the page, such as white trumpets and forest ferns, are too dark with traced light.
+- `setup.sh` has not been tested from an empty folder.
+- The branch has not been pushed.
+
+## 5. What I would try first
+
+Start with the report’s own check, but treat setup as the first risk because it is explicitly untested from a clean folder.
+
+1. Confirm the 5 A charger is connected; otherwise all timings are misleading.
+2. Run the documented command:
+   ```sh
+   cd /home/manuel/code/wesen/2026-12-17--luma-linux/pathtraced
+   ./glasses.sh walk sim=1 window=1 stroll=4.8
+   ```
+3. Watch whether the first run records the walk, whether the window opens in the Dark, and whether the canyon-mouth transition changes light without a flash.
+4. Watch the periodic line for the last field: `0 times something came late`. I would also want the meanings of the other fields before treating the line as a health check.
+5. If that works, I would next try the glasses with one recorded chapter and inspect the real display-timing log before attempting the continuous walk. I would also run the cheap deterministic check described in the report: visit the same square from two directions and compare it, and reconcile the recorded flower count against the exported scene.
+
+## 6. Where I had to guess or jump ahead
+
+These are in roughly the order I met them.
+
+1. **“pair” and “the first place that was built” arrive before their definitions.**
+   > “One path of light for each pixel at half the size, cleaned by a neural network (DLSS Ray Reconstruction), is enough for 41 to 49 pairs of pictures in a second at the first place that was built.”
+
+   I took “pair” to mean one left-eye and one right-eye image, and “the first place” to mean the great flower, because later the report says the flower was the first place exported and that one pair there takes about 22 ms. A small glossary up front for *picture*, *pair*, and *frame* would remove that guess.
+
+2. **The form and copy layouts are given as counts and words without a key.**
+   > “23 for each corner: place, normal, where along and across the plant it lies, marks, three colors”
+
+   > “25: twelve for place, turn and size, the rest for marks and colors”
+
+   I read “23” and “25” as per-vertex and per-instance attribute counts, but I do not know what “marks” are, how many numbers each field takes, or why the sum is 23. I needed a small data-layout table before these sentences.
+
+3. **Who creates the native grass copies?**
+   > “About 218,000 of the copies are tufts of grass and spores that the native program adds by itself.”
+
+   I initially took this to mean the native renderer generates extra instances outside the page export. Later, the recording contains “squares, with 112,638 copies,” and the GPU row pass decides whether each grass tuft survives. I could not tell whether grass is recorded from the page, generated natively, or both in different phases. This ambiguity returns when the flower count changes from 248,965 copies to 30,674 copies.
+
+4. **“Three faults” are not all failures of the motion-vector rule.**
+   > “Three faults came from breaking it.”
+
+   The next two paragraphs describe a wrong jitter sign and moving ripples/stars, which plausibly relate to temporal reprojection and “everything that moves has to say so.” The third, a 32-bit float collision, is a memory-safety bug and has nothing to do with that rule. I would either split the third under a new heading or say “two faults of temporal integration, and one unrelated precision bug.”
+
+5. **The floating-point sentinel explanation needs one more step.**
+   > “the result became 16,777,216, and that was read as the number of a surface that did not exist.”
+
+   I understand that rounding pushed a water material ID onto a reserved or invalid ID. I do not know why 16,777,215 was the water ID in the first place, which number is the sentinel, or why `16,777,216` means “does not exist” rather than just being a valid float. The practical lesson is clear, but the ID scheme is not.
+
+6. **“35 to 51 ms after the aim” is a signed timing error described as a time.**
+   > “The time that a picture is seen went from 35 to 51 ms after the aim down to .1 to .4 ms, once the first two seconds had passed.”
+
+   I interpreted this as: the pair was *seen* 35–51 ms later than the intended refresh, and after the fix only 0.1–0.4 ms later. The wording could also be read as the total latency after starting the aim. The next sentence has the same issue:
+
+   > “Beginning the correction 9 ms earlier than the longest one had taken lowered the late refreshes from 1.8 to .3 in two seconds.”
+
+   I took “the correction” to mean the warp/reprojection and “the longest one had taken” to mean the observed presentation delay, but those terms were not defined together before this point. A timing diagram with start, aim, present, and seen would help.
+
+7. **Wind is described per corner and then per form, followed by a contradiction about rebuilding the large tree.**
+   > “The page has two numbers for each corner that say how far the wind moves it. The export lays one straight line through all corners of a form”
+
+   I interpreted this as: the page stores per-vertex wind weights, but the export fits a per-form affine approximation, `still + lean * height`. That is plausible, but the text should say explicitly that the fit replaces per-corner motion.
+
+   More importantly, section 8 says:
+
+   > “A pass on the chip writes the new place of all 248,965 copies, and the large tree is stretched to fit. This takes .7 ms. Building the large tree anew would take 3.2 ms.”
+
+   while section 10 says:
+
+   > “The large tree is built anew for every pair now, because copies come and go all the time. This and the pass over the table take 2.4 to 4.9 ms.”
+
+   I inferred that section 8 describes the static/all-loaded prototype, while streaming requires a rebuild because active copies change constantly. The report should state that transition, otherwise these look like contradictory implementation claims.
+
+8. **The jellyfish aside is not anchored.**
+   > “at this place they are plants there, and only their threads sway. Their drifting is new, and they were liked, so it stayed.”
+
+   I took “at this place” to mean the Night Bloom and “new” to mean the native program adds drift that the page did not have. But “they are plants there” is surprising, and “they were liked” has no subject. A sentence naming the chapter and whether the drift is scripted or physical would settle it.
+
+9. **Chapter tuning parameters are shown before they are explained.**
+   > “One number for each chapter now says how soon it begins.”
+
+   “It” is unclear. I guessed it referred to the pen beginning to draw dense strokes, because the preceding paragraph is about rocks and snow being too dark from too many strokes. The chapter line also contains unexplained fields such as `glow=4` and `night=0`. I needed a parameter table or a short glossary.
+
+10. **The forest `canopySun()` mechanism is the hardest technical passage to reconstruct.**
+    > “Every point in the mist asks it as well, moved along the direction of the sun to the ground first, so a shaft of light would have to stand exactly on its fleck. No clear shaft can be seen yet, though the page paints one there.”
+
+    I understood the intent: the page paints sunlight flecks on the ground instead of modeling gaps in crowns, so native tracing projects a mist point back to the ground and asks whether that ground point is sunlit. But the sentence appears to say this *would* make a shaft line up with a fleck, while the result is that no clear shaft exists. I also do not know how the native program “asks” a JavaScript page function: was the function extracted from shader text, ported, or reimplemented? This needs a short diagram or pseudo-call.
+
+11. **The recording table mixes counts and sizes in a way that is easy to misread, and the flower copy count is never reconciled.**
+    The row “landmarks and animals, 14,835 copies | 1,107 | 1.5” can be read as 1,107 copies or 1,107 landmarks/animals. I think it means 1,107 recorded landmarks/animals containing 14,835 copies, taking 1.5 MB, but the table needs clearer column labels.
+
+    Likewise:
+
+    > “Of 30,674 copies there, 85 were missing. Most of these move: 51 sparks, 19 seeds, and the parts of Wick, the small companion with the lamp.”
+
+    Earlier the flower had 415 forms and 248,965 copies. I eventually assumed 30,674 is the page-recorded copy count excluding the roughly 218,000 native grass/spore copies. That reconciliation should be stated immediately.
+
+12. **“Four things” followed by five bullets, and the grass allocator is opaque.**
+    > “A pass on the chip visits every row before each pair and decides four things:”
+
+    Five bullet outcomes follow: distance, form choice, edge fade, grass density, and wind/tree row. Also, “with 10 percent of patience” clearly means hysteresis, but that word is not used.
+
+    The allocator paragraph is the least reconstructable part of the walking design:
+
+    > “Patches of grass were planted again in many small steps while one walked, and each time a piece of another size left a hole. Four fixed steps, patches of 4 instead of 8 meters, and always taking the smallest hole that fits brought it down to between 360,000 and 480,000 rows in use.”
+
+    I guessed “fixed steps” meant fixed allocation-size classes and that “planted again” meant rows were reallocated as the walker moved. I still do not know whether the holes are in instance slots, spatial tiles, or grass patches. A simple before/after allocator example would be worth more than the paragraph.
+
+13. **Chapter blending assumes a spatial model the report never states directly.**
+    > “The chapter called The Dark needs a strong factor for its weak moon: 40, against 3 in the Night Bloom. Between the two, the factor was mixed.”
+
+    > “Now the program mixes how much light arrives in each of the two chapters, and works out the factor from that.”
+
+    I inferred that chapters sit next to each other along the trail and that some spatial zone blends their lighting. That should be stated before the failure, ideally on the map figure or beside the chapter configuration. Otherwise “between the two chapters” has no geometry.
+
+14. **The self-check has an unclear start position and log fields.**
+    > “The first start records the walk, which takes less than a minute. Then a window opens in the Dark, and the picture moves along the trail by itself at the speed of a runner.”
+
+    Then the reader is told to watch “The mouth of the canyon, after a few seconds” and later a line at 2,872 m. I needed the start distance, direction, and whether the recording already exists on later starts. Also:
+
+    > “At 2872 m, 519000 rows, 463000 in use, 0 changes wait, 0 times something came late.”
+
+    I cannot parse “0 changes wait” without a field key. And “One stays within 26 meters of the trail, and nothing stops one from walking through a tree” leaves unclear whether 26 meters is enforced by the program, a property of the loader, or a convention.
+
+## 7. Unseen figures and sources
+
+By my count the draft links 45 images under `_assets/`, and none were visible to me. I therefore cannot verify any claim whose evidence is primarily visual. The most load-bearing unseen figures are:
+
+- `luma-019-beat.png` — the timing before/after display-beat tracking; central to the jitter fix.
+- `luma-019-jitter-sign.jpg` — which reprojection/jitter sign is correct.
+- `luma-019-shown-from-elsewhere.jpg` — the 23.2 to 3.4/255 reprojection error claim.
+- `luma-019-two-eyes.jpg` — the stereo disparity claim, 34 pixels at 4 m.
+- `luma-019-map.jpg` — the 44/95/190-meter loader regions and trail layout.
+- `luma-019-canyon-mouth.jpg` — the factor-mixing flash and its fix.
+- `luma-019-steps-mush.jpg`, `luma-019-close-mush.jpg`, `luma-019-steps-gate.jpg`, `luma-019-close-gate.jpg` — the noise, DLSS, and ink comparison.
+- `luma-019-four-chapters.jpg`, `luma-019-sun-alone.jpg`, `luma-019-page-and-traced.jpg`, `luma-019-rocks-and-snow.jpg` — the day-chapter double-counting diagnosis.
+- `luma-019-compare-page.jpg`, the interactive comparison; `luma-019-walk.jpg`; `luma-019-gallery-page.jpg`; and the `place-*` stills, including `place-mushrooms.jpg` and `place-{shell,gorge,lake,wheel,pangolins,cathedral,blossom,striders,heart,white,ribs,lantern,flower,tower,shore,lamps}.jpg`.
+
+Other unshown references that matter to a new developer are the diary, design document, reviews, measurements in `ttmp/2026/12/30/LUMA-019--night-bloom-path-traced-on-the-rtx-spark-and-in-the-glasses/`, and the related LUMA reports. Terms such as “Phase 2” and “Phase 3” in section 11 come from those unavailable documents, so that table row is not self-contained.
