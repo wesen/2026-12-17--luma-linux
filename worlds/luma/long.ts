@@ -21,7 +21,7 @@ const EARLY:Record<string, number> = {hollow: -3, dark: 74, bloom: 92, shore: 15
 export const END = LENGTH - 45
 const DEEP = .55, SIDES = 5                                   // one wades so deep, and climbs so far up the sides
 
-type Copy = {name:string, matrix:number[], self?:{at:{x:number, y:number, z:number}, heading?:number, goal?:unknown, light?:number, ready?:number}}
+type Copy = {name:string, matrix:number[], lines?:unknown[], self?:{at:{x:number, y:number, z:number}, heading?:number, goal?:unknown, light?:number, ready?:number}}
 type Home = Placed & {things:Thing[], solid:(x:number, z:number) => Iterable<[number, number, number]>, guests:Copy[]}
 /** What the page may want to hear about: where one is on the way, how the light is, and how fast one walks. */
 export type Moment = {meters:number, part:number, sky:Sky, breath:number, speed:number, water:number, far:number, story:Story, swarm:number}
@@ -53,7 +53,7 @@ export function long(front:T.Scene):Realm {
   function home(name:string, thing:unknown, more:{at:number[], radius?:number, palette:string, seed?:number, always?:boolean, see?:number, title?:string, tells?:Record<string, Partial<Page>>}) {
     const placed = stage.add(name, thing, more), all = things(placed.graph, ballOf(placed.meshes)).filter(t => t.page.id !== 'traveler' && t.page.id !== 'pin')
     for (const t of all) { const mine = more.tells?.[t.page.id]; if (mine) t.page = {...t.page, ...mine} }
-    const h = Object.assign(placed, {things: all, solid: solids({graph: placed.graph, high, title: more.title ?? '', positionsOf: cornersOf(placed.meshes)}), guests: placed.graph.find('traveler') as Copy[]}) as Home
+    const h = Object.assign(placed, {things: all, solid: solids({graph: placed.graph, high, title: more.title ?? '', positionsOf: cornersOf(placed.meshes)}), guests: (placed.graph.find('traveler') as Copy[]).filter(g => !g.lines?.length)}) as Home          // only the one without a body. The three who sit at the sea are travelers as well, and they stay where they are
     homes.push(h); byName.set(name, h); return h
   }
   function* build() {
