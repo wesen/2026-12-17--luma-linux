@@ -893,3 +893,55 @@ Basin and Thirty Doors have few pairs although their light is quick. Their lines
 ![Steps wake the flowers in the Dark](_assets/luma-019-25-flowers-wake.jpg)
 
 ![The forest: the page on the left, and two tries with more light from the sky](_assets/luma-019-27-forest-light.jpg)
+
+## Step 19: Speed again, a pull request, and a second report for the vault
+
+Two numbers in the table of Step 18 looked wrong, and they were. After a jump, the program loads for up to eight seconds, and six seconds were too short to measure.
+
+### Prompt Context
+**User prompt (verbatim):** "Create a PR. I pushed it already. And yes, write a detailed follow-up vault report to the vault and push it"
+
+### What I did
+- Measured all twelve stops again, ten seconds each, with nothing else on the chip, and took the middle one of the last three lines. This table replaces the one in Step 18:
+
+| Chapter | Pairs/s | Wind and tree, ms | Light, ms | DLSS, ms | Pen, ms | Copies |
+|---|---|---|---|---|---|---|
+| Hollow | 20 | 3.5 | 27.1 | 6.1 | 11.3 | 395,000 |
+| Gorge | 22 | 3.2 | 23.9 | 6.2 | 10.8 | 329,000 |
+| Pasture | 29 | 4.2 | 13.7 | 6.1 | 8.3 | 451,000 |
+| Forest | 19 | 3.8 | 29.1 | 6.3 | 11.6 | 421,000 |
+| Gardens | 22 | 3.8 | 21.7 | 6.3 | 10.4 | 433,000 |
+| Shallows | 34 | 1.7 | 12.9 | 6.4 | 6.6 | 29,000 |
+| White | 49 | .5 | 5.1 | 6.2 | 6.8 | 11,000 |
+| Basin | 28 | 2.3 | 17.8 | 6.1 | 8.3 | 232,000 |
+| Dark | 28 | 1.0 | 17.6 | 6.3 | 8.3 | 20,000 |
+| Night Bloom | 18 | 4.0 | 29.7 | 6.4 | 11.9 | 445,000 |
+| Thirty Doors | 30 | 3.6 | 11.5 | 6.4 | 8.0 | 384,000 |
+| Shore | 47 | .9 | 6.4 | 6.1 | 6.0 | 27,000 |
+
+- Pull request 7: https://github.com/wesen/2026-12-17--luma-linux/pull/7. `main` has 89 commits that the branch does not have. The merged version was built in a copy: 47 of 47 page tests pass, and 300 meters were recorded and walked.
+
+### What worked
+- The number of copies says little about the speed. The Dark has 20,000 copies and needs 17.6 ms for its light, Thirty Doors has 384,000 and needs 11.5.
+
+### What didn't work
+- The laptop was started again in the afternoon, and `/tmp` is in memory. All helper scripts and all pictures in full size were gone. The scripts came back out of the transcript of this session, and the pictures were taken again. Whatever a report needs should lie in the ticket.
+- **An animal can still be walked through in the first ten seconds.** I tried the commands of the report before publishing it. With `forward=4` at 456 m the walker reached the herd one second before the page was awake, and came out on the other side. With `forward=2` the animal stops them for almost 20 seconds, until it walks away. The recording knows where the animals stand at the start, so it could stop the visitor until the page takes over.
+- Some names in my draft came from looking at pictures and were wrong. `wonders.js` and `guide.js` say what the things are.
+
+### What I did for the report
+- `Projects/2026/12/31/PROJECT REPORT - LUMA-019 - A recorded world with a living page beside it.md` in the vault, with 28 pictures, pushed. The first report stays as it is.
+- Two figures are computed from the recording (`map.mjs`): where one may walk, and the trees at 964 m before and after the repair.
+- One review by DeepSeek. `sources/vault-followup-revision-notes.md` says what it changed.
+- Tried the very first start in a copy without any recording: it is made in 62 seconds, and the walk opens.
+
+### What warrants a second pair of eyes
+- Section 10 of the report, the five sentences that claim to hold for longer than this project.
+
+### What should be done in the future
+- Stop the visitor at animals from the first second on.
+- Wear the whole walk.
+
+### Code review instructions
+- Section 12 of the report has three checks with the numbers to expect.
+

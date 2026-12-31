@@ -77,4 +77,4 @@ Both eyes in the glasses, with nothing else on the chip: 41 to 49 pairs in a sec
 
 Suspected to be expensive: the pictures work out their noise anew for every bounce (walking takes it from a table, as the page does), and the mist is searched in 14 steps for each path that ends in it.
 
-The whole walk with its animals, in a window on the laptop: 11 to 50 pairs in a second, slowest in the forest, the gardens and the Night Bloom. The memory grows on a long walk, since forms of plants are never dropped: 13 GB on the graphics chip after 3.4 kilometers.
+The whole walk with its animals, in a window on the laptop: 18 to 49 pairs in a second when one stands still, slowest in the Night Bloom, the forest and the Hollow. The memory grows on a long walk, since forms of plants are never dropped: 13 GB on the graphics chip after 3.4 kilometers.

@@ -49,3 +49,7 @@ All twelve chapters can be walked in one piece, with living animals and Wick. On
 - /home/manuel/code/wesen/2026-12-17--luma-linux/pathtraced/life.js — The page beside the walk, without drawing
 - /home/manuel/code/wesen/2026-12-17--luma-linux/pathtraced/record.mjs — Records the whole walk
 - /home/manuel/code/wesen/2026-12-17--luma-linux/pathtraced/stream.hpp — Loads the walk, moves the animals, and says where one may walk
+
+## 2026-12-31
+
+Pull request 7, a second report for the vault with one review, and the speed measured again: 18 to 49 pairs in a second at the twelve stops.

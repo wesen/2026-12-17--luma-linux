@@ -31,3 +31,5 @@
 - [x] Wick and the animals move.
 - [ ] Sound, and the words of the story over the trail.
 - [ ] Forms of plants and things are never dropped, so the memory grows until all have been loaded. Give them back when nobody needs them.
+- [x] Pull request 7, and a second report for the vault.
+- [ ] Animals stop nobody in the first ten seconds, until the page is awake.
