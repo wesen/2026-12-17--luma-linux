@@ -12,13 +12,15 @@ const HERE = fileURLToPath(new URL('.', import.meta.url)), WEB = join(HERE, '../
 // How strong the page's sun is where the light of a chapter was set (chapters.txt).
 const SET = { hollow: 40, gorge: 142, pasture: 500, cathedral: 838, gardens: 1160, shallows: 1552, white: 1932, basin: 2200, dark: 2640, bloom: 3018, ladder: 3330, shore: 3500 }, powerAt = id => { const w = wayAt(SET[id]); return skyAt(toWay(w.x, w.z).part).sun[2].toFixed(4) }
 const light = () => Array.from({ length: Math.floor((to - from) / 2) + 1 }, (_, i) => { const w = wayAt(from + 2 * i), { part } = toWay(w.x, w.z), l = landsAt(part); return [from + 2 * i, l.a.id, l.b.id, l.t.toFixed(4), skyAt(part).sun[2].toFixed(4), powerAt(l.a.id), powerAt(l.b.id)].join(' ') }).join('\n') + '\n'
+// Where the keys N and B go: a place in every chapter from which one sees something at once.
+const STOPS = { hollow: 6, gorge: 142, pasture: 440, cathedral: 800, gardens: 1172, shallows: 1500, white: 1820, basin: 2275, dark: 2700, bloom: 2866, ladder: 3260, shore: 3610 }
 mkdirSync(dir, { recursive: true })
 
 if (!given.job) {
-  if (!given.only) for (const f of readdirSync(dir)) if (/\.(bin|new)$/.test(f)) rmSync(join(dir, f))
-  writeFileSync(join(dir, 'walk.txt'), light()); const jobs = (given.only ? given.only.split(',') : ['limit', 'things', ...Array.from({ length: parts }, (_, i) => 'part' + i)])
+  if (!given.only) for (const f of readdirSync(dir)) if (/\.(bin|new)$|^complete$/.test(f)) rmSync(join(dir, f))
+  writeFileSync(join(dir, 'walk.txt'), light()); writeFileSync(join(dir, 'stops.txt'), Object.entries(STOPS).filter(([, m]) => m >= from && m <= to).map(s => s.join(' ')).join('\n') + '\n'); const jobs = (given.only ? given.only.split(',') : ['limit', 'things', ...Array.from({ length: parts }, (_, i) => 'part' + i)])
   const all = await Promise.all(jobs.map(job => new Promise(done => { const p = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2), '--job', job], { stdio: ['ignore', 'inherit', 'inherit'] }); p.on('exit', code => done(code)) })))
-  const size = readdirSync(dir).filter(f => f.endsWith('.bin')).reduce((s, f) => s + statSync(join(dir, f)).size, 0); console.log(all.every(c => c === 0) ? `${dir}: ${from} to ${to} m, ${(size / 1e6).toFixed(0)} MB, ${seconds()}` : 'Something went wrong. The walk is not complete.'); process.exit(all.every(c => c === 0) ? 0 : 1)
+  const size = readdirSync(dir).filter(f => f.endsWith('.bin')).reduce((s, f) => s + statSync(join(dir, f)).size, 0); console.log(all.every(c => c === 0) ? `${dir}: ${from} to ${to} m, ${(size / 1e6).toFixed(0)} MB, ${seconds()}` : 'Something went wrong. The walk is not complete.'); if (all.every(c => c === 0) && !given.only) writeFileSync(join(dir, 'complete'), ''); process.exit(all.every(c => c === 0) ? 0 : 1)          // glasses.sh looks for this file
 }
 
 const job = given.job, out = openSync(join(dir, job + '.new'), 'w'), put = b => writeSync(out, b), words = (kind, ...arrays) => { const n = arrays.reduce((s, a) => s + a.byteLength, 0); put(Buffer.from(new Uint32Array([kind, n]).buffer)); for (const a of arrays) put(Buffer.from(a.buffer, a.byteOffset, a.byteLength)) }, close = () => { closeSync(out); renameSync(join(dir, job + '.new'), join(dir, job + '.bin')) }

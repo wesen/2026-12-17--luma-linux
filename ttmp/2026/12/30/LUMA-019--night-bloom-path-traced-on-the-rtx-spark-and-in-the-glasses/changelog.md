@@ -39,3 +39,13 @@ The Night Bloom can be walked from end to end: the page is recorded once, and th
 ## 2026-12-30
 
 Report for the vault, reviewed by DeepSeek. glasses.cpp can keep the steps of one picture (stages=1).
+
+## 2026-12-30
+
+All twelve chapters can be walked in one piece, with living animals and Wick. One may leave the trail, and trees, roots, walls, animals, slopes and deep water stop the walker. N and B jump between chapters. Forest, snow, dusk and the Dark have better light.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-12-17--luma-linux/pathtraced/life.js — The page beside the walk, without drawing
+- /home/manuel/code/wesen/2026-12-17--luma-linux/pathtraced/record.mjs — Records the whole walk
+- /home/manuel/code/wesen/2026-12-17--luma-linux/pathtraced/stream.hpp — Loads the walk, moves the animals, and says where one may walk

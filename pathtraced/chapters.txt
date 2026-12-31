@@ -16,4 +16,6 @@ ladder     sun=14  disc=3   sky=6   mist=.0008 air=.7 glow=4   exposure=1.1 nigh
 shore      sun=6   disc=2   sky=.9  mist=.001 air=1   glow=4   exposure=1.2 night=0  wet=0  light=1   grass=0  motes=.3 waves=1
 # Where the light goes from one chapter into the next, in meters. Without such a line it goes as slowly as the plants do. Only walks look at this.
 between    dark bloom from=2782 to=2812
+between    bloom ladder from=3150 to=3205
+between    pasture cathedral from=625 to=675
 between    basin dark from=2395 to=2500

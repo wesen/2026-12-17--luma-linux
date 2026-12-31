@@ -747,3 +747,149 @@ The whole afternoon is written up in one long report now, for somebody who knows
 
 ### Code review instructions
 - `sources/vault-report-v1.md` is the draft, `sources/vault-report-review-deepseek.txt` the review, `sources/vault-report-revision-notes.md` what changed.
+
+## Step 16: The animals live
+
+The herd grazes, birds fly over it, the porter carries its lamp through the forest, and Wick walks along and looks at the visitor. All of this is the page itself: it runs beside the walk, draws nothing, and says 30 times in a second which parts are somewhere else now.
+
+### Prompt Context
+**User prompt:** see Step 15 ("… Then do the animals and moving away from the paths and all 12 levels. Keep a detailed diary as you work and commit.")
+
+### What I did
+- Measured in the page what really moves (`moves.mjs`, 17 places, 2.5 seconds each): at most about 5,000 copies at once, near the sleeper at the shore. No form ever changes its shape, no part appears or disappears.
+- `living.mjs` and `life.js`: the page without drawing. Its own loop is stopped, and `land.step()` and `stage.tick()` are called 30 times in a second with the place of the visitor. One step takes 2 to 4 ms of the processor.
+- `living.hpp` listens. `live()` in `stream.hpp` moves every part evenly between two messages, 50 ms behind the page. A row of the table that belongs to an animal also keeps where it was in the picture before, since DLSS has to know this (`spotAt()` in `light.glsl`).
+- `sender.js`: every part of a place has a name now, place and mesh and row, so that both sides mean the same one. All 43 places are recorded, also those that are hidden at first.
+- Sparks and the hill on the horizon belong to no square. They have rows of their own that only the living page fills.
+
+### Why
+- The alternative was to record the motion for some seconds and to repeat it. That would have been simpler to run, but nobody would look at the visitor, Wick could not walk along, and the story would stand still. The measurement decided it: so little moves that sending it live is easy.
+
+### What worked
+- It ran at the first start. 30 steps in a second, 300 to 1,000 copies in each at the herd, and no browser is left when the program ends.
+- `check.mjs`: compared with the 27 places that had been exported one by one, no plant and no landmark is missing in the recording. What stands somewhere else is what moves: Wick (14 parts), sparks, animals, the cabins of the big wheel, the strokes of the upper waterfall, and the ferry, which walks with a blossoming tree on its deck. I had first written "only animals" here. Then I looked at where every one of these parts stands (`lost.mjs`), since blossoms and branches do not sound like animals.
+
+### What didn't work
+- The page stopped at the first step without drawing: it wants to know the direction in which the visitor looks, and I had only given it a place. My script hid the message at first.
+- At the shore, one stood **inside a hat**. This was the old question about the bands of color from 3,580 meters on. The page keeps an invisible traveler where the visitor is, so that animals notice somebody. The three people who sit at the sea are made of the same part, so the page moved them there as well, right into the visitor's head. This is a fault of the page and not of the export, and one can see it in the browser too. Repaired in `worlds/luma/long.ts` (6dc5407): only a traveler without a body goes along. All 47 tests of the page pass.
+
+### What I learned
+- One place showed the fault, 42 did not. A list of who is moved made it obvious at once, after two attempts to guess it from pictures.
+
+### What was tricky to build
+- The table of the native program changes in between two pictures, and the page speaks when it wants. So every part has three places: where it was in the last message, where it is in the newest one, and where it was drawn last. A part that jumps more than three meters is not moved evenly.
+
+### What warrants a second pair of eyes
+- `Stream::live()` and `Stream::put()`: the order in which rows are freed, filled and moved.
+- `BEHIND` (50 ms) is chosen and not measured. If the page is late by more, an animal stops for a moment.
+
+### What should be done in the future
+- Sound, and the words of the story over the trail. The page has both, and it runs already.
+- The page takes about ten seconds to wake up. Until then the animals stand still, and Wick is missing.
+
+### Code review instructions
+- `LIVING_SAY=1 ./glasses.sh at=pasture sim=1 window=1`: the page says every four seconds where Wick is and who is awake.
+
+![The herd, the porter, a strider, the pasture, the gourd mother, and Wick at the pond](_assets/luma-019-21-animals.jpg)
+
+![Wick in the forest](_assets/luma-019-22-wick-in-the-forest.jpg)
+
+![Inside of the hat, and the same place in the page after the repair](_assets/luma-019-23-the-hat.jpg)
+
+## Step 17: Away from the paths
+
+One may leave the trail now, up to a hundred meters. Trees, rocks, walls, animals, steep slopes and deep water stop the visitor, and nothing else does.
+
+### Prompt Context
+**User prompt:** see Step 15.
+
+### What I did
+- `record.mjs` is new. Eight browsers record the whole trail at the same time, and beside it in lines that are 55 meters apart. 3.7 kilometers take 62 seconds and 1.5 GB: 1,100,171 copies, 6,336 forms.
+- The recording also has: how wide trunks are, what of a landmark one cannot walk through, walls of dry stone, and a map with one number for every square meter that says whether one may stand there (66.7 hectares).
+- `keep()` in `stream.hpp` pushes the visitor out of trunks and lets them slide along slopes.
+
+### Why
+- The page lets one walk 8 to 96 meters to each side, as its places are composed. In some spots this is less than the 26 meters that I had allowed before, for example 14 to 18 in the Night Bloom. So its rule holds, and in addition one may go up every slope that is not steeper than 40 degrees.
+
+### What worked
+- Five walkers were sent straight away from the trail. One was stopped by the wall in the gardens after 9 meters, one by a slope in the forest after 14. The others were still walking after 26 to 34 meters when the test ended. Nothing came too late.
+- After the repairs below, six more: a giant tree, the herd, the porter and the herd at the shore each stopped the walker, one walked around the roots of a tree, and one ended at a slope.
+- The program now tries the whole trail when it starts: at 9 of 7,340 spots something pushes, by 46 centimeters at most (32 m). It says so if it is ever more than 80.
+
+### What didn't work
+- **Walls of dry stone had never been exported.** They stand in the gardens. The page has them in a list of their own, and I found it only when I looked for everything that one cannot walk through.
+- At first one could go up to a wall until it was a hand away from the eyes. Now half a meter stays free.
+- **One could walk into the trees.** The first five walks had met no large tree, and I had already written here that trees stop the visitor. A sixth walk, at 964 m, gave two black pictures. The page gives the giant trees a radius of 7 to 8 meters, and the recording has it. But `stop()` cut every radius to 3.8, because the search looked only into neighboring cells of 4 meters. Now a circle goes into every cell that it touches. The same fault held for large rocks.
+- Roots reach up to 3.4 meters farther than the circle of the page. `roots()` cuts the bark one meter above the ground and puts small circles along the cut.
+- **One could walk into the head of an animal.** The page has one circle of 1.7 meters for a coneback, and a coneback is 11 meters long and 4 wide (`reach.mjs`). `life.js` now measures conebacks and porters once, and gives them a row of circles from head to tail. Waders and the gourd mother keep the circle of the page, since one walks between their legs.
+
+### What warrants a second pair of eyes
+- Until the page is awake, about ten seconds after the start, animals stop nobody.
+- The 40 degrees and the 100 meters are chosen. Is it too much freedom somewhere, so that one sees the back of the scenery?
+
+### Code review instructions
+- `./glasses.sh sim=1 window=1 at=pasture turn=-90 forward=2`, and `m beside the trail` in the lines of the terminal.
+
+![Beside the trail in the pasture, in the Night Bloom and in the shallows, and a wall](_assets/luma-019-26-off-the-trail.jpg)
+
+![A tree that stops the walker, the way around the roots, and the herd](_assets/luma-019-28-trees-and-animals-stop.jpg)
+
+## Step 18: All twelve chapters
+
+The walk goes from the Hollow before dawn to the sunrise at the sea now, 3,670 meters in one piece. N and B jump from chapter to chapter. The light of four chapters is closer to the page than before.
+
+### Prompt Context
+**User prompt:** see Step 15.
+
+### What I did
+- Compared 61 places along the trail with the page, side by side, and then changed the light. Forest: more light from the sky, so that ferns are no longer black. Snow: the blue that the painter chose for shade (`shade=1`). The Dark: the pale cups shine through, like lampshades (`cups=.9`). Dusk at 2,400 to 2,540 m: blue instead of black.
+- `between` lines for two more borders, where the light of the next chapter came too early: pasture to forest, and Night Bloom to Thirty Doors.
+- Footsteps wake the small white flowers in the Dark, as in the page, and stay for a while in the snow.
+- N and B. Until everything at the new place has been loaded, one sees the old one, for six seconds at most. In the test, the old place was still there half a second after the key, and the new one was there five seconds later.
+- `./glasses.sh` without a word is the whole walk now. `at=bloom` begins in a chapter.
+
+### What worked
+- One walk from 3 to 3,365 meters in one go, at 13 meters a second, which is ten times as fast as somebody walks: 5.5 minutes, no fault, four times something came late. The chip had 82 degrees at most.
+- Single places, still pictures and the walk in the browser still work with the changed shader.
+
+Pairs in a second at the twelve places where N stops, in a window on the laptop, with animals. Each line is the last of about three, two seconds apart:
+
+| Chapter | Pairs/s | Light, ms | Pen, ms | Copies |
+|---|---|---|---|---|
+| Hollow | 19 | 26.7 | 11.8 | 395,000 |
+| Gorge | 22 | 23.9 | 10.5 | 329,000 |
+| Pasture | 28 | 14.8 | 8.9 | 450,000 |
+| Forest | 12 | 29.5 | 11.9 | 421,000 |
+| Gardens | 14 | 21.9 | 11.0 | 433,000 |
+| Shallows | 35 | 13.5 | 6.8 | 29,000 |
+| White | 50 | 4.6 | 6.4 | 11,000 |
+| Basin | 11 | 16.9 | 8.2 | 232,000 |
+| Dark | 25 | 17.7 | 9.0 | 20,000 |
+| Night Bloom | 17 | 32.8 | 12.5 | 443,000 |
+| Thirty Doors | 11 | 13.1 | 9.1 | 385,000 |
+| Shore | 47 | 6.2 | 5.8 | 27,000 |
+
+Basin and Thirty Doors have few pairs although their light is quick. Their lines may still contain the loading after the jump. This has to be measured again, standing still.
+
+### What didn't work
+- **The memory grows.** Pieces of land are given back when they are far behind, but forms of plants and things are not. On the long walk the graphics memory went from 2.1 to 12.9 GB. It ends when all 6,336 forms are there, and the laptop has 120 GB, so nothing breaks. It is on the list.
+- `check.mjs` first said that thousands of plants were missing. The page lets small plants sink into the ground at the edge of what one sees, so their height differs. Now only the place counts.
+- The first guess for the white cups was that their leaves glow too little, and the second that footsteps wake them. Both were wrong. Their material has no glow at all. In the page, the nearest lamps light them.
+
+### What warrants a second pair of eyes
+- The light was compared by eye, with one picture every 60 meters.
+- The window on the laptop counts about 27 late refreshes in two seconds, but it wants 120 in a second, and the glasses want 60. What the glasses do with 11 to 20 pairs in a second has to be seen in the glasses.
+
+### What should be done in the future
+- Speed. Suspected to be expensive: the giant trees and the thicket in the light pass, and the pen where many thin leaves overlap.
+- Walk through it in the glasses.
+
+### Code review instructions
+- `./glasses.sh sim=1 window=1`, then N eleven times.
+- `node check.mjs` compares the recording with the places that were exported one by one.
+
+![The whole walk, a picture every 60 meters](_assets/luma-019-24-all-twelve.jpg)
+
+![Steps wake the flowers in the Dark](_assets/luma-019-25-flowers-wake.jpg)
+
+![The forest: the page on the left, and two tries with more light from the sky](_assets/luma-019-27-forest-light.jpg)

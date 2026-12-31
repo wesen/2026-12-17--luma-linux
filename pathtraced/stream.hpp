@@ -42,7 +42,7 @@ struct Stream {
         const uint32_t *h = (const uint32_t *)(file + at), *u = h + 2; const float *v = (const float *)u; if (at + 8 + h[1] > length) { fprintf(stderr, "%s is cut off\n", name.c_str()); exit(1); } at += 8 + h[1];
         if (h[0] == 1) { if (!byId.emplace(idOf(u), shapes.size()).second) continue; Shape q; q.head = u + 2; q.nc = u[6]; q.nt = u[7]; q.corners = (const Corner *)(u + 12); q.triangles = u + 12 + q.nc * 23; shapes.push_back(q); }
         else if (h[0] == 2) { Plant p{v[1], {}, 0}; for (int l = 0; l < 3; l++) { int n = 0; for (int k = 0; k < 4; k++) { uint64_t id = idOf(u + 2 + 8 * l + 2 * k); p.form[l][k] = id ? shape(id) : NONE; if (id) n = k + 1; } p.rows = std::max(p.rows, n); } for (uint32_t k : p.form[0]) if (k != NONE) shapes[k].round = true; if (plants.size() <= base + u[0]) plants.resize(base + u[0] + 1); plants[base + u[0]] = p; }
-        else if (h[0] == 3) { if (again(u[0], v[3], v[4], 0)) continue; Piece p{3, v[3], v[4], v[5], v[6], v[7], u[8], v + 9, u + 9}; p.base = base; pieces.push_back(p); if (u[0] == 1 || u[0] == 2) for (uint32_t i = 0; i < p.many; i++) if (const float *r = p.rows + 16 * i; r[15] > 0) stop(r[3], r[11], r[15]); }
+        else if (h[0] == 3) { if (again(u[0], v[3], v[4], 0)) continue; Piece p{3, v[3], v[4], v[5], v[6], v[7], u[8], v + 9, u + 9}; p.base = base; pieces.push_back(p); if (u[0] == 1 || u[0] == 2) for (uint32_t i = 0; i < p.many; i++) if (const float *r = p.rows + 16 * i; r[15] > 0) { stop(r[3], r[11], r[15]); roots(base + ((const uint32_t *)r)[14], r); } }
         else if (h[0] == 4) { Piece p{4, u2i(u[1]) * v[3], u2i(u[2]) * v[3], (u2i(u[1]) + 1) * v[3], (u2i(u[2]) + 1) * v[3], u[0] ? 250.f : 62.f, 1, v + 6, u}; if (again(4 + u[0], p.x0, p.z0, 0)) continue; p.ring = u[0]; p.i = u2i(u[1]); p.j = u2i(u[2]); pieces.push_back(p); }
         else if (h[0] == 5) { bool wall = u[2] == NONE; if (wall && again(9, v[4], v[5], 0)) continue; uint32_t k = shape(idOf(u)); shapes[k].round = true; Piece p{5, v[4], v[5], v[4], v[5], v[6], u[8], v + 9, u + 9}; p.form = k; p.how = u[7]; if (!wall) { p.what = u[2] << 16 | u[3]; Sheet &q = sheets[p.what]; q.form = k; q.hidden = p.how; q.rows.resize(p.many); ofPlace[u[2]].push_back(pieces.size()); } pieces.push_back(p); }
         else if (h[0] == 6) { numbers.push_back({v[0], v[1], v[2], v[3], v + 4}); each = h[1] / 4 - 4; }
@@ -56,6 +56,9 @@ struct Stream {
     // Every fine piece of land carries 64 patches of grass.
     for (size_t i = 0, n = pieces.size(); i < n; i++) if (pieces[i].kind == 4 && !pieces[i].ring) for (int k = 0; k < 64; k++) { Piece g = pieces[i]; g.kind = 6; g.part = k; g.x0 += k % 8 * CELL; g.z0 += k / 8 * CELL; g.x1 = g.x0 + CELL; g.z1 = g.z0 + CELL; g.far_ = GRASS; pieces.push_back(g); }
     if (way.empty() || numbers.empty()) { fprintf(stderr, "the walk has no trail\n"); exit(1); }
+    // Is the trail free? Whoever follows it must not be pushed aside by more than a step.
+    float worst = 0, where = 0; int pushed = 0; for (float m = way[0][0] + 1; m < way.back()[0] - 1; m += .5f) { auto [ox, oz] = spot(m - .5f); auto [px, pz] = spot(m); const float ax = px, az = pz; keep(ox, oz, px, pz); float d = hypotf(px - ax, pz - az); pushed += d > .02f; if (d > worst) { worst = d; where = m; } }
+    if (getenv("LIVING_SAY") || worst > .8f) fprintf(stderr, "the trail: something pushes at %d of %d spots, at most %.2f m aside, at %.0f m\n", pushed, (int)((way.back()[0] - way[0][0]) * 2), worst, where);
   }
   static int u2i(uint32_t u) { return (int)u; }
   // Where on the trail somebody stands: meters, and how far beside it.
@@ -74,14 +77,25 @@ struct Stream {
   // #region where one may walk
   std::unordered_map<int64_t, std::vector<std::array<float, 3>>> solid; const float *edge = nullptr; float ex = 0, ez = 0; int en[2] = {}; std::vector<std::array<float, 3>> bodies; std::mutex beside;          // edge: below 0 one may stand there. bodies: animals nearby
   static int64_t cellOf(float x, float z) { return (int64_t)floorf(x / 4) * 1000003 + (int64_t)floorf(z / 4); }
-  void stop(float x, float z, float r) { solid[cellOf(x, z)].push_back({x, z, std::min(r, 3.8f)}); }
+  // The circle goes into every cell that it touches, so that a walker only has to look into their own.
+  void stop(float x, float z, float r) { const float all = r + .35f; for (float a = floorf((x - all) / 4) * 4 + 2; a - 2 < x + all; a += 4) for (float b = floorf((z - all) / 4) * 4 + 2; b - 2 < z + all; b += 4) solid[cellOf(a, b)].push_back({x, z, r}); }
+  // The roots of large trees reach farther out than the one circle that the page has for a trunk. So bark is cut through one meter above the ground, and small circles stand along the cut.
+  std::unordered_map<uint32_t, std::vector<std::array<float, 2>>> cuts;
+  void roots(uint32_t plant, const float *m) {
+    const float size = std::sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]), up = 1 / size, apart = .3f / size; auto [found, fresh] = cuts.try_emplace(plant); auto &cut = found->second;
+    if (fresh) { std::set<std::array<int, 2>> had; for (uint32_t k : plants[plant].form[0]) if (k != NONE) { const Shape &q = shapes[k]; for (uint32_t t = 0; t < q.nt; t++) {
+      const float *c[3]; for (int i = 0; i < 3; i++) c[i] = q.corners[q.triangles[3 * t + i]].v; if ((int)floorf(c[0][13] + .0005f) % 32 != 12) continue; float e[3][2]; int n = 0;
+      for (int i = 0; i < 3; i++) { const float *a = c[i], *b = c[(i + 1) % 3]; if ((a[1] > up) == (b[1] > up)) continue; float w = (up - a[1]) / (b[1] - a[1]); e[n][0] = a[0] + w * (b[0] - a[0]); e[n++][1] = a[2] + w * (b[2] - a[2]); } if (n < 2) continue;
+      const int many_ = 1 + (int)(hypotf(e[1][0] - e[0][0], e[1][1] - e[0][1]) / apart); for (int i = 0; i <= many_; i++) { float w = i / (float)many_, x = e[0][0] + w * (e[1][0] - e[0][0]), z = e[0][1] + w * (e[1][1] - e[0][1]); if (had.insert({(int)lroundf(x / apart), (int)lroundf(z / apart)}).second) cut.push_back({x, z}); } } } }
+    for (auto &[x, z] : cut) if (hypotf(x, z) * size > m[15]) stop(m[0] * x + m[1] * up + m[2] * z + m[3], m[8] * x + m[9] * up + m[10] * z + m[11], .15f);
+  }
   float limit(float px, float pz) const { if (!edge) return -1; float u = px - ex, v = pz - ez; int i = std::clamp((int)floorf(u), 0, en[0] - 2), j = std::clamp((int)floorf(v), 0, en[1] - 2); float a = std::clamp(u - i, 0.f, 1.f), b = std::clamp(v - j, 0.f, 1.f); const float *p = edge + (size_t)j * en[0] + i, *q = p + en[0]; return (p[0] * (1 - a) + p[1] * a) * (1 - b) + (q[0] * (1 - a) + q[1] * a) * b; }
   // The same for a body, which is half a meter wide: nobody wants a wall right in front of the eyes.
   float room(float px, float pz) const { float most = -1e9; for (int k = 0; k < 8; k++) most = std::max(most, limit(px + .55f * cosf(k * .7854f), pz + .55f * sinf(k * .7854f))); return most; }
   // Somebody wants to go from one spot to another. Trunks, rocks and animals push them aside, and along a steep slope or deep water they slide.
   void keep(float ox, float oz, float &px, float &pz) {
     auto push = [&](const std::array<float, 3> &c) { float dx = px - c[0], dz = pz - c[1], d = hypotf(dx, dz), r = c[2] + .30f; if (d < r && d > 1e-5f) { px = c[0] + dx * r / d; pz = c[1] + dz * r / d; } };
-    for (int a = -1; a < 2; a++) for (int b = -1; b < 2; b++) if (auto i = solid.find(cellOf(px + 4 * a, pz + 4 * b)); i != solid.end()) for (auto &c : i->second) push(c); { std::lock_guard<std::mutex> l(beside); for (auto &c : bodies) push(c); }
+    if (auto i = solid.find(cellOf(px, pz)); i != solid.end()) for (auto &c : i->second) push(c); { std::lock_guard<std::mutex> l(beside); for (auto &c : bodies) push(c); }
     const float was = std::max(0.f, room(ox, oz)); if (room(px, pz) <= was) return; float a = room(px + .4f, pz) - room(px - .4f, pz), b = room(px, pz + .4f) - room(px, pz - .4f), l = hypotf(a, b); if (l > 1e-6f) { a /= l; b /= l; float over_ = (px - ox) * a + (pz - oz) * b + .004f; if (over_ > 0) { px -= a * over_; pz -= b * over_; } } if (room(px, pz) > was) { px = ox; pz = oz; }
   }
   // #endregion

@@ -8,7 +8,7 @@ node export.mjs --name flower --at 3018 --turn 25 --wide 62      writes down wha
 ./picture.sh flower 900 flower
 ./picture.sh thicket 900 thicket sun=9 glow=2.6 sky=2.4 mist=.012 exposure=1.3      (export: --name thicket --at 2872 --wide 62)
 node show.mjs                                  shows them at http://127.0.0.1:8950/, and at /live one walks through the flower. node show.mjs 8950 lan: for other devices as well
-./glasses.sh                                   the same walk in the glasses, for both eyes. ./glasses.sh sim=1 window=1 needs no glasses
+./glasses.sh                                   the whole walk in the glasses, for both eyes. ./glasses.sh sim=1 window=1 needs no glasses. ./glasses.sh flower: only one place
 ```
 
 - `export.mjs` reads the geometry out of the running page. `shader.mjs` takes the painting of surfaces, the sky and the pen out of `worlds/lib/stage.js`, so they are not written twice.
@@ -35,14 +35,21 @@ What the sky, the sun and the haze look like is taken from the page:
 
 ## Walking from end to end
 
-`./glasses.sh walk` begins in the Dark at 2,770 meters, and one can walk out of it through the whole Night Bloom, to 3,230 meters. `at=2900` begins at another place, `stroll=1.3` walks by itself. One stays within 26 meters of the trail.
+`./glasses.sh` walks through all twelve chapters, 3,670 meters, from the Hollow before dawn to the sunrise at the sea. `at=2900` begins at another place, `at=bloom` in a chapter, and `stroll=1.3` walks by itself. N and B jump to the next chapter and to the one before. Until everything there has been loaded, one sees the old place.
 
-- `record.mjs` opens the page once, goes along the trail in steps of 8 meters, and writes every plant, thing and piece of land into `scenes/walk-bloom/walk.bin` (156 MB, 40 seconds). The page plants with the same dice each time, so a square never has to be recorded twice. `sender.js` says what the messages in this file look like.
-- `stream.hpp` reads this file. A thread of its own loads what comes near and drops what lies far behind. The painter only puts finished pieces into its table, between two pictures.
+**Recorded: what never changes.** `node record.mjs` opens the page in eight browsers at once and writes every plant, thing, wall and piece of land into `scenes/walk/` (1.5 GB, about a minute). It goes along the trail in steps of 8 meters, and beside it in lines 55 meters apart, as far as one may walk. The page plants with the same dice each time, so a square is the same no matter who comes by. `sender.js` says what the messages in these files look like. When the page has changed, run it again. `--only limit` does only the quick part: the light along the trail, and where one may walk.
+
+- `stream.hpp` reads the files. A thread of its own loads what comes near and drops what lies far behind. The painter only puts finished pieces into its table, between two pictures.
 - `choose()` in `live.comp` picks one of three sizes for every plant by how far away it is, lets plants sink into the ground at the edge of what one sees, and thins the grass with the distance.
-- `between` in `chapters.txt` says where the light goes from one chapter into the next. `node record.mjs --name bloom --from 2700 --to 3230 --light yes` writes only the list of the light again.
+- `between` in `chapters.txt` says where the light goes from one chapter into the next.
 
-Animals and Wick stand still in a recording, where they were when it was made.
+**Alive: animals, Wick, sparks, and the story.** The page runs beside the walk in a browser that nobody sees (`living.mjs`, `life.js`). It draws nothing. 30 times in a second it moves everybody, and says which parts are somewhere else now. In return it hears where the visitor is. So Wick walks along, and the animals look at whoever comes. `living.hpp` listens, and `live()` in `stream.hpp` moves every part evenly between two messages, a twentieth of a second later than the page. Ten seconds after the start they wake up. `living=0` goes without, and then everything stands where the recording has it.
+
+**Where one may walk.** `keep()` in `stream.hpp`. Trunks, roots, rocks, walls and animals push the visitor aside. Beyond the edge that the page has, one may go on as long as the ground is not steeper than 40 degrees and the trail not farther than 100 meters away. Deep water stops everybody.
+
+**Footsteps** wake the small white flowers in the Dark, and stay for a while in snow and sand (`step()` in `stream.hpp`).
+
+For tests: `still=1` holds the simulated head still, `turn=90` looks to the left, `aside=10` begins ten meters to the right of the trail, `forward=2` walks straight ahead, and `tour=60` jumps along the trail and keeps a picture at every stop, up to `to=`. With `LIVING_SAY=1` in front, the page says what it thinks.
 
 ## The gallery
 
@@ -69,3 +76,5 @@ Every two seconds the program writes a line. *late*: refreshes that came too lat
 Both eyes in the glasses, with nothing else on the chip: 41 to 49 pairs in a second (light 8 to 11, DLSS 6, pen and glare 5 to 7 ms). The display is answered at each of its 60 refreshes.
 
 Suspected to be expensive: the pictures work out their noise anew for every bounce (walking takes it from a table, as the page does), and the mist is searched in 14 steps for each path that ends in it.
+
+The whole walk with its animals, in a window on the laptop: 11 to 50 pairs in a second, slowest in the forest, the gardens and the Night Bloom. The memory grows on a long walk, since forms of plants are never dropped: 13 GB on the graphics chip after 3.4 kilometers.
