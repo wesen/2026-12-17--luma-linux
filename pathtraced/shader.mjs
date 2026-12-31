@@ -28,7 +28,8 @@ const sky = consts(WORDS.SKY.slice(WORDS.SHARED.length)).replace(/layout\(locati
 const stage = `${list.filter(l => l.many).map(l => `#define ${l.id} set_.numbers.${l.id}`).join('\n')}
 ${shared}
 vec3 vP,vN,vTint,vShade,vTip,vLocal;vec2 vRaw,vPace,vAt;vec4 vData;float footprint;float perPixel;
-const float tread=0.;const vec3 steps[24]=vec3[24](${Array(24).fill('vec3(0)').join(',')});
+#define tread set_.numbers.tread_
+#define steps set_.numbers.steps_
 #define fwidth(x) footprint
 #define gl_FragCoord vec4(gl_GlobalInvocationID.xy,0.,1.)
 ${clouds}${crown}
@@ -41,7 +42,7 @@ void paint(float look,float aged,float glow,inout vec3 n,out vec3 tint_,out vec3
 }
 ${sky}
 void take(){Numbers n=set_.numbers;WATER=n.WATER;perPixel=n.perPixel;${list.filter(l => !l.many).map(l => `${l.id}=n.${l.id};`).join('')}}`
-const numbers = `layout(buffer_reference,scalar) readonly buffer Numbers{float WATER,perPixel;${list.map(l => `${l.type} ${l.id}${l.many ? `[${l.many}]` : ''};`).join('')}};`
+const numbers = `layout(buffer_reference,scalar) readonly buffer Numbers{float WATER,perPixel;${list.map(l => `${l.type} ${l.id}${l.many ? `[${l.many}]` : ''};`).join('')}float tread_;vec3 steps_[24];};`          // the last two: how well the ground keeps footprints, and where the visitor has stepped. Only a walk fills them (stream.hpp)
 const read = file => readFileSync(new URL(file, here), 'utf8'), light = read('light.glsl'); if (!light.includes('//STAGE')) throw new Error('light.glsl has no place for the stage')
 // While one walks, smooth random numbers come out of the same table as in the page (worlds/luma/detail.js). For pictures they are worked out.
 const table = text => { const now = text.replace(/float noise\(vec2 p\)\{[^}]*\}/, 'layout(binding=14) uniform sampler2D numbers;float noise(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(numbers,(i+f+.5)/256.,0.).r;}'); if (now === text) throw new Error('the noise of stage.js has changed'); return now }

@@ -84,11 +84,11 @@ void rounded(std::vector<Corner> &c, std::vector<uint32_t> &t, int N) {
 
 
 // The same as the push constants in light.glsl.
-struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; float disc, night, air, wet, waves, none; VkDeviceAddress numbers, choices; };
+struct Push { VkDeviceAddress forms, copies, pixels, ground; float turn[4], eye[3], wide; uint32_t frame; float mist, glow, moon, sky; uint32_t drawing; float light, floor; float wasTurn[4], wasEye[3], exposure, jitter[2]; uint32_t style, level; float shift[2]; uint32_t stride, spare; VkDeviceAddress far_; float now, before, wind; uint32_t many; VkDeviceAddress list; float disc, night, air, wet, waves, walks, shade = .5f, cups = 0; VkDeviceAddress numbers, choices; };
 // One word of the light, such as sun=3. The command line and chapters.txt use the same ones.
 bool lightSays(Push &p, const std::string &k, float x) {
   if (k == "sun" || k == "moon") p.moon = x; else if (k == "disc") p.disc = x * 3.14159265f / 180; else if (k == "sky") p.sky = x; else if (k == "mist") p.mist = x; else if (k == "air") p.air = x; else if (k == "glow") p.glow = x;
-  else if (k == "exposure") p.exposure = x; else if (k == "night") p.night = x; else if (k == "wet") p.wet = x; else if (k == "waves") p.waves = x; else if (k == "light") p.light = x; else return false;
+  else if (k == "exposure") p.exposure = x; else if (k == "night") p.night = x; else if (k == "wet") p.wet = x; else if (k == "waves") p.waves = x; else if (k == "shade") p.shade = x; else if (k == "cups") p.cups = x; else if (k == "light") p.light = x; else return false;
   return true;
 }
 // Says no if something is wrong with a file. Somebody may be changing it while others walk.
@@ -105,7 +105,7 @@ bool lightOf(const std::string &scene, Push &p, float &grass, float &motes, floa
     if (!at || (strcmp(at, id[0]) && strcmp(at, id[1]))) continue; int i = strcmp(at, id[0]) ? 1 : 0; found[i] = true;
     while ((at = strtok(0, " \t\n"))) { char *e = strchr(at, '='); std::string k(at, e ? e - at : strlen(at)); float x = e ? atof(e + 1) : 0; if (k == "grass") green[i] = x; else if (k == "motes") many[i] = x; else if (!e || !lightSays(of[i], k, x)) { fprintf(stderr, "chapters.txt: what is %s?\n", at); return false; } } }
   fclose(f); for (int i = 0; i < 2; i++) if (!found[i]) { fprintf(stderr, "chapters.txt has no line for %s\n", id[i]); return false; }
-  auto mix = [&](float a, float b) { return a + (b - a) * share; }; for (float Push::*x : {&Push::moon, &Push::disc, &Push::sky, &Push::mist, &Push::air, &Push::glow, &Push::exposure, &Push::night, &Push::wet, &Push::waves, &Push::light}) p.*x = mix(of[0].*x, of[1].*x); grass = mix(green[0], green[1]); motes = mix(many[0], many[1]);
+  auto mix = [&](float a, float b) { return a + (b - a) * share; }; for (float Push::*x : {&Push::moon, &Push::disc, &Push::sky, &Push::mist, &Push::air, &Push::glow, &Push::exposure, &Push::night, &Push::wet, &Push::waves, &Push::light, &Push::shade, &Push::cups}) p.*x = mix(of[0].*x, of[1].*x); grass = mix(green[0], green[1]); motes = mix(many[0], many[1]);
   if (power[0] > 1e-4f) p.moon = mix(of[0].moon * power[1], of[1].moon * power[2]) / power[0];          // the page turns its sun up and down by itself. What is mixed is the light, and not the factor
   return true;
 }
@@ -201,7 +201,7 @@ World load(const std::string &scene, float grass, float motes, int round) {
     add(cs, ts, 0, 0, 0, rows);
   }
   // The numbers of the page: shader.mjs has written them in the order of Numbers.
-  { FILE *o = fopen((scene + "/numbers.bin").c_str(), "rb"); if (!o) { fprintf(stderr, "no numbers.bin in %s: run build.sh\n", scene.c_str()); exit(1); } fseek(o, 0, SEEK_END); size_t size = ftell(o); rewind(o); Buffer nb = buffer(size, true); if (fread(nb.p, 1, size, o) != size) exit(1); fclose(o); push.numbers = nb.at; }
+  { FILE *o = fopen((scene + "/numbers.bin").c_str(), "rb"); if (!o) { fprintf(stderr, "no numbers.bin in %s: run build.sh\n", scene.c_str()); exit(1); } fseek(o, 0, SEEK_END); size_t size = ftell(o); rewind(o); Buffer nb = buffer(size + 73 * 4, true); memset((char *)nb.p + size, 0, 73 * 4); if (fread(nb.p, 1, size, o) != size) exit(1); fclose(o); push.numbers = nb.at; }
   fclose(t); fclose(b);
   Buffer fb = buffer(forms.size() * sizeof(Form), true), pb = buffer(copies.size() * sizeof(Copy), true), ib = buffer(list.size() * sizeof(list[0]), true); memcpy(fb.p, forms.data(), forms.size() * sizeof(Form)); memcpy(pb.p, copies.data(), copies.size() * sizeof(Copy)); memcpy(ib.p, list.data(), list.size() * sizeof(list[0])); push.forms = fb.at; push.copies = pb.at; push.list = ib.at; push.many = list.size();
   VkAccelerationStructureGeometryKHR g{VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR}; g.geometryType = VK_GEOMETRY_TYPE_INSTANCES_KHR; g.flags = VK_GEOMETRY_OPAQUE_BIT_KHR; g.geometry.instances = {VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_INSTANCES_DATA_KHR, 0, 0, {ib.at}}; push.all = g; push.top = grow(g, list.size(), VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR, &push.space);

@@ -15,13 +15,14 @@ layout(buffer_reference,scalar) readonly buffer Forms{Form f[];};
 layout(buffer_reference,scalar) buffer Copies{Copy c[];};
 struct Choice{float y,high,far_,radius;uint form[3];float dice;};      // the same as in stream.hpp
 layout(buffer_reference,scalar) buffer Trees{uvec2 t[];};
-layout(buffer_reference,scalar) buffer Choices{Trees trees;uint spare_[2];Choice c[];};
+struct Old{vec4 a,b,c;};layout(buffer_reference,scalar) readonly buffer Olds{Old o[];};
+layout(buffer_reference,scalar) buffer Choices{Trees trees;Olds olds;Choice c[];};
 struct Entry{vec4 a,b,c;uvec4 rest;};
 layout(buffer_reference,scalar) buffer Listed{Entry e[];};      // where the rays look for the copies
 //NUMBERS
 // The same for the pictures and the live view (struct Push in world.hpp).
 layout(buffer_reference,scalar) buffer Words{uint w[];};
-layout(push_constant,scalar) uniform P{Forms forms;Copies copies;Words pixels,ground;vec4 turn;vec3 from;float wide;uint frame;float mist,glow,moon,sky;uint drawing;float light,floor_;vec4 wasTurn;vec3 wasFrom;float exposure;vec2 jitter;uint style,level;vec2 shift;uint stride,spare;Words far__;float now,before,wind;uint many;Listed list;float disc,night,air,wet,waves,none;Numbers numbers;Choices choices;}set_;
+layout(push_constant,scalar) uniform P{Forms forms;Copies copies;Words pixels,ground;vec4 turn;vec3 from;float wide;uint frame;float mist,glow,moon,sky;uint drawing;float light,floor_;vec4 wasTurn;vec3 wasFrom;float exposure;vec2 jitter;uint style,level;vec2 shift;uint stride,spare;Words far__;float now,before,wind;uint many;Listed list;float disc,night,air,wet,waves,walks,shade,cups;Numbers numbers;Choices choices;}set_;
 #define eye set_.from
 #define time set_.now
 float WATER;
@@ -73,7 +74,8 @@ bool nearest(vec3 o,vec3 d,float from,float to,out Seen s){
 }
 
 // Where that spot was at another moment.
-vec3 spotAt(Seen s,float when){Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 l=f.corners.v[i.x].p*(1.-s.b.x-s.b.y)+f.corners.v[i.y].p*s.b.x+f.corners.v[i.z].p*s.b.y;Stand w=standing(c,f,when);return w.x*l.x+w.y*l.y+w.z*l.z+w.at;}
+vec3 spotAt(Seen s,float when){Copy c=set_.copies.c[s.copy_];if(set_.walks>0.&&when==set_.before&&set_.choices.c[s.copy_].high<0.){Old o=set_.choices.olds.o[s.copy_];c.a=o.a;c.b=o.b;c.c=o.c;}          // the page moves the animals, and nobody can work out where they were
+  Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 l=f.corners.v[i.x].p*(1.-s.b.x-s.b.y)+f.corners.v[i.y].p*s.b.x+f.corners.v[i.z].p*s.b.y;Stand w=standing(c,f,when);return w.x*l.x+w.y*l.y+w.z*l.z+w.at;}
 struct Skin{vec3 p,n,flat_,color,dim,through,light,tint,shade;float rough,coat,metal,ior,look,glow;uint kind;};
 Skin skin(Seen s,vec3 d,float pixel){
   Skin k;Copy c=set_.copies.c[s.copy_];Form f=set_.forms.f[c.mesh];uvec3 i=f.triangles.t[s.tri];vec3 w=vec3(1.-s.b.x-s.b.y,s.b);
@@ -85,6 +87,7 @@ Skin skin(Seen s,vec3 d,float pixel){
   vP=vec3(dot(c.a,vec4(l,1.)),dot(c.b,vec4(l,1.)),dot(c.c,vec4(l,1.)));vN=n;          // the marks belong to where it stands without wind, or they would crawl over it
 vAt=vRaw=A.at*w.x+B.at*w.y+C.at*w.z;vPace=A.pace*w.x+B.pace*w.y+C.pace*w.z;
   vData=f.ownData>0?A.data:c.data;if(f.ownData>0)vData.z=A.data.z*w.x+B.data.z*w.y+C.data.z*w.z;
+  if(vData.z<0.){float lit_=0.;for(int i=0;i<24;i++)lit_=max(lit_,steps[i].z*(1.-smoothstep(.6,2.6,distance(steps[i].xy,vec2(c.a.w,c.c.w)))));vData.z=-vData.z*lit_;}          // a glow below 0 is asleep until somebody steps near it, as in the page
   if(f.ownInk>0){vTint=A.tint*w.x+B.tint*w.y+C.tint*w.z;vShade=A.shade*w.x+B.shade*w.y+C.shade*w.z;vTip=A.tip*w.x+B.tip*w.y+C.tip*w.z;}else{vTint=c.tint;vShade=c.shade;vTip=c.tip;}
   vLocal=l*vec3(length(c0),length(c1),length(c2))+(vData.x<.03?move:vec3(0.));footprint=pixel;
   float code=floor(vData.w+.0005),look=mod(code,32.),aged=clamp((vData.w-code)/.499,0.,1.),glow=max(0.,vData.z);
@@ -115,7 +118,7 @@ vAt=vRaw=A.at*w.x+B.at*w.y+C.at*w.z;vPace=A.pace*w.x+B.pace*w.y+C.pace*w.z;
   }
   if(dot(n,d)>-.02)n=normalize(n-d*(dot(n,d)+.02));k.n=n;
   // By day the painter has a colour for the shade as well, often a cooler one. Light that comes from the sky and from other things takes that colour, as bright as the usual one would be. Only the sun shows the colour itself.
-  k.dim=k.color;if(set_.night<1.){vec3 s=shade*max(1.+shadeHue,.05);s=mix(vec3(lum(s)),s,.72);k.dim=mix(k.color,min(s*min(lum(k.color)*.95/max(lum(s),.015),5.),.92),.5*(1.-set_.night));}
+  k.dim=k.color;if(set_.night<1.){vec3 s=shade*max(1.+shadeHue,.05);s=mix(vec3(lum(s)),s,mix(.72,1.,clamp(set_.shade*2.-1.,0.,1.)));k.dim=mix(k.color,min(s*min(lum(k.color)*.95/max(lum(s),.015),5.),.92),set_.shade*(1.-set_.night));}
   // Its own light. In the page many leaves glow a little, because nothing else could light them. Here the lamps do that: caps, threads, lanterns, seeds. So a leaf keeps only a trace of its own.
   vec3 v=-d;float face=max(0.,dot(n,v));vec3 lamp=mix(tint*.95,vTip*1.08,smoothstep(.35,.95,face));
   lamp=mix(lamp,vec3(lum(lamp)),-.12);lamp=max(lamp,0.)*mix(vec3(1.),vec3(1.05,.86,1.12),smoothstep(0.,.25,lamp.b-.3*lamp.r));
@@ -125,6 +128,7 @@ vAt=vRaw=A.at*w.x+B.at*w.y+C.at*w.z;vPace=A.pace*w.x+B.pace*w.y+C.pace*w.z;
   // A cap shines most from below, where the gills are, and through its thin rim. Its crown is thicker and darker, so one sees its form.
   float form=look==5.?(up.y<-.1?1.5:mix(1.,.20,smoothstep(.15,.97,up.y))+.35*pow(1.-face,2.)):mix(1.15,.7,face);
   k.light=lamp*glow*own*form*set_.glow;
+  if(look==4.&&set_.cups>0.)k.light+=tint*vec3(.80,.95,1.08)*smoothstep(.55,.80,lum(tint))*(.25+.75*smoothstep(.1,.9,vRaw.x))*set_.cups;          // a pale cup with a lamp in it shines through, like a lampshade
   return k;
 }
 

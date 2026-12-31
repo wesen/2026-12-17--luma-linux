@@ -2,11 +2,14 @@
 // A message: its kind, how many bytes follow, and then these bytes. Everything is a number with four bytes.
 //   1 FORM    id (2), kind, own data, own ink, moves, corners, triangles, still, lean, mid, 0, then 23 numbers for each corner and three for each triangle
 //   2 PLANT   number, radius, then for each of three levels four ids of forms (0: none)
-//   3 SQUARE  layer (0 small, 1 middle, 2 large, 3 a single thing), i, j, x0, z0, x1, z1, far, how many, then for each copy 12 numbers for its place, how far one sees it, how high it is, its plant, and 0
+//   3 SQUARE  layer (0 small, 1 middle, 2 large, 3 a single thing), i, j, x0, z0, x1, z1, far, how many, then for each copy 12 numbers for its place, how far one sees it, how high it is, its plant, and how wide its trunk is
 //   4 LAND    ring, i, j, side, corners, triangles, 25 numbers for its only copy, then corners and triangles as in FORM
-//   5 THING   form (2), x, z, how far one sees it, how many, then 25 numbers for each copy
-//   6 NUMBERS meters, x, y of the eye, z, then the numbers in the order of gen/numbers.json
+//   5 THING   form (2), number of its place, number of its mesh there, x, z, how far one sees it, 1 if it stays hidden until the living page says otherwise, how many, then 25 numbers for each copy. The two numbers are its name: living.mjs says by them what has moved. No place: ~0
+//   6 NUMBERS meters, x, y of the eye, z, then the numbers in the order of gen/numbers.json, and how well the ground keeps footprints
 //   7 WAY     how many, then meters, x, z for each
+//   8 SOLID   how many, then x, z and radius of circles that one cannot walk through
+//   9 LOOSE   how many, then the plant of each: the sparks, and the giant as a hill on the horizon. Where they are, only the living page knows
+//  10 LIMIT   x, z, size of a cell, how many along x and z, then for each one number: below 0 one may walk there (record.mjs)
 (() => {
   const read = (q, i, c) => q ? q.normalized ? q.array[i * q.itemSize + c] / (2 ** (8 * q.array.BYTES_PER_ELEMENT) - 1) : q.array[i * q.itemSize + c] : 0, own = q => !!q && !q.isInstancedBufferAttribute
   /** The corners of one surface, with 23 numbers each, its triangles, and how far the wind moves it. What stands in every corner goes here. What stands once for each copy goes into the copy. */
@@ -48,12 +51,12 @@
       this.say(2, this.row('uf', n, look.v.radius), ids); return n
     }
     square(layer, i, j, [x0, z0, x1, z1], far, list) {
-      const rows = new Float32Array(16 * list.length), whole = new Uint32Array(rows.buffer); list.forEach((o, k) => { rows.set(o.m, 16 * k); rows[16 * k + 12] = o.rise[2] || o.seen; rows[16 * k + 13] = o.rise[2] ? o.rise[3] : 0; whole[16 * k + 14] = this.plant(o.look) })
+      const rows = new Float32Array(16 * list.length), whole = new Uint32Array(rows.buffer); list.forEach((o, k) => { rows.set(o.m, 16 * k); rows[16 * k + 12] = o.rise[2] || o.seen; rows[16 * k + 13] = o.rise[2] ? o.rise[3] : 0; rows[16 * k + 15] = o.solid || 0; whole[16 * k + 14] = this.plant(o.look) })
       this.say(3, this.row('uuufffffu', layer, i, j, x0, z0, x1, z1, far, list.length), rows)
     }
     /** Everything around the visitor that has not been said yet. */
     world(LAYERS, camera, spot) {
-      const { scenery, soil, places } = this.stage; scenery.warmed?.delete('trace'); if (scenery.had) delete scenery.had.trace; scenery.sift(camera, 'trace', [], spot)          // makes the surfaces of all plants, in all three levels
+      const { scenery, soil } = this.stage; scenery.warmed?.delete('trace'); if (scenery.had) delete scenery.had.trace; scenery.sift(camera, 'trace', [], spot)          // makes the surfaces of all plants, in all three levels
       for (const [key, c] of scenery.cells) { if (this.told.has(key)) continue; this.told.add(key); const { side, far } = LAYERS[c.layer], own = c.own.filter(o => o.m[0] || o.m[1] || o.m[2]); if (own.length) this.square(LAYER[c.layer], c.i, c.j, [c.i * side, c.j * side, (c.i + 1) * side, (c.j + 1) * side], far, own) }
       for (const o of scenery.single) { if (this.told.has(o)) continue; this.told.add(o); this.square(3, this.told.size, 0, [o.x, o.z, o.x, o.z], o.seen, [o]) }
       for (const [key, m] of soil.tiles) {
@@ -61,19 +64,27 @@
         for (let c = 0; c < 4; c++) { r[c] = read(a.iA, 0, c); r[4 + c] = read(a.iB, 0, c); r[8 + c] = read(a.iC, 0, c); r[12 + c] = read(a.iData, 0, c) }
         this.say(4, this.row('uuufuu', m.ring, m.i, m.j, m.ring ? 128 : 32, a.position.count, all.length / 3), r, f.corners, all)
       }
-      this.stage.whole(); const s = this.stage, kindOf = m => Array.isArray(m) || m === s.glass ? 'glass' : m === s.surface ? 'surface' : m === s.beam ? 'beam' : 'other'
-      for (const p of places.values()) {
-        if (!p.awake || p.hidden || this.told.has(p)) continue; this.told.add(p)
-        for (const o of p.meshes.values()) {
-          const g = o.geometry, a = g?.attributes; if (!o.isMesh || !a?.iA) continue; const count = Math.min(g.instanceCount, a.iA.count), rows = []
-          for (let i = 0; i < count; i++) {
-            const r = new Float32Array(25); for (let c = 0; c < 4; c++) { r[c] = read(a.iA, i, c); r[4 + c] = read(a.iB, i, c); r[8 + c] = read(a.iC, i, c); if (!own(a.iData)) r[12 + c] = read(a.iData, i, c) } if (!r[0] && !r[1] && !r[2]) continue
-            if (!own(a.iTint)) for (let c = 0; c < 3; c++) { r[16 + c] = read(a.iTint, i, c); r[19 + c] = read(a.iShade, i, c); r[22 + c] = read(a.iTip, i, c) } rows.push(r)
-          }
-          if (rows.length) this.say(5, new Uint32Array(this.form(g, kindOf(o.material), /^medusa/.test(o.nodes?.[0]?.name ?? '') ? 3 : 0)), this.row('fffu', p.at[0], p.at[1], p.radius + Math.min(p.see, 270), rows.length), ...rows)
-        }
-      }
+      if (this.stage.dry) for (const [key, m] of this.stage.dry.tiles) { if (this.told.has('dry' + key)) continue; this.told.add('dry' + key); this.thing(m, ~0, 0, [(m.ti + .5) * 24, (m.tj + .5) * 24], 110, 0) }          // walls of dry stone (drywall.js)
+      const walls = []; for (const v of scenery.walls) { if (this.told.has(v)) continue; this.told.add(v); const i = Math.floor((v + 32768) / 65536), j = v - i * 65536; walls.push((i + .5) * .3, (j + .5) * .3, .42) } this.solid(walls)
     }
+    solid(list) { if (list.length) this.say(8, this.row('u', list.length / 3), Float32Array.from(list)) }
+    /** One mesh of a place, with all of its copies, also those that are not to be seen now: living.mjs counts them in the same way. */
+    thing(o, place, n, [x, z], far, how) {
+      const g = o.whole ?? o.geometry, a = g?.attributes, s = this.stage; if (!o.isMesh || !a?.iA) return; const count = Math.min(o.whole ? a.iA.count : g.instanceCount, a.iA.count), rows = new Float32Array(25 * count), m = o.material, kind = Array.isArray(m) || m === s.glass ? 'glass' : m === s.surface ? 'surface' : m === s.beam ? 'beam' : 'other'
+      for (let i = 0; i < count; i++) {
+        const r = 25 * i; for (let c = 0; c < 4; c++) { rows[r + c] = read(a.iA, i, c); rows[r + 4 + c] = read(a.iB, i, c); rows[r + 8 + c] = read(a.iC, i, c); if (!own(a.iData)) rows[r + 12 + c] = read(a.iData, i, c) }
+        if (!own(a.iTint)) for (let c = 0; c < 3; c++) { rows[r + 16 + c] = read(a.iTint, i, c); rows[r + 19 + c] = read(a.iShade, i, c); rows[r + 22 + c] = read(a.iTip, i, c) }
+      }
+      if (count) this.say(5, new Uint32Array(this.form(g, kind, 0)), this.row('uufffuu', place, n, x, z, far, how, count), rows)
+    }
+    /** A landmark or a herd: everything in it, and what of it one cannot walk through. */
+    place(p, number) {
+      let n = 0; for (const o of p.meshes.values()) this.thing(o, number, n++, p.at, p.always ? 1e9 : p.radius + Math.min(p.see, 270), +(p.hidden || p.always || false))
+      const reach = p.radius + 8, seen = new Set(), list = []; for (let x = Math.floor((p.at[0] - reach) / 1.5) * 1.5 + .75; x < p.at[0] + reach; x += 1.5) for (let z = Math.floor((p.at[1] - reach) / 1.5) * 1.5 + .75; z < p.at[1] + reach; z += 1.5) for (const [a, b, r] of p.solid(x, z)) if (r === .42 && !seen.has(a + ',' + b)) { seen.add(a + ',' + b); list.push(a, b, r) } this.solid(list)
+    }
+    /** What belongs to no square: the sparks, and the hill on the horizon. */
+    get loose() { const { loose, single } = this.stage.scenery, no = new Set(single); return loose.filter(o => !no.has(o)) }
+    sayLoose() { const all = this.loose, ids = all.map(o => this.plant(o.look)); this.say(9, this.row('u', all.length), Uint32Array.from(ids)) }
     /** All messages since the last time, as text that a browser can hand over. */
     take() { const all = new Uint8Array(this.size); let at = 0, s = ''; for (const p of this.out) { all.set(p, at); at += p.length } this.out = []; this.size = 0; for (let i = 0; i < all.length; i += 32768) s += String.fromCharCode(...all.subarray(i, i + 32768)); return btoa(s) }
   }
